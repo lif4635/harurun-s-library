@@ -133,21 +133,21 @@ class CodonTransformer(ast.NodeTransformer):
             initializer = next(item for item in node.body if isinstance(item, ast.FunctionDef) and item.name == "__init__")
             first = initializer.body[0]
             if (not isinstance(first, ast.If)
-                    or ast.unparse(first.test) != "isinstance(values, int)"
-                    or any(not any(assigns(statement, "values") for statement in branch)
+                    or ast.unparse(first.test) != "isinstance(lst, int)"
+                    or any(not any(assigns(statement, "lst") for statement in branch)
                            for branch in (first.body, first.orelse))):
                 raise ValueError("SegTree constructor changed; review Codon conversion")
             for branch in (first.body, first.orelse):
                 assigned = False
                 for statement in branch:
                     for child in ast.walk(statement):
-                        if isinstance(child, ast.Name) and child.id == "values" and (assigned or isinstance(child.ctx, ast.Store)):
+                        if isinstance(child, ast.Name) and child.id == "lst" and (assigned or isinstance(child.ctx, ast.Store)):
                             child.id = "_codon_values"
                     if assigns(statement, "_codon_values"):
                         assigned = True
             for statement in initializer.body[1:]:
                 for child in ast.walk(statement):
-                    if isinstance(child, ast.Name) and child.id == "values":
+                    if isinstance(child, ast.Name) and child.id == "lst":
                         child.id = "_codon_values"
         methods = {item.name: item for item in node.body if isinstance(item, ast.FunctionDef)}
         body = []

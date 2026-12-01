@@ -200,7 +200,7 @@ MODULE_CAPABILITIES = {
     ),
     "segment_tree/SegTree.py": (
         "任意の結合的演算で一点更新・半開区間集約を O(log N) で処理できる。",
-        "add(index, value)で一点をop(value, current)へ更新でき、非可換演算でも順序が固定される。",
+        "add(i, x)で一点をop(x, current)へ更新でき、非可換演算でも順序が固定される。",
         "文字列結合や行列積のような非可換演算でも、左から右の順序を保って集約できる。",
         "prefixの集約値に対する単調な条件を使い、条件が崩れる最初の境界を O(log N) で探せる。",
     ),
@@ -1034,13 +1034,16 @@ API_DETAILS_BY_SYMBOL = {
         "returnDescription": r"$\sum_{i=\mathrm{left}}^{\mathrm{right}-1}a_i$。",
     },
     ("segment_tree/SegTree.py", "SegTree", "prod"): {
-        "description": r"半開区間 $[\mathrm{left},\mathrm{right})$ をopで左から畳み込む。",
+        "returnFormat": "入力要素型",
+        "description": "半開区間[l, r)をopで左から畳み込む。",
+        "argumentDescriptions": {"l": "区間の左端。0以上r以下。", "r": "区間に含まない右端。n以下。"},
         "returnDescription": (
-            r"$\operatorname{op}(a_{\mathrm{left}},\ldots,a_{\mathrm{right}-1})$。"
+            r"$\operatorname{op}(a_l,\ldots,a_{r-1})$。"
             "空区間なら単位元e。"
         ),
     },
     ("segment_tree/SegTree.py", "SegTree", "all_prod"): {
+        "returnFormat": "入力要素型",
         "description": r"全区間 $[0,n)$ をopで左から畳み込む。",
         "returnDescription": r"全要素のopによる畳み込み。空なら単位元e。",
     },
@@ -6558,6 +6561,43 @@ API_DETAILS_BY_SYMBOL.update({
         "returnFormat": "None", "returnDescription": "indexの現在値だけを置き換える。以後の作用はvalueに対して適用される。",
     },
 })
+
+CLASS_DETAILS_BY_SYMBOL[("segment_tree/SegTree.py", "SegTree")] = {
+    "description": "一点更新、区間の左から右への集約、条件を満たす区間の境界探索を行う。",
+    "constructorCreates": "lstを初期値とする列。整数NならN個のeで初期化する。set・addで更新し、prod・max_right・min_leftで調べられる。",
+    "argumentDescriptions": {
+        "op": "op(a, b)で左側aと右側bを結合する。結合則が必要。",
+        "e": "op(e, x)とop(x, e)がxになる単位元。",
+        "lst": "初期値の列、または0以上の要素数。",
+    },
+}
+for _method, _description, _format, _returns, _arguments in (
+    ("set", "i番目の値をxへ置き換える。", "None", "i番目と、それを含む区間の集約値を更新する。", {"x": "新しい値。"}),
+    ("add", "i番目の値をop(x, 現在値)へ置き換える。", "None", "i番目と、それを含む区間の集約値を更新する。", {"x": "現在値の左側へ結合する値。"}),
+    ("get", "i番目の現在値を取得する。", "入力要素型", "i番目に保存されている値。", {}),
+    ("__getitem__", "指定位置の現在値を取得する。", "入力要素型", "index番目に保存されている値。sliceは非対応。", {}),
+    ("__str__", "現在の要素列を文字列にする。", "str", "tolist()の内容の文字列。", {}),
+    ("__repr__", "型名付きで現在の要素列を表示する。", "str", "SegTree([...])の形の文字列。", {}),
+    ("max_right", "左端lを固定し、gが真である最大の右端を求める。", "int", "l以上n以下の右端r。g(prod(l, r))が真となる最大のr。全て満たせばn。", {"l": "固定する左端。0以上n以下。", "g": "g(e)が真で、右へ広げると真から偽へ一度だけ変わる判定。"}),
+    ("min_left", "右端rを固定し、gが真である最小の左端を求める。", "int", "0以上r以下の左端l。g(prod(l, r))が真となる最小のl。全て満たせば0。", {"r": "固定する右端。0以上n以下。-1はnを表す。", "g": "g(e)が真で、左へ広げると真から偽へ一度だけ変わる判定。"}),
+    ("tolist", "現在の全要素を順に取得する。", "list[object]", "長さnの新しいlist。result[i]はi番目の現在値。", {}),
+):
+    API_DETAILS_BY_SYMBOL[("segment_tree/SegTree.py", "SegTree", _method)] = {
+        "description": _description, "returnFormat": _format,
+        "returnDescription": _returns, "argumentDescriptions": _arguments,
+    }
+COMPLEXITY_BY_MODULE["segment_tree/SegTree.py"] = {
+    "SegTree": "O(N)回のop呼び出しとO(N)個の値の保存",
+    "set": "O(log(N+1))回のop呼び出し",
+    "add": "O(log(N+1))回のop呼び出し",
+    "get": "O(1)", "__getitem__": "O(1)", "all_prod": "O(1)",
+    "prod": "O(log(N+1))回のop呼び出し",
+    "max_right": "O(log(N+1))回のop・g呼び出し",
+    "min_left": "O(log(N+1))回のop・g呼び出し",
+    "tolist": "O(N)時間・追加領域",
+    "__str__": "O(N+S)。Sは出力文字数",
+    "__repr__": "O(N+S)。Sは出力文字数",
+}
 
 COMPLEXITY_BY_MODULE["segment_tree/DualSegTree.py"] = {
     "DualSegTree": "O(N)時間・領域",

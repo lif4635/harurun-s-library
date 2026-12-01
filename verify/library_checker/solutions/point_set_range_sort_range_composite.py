@@ -64,7 +64,7 @@ class FastSet:
             return -1
         index = value
         found_level = -1
-        for (height, words) in enumerate(self.level):
+        for height, words in enumerate(self.level):
             word_index = index >> 6
             if word_index >= len(words):
                 return -1
@@ -90,7 +90,7 @@ class FastSet:
             return -1
         index = value
         found_level = -1
-        for (height, words) in enumerate(self.level):
+        for height, words in enumerate(self.level):
             word_index = index >> 6
             mask = words[word_index] & (1 << (index & 63) + 1) - 1
             if mask:
@@ -148,18 +148,20 @@ class FastSet:
 'Point updates and range products for an arbitrary monoid.\n\nUse this when values change one position at a time and a half-open interval\nmust be folded with an associative operation.  ``max_right`` and ``min_left``\nalso find the first boundary where a monotone predicate stops holding.\n'
 
 class SegTree:
-    __slots__ = ('n', 'size', 'log', 'data', 'op', 'identity')
+    __slots__ = ('n', 'size', 'log', 'data', 'op', 'e')
 
-    def __init__(self, op, identity, values):
-        if isinstance(values, int):
-            n = values
-            values = [identity] * n
+    def __init__(self, op, e, lst):
+        if isinstance(lst, int):
+            n = lst
+            if n < 0:
+                raise ValueError('size must be nonnegative')
+            lst = [e] * n
         else:
-            values = list(values)
-            n = len(values)
+            lst = list(lst)
+            n = len(lst)
         size = 1 << (n - 1).bit_length() if n else 1
-        data = [identity] * (size << 1)
-        data[size:size + n] = values
+        data = [e] * (size << 1)
+        data[size:size + n] = lst
         for node in range(size - 1, 0, -1):
             data[node] = op(data[node << 1], data[node << 1 | 1])
         self.n = n
@@ -167,31 +169,31 @@ class SegTree:
         self.log = size.bit_length() - 1
         self.data = data
         self.op = op
-        self.identity = identity
+        self.e = e
 
-    def set(self, index, value):
-        node = index + self.size
+    def set(self, i, x):
+        node = i + self.size
         data = self.data
-        data[node] = value
+        data[node] = x
         op = self.op
         node >>= 1
         while node:
             data[node] = op(data[node << 1], data[node << 1 | 1])
             node >>= 1
 
-    def add(self, index, value):
-        """indexの現在値をop(value, current)で置き換える。O(log N)。"""
-        node = index + self.size
+    def add(self, i, x):
+        """iの現在値をop(x, current)で置き換える。O(log N)。"""
+        node = i + self.size
         data = self.data
         op = self.op
-        data[node] = op(value, data[node])
+        data[node] = op(x, data[node])
         node >>= 1
         while node:
             data[node] = op(data[node << 1], data[node << 1 | 1])
             node >>= 1
 
-    def get(self, index):
-        return self.data[index + self.size]
+    def get(self, i):
+        return self.data[i + self.size]
 
     def tolist(self):
         """現在の要素列をlistで返す。O(N)。"""
@@ -203,11 +205,11 @@ class SegTree:
     def __repr__(self):
         return 'SegTree(%r)' % self.tolist()
 
-    def prod(self, left, right):
-        left += self.size
-        right += self.size
-        first = self.identity
-        second = self.identity
+    def prod(self, l, r):
+        left = l + self.size
+        right = r + self.size
+        first = self.e
+        second = self.e
         data = self.data
         op = self.op
         while left < right:
@@ -220,27 +222,26 @@ class SegTree:
             left >>= 1
             right >>= 1
         return op(first, second)
-    query = prod
 
     def all_prod(self):
         return self.data[1]
 
-    def max_right(self, left, predicate):
-        if left == self.n:
+    def max_right(self, l, g):
+        if l == self.n:
             return self.n
-        left += self.size
-        value = self.identity
+        left = l + self.size
+        value = self.e
         data = self.data
         op = self.op
         while True:
             while not left & 1:
                 left >>= 1
             merged = op(value, data[left])
-            if not predicate(merged):
+            if not g(merged):
                 while left < self.size:
                     left <<= 1
                     merged = op(value, data[left])
-                    if predicate(merged):
+                    if g(merged):
                         value = merged
                         left += 1
                 return min(left - self.size, self.n)
@@ -250,11 +251,13 @@ class SegTree:
                 break
         return self.n
 
-    def min_left(self, right, predicate):
-        if right == 0:
+    def min_left(self, r, g):
+        if r == -1:
+            r = self.n
+        if r == 0:
             return 0
-        right += self.size
-        value = self.identity
+        right = r + self.size
+        value = self.e
         data = self.data
         op = self.op
         while True:
@@ -262,11 +265,11 @@ class SegTree:
             while right > 1 and right & 1:
                 right >>= 1
             merged = op(data[right], value)
-            if not predicate(merged):
+            if not g(merged):
                 while right < self.size:
                     right = right << 1 | 1
                     merged = op(data[right], value)
-                    if predicate(merged):
+                    if g(merged):
                         value = merged
                         right -= 1
                 return max(0, right + 1 - self.size)
@@ -285,7 +288,7 @@ class SortableArray:
 
     def __init__(self, op, identity, items):
         items = list(items)
-        keys = [key for (key, value) in items]
+        keys = [key for key, value in items]
         used = set(keys)
         if len(used) != len(keys):
             raise ValueError('keys must be distinct')
@@ -293,7 +296,7 @@ class SortableArray:
         self.op = op
         self.identity = identity
         self._keys = [0] + keys
-        self._values = [identity] + [value for (key, value) in items]
+        self._values = [identity] + [value for key, value in items]
         self._used = used
         self._left = [0] * (n + 1)
         self._right = [0] * (n + 1)
@@ -357,7 +360,7 @@ class SortableArray:
         right = self._right
         priorities = self._priority
         while stack:
-            (a, b, finish) = stack.pop()
+            a, b, finish = stack.pop()
             if finish:
                 right[a] = results.pop()
                 left[a] = results.pop()
@@ -367,8 +370,8 @@ class SortableArray:
                 results.append(a or b)
             else:
                 if priorities[a] < priorities[b]:
-                    (a, b) = (b, a)
-                (low, high) = self._split(b, self._keys[a], True)
+                    a, b = (b, a)
+                low, high = self._split(b, self._keys[a], True)
                 stack.append((a, 0, True))
                 stack.append((right[a], high, False))
                 stack.append((left[a], low, False))
@@ -383,9 +386,9 @@ class SortableArray:
         count = index - start
         if reverse:
             count = self._size[root] - count
-        (first, second) = self._split(root, count)
+        first, second = self._split(root, count)
         if reverse:
-            (first, second) = (second, first)
+            first, second = (second, first)
         self._roots[start] = first
         self._roots[index] = second
         self._reverse[index] = reverse
@@ -419,7 +422,7 @@ class SortableArray:
 
     def set(self, index, key, value):
         """現在のindex番目のキーと値を置き換える。"""
-        (old, _) = self.get(index)
+        old, _ = self.get(index)
         if key != old and key in self._used:
             raise ValueError('key is already present')
         self._cut(index)
@@ -470,9 +473,9 @@ class SortableArray:
         start = self._starts.next(0)
         while start < self.n:
             root = self._roots[start]
-            (left, right) = (self._left, self._right)
+            left, right = (self._left, self._right)
             if self._reverse[start]:
-                (left, right) = (right, left)
+                left, right = (right, left)
             stack = []
             while root or stack:
                 while root:
@@ -495,20 +498,20 @@ class SortableArray:
 import sys
 
 def op(first, second):
-    (a, b) = (first >> 30, first & 1073741823)
-    (c, d) = (second >> 30, second & 1073741823)
+    a, b = (first >> 30, first & 1073741823)
+    c, d = (second >> 30, second & 1073741823)
     return a * c % 998244353 << 30 | (b * c + d) % 998244353
 read = sys.stdin.buffer.readline
-(n, q) = map(int, read().split())
+n, q = map(int, read().split())
 items = []
 for _ in range(n):
-    (key, a, b) = map(int, read().split())
+    key, a, b = map(int, read().split())
     items.append((key, a << 30 | b))
 data = SortableArray(op, 1 << 30, items)
 answers = []
 for _ in range(q):
     query = list(map(int, read().split()))
-    (kind, left, right) = query[:3]
+    kind, left, right = query[:3]
     if kind == 0:
         data.set(left, right, query[3] << 30 | query[4])
     elif kind == 1:

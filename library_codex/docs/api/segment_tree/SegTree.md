@@ -10,7 +10,7 @@
 ## できること
 
 - 任意の結合的演算で一点更新・半開区間集約を O(log N) で処理できる。
-- add(index, value)で一点をop(value, current)へ更新でき、非可換演算でも順序が固定される。
+- add(i, x)で一点をop(x, current)へ更新でき、非可換演算でも順序が固定される。
 - 文字列結合や行列積のような非可換演算でも、左から右の順序を保って集約できる。
 - prefixの集約値に対する単調な条件を使い、条件が崩れる最初の境界を O(log N) で探せる。
 
@@ -22,23 +22,24 @@ from library_codex.segment_tree.SegTree import SegTree
 
 ## Class `SegTree`
 
-一点更新・区間集約・境界探索を行う汎用SegTreeを扱う `SegTree`。
+一点更新、区間の左から右への集約、条件を満たす区間の境界探索を行う。
 
-- constructor: [`SegTree(op, identity, values)`](../../../segment_tree/SegTree.py#L12)
-- 引数: `op`: 結合的な二項演算 `op(left, right)`<br>`identity`: 演算 `op` の単位元<br>`values`: 初期値のiterable。整数ならsizeを表す場合がある
+- constructor: [`SegTree(op, e, lst)`](../../../segment_tree/SegTree.py#L12)
+- 引数: `op`: op(a, b)で左側aと右側bを結合する。結合則が必要。<br>`e`: op(e, x)とop(x, e)がxになる単位元。<br>`lst`: 初期値の列、または0以上の要素数。
 - 返り値: `SegTree` instance
-- 計算量: —
+- 計算量: O(N)回のop呼び出しとO(N)個の値の保存
+- 作成後: lstを初期値とする列。整数NならN個のeで初期化する。set・addで更新し、prod・max_right・min_leftで調べられる。
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
-| [`set(index, value)`](../../../segment_tree/SegTree.py#L31) | method | index番目の値をvalueへ置き換える。 | `index`: 位置<br>`value`: 追加・設定・問い合わせる値 | `None` | — |
-| [`add(index, value)`](../../../segment_tree/SegTree.py#L41) | method | indexの現在値をop(value, current)で置き換える。O(log N)。 | `index`: 位置<br>`value`: 追加・設定・問い合わせる値 | `None` | O(log N) |
-| [`get(index)`](../../../segment_tree/SegTree.py#L52) | method | index番目に格納されている値を返す。 | `index`: 位置 | 指定対象に格納された値・edge object | — |
-| [`tolist()`](../../../segment_tree/SegTree.py#L55) | method | 現在の要素列をlistで返す。O(N)。 | なし | list[object] — 現在のindex順の要素列 | O(N) |
-| [`__str__()`](../../../segment_tree/SegTree.py#L59) | method | str(obj)・print(obj)で論理内容を表示する。 | なし | str instance | — |
-| [`__repr__()`](../../../segment_tree/SegTree.py#L62) | method | 対話環境・debugger向けに型名付きで表示する。 | なし | 数値または入力要素型 `'SegTree(%r)' % self.tolist()` | — |
-| [`prod(left, right)`](../../../segment_tree/SegTree.py#L65) | method | 半開区間 $[\mathrm{left},\mathrm{right})$ をopで左から畳み込む。 | `left`: 半開区間の左端（含む）<br>`right`: 半開区間の右端（含まない） | $\operatorname{op}(a_{\mathrm{left}},\ldots,a_{\mathrm{right}-1})$。空区間なら単位元e。 | — |
-| [`all_prod()`](../../../segment_tree/SegTree.py#L85) | method | 全区間 $[0,n)$ をopで左から畳み込む。 | なし | 全要素のopによる畳み込み。空なら単位元e。 | — |
-| [`max_right(left, predicate)`](../../../segment_tree/SegTree.py#L88) | method | 左端からpredicateを満たす最大の右端を探す。 | `left`: 半開区間の左端（含む）<br>`predicate`: 判定callback | 半開区間の右端index（int） | — |
-| [`min_left(right, predicate)`](../../../segment_tree/SegTree.py#L113) | method | 右端まででpredicateを満たす最小の左端を探す。 | `right`: 半開区間の右端（含まない）<br>`predicate`: 判定callback | 半開区間の左端index（int） | — |
-| [`__getitem__(index)`](../../../segment_tree/SegTree.py#L138) | method | obj[key] で取得する。 | `index`: 位置 | 格納値、sliceなら同種の部分構造 | — |
+| [`set(i, x)`](../../../segment_tree/SegTree.py#L33) | method | i番目の値をxへ置き換える。 | `i`: 位置<br>`x`: 新しい値。 | None — i番目と、それを含む区間の集約値を更新する。 | O(log(N+1))回のop呼び出し |
+| [`add(i, x)`](../../../segment_tree/SegTree.py#L43) | method | i番目の値をop(x, 現在値)へ置き換える。 | `i`: 位置<br>`x`: 現在値の左側へ結合する値。 | None — i番目と、それを含む区間の集約値を更新する。 | O(log(N+1))回のop呼び出し |
+| [`get(i)`](../../../segment_tree/SegTree.py#L54) | method | i番目の現在値を取得する。 | `i`: 位置 | 入力要素型 — i番目に保存されている値。 | O(1) |
+| [`tolist()`](../../../segment_tree/SegTree.py#L57) | method | 現在の全要素を順に取得する。 | なし | list[object] — 長さnの新しいlist。result[i]はi番目の現在値。 | O(N)時間・追加領域 |
+| [`__str__()`](../../../segment_tree/SegTree.py#L61) | method | 現在の要素列を文字列にする。 | なし | str — tolist()の内容の文字列。 | O(N+S)。Sは出力文字数 |
+| [`__repr__()`](../../../segment_tree/SegTree.py#L64) | method | 型名付きで現在の要素列を表示する。 | なし | str — SegTree([...])の形の文字列。 | O(N+S)。Sは出力文字数 |
+| [`prod(l, r)`](../../../segment_tree/SegTree.py#L67) | method | 半開区間[l, r)をopで左から畳み込む。 | `l`: 区間の左端。0以上r以下。<br>`r`: 区間に含まない右端。n以下。 | 入力要素型 — $\operatorname{op}(a_l,\ldots,a_{r-1})$。空区間なら単位元e。 | O(log(N+1))回のop呼び出し |
+| [`all_prod()`](../../../segment_tree/SegTree.py#L85) | method | 全区間 $[0,n)$ をopで左から畳み込む。 | なし | 入力要素型 — 全要素のopによる畳み込み。空なら単位元e。 | O(1) |
+| [`max_right(l, g)`](../../../segment_tree/SegTree.py#L88) | method | 左端lを固定し、gが真である最大の右端を求める。 | `l`: 固定する左端。0以上n以下。<br>`g`: g(e)が真で、右へ広げると真から偽へ一度だけ変わる判定。 | int — l以上n以下の右端r。g(prod(l, r))が真となる最大のr。全て満たせばn。 | O(log(N+1))回のop・g呼び出し |
+| [`min_left(r, g)`](../../../segment_tree/SegTree.py#L113) | method | 右端rを固定し、gが真である最小の左端を求める。 | `r`: 固定する右端。0以上n以下。-1はnを表す。<br>`g`: g(e)が真で、左へ広げると真から偽へ一度だけ変わる判定。 | int — 0以上r以下の左端l。g(prod(l, r))が真となる最小のl。全て満たせば0。 | O(log(N+1))回のop・g呼び出し |
+| [`__getitem__(index)`](../../../segment_tree/SegTree.py#L140) | method | 指定位置の現在値を取得する。 | `index`: 位置 | 入力要素型 — index番目に保存されている値。sliceは非対応。 | O(1) |

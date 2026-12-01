@@ -401,11 +401,14 @@ def test_catalog_range_assignment_and_compressed_coordinate_articles():
     assert "元の座標幅ではなく葉の個数" in lazy["article"]["markdown"]
     assert module_by_path(data, "library_codex.segment_tree.SegTree")["article"]
     for name in ("SegTree", "LazySegTree", "RangeAssignSegTree"):
-        article = module_by_path(data, "library_codex.segment_tree." + name)["article"]["markdown"]
+        item = module_by_path(data, "library_codex.segment_tree." + name)
+        article = item["article"]["markdown"]
         examples = re.findall(r"```python\n(.*?)\n```", article, re.S)
         assert examples
         for example in examples:
-            exec(compile(example, name + ".md", "exec"), {})
+            namespace = {}
+            exec(item["standaloneCode"], namespace)
+            exec(compile(example, name + ".md", "exec"), namespace)
 
 
 def test_catalog_graph_enumeration_and_steiner_articles():
@@ -600,6 +603,7 @@ def test_integer_utilities_and_bit_use_the_new_public_api_only():
     ("library_codex.fenwick_tree.BIT", "b = BIT(n=3)\nb.build(arr=[2, 0, 3])\nassert b.sum0(r=3) == 5\nassert b.bisect_left(w=3) == 3\nassert b.bisect_right(w=2) == 2\nassert b.bisect_left(w=6) == 4"),
     ("library_codex.combinatorics.Combination", "c = Comb(lim=20)\nassert c(a=5, b=2) == 10\nassert c.M(2, 1, 3) == 60\nassert c.F(a=5) == c.fac[5] == 120\nassert c.Fi(a=5) == c.finv[5]"),
     ("library_codex.tree.LCA", "t = LCA(edge=[[1], [0, 2], [1]])\nassert t(u=1, v=2) == 1\nassert t.dis(u=0, v=2) == 2"),
+    ("library_codex.segment_tree.SegTree", "t = SegTree(op=lambda a,b:a+b, e='', lst=['a','b'])\nt.add(i=1,x='X')\nassert t.prod(l=0,r=2) == 'aXb'\nassert t.min_left(r=-1,g=lambda s:'a' not in s) == 1\nassert not hasattr(t,'query')"),
 ])
 def test_original_interface_in_standalone(path, code, tmp_path):
     module = module_by_path(load_catalog(), path)
@@ -931,7 +935,7 @@ def test_math_descriptions_cover_common_library_families():
     segtree = module_by_path(data, "library_codex.segment_tree.SegTree")
     segtree_class = next(item for item in segtree["classes"] if item["name"] == "SegTree")
     prod = next(item for item in segtree_class["methods"] if item["name"] == "prod")
-    assert "$\\operatorname{op}(a_{\\mathrm{left}}" in prod["returnDescription"]
+    assert "$\\operatorname{op}(a_l" in prod["returnDescription"]
 
     assert all(
         not class_item["description"].endswith("を扱う。")
@@ -1383,3 +1387,22 @@ def test_tree_range_articles_and_standalone_contracts(path, name):
         table = namespace[name]([5, 2, 2, 5])
         assert table.mode(0, 4) == (5, 2)
         assert methods["mode"]["complexity"].startswith("O(B)")
+
+
+@pytest.mark.parametrize("name,expected", [
+    ("SegTree", "assert (total, right, left) == (7, 2, 2)"),
+    ("DualSegTree", "assert x == 3 and values == [3, 7, 7, 9]"),
+])
+def test_segtree_article_examples(name, expected, tmp_path):
+    module = module_by_path(load_catalog(), "library_codex.segment_tree." + name)
+    examples = re.findall(r"```python\n(.*?)```", module["article"]["markdown"], re.S)
+    assert examples
+    code = module["standaloneCode"] + "\n" + examples[0] + "\n" + expected
+    script = tmp_path / "example.py"
+    script.write_text(code, encoding="utf-8")
+    result = subprocess.run([sys.executable, "-I", str(script)], cwd=tmp_path, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    cls = next(item for item in module["classes"] if item["name"] == name)
+    for method in cls["methods"]:
+        assert method["complexity"]
+        assert method["returnDescription"]

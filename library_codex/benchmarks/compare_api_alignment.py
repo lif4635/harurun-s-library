@@ -17,6 +17,7 @@ MODULES = {
     "bit": "fenwick_tree/BIT.py",
     "comb": "combinatorics/Combination.py",
     "lca": "tree/LCA.py",
+    "segtree": "segment_tree/SegTree.py",
 }
 
 
@@ -53,7 +54,7 @@ def measure(case, revision, n, q):
         for i in range(q):
             a = i * 10007 % n
             checksum += choose(a, a // 3)
-    else:
+    elif case == "lca":
         graph = [[] for _ in range(n)]
         for v in range(1, n):
             p = (v - 1) // 2
@@ -64,6 +65,16 @@ def measure(case, revision, n, q):
         for i in range(q):
             u, v = i * 10007 % n, i * 9973 % n
             checksum += tree(u, v) + distance(u, v)
+    else:
+        tree = module.SegTree(lambda a, b: a + b, 0, [1] * n)
+        add, prod, search, reverse_search = tree.add, tree.prod, tree.max_right, tree.min_left
+        for i in range(q):
+            p = i * 10007 % n
+            add(p, 1)
+            checksum += prod(p // 2, p + 1)
+            limit = i % n + 1
+            checksum += search(0, lambda value: value <= limit)
+            checksum += reverse_search(n, lambda value: value <= limit)
     return {
         "seconds": time.perf_counter() - started,
         "rssKiB": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
@@ -80,6 +91,7 @@ def main():
     parser.add_argument("--repeat", type=int, default=3)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--case", choices=MODULES)
+    parser.add_argument("--cases", nargs="+", choices=MODULES)
     parser.add_argument("--revision")
     args = parser.parse_args()
     if args.case:
@@ -93,7 +105,7 @@ def main():
         "queries": args.queries,
         "cases": {},
     }
-    for case in MODULES:
+    for case in args.cases or MODULES:
         runs = {"before": [], "after": []}
         for iteration in range(args.repeat):
             order = [("before", args.baseline), ("after", "working")]

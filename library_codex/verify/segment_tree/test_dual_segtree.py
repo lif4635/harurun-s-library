@@ -23,6 +23,18 @@ def test_nested_noncommutative_updates():
     assert tree.tolist() == [13, 7, 7, 9]
 
 
+def test_root_update_reaches_leaf_without_debug_flush():
+    tree = DualSegTree(mapping, composition, (1, 0), [0] * 8)
+    tree.apply(0, 8, (1, 5))
+    assert tree.get(0) == 5
+    tree.apply(0, 4, (2, 1))
+    tree.apply(0, 8, (3, 2))
+    assert [tree.get(i) for i in range(8)] == [35] * 4 + [17] * 4
+    tree.set(0, 7)
+    tree.apply(0, 8, (0, 9))
+    assert tree.get(0) == tree.get(7) == 9
+
+
 def test_random_affine_updates_and_assignment():
     rng = random.Random(87215)
     for n in (0, 1, 2, 3, 7, 8, 9, 31, 32, 33):

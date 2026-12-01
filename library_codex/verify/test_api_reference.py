@@ -168,7 +168,9 @@ def test_api_reference_has_actionable_semantics():
     assert r"\sum_{i=l}^{r-1}a_i" in fenwick
 
     segtree = documents["docs/api/segment_tree/SegTree.md"]
-    assert r"\operatorname{op}(a_{\mathrm{left}}" in segtree
+    assert r"\operatorname{op}(a_l" in segtree
+    assert "SegTree(op, e, lst)" in segtree
+    assert "O(log(N+1))回のop・g呼び出し" in segtree
 
     assert "docs/api/algorithm/BasicAlgorithms.md" not in documents
     assert "docs/api/algorithm/MiscAlgorithms.md" not in documents

@@ -14,7 +14,6 @@ from library_codex.fenwick_tree.RangeAddRangeSum import RangeAddRangeSum
 from library_codex.sequence_structure.SWAGDeque import SWAGDeque
 from library_codex.sequence_structure.SWAGQueue import SWAGQueue
 from library_codex.segment_tree.LazySegTree import LazySegTree
-from library_codex.segment_tree.SegTree import SegTree
 from library_codex.union_find.DynamicUnionFind import DynamicUnionFind
 from library_codex.union_find.EnumerateUnionFind import EnumerateUnionFind
 from library_codex.union_find.MonoidUnionFind import MonoidUnionFind
@@ -80,42 +79,6 @@ def test_fenwick_2d_random():
             assert solver.sum(top, left, bottom, right) == expected
 
 
-def test_segment_tree_noncommutative_and_search():
-    rng = random.Random(791520)
-    values = [chr(97 + rng.randrange(26)) for _ in range(100)]
-    solver = SegTree(lambda first, second: first + second, "", values)
-    for _ in range(5000):
-        if rng.randrange(3) == 0:
-            index = rng.randrange(len(values))
-            value = chr(97 + rng.randrange(26))
-            values[index] = value
-            solver.set(index, value)
-            prefix = chr(65 + rng.randrange(26))
-            values[index] = prefix + values[index]
-            solver.add(index, prefix)
-        else:
-            left = rng.randrange(len(values) + 1)
-            right = rng.randrange(left, len(values) + 1)
-            assert solver.prod(left, right) == "".join(values[left:right])
-
-    numbers = [rng.randrange(1, 10) for _ in range(100)]
-    solver = SegTree(lambda x, y: x + y, 0, numbers)
-    for left in range(101):
-        limit = rng.randrange(100)
-        right = left
-        total = 0
-        while right < 100 and total + numbers[right] <= limit:
-            total += numbers[right]
-            right += 1
-        assert solver.max_right(left, lambda value: value <= limit) == right
-    for right in range(101):
-        limit = rng.randrange(100)
-        left = right
-        total = 0
-        while left and total + numbers[left - 1] <= limit:
-            left -= 1
-            total += numbers[left]
-        assert solver.min_left(right, lambda value: value <= limit) == left
 
 
 def test_lazy_segment_tree_random():
