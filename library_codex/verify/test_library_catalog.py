@@ -30,6 +30,8 @@ def load_catalog():
     "convolution.OrderedConvolution",
     "convolution.MaxMinConvolution",
     "optimization.FixedSizeSubsetSum",
+    "optimization.BoundedKnapsack",
+    "optimization.KnapsackMeetInMiddle",
     "ordered_set.IntervalMap",
     "spatial_structure.PrioritySearchTree",
     "range_query.OfflineRangeKth",

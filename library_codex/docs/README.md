@@ -69,10 +69,10 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [tree_query](api/tree_query/README.md) | path・部分木上の静的検索 | 3 | 0 | 3 | 15 |
 | [string](api/string/README.md) | 文字列アルゴリズム | 21 | 29 | 22 | 244 |
 | [string_sequence](api/string_sequence/README.md) | 編集距離・巡回shift・Lyndon分解・共通substring | 4 | 6 | 0 | 0 |
-| [optimization](api/optimization/README.md) | 最適化・DP高速化 | 19 | 17 | 11 | 54 |
+| [optimization](api/optimization/README.md) | 最適化・DP高速化 | 21 | 19 | 11 | 54 |
 | [geometry](api/geometry/README.md) | 幾何・2次元点 | 18 | 26 | 2 | 3 |
 | [game](api/game/README.md) | 組合せゲーム | 6 | 8 | 7 | 43 |
 | [heuristic](api/heuristic/README.md) | ヒューリスティック探索 | 4 | 0 | 5 | 9 |
 | [random](api/random/README.md) | 乱数・ランダムグラフ | 2 | 0 | 4 | 37 |
 
-合計: **419 modules / 550 functions / 249 classes / 1602 methods・properties**。
+合計: **421 modules / 552 functions / 249 classes / 1602 methods・properties**。

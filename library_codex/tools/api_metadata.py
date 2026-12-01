@@ -9025,6 +9025,26 @@ API_DETAILS_BY_SYMBOL[(_dioph_module, "LinearDiophantine", "kth")] = {
 API_DETAILS_BY_SYMBOL[(_dioph_module, "LinearDiophantine", "__repr__")] = {
     "description": "解の個数と最初の解を表示する。", "returnFormat": "str", "returnDescription": "LinearDiophantine(count=..., first=...)。解がなければfirst=None。全解は列挙しない。",
 }
+_bounded_module = "optimization/BoundedKnapsack.py"
+MODULE_CAPABILITIES[_bounded_module] = ("品物ごとの個数制限を守り、各総重量での最大価値をO(NW)で求める。",)
+SEARCH_TERMS_BY_MODULE[_bounded_module] = ("個数制限付きナップサック", "多重ナップサック", "単調キュー")
+COMPLEXITY_BY_MODULE[_bounded_module] = {"knapsack_bounded": "O(N(W+1))時間・O(W+1)空間。Nは品物の種類数、Wはcapacity。整数演算をO(1)とする"}
+API_DETAILS_BY_SYMBOL[(_bounded_module, None, "knapsack_bounded")] = {
+    "description": "品物iを0個からcounts[i]個まで選び、総重量ごとの最大価値を求める。",
+    "argumentDescriptions": {"weights": "各種類1個の非負整数の重さ。", "values": "各種類1個の整数の価値。負でもよい。", "counts": "各種類の使用可能個数。非負整数で、weights・valuesと同じ長さ。", "capacity": "総重量の上限の非負整数。上限を含む。"},
+    "returnFormat": "list[int | None]",
+    "returnDescription": "長さcapacity+1。result[s]は総重量がちょうどsの最大価値。到達不能ならNone。容量以下の最大値はNone以外の要素の最大値。入力は変更しない。",
+}
+_mitm_module = "optimization/KnapsackMeetInMiddle.py"
+MODULE_CAPABILITIES[_mitm_module] = ("容量が大きい0/1ナップサックを、不要な状態を除いた半分全列挙で解く。",)
+SEARCH_TERMS_BY_MODULE[_mitm_module] = ("半分全列挙", "ナップサック", "meet in the middle")
+COMPLEXITY_BY_MODULE[_mitm_module] = {"knapsack_mitm": "最悪O(N+2^ceil(N/2))時間・空間。Nは品物数。整数演算をO(1)とする"}
+API_DETAILS_BY_SYMBOL[(_mitm_module, None, "knapsack_mitm")] = {
+    "description": "各品物を高々1個選び、総重量が容量以下となる最大価値を求める。",
+    "argumentDescriptions": {"weights": "各品物の非負整数の重さ。", "values": "各品物の整数の価値。負でもよい。weightsと同じ長さ。", "capacity": "総重量の上限の非負整数。上限を含む。"},
+    "returnFormat": "int", "returnDescription": "容量以下で達成できる最大価値。何も選ばない場合を含むため0以上。選んだ品物の添字は返さず、入力は変更しない。",
+}
+
 _diff_module = "shortest_path/DifferenceConstraints.py"
 SEARCH_TERMS_BY_MODULE[_diff_module] = ("差分制約", "牛ゲー", "不等式", "実行可能解")
 CLASS_DETAILS_BY_SYMBOL[(_diff_module, "DifferenceConstraints")] = {
