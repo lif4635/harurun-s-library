@@ -43,7 +43,7 @@ class BinaryTrie:
         if node < 0:
             self.root = self._new(value, -1, -1, -1, amount)
             return
-        (left, right, bit, key, count) = (self.left, self.right, self.bit, self.key, self.count)
+        left, right, bit, key, count = (self.left, self.right, self.bit, self.key, self.count)
         path = []
         while bit[node] >= 0:
             path.append(node)
@@ -79,7 +79,7 @@ class BinaryTrie:
             return 0
         value ^= self.lazy
         node = self.root
-        (left, right, bit) = (self.left, self.right, self.bit)
+        left, right, bit = (self.left, self.right, self.bit)
         if node < 0:
             return 0
         while bit[node] >= 0:
@@ -91,7 +91,7 @@ class BinaryTrie:
             return 0
         value ^= self.lazy
         node = self.root
-        (left, right, bit, count) = (self.left, self.right, self.bit, self.count)
+        left, right, bit, count = (self.left, self.right, self.bit, self.count)
         path = []
         while bit[node] >= 0:
             path.append(node)
@@ -127,12 +127,12 @@ class BinaryTrie:
         node = self.root
         if node < 0 or not 0 <= index < self.count[node]:
             raise IndexError('kth index out of range')
-        (left, right, bit, count, lazy) = (self.left, self.right, self.bit, self.count, self.lazy)
+        left, right, bit, count, lazy = (self.left, self.right, self.bit, self.count, self.lazy)
         while bit[node] >= 0:
             if lazy >> bit[node] & 1:
-                (zero, one) = (right[node], left[node])
+                zero, one = (right[node], left[node])
             else:
-                (zero, one) = (left[node], right[node])
+                zero, one = (left[node], right[node])
             if index < count[zero]:
                 node = zero
             else:
@@ -149,7 +149,7 @@ class BinaryTrie:
     def bisect_left(self, value):
         node = self.root
         result = 0
-        (left, right, bit, key, count, lazy) = (self.left, self.right, self.bit, self.key, self.count, self.lazy)
+        left, right, bit, key, count, lazy = (self.left, self.right, self.bit, self.key, self.count, self.lazy)
         while node >= 0:
             shift = bit[node] + 1
             prefix = (key[node] ^ lazy) >> shift
@@ -159,9 +159,9 @@ class BinaryTrie:
             if prefix > target or shift == 0:
                 return result
             if lazy >> bit[node] & 1:
-                (zero, one) = (right[node], left[node])
+                zero, one = (right[node], left[node])
             else:
-                (zero, one) = (left[node], right[node])
+                zero, one = (left[node], right[node])
             if value >> bit[node] & 1:
                 result += count[zero]
                 node = one
@@ -176,7 +176,7 @@ class BinaryTrie:
         if value < 0:
             raise ValueError('xor query must be nonnegative')
         physical = value ^ self.lazy
-        (left, right, bit) = (self.left, self.right, self.bit)
+        left, right, bit = (self.left, self.right, self.bit)
         while bit[node] >= 0:
             node = right[node] if physical >> bit[node] & 1 else left[node]
         return self.key[node] ^ self.lazy
@@ -196,7 +196,7 @@ class BinaryTrie:
         result = []
         if self.root < 0:
             return result
-        (left, right, bit, lazy) = (self.left, self.right, self.bit, self.lazy)
+        left, right, bit, lazy = (self.left, self.right, self.bit, self.lazy)
         stack = [self.root]
         while stack:
             node = stack.pop()
@@ -224,7 +224,7 @@ def solve(problem):
         q = int(read())
         tree = BinaryTrie()
         for _ in range(q):
-            (kind, x) = map(int, read().split())
+            kind, x = map(int, read().split())
             if kind == 0:
                 if x not in tree:
                     tree.add(x)
@@ -233,11 +233,11 @@ def solve(problem):
             else:
                 answers.append(tree.xor_min(x) ^ x)
     else:
-        (n, q) = map(int, read().split())
+        n, q = map(int, read().split())
         values = list(map(int, read().split()))
         parents = list(map(int, read().split()))
         tree = [[] for _ in range(n)]
-        for (v, p) in enumerate(parents, 1):
+        for v, p in enumerate(parents, 1):
             tree[p].append(v)
             tree[v].append(p)
         if problem == 'subtree_dsu':
@@ -253,16 +253,16 @@ def solve(problem):
             bit = BIT(q + 1)
 
             def add(v):
-                for (t, x) in changes[v]:
+                for t, x in changes[v]:
                     bit.add(t, x)
 
             def remove(v):
-                for (t, x) in changes[v]:
+                for t, x in changes[v]:
                     bit.add(t, -x)
 
             def query(v):
                 for t in queries[v]:
-                    answers[t] = bit.prefix_sum(t + 1)
+                    answers[t] = bit.sum0(t + 1)
             DSUOnTree(tree).run(add, query, remove)
             answers = [x for x in answers if x is not None]
         else:

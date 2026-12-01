@@ -153,6 +153,7 @@ def test_api_reference_has_actionable_semantics():
 
     combination = documents["docs/api/combinatorics/Combination.md"]
     assert r"$\binom{n}{k}" in combination
+    assert r"$\binom{a}{b}" in combination
 
     min_plus = documents["docs/api/convolution/MinPlusConvolution.md"]
     assert r"$c_k=\min_{i+j=k}" in min_plus
@@ -164,7 +165,7 @@ def test_api_reference_has_actionable_semantics():
     assert r"\pmod{x^{\mathrm{degree}}}" in fps
 
     fenwick = documents["docs/api/fenwick_tree/BIT.md"]
-    assert r"\sum_{i=\mathrm{left}}^{\mathrm{right}-1}a_i" in fenwick
+    assert r"\sum_{i=l}^{r-1}a_i" in fenwick
 
     segtree = documents["docs/api/segment_tree/SegTree.md"]
     assert r"\operatorname{op}(a_{\mathrm{left}}" in segtree

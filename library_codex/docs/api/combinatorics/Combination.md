@@ -4,7 +4,7 @@
 階乗表を使うCombと、小さいk向けの乗法式で二項係数を計算する。
 
 - source: [`combinatorics/Combination.py`](../../../combinatorics/Combination.py)
-- 公開API: function 1、class 1、method/property 9（Python protocol 1を含む）
+- 公開API: function 1、class 1、method/property 10（Python protocol 1を含む）
 
 ## できること
 
@@ -27,25 +27,27 @@ from library_codex.combinatorics.Combination import comb_small_k, Comb
 
 | signature | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- |
-| [`comb_small_k(n, k, mod=DEFAULT_MOD)`](../../../combinatorics/Combination.py#L89) | $n$ が大きく $k$ が小さいとき、二項係数 $\binom{n}{k}$ を乗法式で求める。 | `n`: 二項係数C(n, k)の上側。0以上の整数<br>`k`: n個から選ぶ個数。範囲外なら結果は0<br>`mod`: 法。Combでは素数を使い、comb_small_kでは1からmin(k, n-k)までがmodで可逆である必要がある。省略時: `DEFAULT_MOD` | int — 二項係数 $\binom{n}{k}$ を $\mathrm{mod}$ で割った余り。$0 \le k \le n$ でなければ0 | O(min(k, n-k)) |
+| [`comb_small_k(n, k, mod=DEFAULT_MOD)`](../../../combinatorics/Combination.py#L102) | $n$ が大きく $k$ が小さいとき、二項係数 $\binom{n}{k}$ を乗法式で求める。 | `n`: 二項係数C(n, k)の上側。0以上の整数<br>`k`: n個から選ぶ個数。範囲外なら結果は0<br>`mod`: 法。Combでは素数を使い、comb_small_kでは1からmin(k, n-k)までがmodで可逆である必要がある。省略時: `DEFAULT_MOD` | int — 二項係数 $\binom{n}{k}$ を $\mathrm{mod}$ で割った余り。$0 \le k \le n$ でなければ0 | O(min(k, n-k)) |
 
 ## Class `Comb`
 
 素数mod上の階乗表を必要なところまで自動で拡張する。
 
-- constructor: [`Comb(size=0, mod=DEFAULT_MOD)`](../../../combinatorics/Combination.py#L10)
-- 引数: `size`: 要素数・universe size。省略時: `0`<br>`mod`: 法。Combでは素数を使い、comb_small_kでは1からmin(k, n-k)までがmodで可逆である必要がある。省略時: `DEFAULT_MOD`
+- constructor: [`Comb(lim=0, mod=DEFAULT_MOD)`](../../../combinatorics/Combination.py#L10)
+- 引数: `lim`: 前計算する階乗の最大添字。0以上mod未満。省略時: `0`<br>`mod`: 法。Combでは素数を使い、comb_small_kでは1からmin(k, n-k)までがmodで可逆である必要がある。省略時: `DEFAULT_MOD`
 - 返り値: `Comb` instance
-- 計算量: 構築 O(size)
+- 計算量: O(lim + log mod)
+- 作成後: limまでの階乗表facと逆階乗表finvを保持する。C・P・H・M・F・Fi・inv・catalanを使える。
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
-| [`ensure(size)`](../../../combinatorics/Combination.py#L17) | method | 階乗表と逆階乗表をsizeまで拡張する。 | `size`: 要素数・universe size | `None` | 追加したtable要素数に比例（全呼び出しを通して償却 O(max size)） |
-| [`F(n)`](../../../combinatorics/Combination.py#L33) | method | 階乗 $n!\bmod\mathrm{mod}$ を返す。 | `n`: 二項係数C(n, k)の上側。0以上の整数 | int — $n!\bmod\mathrm{mod}$。 | 償却 O(1)、table拡張分を除く |
-| [`Fi(n)`](../../../combinatorics/Combination.py#L40) | method | 逆階乗 $(n!)^{-1}\bmod\mathrm{mod}$ を返す。 | `n`: 二項係数C(n, k)の上側。0以上の整数 | int — $n!\,x\equiv1\pmod{\mathrm{mod}}$ を満たす $x$。 | 償却 O(1)、table拡張分を除く |
-| [`inv(n)`](../../../combinatorics/Combination.py#L47) | method | 正の整数 $n$ の乗法逆元 $n^{-1}\bmod\mathrm{mod}$ を返す。 | `n`: 逆元を求める整数。$1\le n<\mathrm{mod}$。 | int — $n\,x\equiv1\pmod{\mathrm{mod}}$ を満たす $x$。 | 償却 O(1)、table拡張分を除く |
-| [`C(n, k)`](../../../combinatorics/Combination.py#L54) | method | 二項係数 $\binom{n}{k}\bmod\mathrm{mod}$ を返す。 | `n`: 二項係数C(n, k)の上側。0以上の整数<br>`k`: n個から選ぶ個数。範囲外なら結果は0 | int — $\binom{n}{k}\bmod\mathrm{mod}$。$0\le k\le n$ でなければ0。 | 償却 O(1)、table拡張分を除く |
-| [`__call__(n, k)`](../../../combinatorics/Combination.py#L62) | method | `C(n, k)` と同じく $\binom{n}{k}\bmod\mathrm{mod}$ を返す。 | `n`: 二項係数C(n, k)の上側。0以上の整数<br>`k`: n個から選ぶ個数。範囲外なら結果は0 | int — $\binom{n}{k}\bmod\mathrm{mod}$。$0\le k\le n$ でなければ0。 | 償却 O(1)、table拡張分を除く |
-| [`P(n, k)`](../../../combinatorics/Combination.py#L66) | method | 順列数 $P(n,k)=n!/(n-k)!$ を $\mathrm{mod}$ で割った余りを返す。 | `n`: 二項係数C(n, k)の上側。0以上の整数<br>`k`: n個から選ぶ個数。範囲外なら結果は0 | int — $P(n,k)\bmod\mathrm{mod}$。$0\le k\le n$ でなければ0。 | 償却 O(1)、table拡張分を除く |
-| [`H(n, k)`](../../../combinatorics/Combination.py#L73) | method | $n$ 種類から重複を許して $k$ 個選ぶ重複組合せ $H(n,k)=\binom{n+k-1}{k}$ を返す。 | `n`: 二項係数C(n, k)の上側。0以上の整数<br>`k`: n個から選ぶ個数。範囲外なら結果は0 | int — $H(n,k)\bmod\mathrm{mod}$。 | 償却 O(1)、table拡張分を除く |
-| [`catalan(n, m, k=0)`](../../../combinatorics/Combination.py#L79) | method | $(0,0)$ から右へ $n$ 回、上へ $m$ 回進み、途中の全ての点で $y\le x+k$ を保つ格子路の本数を求める。境界 $y=x+k$ 上は通れる。 | `n`: 右へ進む回数。0以上。<br>`m`: 上へ進む回数。0以上。<br>`k`: 許す高さの差。経路は $y\le x+k$ を満たす。省略時: `0` | int — 条件を満たす格子路数をmodで割った余り。終点が境界より上なら0。 | 償却 O(1)、table拡張分を除く |
+| [`ensure(size)`](../../../combinatorics/Combination.py#L17) | method | 階乗表と逆階乗表をsizeまで拡張する。 | `size`: 要素数・universe size | `None` | O(1)。表拡張時は O(追加要素数 + log mod) |
+| [`F(a)`](../../../combinatorics/Combination.py#L33) | method | 階乗 $a!\bmod\mathrm{mod}$ を返す。 | `a`: 階乗を求める整数。0以上mod未満。 | int — $a!\bmod\mathrm{mod}$。 | O(1)。表拡張時は O(追加要素数 + log mod) |
+| [`Fi(a)`](../../../combinatorics/Combination.py#L40) | method | 逆階乗 $(a!)^{-1}\bmod\mathrm{mod}$ を返す。 | `a`: 逆階乗を求める整数。0以上mod未満。 | int — $a!\,x\equiv1\pmod{\mathrm{mod}}$ を満たす $x$。 | O(1)。表拡張時は O(追加要素数 + log mod) |
+| [`inv(n)`](../../../combinatorics/Combination.py#L47) | method | 正の整数 $n$ の乗法逆元 $n^{-1}\bmod\mathrm{mod}$ を返す。 | `n`: 逆元を求める整数。$1\le n<\mathrm{mod}$。 | int — $n\,x\equiv1\pmod{\mathrm{mod}}$ を満たす $x$。 | O(1)。表拡張時は O(追加要素数 + log mod) |
+| [`C(a, b)`](../../../combinatorics/Combination.py#L54) | method | 二項係数 $\binom{a}{b}\bmod\mathrm{mod}$ を返す。 | `a`: 区別できるものの総数。<br>`b`: 選ぶ個数。 | int — $\binom{a}{b}\bmod\mathrm{mod}$。$0\le b\le a$ でなければ0。 | O(1)。表拡張時は O(追加要素数 + log mod) |
+| [`__call__(a, b)`](../../../combinatorics/Combination.py#L62) | method | `C(a, b)` と同じく $\binom{a}{b}\bmod\mathrm{mod}$ を返す。 | `a`: 区別できるものの総数。<br>`b`: 選ぶ個数。 | int — $\binom{a}{b}\bmod\mathrm{mod}$。$0\le b\le a$ でなければ0。 | O(1)。表拡張時は O(追加要素数 + log mod) |
+| [`P(a, b)`](../../../combinatorics/Combination.py#L66) | method | 順列数 $P(a,b)=a!/(a-b)!$ を $\mathrm{mod}$ で割った余りを返す。 | `a`: 区別できるものの総数。<br>`b`: 選んで並べる個数。 | int — $P(a,b)\bmod\mathrm{mod}$。$0\le b\le a$ でなければ0。 | O(1)。表拡張時は O(追加要素数 + log mod) |
+| [`H(a, b)`](../../../combinatorics/Combination.py#L73) | method | $a$ 種類から重複を許して $b$ 個選ぶ重複組合せ $H(a,b)=\binom{a+b-1}{b}$ を返す。 | `a`: 種類数。<br>`b`: 重複を許して選ぶ個数。 | int — $H(a,b)\bmod\mathrm{mod}$。 | O(1)。表拡張時は O(追加要素数 + log mod) |
+| [`M(*k)`](../../../combinatorics/Combination.py#L79) | method | 各種類の個数を渡して、区別できる並べ方の総数を求める。 | `*k`: 種類ごとの個数を可変長引数で渡す。例: M(2, 1, 3)。 | int — $(\sum_i k_i)!/\prod_i k_i!$ をmodで割った余り。負の個数を含むなら0、引数なしなら1。 | O(len(k))。表を拡張する場合は追加要素数とlog modの和を加える |
+| [`catalan(n, m, k=0)`](../../../combinatorics/Combination.py#L92) | method | $(0,0)$ から右へ $n$ 回、上へ $m$ 回進み、途中の全ての点で $y\le x+k$ を保つ格子路の本数を求める。境界 $y=x+k$ 上は通れる。 | `n`: 右へ進む回数。0以上。<br>`m`: 上へ進む回数。0以上。<br>`k`: 許す高さの差。経路は $y\le x+k$ を満たす。省略時: `0` | int — 条件を満たす格子路数をmodで割った余り。終点が境界より上なら0。 | O(1)。表拡張時は O(追加要素数 + log mod) |

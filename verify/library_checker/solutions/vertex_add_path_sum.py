@@ -30,7 +30,7 @@ class HeavyLightDecomposition:
         stack = [(root, root)]
         timer = 0
         while stack:
-            (u, h) = stack.pop()
+            u, h = stack.pop()
             while u != -1:
                 head[u] = h
                 tin[u] = timer
@@ -114,9 +114,9 @@ class HeavyLightDecomposition:
                 res.append((tin[head[v]], tin[v] + 1))
                 v = parent[head[v]]
         if depth[u] > depth[v]:
-            (l, r) = (tin[v] + edge, tin[u] + 1)
+            l, r = (tin[v] + edge, tin[u] + 1)
         else:
-            (l, r) = (tin[u] + edge, tin[v] + 1)
+            l, r = (tin[u] + edge, tin[v] + 1)
         if l < r:
             res.append((l, r))
         return res
@@ -136,11 +136,11 @@ class HeavyLightDecomposition:
                 down.append((tin[head[v]], tin[v] + 1, False))
                 v = parent[head[v]]
         if depth[u] > depth[v]:
-            (l, r) = (tin[v] + edge, tin[u] + 1)
+            l, r = (tin[v] + edge, tin[u] + 1)
             if l < r:
                 up.append((l, r, True))
         else:
-            (l, r) = (tin[u] + edge, tin[v] + 1)
+            l, r = (tin[u] + edge, tin[v] + 1)
             if l < r:
                 down.append((l, r, False))
         up.extend(reversed(down))
@@ -155,77 +155,97 @@ HLD = HeavyLightDecomposition
 '一点加算・prefix和・区間和を対数時間で扱うBIT。'
 
 class BIT:
-    __slots__ = ('n', 'bit')
+    __slots__ = ('n', 'data')
 
-    def __init__(self, values):
-        if isinstance(values, int):
-            if values < 0:
+    def __init__(self, n):
+        if isinstance(n, int):
+            if n < 0:
                 raise ValueError('size must be nonnegative')
-            self.n = values
-            self.bit = [0] * (values + 1)
-        else:
-            values = list(values)
-            n = len(values)
-            bit = [0] + values
-            for index in range(1, n + 1):
-                parent = index + (index & -index)
-                if parent <= n:
-                    bit[parent] += bit[index]
             self.n = n
-            self.bit = bit
+            self.data = [0] * (n + 1)
+        else:
+            values = list(n)
+            self.n = len(values)
+            self.build(values)
 
-    def add(self, index, value):
-        """a[index]へvalueを加える。"""
-        index += 1
-        bit = self.bit
-        while index <= self.n:
-            bit[index] += value
-            index += index & -index
+    def build(self, arr):
+        """長さnのarrで全要素を置き換える。O(n)。"""
+        data = [0]
+        data.extend(arr)
+        n = self.n
+        if len(data) != n + 1:
+            raise ValueError('arr must have length n')
+        for i in range(1, n + 1):
+            parent = i + (i & -i)
+            if parent <= n:
+                data[parent] += data[i]
+        self.data = data
 
-    def prefix_sum(self, right):
-        """半開区間[0, right)の和を返す。"""
+    def add(self, p, x):
+        """a[p]へxを加える。"""
+        p += 1
+        data = self.data
+        while p <= self.n:
+            data[p] += x
+            p += p & -p
+
+    def sum0(self, r):
+        """半開区間[0, r)の和を返す。"""
         result = 0
-        bit = self.bit
-        while right:
-            result += bit[right]
-            right &= right - 1
+        data = self.data
+        while r:
+            result += data[r]
+            r &= r - 1
         return result
 
-    def sum(self, left, right=None):
-        """[left, right)の和を返す。right省略時は[0, left)の和。"""
-        if right is None:
-            return self.prefix_sum(left)
-        return self.prefix_sum(right) - self.prefix_sum(left)
+    def sum(self, l, r):
+        """半開区間[l, r)の和を返す。"""
+        return self.sum0(r) - self.sum0(l)
 
-    def get(self, index):
-        """a[index]を返す。"""
-        return self.sum(index, index + 1)
+    def get(self, p):
+        """a[p]を返す。"""
+        return self.sum(p, p + 1)
 
     def set(self, index, value):
         """a[index]をvalueへ置き換える。"""
         self.add(index, value - self.get(index))
 
-    def lower_bound(self, target):
-        """prefix和がtarget以上になる最小の右端を返す。"""
-        if target <= 0:
+    def bisect_left(self, w):
+        """sum0(r) >= wとなる最小のr。なければn+1。要素は非負。"""
+        if w <= 0:
             return 0
         index = 0
         step = 1 << self.n.bit_length() - 1 if self.n else 0
-        bit = self.bit
+        bit = self.data
         while step:
             next_index = index + step
-            if next_index <= self.n and bit[next_index] < target:
-                target -= bit[next_index]
+            if next_index <= self.n and bit[next_index] < w:
+                w -= bit[next_index]
                 index = next_index
             step >>= 1
-        return index if index < self.n else self.n
+        return index + 1
+
+    def bisect_right(self, w):
+        """sum0(r) <= wとなる最大のrを返す。wと要素は非負。"""
+        if w < 0:
+            raise ValueError('w must be nonnegative')
+        index = 0
+        step = 1 << self.n.bit_length() - 1 if self.n else 0
+        data = self.data
+        while step:
+            next_index = index + step
+            if next_index <= self.n and data[next_index] <= w:
+                w -= data[next_index]
+                index = next_index
+            step >>= 1
+        return index
 
     def __len__(self):
         return self.n
 
     def tolist(self):
         """現在の要素列をlistで返す。O(N)。"""
-        values = self.bit[1:]
+        values = self.data[1:]
         for index in range(self.n, 0, -1):
             parent = index + (index & -index)
             if parent <= self.n:
@@ -241,22 +261,22 @@ import sys
 
 def solve():
     data = iter(map(int, sys.stdin.buffer.read().split()))
-    (n, q) = (next(data), next(data))
+    n, q = (next(data), next(data))
     values = [next(data) for _ in range(n)]
     graph = [[] for _ in range(n)]
     for _ in range(n - 1):
-        (u, v) = (next(data), next(data))
+        u, v = (next(data), next(data))
         graph[u].append(v)
         graph[v].append(u)
     tree = HeavyLightDecomposition(graph)
     bit = BIT([values[v] for v in tree.rev])
     answer = []
     for _ in range(q):
-        (kind, u, v) = (next(data), next(data), next(data))
+        kind, u, v = (next(data), next(data), next(data))
         if kind == 0:
             bit.add(tree.tin[u], v)
         else:
-            answer.append(str(sum((bit.sum(l, r) for (l, r) in tree.path(u, v)))))
+            answer.append(str(sum((bit.sum(l, r) for l, r in tree.path(u, v)))))
     print('\n'.join(answer))
 if __name__ == '__main__':
     solve()

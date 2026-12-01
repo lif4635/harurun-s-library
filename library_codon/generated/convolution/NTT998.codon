@@ -190,7 +190,7 @@ def _butterfly(values: list[int], tables=None, stride=1):
             values[i] %= MOD
         return values
     if tables is not None:
-        (binary, first, second, third) = tables
+        binary, first, second, third = tables
     height = (size - 1).bit_length()
     level = 0
     mod = MOD
@@ -251,7 +251,7 @@ def _butterfly_inv(values: list[int], tables=None, keep_bit=0, stride=1):
             values[i] %= MOD
         return values
     if tables is not None:
-        (binary, first, second, third) = tables
+        binary, first, second, third = tables
     height = (size - 1).bit_length()
     level = height
     keep_bit *= stride
@@ -335,14 +335,14 @@ def _multiply_naive(first: list[int], second: list[int]):
     if first_size == 0 or second_size == 0:
         return []
     if first_size < second_size:
-        (first, second) = (second, first)
-        (first_size, second_size) = (second_size, first_size)
+        first, second = (second, first)
+        first_size, second_size = (second_size, first_size)
     result = [0] * (first_size + second_size - 1)
     mod = MOD
-    for (index, left) in enumerate(first):
+    for index, left in enumerate(first):
         left %= mod
         if left:
-            for (offset, right) in enumerate(second):
+            for offset, right in enumerate(second):
                 result[index + offset] = (result[index + offset] + left * (right % MOD)) % MOD
         if index & 7 == 7:
             start = index
@@ -390,8 +390,8 @@ def multiply(first: list[int], second: list[int]):
     if min(first_size, second_size) <= 60:
         return _multiply_naive(first, second)
     if first_size < second_size:
-        (first, second) = (second, first)
-        (first_size, second_size) = (second_size, first_size)
+        first, second = (second, first)
+        first_size, second_size = (second_size, first_size)
     output_size = first_size + second_size - 1
     lower_power = 1 << output_size.bit_length() - 1
     boundary_excess = output_size - lower_power
@@ -402,7 +402,7 @@ def multiply(first: list[int], second: list[int]):
         for index in range(tail_start, first_size):
             left = first[index] % MOD
             if left:
-                for (offset, right) in enumerate(second):
+                for offset, right in enumerate(second):
                     prefix[index + offset] = (prefix[index + offset] + left * (right % MOD)) % MOD
         for index in range(tail_start, output_size):
             prefix[index] %= MOD
@@ -416,7 +416,7 @@ def square(series: list[int]):
         return []
     if size <= 60:
         result = [0] * (2 * size - 1)
-        for (index, left) in enumerate(series):
+        for index, left in enumerate(series):
             left %= MOD
             result[index << 1] = (result[index << 1] + left * left) % MOD
             for offset in range(index + 1, size):

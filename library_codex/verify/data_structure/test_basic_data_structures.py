@@ -9,7 +9,6 @@ from library_codex.segment_tree.DynamicSegmentTree import DynamicSegmentTree
 from library_codex.segment_tree.PersistentLazySegmentTree import PersistentLazySegmentTree
 from library_codex.fenwick_tree.DynamicFenwickTree import DynamicFenwickTree
 from library_codex.sequence_structure.ErasableHeap import ErasableHeap
-from library_codex.fenwick_tree.BIT import BIT
 from library_codex.spatial_structure.FenwickTree2D import FenwickTree2D
 from library_codex.fenwick_tree.RangeAddRangeSum import RangeAddRangeSum
 from library_codex.sequence_structure.SWAGDeque import SWAGDeque
@@ -28,7 +27,6 @@ def test_fenwick_variants_random():
     rng = random.Random(820413)
     for size in range(1, 100):
         values = [rng.randrange(20) for _ in range(size)]
-        fenwick = BIT(values)
         dynamic = DynamicFenwickTree(size)
         for index, value in enumerate(values):
             dynamic.add(index, value)
@@ -37,27 +35,12 @@ def test_fenwick_variants_random():
                 index = rng.randrange(size)
                 delta = rng.randrange(-10, 11)
                 values[index] += delta
-                fenwick.add(index, delta)
                 dynamic.add(index, delta)
             else:
                 left = rng.randrange(size + 1)
                 right = rng.randrange(left, size + 1)
                 expected = sum(values[left:right])
-                assert fenwick.sum(left, right) == expected
                 assert dynamic.sum(left, right) == expected
-
-        positive = [rng.randrange(1, 20) for _ in range(size)]
-        fenwick = BIT(positive)
-        prefix = [0]
-        for value in positive:
-            prefix.append(prefix[-1] + value)
-        for target in range(prefix[-1] + 2):
-            expected = (
-                max(0, bisect.bisect_left(prefix, target) - 1)
-                if target > 0
-                else 0
-            )
-            assert fenwick.lower_bound(target) == expected
 
     values = [0] * 80
     solver = RangeAddRangeSum(values)

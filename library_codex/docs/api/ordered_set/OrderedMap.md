@@ -20,8 +20,8 @@ from library_codex.ordered_set.OrderedMap import OrderedMap
 
 key順の探索・k番目・lower/upper boundを扱う順序付きmapを扱う `OrderedMap`。
 
-- constructor: [`OrderedMap(items=(), default_factory=lambda : None)`](../../../ordered_set/OrderedMap.py#L10)
-- 引数: `items`: 処理対象を順に並べた列。省略時: `()`<br>`default_factory`: default factoryとして使う入力。省略時: `lambda : None`
+- constructor: [`OrderedMap(items=(), default_factory=lambda: None)`](../../../ordered_set/OrderedMap.py#L10)
+- 引数: `items`: 処理対象を順に並べた列。省略時: `()`<br>`default_factory`: default factoryとして使う入力。省略時: `lambda: None`
 - 返り値: `OrderedMap` instance
 - 計算量: —
 

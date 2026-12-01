@@ -588,12 +588,28 @@ def test_integer_utilities_and_bit_use_the_new_public_api_only():
     bit = module_by_path(data, "library_codex.fenwick_tree.BIT")
     bit_class = next(item for item in bit["classes"] if item["name"] == "BIT")
     method_names = {item["name"] for item in bit_class["methods"]}
-    assert {"add", "prefix_sum", "sum", "get", "set", "lower_bound"} <= method_names
-    assert {"sum0", "prod", "bisect_left"}.isdisjoint(method_names)
+    assert {"add", "build", "sum0", "sum", "get", "set", "bisect_left", "bisect_right"} <= method_names
+    assert {"prefix_sum", "prod", "lower_bound"}.isdisjoint(method_names)
     assert not any(
         module["modulePath"] == "library_codex.fenwick_tree.FenwickTree"
         for module in data["modules"]
     )
+
+
+@pytest.mark.parametrize("path,code", [
+    ("library_codex.fenwick_tree.BIT", "b = BIT(n=3)\nb.build(arr=[2, 0, 3])\nassert b.sum0(r=3) == 5\nassert b.bisect_left(w=3) == 3\nassert b.bisect_right(w=2) == 2\nassert b.bisect_left(w=6) == 4"),
+    ("library_codex.combinatorics.Combination", "c = Comb(lim=20)\nassert c(a=5, b=2) == 10\nassert c.M(2, 1, 3) == 60\nassert c.F(a=5) == c.fac[5] == 120\nassert c.Fi(a=5) == c.finv[5]"),
+    ("library_codex.tree.LCA", "t = LCA(edge=[[1], [0, 2], [1]])\nassert t(u=1, v=2) == 1\nassert t.dis(u=0, v=2) == 2"),
+])
+def test_original_interface_in_standalone(path, code, tmp_path):
+    module = module_by_path(load_catalog(), path)
+    assert module["article"]
+    standalone = module["standaloneCode"]
+    assert "from library_codex" not in standalone
+    script = tmp_path / "main.py"
+    script.write_text(standalone + "\n" + code + "\n", encoding="utf-8")
+    result = subprocess.run([sys.executable, "-I", str(script)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
 
 
 def test_accelerated_modules_publish_the_new_api_and_complexities():
@@ -892,7 +908,7 @@ def test_math_descriptions_cover_common_library_families():
     combination = module_by_path(data, "library_codex.combinatorics.Combination")
     comb = next(item for item in combination["classes"] if item["name"] == "Comb")
     choose = next(item for item in comb["methods"] if item["name"] == "C")
-    assert "$\\binom{n}{k}" in choose["description"]
+    assert "$\\binom{a}{b}" in choose["description"]
 
     min_plus = module_by_path(data, "library_codex.convolution.MinPlusConvolution")
     min_plus_functions = {item["name"]: item for item in min_plus["functions"]}
@@ -910,7 +926,7 @@ def test_math_descriptions_cover_common_library_families():
     fenwick = module_by_path(data, "library_codex.fenwick_tree.BIT")
     fenwick_class = next(item for item in fenwick["classes"] if item["name"] == "BIT")
     range_sum = next(item for item in fenwick_class["methods"] if item["name"] == "sum")
-    assert "\\sum_{i=\\mathrm{left}}^{\\mathrm{right}-1}a_i" in range_sum["returnDescription"]
+    assert "\\sum_{i=l}^{r-1}a_i" in range_sum["returnDescription"]
 
     segtree = module_by_path(data, "library_codex.segment_tree.SegTree")
     segtree_class = next(item for item in segtree["classes"] if item["name"] == "SegTree")

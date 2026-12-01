@@ -7,7 +7,7 @@
 | --- | --- | ---: | ---: | ---: |
 | [`ArbitraryBinomial`](ArbitraryBinomial.md) | 素数冪や合成数の法で、nが法より大きい二項係数も求める | 0 | 3 | 4 |
 | [`BinomialQueries`](BinomialQueries.md) | 二項係数の部分和を、添字の移動や一括queryで求める。 | 1 | 1 | 2 |
-| [`Combination`](Combination.md) | 階乗表を使うCombと、小さいk向けの乗法式で二項係数を計算する。 | 1 | 1 | 9 |
+| [`Combination`](Combination.md) | 階乗表を使うCombと、小さいk向けの乗法式で二項係数を計算する。 | 1 | 1 | 10 |
 | [`DeBruijnSequence`](DeBruijnSequence.md) | 指定alphabetの全長order列を1回ずつ含む巡回列を作る。 | 1 | 0 | 0 |
 | [`ErdosGinzburgZiv`](ErdosGinzburgZiv.md) | Erdős–Ginzburg–Ziv定理の部分列構成 | 1 | 0 | 0 |
 | [`FactorialNumberSystem`](FactorialNumberSystem.md) | 置換とLehmer code・辞書順順位を相互変換する。 | 4 | 0 | 0 |

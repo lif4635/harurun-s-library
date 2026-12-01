@@ -186,7 +186,7 @@ class SCC:
         n = len(graph)
         adjacency = [[] for _ in range(n)]
         reverse = [[] for _ in range(n)]
-        for (node, row) in enumerate(graph):
+        for node, row in enumerate(graph):
             target = adjacency[node]
             for entry in row:
                 other = entry if isinstance(entry, int) else entry[0]
@@ -200,7 +200,7 @@ class SCC:
             seen[start] = 1
             stack = [(start, 0)]
             while stack:
-                (node, index) = stack[-1]
+                node, index = stack[-1]
                 if index == len(adjacency[node]):
                     order.append(node)
                     stack.pop()
@@ -227,7 +227,7 @@ class SCC:
                         _codon_component_stack.append(other)
             groups.append(group)
         dag_sets = [set() for _ in groups]
-        for (node, row) in enumerate(adjacency):
+        for node, row in enumerate(adjacency):
             first = component[node]
             for other in row:
                 second = component[other]
@@ -314,7 +314,7 @@ class TwoSAT:
         self.add_clause_literal(literals[-1] ^ 1, previous ^ 1)
 
     def solve(self):
-        (_, component) = scc_ids(self.graph)
+        _, component = scc_ids(self.graph)
         answer = [False] * self.variable_count
         for variable in range(self.variable_count):
             false = variable << 1
@@ -331,14 +331,14 @@ class TwoSAT:
 import sys
 read = sys.stdin.readline
 header = read().split()
-(n, m) = (int(header[2]), int(header[3]))
+n, m = (int(header[2]), int(header[3]))
 solver = TwoSAT(n)
 for _ in range(m):
-    (a, b, _) = list(map(int, read().split()))
+    a, b, _ = list(map(int, read().split()))
     solver.add_clause(abs(a) - 1, a > 0, abs(b) - 1, b > 0)
 answer = solver.solve()
 if answer is None:
     print('s UNSATISFIABLE')
 else:
     print('s SATISFIABLE')
-    print(' '.join([str('v')] + [str(_codon_item) for _codon_item in (i + 1 if value else -i - 1 for (i, value) in enumerate(answer))] + [str(0)]))
+    print(' '.join([str('v')] + [str(_codon_item) for _codon_item in (i + 1 if value else -i - 1 for i, value in enumerate(answer))] + [str(0)]))

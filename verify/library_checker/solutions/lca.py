@@ -137,7 +137,7 @@ class EulerTour:
             tour_depth.append(0)
             stack = [[start, -1, 0]]
             while stack:
-                (node, par, index) = stack[-1]
+                node, par, index = stack[-1]
                 if index == len(tree[node]):
                     up[node] = len(tour)
                     stack.pop()
@@ -147,7 +147,7 @@ class EulerTour:
                     continue
                 entry = tree[node][index]
                 stack[-1][2] = index + 1
-                (other, _) = _tree_euler_tour_edge(entry)
+                other, _ = _tree_euler_tour_edge(entry)
                 if other == par:
                     continue
                 if not 0 <= other < n or parent[other] != -2:
@@ -179,7 +179,7 @@ class EulerTour:
         left = self.down[first]
         right = self.down[second]
         if left > right:
-            (left, right) = (right, left)
+            left, right = (right, left)
         return self.rmq.query(left, right + 1)[1]
 
     def distance(self, first, second):
@@ -216,27 +216,27 @@ class LCA:
     """Euler tourとRMQでLCAをO(1)で返す。"""
     __slots__ = ('n', 'parent', 'depth', 'component', '_euler')
 
-    def __init__(self, tree, root=0):
+    def __init__(self, edge, root=0):
         """Euler tourとRMQを構築する。O(N)。"""
-        euler = EulerTour(tree, root)
+        euler = EulerTour(edge, root)
         self.n = euler.n
         self.parent = euler.parent
         self.depth = euler.depth
         self.component = euler.component
         self._euler = euler
 
-    def __call__(self, first, second):
-        """firstとsecondのLCAを返す。異なる連結成分なら-1。O(1)。"""
-        return self._euler.lca(first, second)
+    def __call__(self, u, v):
+        """uとvのLCAを返す。異なる連結成分なら-1。O(1)。"""
+        return self._euler.lca(u, v)
 
-    def dist(self, first, second):
-        """firstとsecondの辺数距離を返す。異なる連結成分なら-1。O(1)。"""
-        return self._euler.distance(first, second)
+    def dis(self, u, v):
+        """uとvの辺数距離を返す。異なる連結成分なら-1。O(1)。"""
+        return self._euler.distance(u, v)
 
     def on_path(self, vertex, first, second):
         """Return whether ``vertex`` lies on the closed first--second path."""
-        distance = self.dist(first, second)
-        return distance >= 0 and self.dist(first, vertex) + self.dist(vertex, second) == distance
+        distance = self.dis(first, second)
+        return distance >= 0 and self.dis(first, vertex) + self.dis(vertex, second) == distance
 
     def path_intersection(self, first, second, third, fourth):
         """Return endpoints of two closed paths' intersection, or ``None``."""
@@ -253,9 +253,9 @@ class LCA:
         endpoint_first = common[0]
         endpoint_second = common[0]
         best = 0
-        for (i, vertex) in enumerate(common):
+        for i, vertex in enumerate(common):
             for other in common[:i]:
-                distance = self.dist(vertex, other)
+                distance = self.dis(vertex, other)
                 if distance > best:
                     best = distance
                     endpoint_first = vertex
@@ -265,16 +265,16 @@ import sys
 
 def solve():
     read = sys.stdin.buffer.readline
-    (n, q) = map(int, read().split())
+    n, q = map(int, read().split())
     parents = list(map(int, read().split()))
     tree = [[] for _ in range(n)]
-    for (v, p) in enumerate(parents, 1):
+    for v, p in enumerate(parents, 1):
         tree[v].append(p)
         tree[p].append(v)
     solver = LCA(tree)
     answer = []
     for _ in range(q):
-        (u, v) = map(int, read().split())
+        u, v = map(int, read().split())
         answer.append(solver(u, v))
     print('\n'.join(map(str, answer)))
 solve()

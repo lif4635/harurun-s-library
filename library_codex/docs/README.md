@@ -46,7 +46,7 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [polynomial](api/polynomial/README.md) | 多項式の評価・補間・GCD・因数分解 | 17 | 33 | 2 | 3 |
 | [combinatorial_series](api/combinatorial_series/README.md) | 組合せ数列・漸化式・数列変換 | 11 | 23 | 0 | 0 |
 | [segment_tree](api/segment_tree/README.md) | セグメント木と区間更新・区間集約 | 18 | 3 | 19 | 134 |
-| [fenwick_tree](api/fenwick_tree/README.md) | Fenwick木と加算・接頭和 | 3 | 0 | 3 | 17 |
+| [fenwick_tree](api/fenwick_tree/README.md) | Fenwick木と加算・接頭和 | 3 | 0 | 3 | 19 |
 | [union_find](api/union_find/README.md) | Union-Findと連結成分管理 | 11 | 0 | 12 | 76 |
 | [ordered_set](api/ordered_set/README.md) | 順序集合・trie・rank・k番目 | 14 | 0 | 14 | 144 |
 | [sequence_structure](api/sequence_structure/README.md) | 動的列・queue・heap・SWAG | 14 | 3 | 12 | 108 |
@@ -60,7 +60,7 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [graph_spanning](api/graph_spanning/README.md) | 全域木・Steiner木・merge tree | 7 | 12 | 2 | 10 |
 | [graph_enumeration](api/graph_enumeration/README.md) | clique・cycle・彩色・部分集合DP | 12 | 20 | 1 | 4 |
 | [number_theory](api/number_theory/README.md) | 整数演算・合同式・乗法的関数 | 23 | 46 | 6 | 29 |
-| [combinatorics](api/combinatorics/README.md) | 二項係数・組合せ構成 | 17 | 19 | 9 | 30 |
+| [combinatorics](api/combinatorics/README.md) | 二項係数・組合せ構成 | 17 | 19 | 9 | 31 |
 | [linear_algebra](api/linear_algebra/README.md) | 行列・線形方程式・線形基底 | 10 | 33 | 6 | 42 |
 | [rational](api/rational/README.md) | 有理数探索・有理級数・数値関数 | 6 | 4 | 3 | 28 |
 | [algebra](api/algebra/README.md) | 写像・累乗・SAT | 4 | 1 | 3 | 8 |
@@ -75,4 +75,4 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [heuristic](api/heuristic/README.md) | ヒューリスティック探索 | 4 | 0 | 5 | 9 |
 | [random](api/random/README.md) | 乱数・ランダムグラフ | 2 | 0 | 4 | 37 |
 
-合計: **419 modules / 550 functions / 249 classes / 1599 methods・properties**。
+合計: **419 modules / 550 functions / 249 classes / 1602 methods・properties**。

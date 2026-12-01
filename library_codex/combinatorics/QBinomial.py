@@ -31,8 +31,8 @@ class QBinomial:
             for index in range(limit, 0, -1):
                 inverse[index - 1] = inverse[index] * index % mod
             ordinary = Comb(0, mod)
-            ordinary.factorial = factorial
-            ordinary.inverse_factorial = inverse
+            ordinary.fac = factorial
+            ordinary.finv = inverse
             self._ordinary = ordinary
             self.factorial = factorial
             self.inverse_factorial = inverse
@@ -82,7 +82,7 @@ class QBinomial:
             high_k, k = divmod(high_k, mod)
             if k > n:
                 return 0
-            if n < len(ordinary.factorial):
+            if n < len(ordinary.fac):
                 result = result * ordinary.C(n, k) % mod
             else:
                 result = result * comb_small_k(n, k, mod) % mod

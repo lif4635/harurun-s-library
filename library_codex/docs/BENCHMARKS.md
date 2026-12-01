@@ -8,6 +8,7 @@
 - [区間map・暗黙最短路・制約付き畳み込み](REFERENCE_ALGORITHMS_BENCHMARK.md)
 - [永続列・永続動的木・遡及キュー・遠い係数](PERSISTENT_RETROACTIVE_COEFFICIENT_BENCHMARK.md)
 - [Frobenius分解による行列累乗](FROBENIUS_BENCHMARK.md)
+- [BIT・Comb・LCAのAPI統一前後](../../verify/library_checker/benchmarks/comparisons/api-alignment.json): 同じ入力を別PyPy processで反復測定。再実行は`pypy3 library_codex/benchmarks/compare_api_alignment.py --size 262144 --queries 2000000 --repeat 5 --output verify/library_checker/benchmarks/comparisons/api-alignment.json`。
 
 ## グラフ・木
 

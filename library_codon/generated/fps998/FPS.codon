@@ -190,7 +190,7 @@ def _convolution_ntt998_butterfly(values: list[int], tables=None, stride=1):
             values[i] %= MOD
         return values
     if tables is not None:
-        (binary, first, second, third) = tables
+        binary, first, second, third = tables
     height = (size - 1).bit_length()
     level = 0
     mod = MOD
@@ -251,7 +251,7 @@ def _convolution_ntt998_butterfly_inv(values: list[int], tables=None, keep_bit=0
             values[i] %= MOD
         return values
     if tables is not None:
-        (binary, first, second, third) = tables
+        binary, first, second, third = tables
     height = (size - 1).bit_length()
     level = height
     keep_bit *= stride
@@ -335,14 +335,14 @@ def _convolution_ntt998_multiply_naive(first: list[int], second: list[int]):
     if first_size == 0 or second_size == 0:
         return []
     if first_size < second_size:
-        (first, second) = (second, first)
-        (first_size, second_size) = (second_size, first_size)
+        first, second = (second, first)
+        first_size, second_size = (second_size, first_size)
     result = [0] * (first_size + second_size - 1)
     mod = MOD
-    for (index, left) in enumerate(first):
+    for index, left in enumerate(first):
         left %= mod
         if left:
-            for (offset, right) in enumerate(second):
+            for offset, right in enumerate(second):
                 result[index + offset] = (result[index + offset] + left * (right % MOD)) % MOD
         if index & 7 == 7:
             start = index
@@ -390,8 +390,8 @@ def multiply(first: list[int], second: list[int]):
     if min(first_size, second_size) <= 60:
         return _convolution_ntt998_multiply_naive(first, second)
     if first_size < second_size:
-        (first, second) = (second, first)
-        (first_size, second_size) = (second_size, first_size)
+        first, second = (second, first)
+        first_size, second_size = (second_size, first_size)
     output_size = first_size + second_size - 1
     lower_power = 1 << output_size.bit_length() - 1
     boundary_excess = output_size - lower_power
@@ -402,7 +402,7 @@ def multiply(first: list[int], second: list[int]):
         for index in range(tail_start, first_size):
             left = first[index] % MOD
             if left:
-                for (offset, right) in enumerate(second):
+                for offset, right in enumerate(second):
                     prefix[index + offset] = (prefix[index + offset] + left * (right % MOD)) % MOD
         for index in range(tail_start, output_size):
             prefix[index] %= MOD
@@ -416,7 +416,7 @@ def square(series: list[int]):
         return []
     if size <= 60:
         result = [0] * (2 * size - 1)
-        for (index, left) in enumerate(series):
+        for index, left in enumerate(series):
             left %= MOD
             result[index << 1] = (result[index << 1] + left * left) % MOD
             for offset in range(index + 1, size):
@@ -494,7 +494,7 @@ def _fps_inv_sparse(series: list[int], degree, first_inverse, terms):
     result[0] = first_inverse
     for index in range(1, degree):
         total = 0
-        for (offset, coefficient) in terms:
+        for offset, coefficient in terms:
             if offset > index:
                 break
             total = (total + coefficient * result[index - offset]) % MOD
@@ -505,7 +505,7 @@ def _fps_div_sparse(numerator: list[int], degree, first_inverse, terms):
     result = [0] * degree
     for index in range(degree):
         total = numerator[index] % MOD if index < len(numerator) else 0
-        for (offset, coefficient) in terms:
+        for offset, coefficient in terms:
             if offset > index:
                 break
             total = (total - coefficient * result[index - offset]) % MOD
@@ -517,21 +517,21 @@ def _fps_log_sparse(series: list[int], degree, terms):
     derivative = [0] * max(0, degree - 1)
     for index in range(degree - 1):
         total = (index + 1) * (series[index + 1] % MOD) % MOD if index + 1 < len(series) else 0
-        for (offset, coefficient) in terms:
+        for offset, coefficient in terms:
             if offset > index:
                 break
             total = (total - coefficient * derivative[index - offset]) % MOD
         derivative[index] = total % MOD
-    return [0] + [value * inverse[index] % MOD for (index, value) in enumerate(derivative, 1)]
+    return [0] + [value * inverse[index] % MOD for index, value in enumerate(derivative, 1)]
 
 def _fps_exp_sparse(degree, terms):
     inverse = _inverses(degree)
-    terms = [(offset, offset * coefficient % MOD) for (offset, coefficient) in terms]
+    terms = [(offset, offset * coefficient % MOD) for offset, coefficient in terms]
     result = [0] * degree
     result[0] = 1
     for index in range(1, degree):
         total = 0
-        for (offset, coefficient) in terms:
+        for offset, coefficient in terms:
             if offset > index:
                 break
             total = (total + coefficient * result[index - offset]) % MOD
@@ -543,10 +543,10 @@ def _fps_power_unit_sparse(degree, exponent, terms):
     result = [0] * degree
     result[0] = 1
     factor = (exponent % MOD + 1) % MOD
-    terms = [(offset, coefficient, factor * offset % MOD * coefficient % MOD) for (offset, coefficient) in terms]
+    terms = [(offset, coefficient, factor * offset % MOD * coefficient % MOD) for offset, coefficient in terms]
     for index in range(1, degree):
         total = 0
-        for (offset, coefficient, weighted) in terms:
+        for offset, coefficient, weighted in terms:
             if offset > index:
                 break
             total = (total + (weighted - index * coefficient) % MOD * result[index - offset]) % MOD
@@ -602,7 +602,7 @@ def fps_integral(series: list[int]):
     inverse = _inverses(len(series))
     mod = MOD
     result = [0] * (len(series) + 1)
-    for (index, value) in enumerate(series, 1):
+    for index, value in enumerate(series, 1):
         result[index] = value % mod * inverse[index] % mod
     return result
 
@@ -744,7 +744,7 @@ def _fps_exp_ntt(series: list[int], degree):
             x[index - 1] = (x[index - 1] - index * b[index]) % mod
         x.extend([0] * size)
         for index in range(size - 1):
-            (x[size + index], x[index]) = (x[index], 0)
+            x[size + index], x[index] = (x[index], 0)
         _convolution_ntt998_butterfly(x)
         for index in range(doubled):
             x[index] = x[index] * z2[index] % mod
@@ -752,7 +752,7 @@ def _fps_exp_ntt(series: list[int], degree):
         x.pop()
         for index in range(len(inverse), len(x) + 1):
             inverse.append(-inverse[mod % index] * (mod // index) % mod)
-        x = [0] + [value * inverse[index + 1] % mod for (index, value) in enumerate(x)]
+        x = [0] + [value * inverse[index + 1] % mod for index, value in enumerate(x)]
         for index in range(size):
             x[index] = 0
         for index in range(size, min(len(series), doubled)):
@@ -912,8 +912,8 @@ def fps_product(polynomials: list[list[int]]):
         return level[0]
     heapify(heap)
     while len(heap) > 1:
-        (_, _, first) = heappop(heap)
-        (_, _, second) = heappop(heap)
+        _, _, first = heappop(heap)
+        _, _, second = heappop(heap)
         product = multiply(first, second)
         heappush(heap, (len(product), serial, product))
         serial += 1

@@ -29,7 +29,7 @@ from library_codex.graph.DimensionExpandedGraph import DimensionExpandedGraph
 | --- | --- | --- | --- | --- | --- |
 | [`__len__()`](../../../graph/DimensionExpandedGraph.py#L24) | method | len(obj)。 | なし | 要素数（int） | — |
 | [`valid(coordinate)`](../../../graph/DimensionExpandedGraph.py#L27) | method | validを求める。 | `coordinate`: 多次元座標 | bool | O(D) |
-| [`id(coordinate)`](../../../graph/DimensionExpandedGraph.py#L34) | method | idを求める。 | `coordinate`: 多次元座標 | `sum((value * stride for (value, stride) in zip(coordinate, sel...` | O(D) |
+| [`id(coordinate)`](../../../graph/DimensionExpandedGraph.py#L34) | method | idを求める。 | `coordinate`: 多次元座標 | `sum((value * stride for value, stride in zip(coordinate, self....` | O(D) |
 | [`coordinate(vertex)`](../../../graph/DimensionExpandedGraph.py#L40) | method | coordinateを求める。 | `vertex`: 頂点番号 | tuple — 用途欄に示した複数の結果を順に格納 | O(D) |
 | [`extra_id(index)`](../../../graph/DimensionExpandedGraph.py#L48) | method | extra idを求める。 | `index`: 位置 | 数値または入力要素型 `self.grid_size + index` | O(1) |
 | [`neighbors(coordinate)`](../../../graph/DimensionExpandedGraph.py#L53) | method | 座標coordinateと1軸だけが1異なる、grid内の直交近傍を列挙する。 | `coordinate`: 多次元座標 | list[tuple[int, ...]] — 各軸の前後に隣接する、有効な座標tupleの列。 | O(D) |

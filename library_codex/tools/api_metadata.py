@@ -195,8 +195,8 @@ MODULE_CAPABILITIES = {
     ),
     "fenwick_tree/BIT.py": (
         "1次元列の一点加算とprefix和・半開区間和を O(log N) で処理できる。",
-        "区間加算・区間和、疎な添字空間、2次元矩形和の各Fenwick構造を選べる。",
-        "累積和が目標値以上になる最初の位置を O(log N) で探索できる。",
+        "build(arr)で長さNの初期値を O(N) で設定できる。",
+        "bisect_left(w)・bisect_right(w)で累積和の境界を O(log N) で探索できる。",
     ),
     "segment_tree/SegTree.py": (
         "任意の結合的演算で一点更新・半開区間集約を O(log N) で処理できる。",
@@ -283,8 +283,8 @@ MODULE_CAPABILITIES = {
         "Segment Treeなどと組み合わせてpath query・subtree queryを処理できる。",
     ),
     "tree/LCA.py": (
-        "lca = LCA(tree, root) と構築し、lca(u, v)で最近共通祖先を取得できる。",
-        "dist(u, v)で2頂点間の辺数距離を取得できる。",
+        "lca = LCA(edge, root) と構築し、lca(u, v)で最近共通祖先を取得できる。",
+        "dis(u, v)で2頂点間の辺数距離を取得できる。",
         "森にも対応し、異なる連結成分の2頂点には-1を返す。",
     ),
 }
@@ -894,14 +894,16 @@ API_DETAILS_BY_SYMBOL = {
         ),
     },
     ("combinatorics/Combination.py", "Comb", "F"): {
-        "description": r"階乗 $n!\bmod\mathrm{mod}$ を返す。",
+        "argumentDescriptions": {"a": "階乗を求める整数。0以上mod未満。"},
+        "description": r"階乗 $a!\bmod\mathrm{mod}$ を返す。",
         "returnFormat": "int",
-        "returnDescription": r"$n!\bmod\mathrm{mod}$。",
+        "returnDescription": r"$a!\bmod\mathrm{mod}$。",
     },
     ("combinatorics/Combination.py", "Comb", "Fi"): {
-        "description": r"逆階乗 $(n!)^{-1}\bmod\mathrm{mod}$ を返す。",
+        "argumentDescriptions": {"a": "逆階乗を求める整数。0以上mod未満。"},
+        "description": r"逆階乗 $(a!)^{-1}\bmod\mathrm{mod}$ を返す。",
         "returnFormat": "int",
-        "returnDescription": r"$n!\,x\equiv1\pmod{\mathrm{mod}}$ を満たす $x$。",
+        "returnDescription": r"$a!\,x\equiv1\pmod{\mathrm{mod}}$ を満たす $x$。",
     },
     ("combinatorics/Combination.py", "Comb", "inv"): {
         "description": r"正の整数 $n$ の乗法逆元 $n^{-1}\bmod\mathrm{mod}$ を返す。",
@@ -912,19 +914,36 @@ API_DETAILS_BY_SYMBOL = {
         "returnDescription": r"$n\,x\equiv1\pmod{\mathrm{mod}}$ を満たす $x$。",
     },
     ("combinatorics/Combination.py", "Comb", "P"): {
-        "description": r"順列数 $P(n,k)=n!/(n-k)!$ を $\mathrm{mod}$ で割った余りを返す。",
+        "argumentDescriptions": {"a": "区別できるものの総数。", "b": "選んで並べる個数。"},
+        "description": r"順列数 $P(a,b)=a!/(a-b)!$ を $\mathrm{mod}$ で割った余りを返す。",
         "returnFormat": "int",
         "returnDescription": (
-            r"$P(n,k)\bmod\mathrm{mod}$。$0\le k\le n$ でなければ0。"
+            r"$P(a,b)\bmod\mathrm{mod}$。$0\le b\le a$ でなければ0。"
         ),
     },
     ("combinatorics/Combination.py", "Comb", "H"): {
+        "argumentDescriptions": {"a": "種類数。", "b": "重複を許して選ぶ個数。"},
         "description": (
-            r"$n$ 種類から重複を許して $k$ 個選ぶ重複組合せ "
-            r"$H(n,k)=\binom{n+k-1}{k}$ を返す。"
+            r"$a$ 種類から重複を許して $b$ 個選ぶ重複組合せ "
+            r"$H(a,b)=\binom{a+b-1}{b}$ を返す。"
         ),
         "returnFormat": "int",
-        "returnDescription": r"$H(n,k)\bmod\mathrm{mod}$。",
+        "returnDescription": r"$H(a,b)\bmod\mathrm{mod}$。",
+    },
+    ("combinatorics/Combination.py", "Comb", "M"): {
+        "description": "各種類の個数を渡して、区別できる並べ方の総数を求める。",
+        "argumentDescriptions": {"k": "種類ごとの個数を可変長引数で渡す。例: M(2, 1, 3)。"},
+        "returnFormat": "int",
+        "returnDescription": r"$(\sum_i k_i)!/\prod_i k_i!$ をmodで割った余り。負の個数を含むなら0、引数なしなら1。",
+    },
+    ("tree/LCA.py", "LCA", "__call__"): {
+        "returnFormat": "int",
+        "returnDescription": "uとvの最小共通祖先の頂点番号。異なる連結成分なら-1。",
+    },
+    ("tree/LCA.py", "LCA", "dis"): {
+        "description": "uからvまでの単純路に含まれる辺数を返す。",
+        "returnFormat": "int",
+        "returnDescription": "辺数距離。同じ頂点なら0、異なる連結成分なら-1。",
     },
     ("combinatorics/Combination.py", "Comb", "catalan"): {
         "description": (
@@ -958,33 +977,53 @@ API_DETAILS_BY_SYMBOL = {
         "returnFormat": "int",
         "returnDescription": r"現在位置の $\sum_{k=0}^{m}\binom{n}{k}\bmod\mathrm{mod}$。",
     },
-    ("fenwick_tree/BIT.py", "BIT", "prefix_sum"): {
-        "description": r"先頭からright未満までの和 $\sum_{i=0}^{\mathrm{right}-1}a_i$ を返す。",
-        "returnDescription": r"$\sum_{i=0}^{\mathrm{right}-1}a_i$。",
+    ("fenwick_tree/BIT.py", "BIT", "add"): {
+        "argumentDescriptions": {"p": "加算する要素の位置。", "x": "加算量。負数も可。"},
+        "returnFormat": "None",
+        "returnDescription": "値は返さない。a[p]へxを加算する。",
+    },
+    ("fenwick_tree/BIT.py", "BIT", "build"): {
+        "description": "長さnのarrで全要素を置き換える。以前の加算は残さない。",
+        "argumentDescriptions": {"arr": "現在の要素数nと同じ長さの列。"},
+        "returnFormat": "None",
+        "returnDescription": "値は返さない。以後の更新・取得はarrの内容を基準にする。",
+    },
+    ("fenwick_tree/BIT.py", "BIT", "sum0"): {
+        "description": r"半開区間 $[0,r)$ の和を返す。",
+        "returnFormat": "number",
+        "returnDescription": r"$\sum_{i=0}^{r-1}a_i$。空区間なら0。",
     },
     ("fenwick_tree/BIT.py", "BIT", "sum"): {
+        "returnFormat": "number",
         "description": (
-            r"rightを指定したときは半開区間 $[\mathrm{left},\mathrm{right})$ の和を返す。"
-            r"right=Noneなら $[0,\mathrm{left})$ の和を返す。"
+            r"半開区間 $[l,r)$ の和を返す。"
         ),
         "returnDescription": (
-            r"rightを指定したときは $\sum_{i=\mathrm{left}}^{\mathrm{right}-1}a_i$。"
-            r"right=Noneなら $\sum_{i=0}^{\mathrm{left}-1}a_i$。"
+            r"$\sum_{i=l}^{r-1}a_i$。空区間なら0。"
         ),
     },
     ("fenwick_tree/BIT.py", "BIT", "get"): {
-        "description": r"位置indexの値 $a_{\mathrm{index}}$ を返す。",
-        "returnDescription": r"$a_{\mathrm{index}}$。",
+        "argumentDescriptions": {"p": "取得する要素の位置。"},
+        "returnFormat": "number",
+        "description": r"位置pの値 $a_p$ を返す。",
+        "returnDescription": r"$a_p$。",
     },
-    ("fenwick_tree/BIT.py", "BIT", "lower_bound"): {
+    ("fenwick_tree/BIT.py", "BIT", "bisect_left"): {
+        "argumentDescriptions": {"w": "累積和で到達したい値。"},
         "description": (
-            r"接頭和 $\sum_{i=0}^{r-1}a_i$ がtarget以上になる最小の $r$ を返す。"
+            "sum0(r)がw以上になる最小の右端rを返す。全要素が非負のときに使う。"
         ),
         "returnFormat": "int",
         "returnDescription": (
-            r"$\sum_{i=0}^{r-1}a_i\ge\mathrm{target}$ を満たす最小の $r$。"
-            "存在しなければ要素数。"
+            "要素番号ではなく先頭からの要素数r。w<=0なら0、合計がw未満ならn+1。"
+            "例: [2,3]に対するbisect_left(3)は2。"
         ),
+    },
+    ("fenwick_tree/BIT.py", "BIT", "bisect_right"): {
+        "description": "sum0(r)がw以下になる最大の右端rを返す。全要素が非負のときに使う。",
+        "argumentDescriptions": {"w": "和の上限。0以上。"},
+        "returnFormat": "int",
+        "returnDescription": "0以上n以下の要素数r。末尾の0も含めて最大のrを返す。例: [2,0,3]でbisect_right(2)は2。",
     },
     ("fenwick_tree/DynamicFenwickTree.py", "DynamicFenwickTree", "prefix_sum"): {
         "description": r"先頭からright未満までの和 $\sum_{i=0}^{\mathrm{right}-1}a_i$ を返す。",
@@ -1017,17 +1056,19 @@ API_DETAILS_BY_SYMBOL = {
         "returnDescription": r"全要素のopによる畳み込み。空なら単位元e。",
     },
     ("combinatorics/Combination.py", "Comb", "C"): {
-        "description": r"二項係数 $\binom{n}{k}\bmod\mathrm{mod}$ を返す。",
+        "argumentDescriptions": {"a": "区別できるものの総数。", "b": "選ぶ個数。"},
+        "description": r"二項係数 $\binom{a}{b}\bmod\mathrm{mod}$ を返す。",
         "returnFormat": "int",
         "returnDescription": (
-            r"$\binom{n}{k}\bmod\mathrm{mod}$。$0\le k\le n$ でなければ0。"
+            r"$\binom{a}{b}\bmod\mathrm{mod}$。$0\le b\le a$ でなければ0。"
         ),
     },
     ("combinatorics/Combination.py", "Comb", "__call__"): {
-        "description": r"`C(n, k)` と同じく $\binom{n}{k}\bmod\mathrm{mod}$ を返す。",
+        "argumentDescriptions": {"a": "区別できるものの総数。", "b": "選ぶ個数。"},
+        "description": r"`C(a, b)` と同じく $\binom{a}{b}\bmod\mathrm{mod}$ を返す。",
         "returnFormat": "int",
         "returnDescription": (
-            r"$\binom{n}{k}\bmod\mathrm{mod}$。$0\le k\le n$ でなければ0。"
+            r"$\binom{a}{b}\bmod\mathrm{mod}$。$0\le b\le a$ でなければ0。"
         ),
     },
     ("combinatorics/ArbitraryBinomial.py", "LargePrimeFactorial", "C"): {
@@ -2092,6 +2133,19 @@ API_DETAILS_BY_SYMBOL.update({
 
 
 CLASS_DETAILS_BY_SYMBOL = {
+    ("fenwick_tree/BIT.py", "BIT"): {
+        "argumentDescriptions": {"n": "ゼロ列の長さ。または初期値の列を直接渡す。"},
+        "description": "一点加算しながら区間和を求め、非負の列では累積和の境界も探索できる。",
+        "constructorCreates": "長さnのゼロ列、または渡された初期値の列を保持する。add・sum0・sum・bisect_left・bisect_rightを使える。",
+    },
+    ("combinatorics/Combination.py", "Comb"): {
+        "argumentDescriptions": {"lim": "前計算する階乗の最大添字。0以上mod未満。"},
+        "constructorCreates": "limまでの階乗表facと逆階乗表finvを保持する。C・P・H・M・F・Fi・inv・catalanを使える。",
+    },
+    ("tree/LCA.py", "LCA"): {
+        "argumentDescriptions": {"edge": "各頂点の隣接頂点を並べた隣接リスト。"},
+        "constructorCreates": "木または森を前処理する。直接呼出しで最小共通祖先、disで辺数距離を取得できる。",
+    },
     ("sequence_structure/ImplicitTreap.py", "ImplicitTreap"): {
         "description": "途中への挿入・削除と区間反転ができる列。現在の並び順での区間積と、区間全体への更新も扱う。",
         "constructorCreates": "valuesをコピーし、insert・pop・reverse_rangeで並びを変え、prodで区間積を求められる列を作る。mappingとcompositionを与えるとapplyも使える。",
@@ -2186,22 +2240,23 @@ COMPLEXITY_BY_MODULE = {
         "polynomial_interpolation": "O(N log^2 N)",
     },
     "combinatorics/Combination.py": {
-        "Comb": "構築 O(size)",
-        "ensure": "追加したtable要素数に比例（全呼び出しを通して償却 O(max size)）",
-        "F": "償却 O(1)、table拡張分を除く",
-        "Fi": "償却 O(1)、table拡張分を除く",
-        "inv": "償却 O(1)、table拡張分を除く",
-        "C": "償却 O(1)、table拡張分を除く",
-        "__call__": "償却 O(1)、table拡張分を除く",
-        "P": "償却 O(1)、table拡張分を除く",
-        "H": "償却 O(1)、table拡張分を除く",
-        "catalan": "償却 O(1)、table拡張分を除く",
+        "Comb": "O(lim + log mod)",
+        "ensure": "O(1)。表拡張時は O(追加要素数 + log mod)",
+        "F": "O(1)。表拡張時は O(追加要素数 + log mod)",
+        "Fi": "O(1)。表拡張時は O(追加要素数 + log mod)",
+        "inv": "O(1)。表拡張時は O(追加要素数 + log mod)",
+        "C": "O(1)。表拡張時は O(追加要素数 + log mod)",
+        "__call__": "O(1)。表拡張時は O(追加要素数 + log mod)",
+        "P": "O(1)。表拡張時は O(追加要素数 + log mod)",
+        "H": "O(1)。表拡張時は O(追加要素数 + log mod)",
+        "catalan": "O(1)。表拡張時は O(追加要素数 + log mod)",
+        "M": "O(len(k))。表を拡張する場合は追加要素数とlog modの和を加える",
         "comb_small_k": "O(min(k, n-k))",
     },
     "tree/LCA.py": {
         "LCA": "構築 O(N)",
         "__call__": "O(1)",
-        "dist": "O(1)",
+        "dis": "O(1)",
     },
     "combinatorics/BinomialQueries.py": {
         "comb_prefix_sums": "O(max_n + Q sqrt(max_n) + Q log Q)",
@@ -2318,11 +2373,13 @@ COMPLEXITY_BY_MODULE = {
     "fenwick_tree/BIT.py": {
         "BIT": "O(N)（列から構築）、O(N) memory。size指定なら O(N) 初期化",
         "add": "O(log N)",
-        "prefix_sum": "O(log N)",
+        "sum0": "O(log N)",
+        "build": "O(N)",
         "sum": "O(log N)",
         "get": "O(log N)",
         "set": "O(log N)",
-        "lower_bound": "O(log N)。prefix和が単調非減少であることが必要",
+        "bisect_left": "O(log N)",
+        "bisect_right": "O(log N)",
         "__len__": "O(1)",
         "tolist": "O(N)",
         "__str__": "O(N)",

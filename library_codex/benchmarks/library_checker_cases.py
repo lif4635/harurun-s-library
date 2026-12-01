@@ -123,7 +123,7 @@ def solve(problem):
 
             def query(v):
                 for t in queries[v]:
-                    answers[t] = bit.prefix_sum(t + 1)
+                    answers[t] = bit.sum0(t + 1)
 
             DSUOnTree(tree).run(add, query, remove)
             answers = [x for x in answers if x is not None]

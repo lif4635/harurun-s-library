@@ -5,13 +5,13 @@
 
 - 計算量の目安: 更新・取得 $O(\log N)$
 - source: [`fenwick_tree/BIT.py`](../../../fenwick_tree/BIT.py)
-- 公開API: function 0、class 1、method/property 10（Python protocol 3を含む）
+- 公開API: function 0、class 1、method/property 12（Python protocol 3を含む）
 
 ## できること
 
 - 1次元列の一点加算とprefix和・半開区間和を O(log N) で処理できる。
-- 区間加算・区間和、疎な添字空間、2次元矩形和の各Fenwick構造を選べる。
-- 累積和が目標値以上になる最初の位置を O(log N) で探索できる。
+- build(arr)で長さNの初期値を O(N) で設定できる。
+- bisect_left(w)・bisect_right(w)で累積和の境界を O(log N) で探索できる。
 
 ## Import
 
@@ -21,22 +21,25 @@ from library_codex.fenwick_tree.BIT import BIT
 
 ## Class `BIT`
 
-1D Fenwick Treeの一点加算・prefix/区間和を扱う `BIT`。
+一点加算しながら区間和を求め、非負の列では累積和の境界も探索できる。
 
-- constructor: [`BIT(values)`](../../../fenwick_tree/BIT.py#L6)
-- 引数: `values`: 初期値のiterable。整数ならsizeを表す場合がある
+- constructor: [`BIT(n)`](../../../fenwick_tree/BIT.py#L6)
+- 引数: `n`: ゼロ列の長さ。または初期値の列を直接渡す。
 - 返り値: `BIT` instance
 - 計算量: O(N)（列から構築）、O(N) memory。size指定なら O(N) 初期化
+- 作成後: 長さnのゼロ列、または渡された初期値の列を保持する。add・sum0・sum・bisect_left・bisect_rightを使える。
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
-| [`add(index, value)`](../../../fenwick_tree/BIT.py#L23) | method | a[index]へvalueを加える。 | `index`: 位置<br>`value`: 追加・設定・問い合わせる値 | `None` | O(log N) |
-| [`prefix_sum(right)`](../../../fenwick_tree/BIT.py#L31) | method | 先頭からright未満までの和 $\sum_{i=0}^{\mathrm{right}-1}a_i$ を返す。 | `right`: 半開区間の右端（含まない） | $\sum_{i=0}^{\mathrm{right}-1}a_i$。 | O(log N) |
-| [`sum(left, right=None)`](../../../fenwick_tree/BIT.py#L40) | method | rightを指定したときは半開区間 $[\mathrm{left},\mathrm{right})$ の和を返す。right=Noneなら $[0,\mathrm{left})$ の和を返す。 | `left`: 半開区間の左端（含む）<br>`right`: 半開区間の右端（含まない）。省略時: `None` | rightを指定したときは $\sum_{i=\mathrm{left}}^{\mathrm{right}-1}a_i$。right=Noneなら $\sum_{i=0}^{\mathrm{left}-1}a_i$。 | O(log N) |
-| [`get(index)`](../../../fenwick_tree/BIT.py#L46) | method | 位置indexの値 $a_{\mathrm{index}}$ を返す。 | `index`: 位置 | $a_{\mathrm{index}}$。 | O(log N) |
-| [`set(index, value)`](../../../fenwick_tree/BIT.py#L50) | method | a[index]をvalueへ置き換える。 | `index`: 位置<br>`value`: 追加・設定・問い合わせる値 | `None` | O(log N) |
-| [`lower_bound(target)`](../../../fenwick_tree/BIT.py#L54) | method | 接頭和 $\sum_{i=0}^{r-1}a_i$ がtarget以上になる最小の $r$ を返す。 | `target`: 探索・判定・更新の対象値 | int — $\sum_{i=0}^{r-1}a_i\ge\mathrm{target}$ を満たす最小の $r$。存在しなければ要素数。 | O(log N)。prefix和が単調非減少であることが必要 |
-| [`__len__()`](../../../fenwick_tree/BIT.py#L69) | method | len(obj)。 | なし | 要素数（int） | O(1) |
-| [`tolist()`](../../../fenwick_tree/BIT.py#L72) | method | 現在の要素列をlistで返す。O(N)。 | なし | list[number] — 現在のindex順の要素列 | O(N) |
-| [`__str__()`](../../../fenwick_tree/BIT.py#L81) | method | str(obj)・print(obj)で論理内容を表示する。 | なし | str instance | O(N) |
-| [`__repr__()`](../../../fenwick_tree/BIT.py#L84) | method | 対話環境・debugger向けに型名付きで表示する。 | なし | 数値または入力要素型 `'BIT(%r)' % self.tolist()` | O(N) |
+| [`build(arr)`](../../../fenwick_tree/BIT.py#L17) | method | 長さnのarrで全要素を置き換える。以前の加算は残さない。 | `arr`: 現在の要素数nと同じ長さの列。 | None — 値は返さない。以後の更新・取得はarrの内容を基準にする。 | O(N) |
+| [`add(p, x)`](../../../fenwick_tree/BIT.py#L30) | method | a[p]へxを加える。 | `p`: 加算する要素の位置。<br>`x`: 加算量。負数も可。 | None — 値は返さない。a[p]へxを加算する。 | O(log N) |
+| [`sum0(r)`](../../../fenwick_tree/BIT.py#L38) | method | 半開区間 $[0,r)$ の和を返す。 | `r`: 半開区間の右端（含まない） | number — $\sum_{i=0}^{r-1}a_i$。空区間なら0。 | O(log N) |
+| [`sum(l, r)`](../../../fenwick_tree/BIT.py#L47) | method | 半開区間 $[l,r)$ の和を返す。 | `l`: 半開区間の左端（含む）<br>`r`: 半開区間の右端（含まない） | number — $\sum_{i=l}^{r-1}a_i$。空区間なら0。 | O(log N) |
+| [`get(p)`](../../../fenwick_tree/BIT.py#L51) | method | 位置pの値 $a_p$ を返す。 | `p`: 取得する要素の位置。 | number — $a_p$。 | O(log N) |
+| [`set(index, value)`](../../../fenwick_tree/BIT.py#L55) | method | a[index]をvalueへ置き換える。 | `index`: 位置<br>`value`: 追加・設定・問い合わせる値 | `None` | O(log N) |
+| [`bisect_left(w)`](../../../fenwick_tree/BIT.py#L59) | method | sum0(r)がw以上になる最小の右端rを返す。全要素が非負のときに使う。 | `w`: 累積和で到達したい値。 | int — 要素番号ではなく先頭からの要素数r。w<=0なら0、合計がw未満ならn+1。例: [2,3]に対するbisect_left(3)は2。 | O(log N) |
+| [`bisect_right(w)`](../../../fenwick_tree/BIT.py#L74) | method | sum0(r)がw以下になる最大の右端rを返す。全要素が非負のときに使う。 | `w`: 和の上限。0以上。 | int — 0以上n以下の要素数r。末尾の0も含めて最大のrを返す。例: [2,0,3]でbisect_right(2)は2。 | O(log N) |
+| [`__len__()`](../../../fenwick_tree/BIT.py#L89) | method | len(obj)。 | なし | 要素数（int） | O(1) |
+| [`tolist()`](../../../fenwick_tree/BIT.py#L92) | method | 現在の要素列をlistで返す。O(N)。 | なし | list[number] — 現在のindex順の要素列 | O(N) |
+| [`__str__()`](../../../fenwick_tree/BIT.py#L101) | method | str(obj)・print(obj)で論理内容を表示する。 | なし | str instance | O(N) |
+| [`__repr__()`](../../../fenwick_tree/BIT.py#L104) | method | 対話環境・debugger向けに型名付きで表示する。 | なし | 数値または入力要素型 `'BIT(%r)' % self.tolist()` | O(N) |

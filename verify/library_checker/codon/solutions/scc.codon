@@ -186,7 +186,7 @@ class SCC:
         n = len(graph)
         adjacency = [[] for _ in range(n)]
         reverse = [[] for _ in range(n)]
-        for (node, row) in enumerate(graph):
+        for node, row in enumerate(graph):
             target = adjacency[node]
             for entry in row:
                 other = entry if isinstance(entry, int) else entry[0]
@@ -200,7 +200,7 @@ class SCC:
             seen[start] = 1
             stack = [(start, 0)]
             while stack:
-                (node, index) = stack[-1]
+                node, index = stack[-1]
                 if index == len(adjacency[node]):
                     order.append(node)
                     stack.pop()
@@ -227,7 +227,7 @@ class SCC:
                         _codon_component_stack.append(other)
             groups.append(group)
         dag_sets = [set() for _ in groups]
-        for (node, row) in enumerate(adjacency):
+        for node, row in enumerate(adjacency):
             first = component[node]
             for other in row:
                 second = component[other]
@@ -252,12 +252,12 @@ def scc(graph):
 
 import sys
 read = sys.stdin.readline
-(n, m) = list(map(int, read().split()))
+n, m = list(map(int, read().split()))
 graph = [[] for _ in range(n)]
 for _ in range(m):
-    (source, target) = list(map(int, read().split()))
+    source, target = list(map(int, read().split()))
     graph[source].append(target)
-(_, groups) = scc(graph)
+_, groups = scc(graph)
 print(len(groups))
 for group in groups:
     print(' '.join([str(len(group))] + [str(_codon_item) for _codon_item in group]))

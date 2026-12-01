@@ -167,7 +167,7 @@ class UnionFind:
             return first
         parent = self.parent
         if parent[first] > parent[second]:
-            (first, second) = (second, first)
+            first, second = (second, first)
         parent[first] += parent[second]
         parent[second] = first
         self.component_count -= 1

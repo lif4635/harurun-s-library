@@ -9,8 +9,8 @@ instanceを直接呼んで最近共通祖先を求めるLCA。
 
 ## できること
 
-- lca = LCA(tree, root) と構築し、lca(u, v)で最近共通祖先を取得できる。
-- dist(u, v)で2頂点間の辺数距離を取得できる。
+- lca = LCA(edge, root) と構築し、lca(u, v)で最近共通祖先を取得できる。
+- dis(u, v)で2頂点間の辺数距離を取得できる。
 - 森にも対応し、異なる連結成分の2頂点には-1を返す。
 
 ## Import
@@ -23,14 +23,15 @@ from library_codex.tree.LCA import LCA
 
 Euler tourとRMQでLCAをO(1)で返す。
 
-- constructor: [`LCA(tree, root=0)`](../../../tree/LCA.py#L11)
-- 引数: `tree`: 各頂点の隣接頂点を並べた隣接list<br>`root`: 最初に根とする頂点番号。省略時: `0`
+- constructor: [`LCA(edge, root=0)`](../../../tree/LCA.py#L11)
+- 引数: `edge`: 各頂点の隣接頂点を並べた隣接リスト。<br>`root`: 最初に根とする頂点番号。省略時: `0`
 - 返り値: `LCA` instance
 - 計算量: 構築 O(N)
+- 作成後: 木または森を前処理する。直接呼出しで最小共通祖先、disで辺数距離を取得できる。
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
-| [`__call__(first, second)`](../../../tree/LCA.py#L20) | method | firstとsecondのLCAを返す。異なる連結成分なら-1。O(1)。 | `first`: 第1の頂点番号<br>`second`: 第2の頂点番号 | int — firstとsecondの最近共通祖先。異なる連結成分なら-1 | O(1) |
-| [`dist(first, second)`](../../../tree/LCA.py#L24) | method | firstとsecondの辺数距離を返す。異なる連結成分なら-1。O(1)。 | `first`: 第1の頂点番号<br>`second`: 第2の頂点番号 | int — firstとsecondの辺数距離。異なる連結成分なら-1 | O(1) |
+| [`__call__(u, v)`](../../../tree/LCA.py#L20) | method | uとvのLCAを返す。異なる連結成分なら-1。O(1)。 | `u`: 頂点番号<br>`v`: 頂点番号 | int — uとvの最小共通祖先の頂点番号。異なる連結成分なら-1。 | O(1) |
+| [`dis(u, v)`](../../../tree/LCA.py#L24) | method | uからvまでの単純路に含まれる辺数を返す。 | `u`: 頂点番号<br>`v`: 頂点番号 | int — 辺数距離。同じ頂点なら0、異なる連結成分なら-1。 | O(1) |
 | [`on_path(vertex, first, second)`](../../../tree/LCA.py#L28) | method | vertex が first と second を結ぶ閉 path 上にあるか判定する。 | `vertex`: 調べる頂点。<br>`first`: path の一端。<br>`second`: path の他端。 | bool — 三頂点が同じ木にあり、vertex が両端を含む path 上なら True。 | O(1) |
 | [`path_intersection(first, second, third, fourth)`](../../../tree/LCA.py#L36) | method | 二つの閉 path の共通部分を求める。木上なので空でなければ共通部分も一つの path になる。 | `first`: 一つ目の path の一端。<br>`second`: 一つ目の他端。<br>`third`: 二つ目の path の一端。<br>`fourth`: 二つ目の他端。 | tuple[int, int] \| None — 交差しなければ None。交差すれば共通 path の二端点 (u, v)。一点だけ共有する場合は u == v。端点の順序は規定しない。 | O(1) |

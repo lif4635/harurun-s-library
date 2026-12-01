@@ -35,8 +35,8 @@ class RangeAddRangeSum:
 
     def prefix_sum(self, right):
         return (
-            self.first.prefix_sum(right) * right
-            - self.second.prefix_sum(right)
+            self.first.sum0(right) * right
+            - self.second.sum0(right)
         )
 
     def sum(self, left, right):

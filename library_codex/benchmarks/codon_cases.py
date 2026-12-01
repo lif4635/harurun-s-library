@@ -44,14 +44,14 @@ def solve(n):
     values = [(i * 12347) % 100003 for i in range(n)]
     bit = BIT(values)
     empty = BIT(0)
-    print(empty.sum(0), empty.lower_bound(1))
+    print(empty.sum0(0), empty.bisect_left(1))
     checksum = 0
     for i in range(n):
         bit.add(i, i % 97)
         checksum += bit.sum(i, min(n, i + 127))
     bit.set(0, 7)
-    print(checksum, bit.sum(n), bit.get(0), len(bit), bit.tolist()[-1])
-    print(bit.lower_bound(1), bit.lower_bound(bit.sum(n)), bit.lower_bound(bit.sum(n) + 1))
+    print(checksum, bit.sum0(n), bit.get(0), len(bit), bit.tolist()[-1])
+    print(bit.bisect_left(1), bit.bisect_left(bit.sum0(n)), bit.bisect_left(bit.sum0(n) + 1))
 solve(int(sys.stdin.readline()))
 ''',
     "segment_tree/SegTree": '''
@@ -199,7 +199,7 @@ for size in range(1, 19):
         bit.set(i, value)
         expected[i] = value
         assert bit.tolist() == expected
-        print(bit.sum(i), bit.sum(i, size), bit.lower_bound(value))
+        print(bit.sum0(i), bit.sum(i, size), bit.bisect_left(value))
     print(str(bit), repr(bit))
 ''',
     "segment_tree/SegTree": '''

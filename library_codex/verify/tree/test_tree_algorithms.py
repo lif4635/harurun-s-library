@@ -64,7 +64,7 @@ def test_euler_tour_random_lca_and_forest():
             assert euler.lca(first, second) == hld.lca(first, second)
             assert euler.distance(first, second) == hld.dist(first, second)
             assert lca(first, second) == hld.lca(first, second)
-            assert lca.dist(first, second) == hld.dist(first, second)
+            assert lca.dis(first, second) == hld.dist(first, second)
 
     forest = [[1], [0], [3], [2], []]
     euler = EulerTour(forest, 2)
@@ -74,7 +74,7 @@ def test_euler_tour_random_lca_and_forest():
     assert euler.lca(4, 4) == 4
     assert lca(2, 3) == 2
     assert lca(0, 3) == -1
-    assert lca.dist(0, 3) == -1
+    assert lca.dis(0, 3) == -1
 
 
 def test_auxiliary_tree_contains_lcas_and_distances():
