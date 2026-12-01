@@ -32,6 +32,8 @@ def load_catalog():
     "optimization.FixedSizeSubsetSum",
     "optimization.BoundedKnapsack",
     "optimization.KnapsackMeetInMiddle",
+    "string.PalindromePartition",
+    "string.LongestCommonSubsequence",
     "ordered_set.IntervalMap",
     "spatial_structure.PrioritySearchTree",
     "range_query.OfflineRangeKth",

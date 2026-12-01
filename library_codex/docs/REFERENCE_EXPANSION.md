@@ -32,6 +32,8 @@
 
 ## 続く調査候補
 
+回文木のseries linkを使う最小回文分割を`string/PalindromePartition.py`へ追加した。既存の`string/LongestCommonSubsequence.py`には、明示指定の`sparse=True`でHunt–Szymanski法を追加した。既定のbitset方式と入力・出力形式は維持する。[回文分割・疎なLCSの比較](STRING_DP_BENCHMARK.md)に適用条件と不利な入力を記録する。
+
 `kemuniku/cplib`の`utils/knapsack.nim`から、個数制限付きと半分全列挙を追加した。`optimization/BoundedKnapsack.py`は正確な総重量ごとの最大価値、`optimization/KnapsackMeetInMiddle.py`は容量以下の最大価値を返す。既存の0/1DPと引数順を揃え、負の価値・重さ0も独立検証する。[PyPy比較](KNAPSACK_BENCHMARK.md)には遅くなるケースも残す。
 
 前回残っていた4候補は、上記の範囲を実装・比較した。参照先の全APIの移植や、全入力での高速化を意味しない。特に永続動的木の古い版への反復照会、dequeの両端操作だけ、小さい遡及キューは比較器より遅いケースがある。

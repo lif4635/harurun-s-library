@@ -1,5 +1,7 @@
 # デバッグ出力
 
+`PalindromePartition.tolist()`は空prefixから全体までの最小回文分割数を返す。長さN+1、要素iが先頭i要素への答え。`str`は同じ配列、`repr`は型名付きで表示する。O(N)要素の列挙で状態は変更しない。
+
 `PersistentDeque.tolist(version)`は指定版の列を順に展開する。`str`・`repr`は最新の版を表示する。O(N)時間・空間で、読み取りによるnode追加はない。共有された巨大な列も全要素を展開する。
 
 `PersistentLinkCutTree.tolist(version)`は頂点番号順の値を返す。辺は含まない。O(N log(N+2))時間・O(N)追加空間で、版やnodeは増やさない。`str`・`repr`は最新の版の同じ内容。

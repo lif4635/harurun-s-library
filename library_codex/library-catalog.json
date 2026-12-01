@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T21:32:20+00:00",
+  "generatedAt": "2026-12-01T22:02:36+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "3e780d0ac344b8e127454b4f4f3e06abd9896b2658aa8dc7565983d907999190",
-  "inputStamp": "cd235dcc6c6ad752d2c768b4b97d5662e6e8c7a6382d9d8889d3ada7fefe56cd",
+  "sourceFingerprint": "84cbf27d055e78cc4e50f5acb50c8935a6c5d5bea0e90e0c076d8df052cfc0ec",
+  "inputStamp": "27e021991c8b6b39e84d171409b04e76310192ab7300ed3a2c8165a3c4fec498",
   "generatorFingerprint": "e15978ff317ab15518dd4afd2cd1ad5ae2bdd891b28a4159bad9380a65965bfa",
   "textFormat": "markdown+tex",
   "stats": {
-    "modules": 421,
-    "articles": 136,
+    "modules": 422,
+    "articles": 138,
     "functions": 552,
-    "classes": 249,
-    "methods": 1602,
+    "classes": 250,
+    "methods": 1609,
     "tests": 1395
   },
   "categories": [
@@ -331,10 +331,10 @@
       "label": "文字列",
       "domain": "string",
       "domainLabel": "String",
-      "modules": 21,
+      "modules": 22,
       "functions": 29,
-      "classes": 22,
-      "methods": 244
+      "classes": 23,
+      "methods": 251
     },
     {
       "slug": "string_sequence",
@@ -431,7 +431,7 @@
     {
       "slug": "string",
       "label": "String",
-      "modules": 25
+      "modules": 26
     },
     {
       "slug": "optimization",
@@ -65626,26 +65626,35 @@
       "domainLabel": "String",
       "name": "LongestCommonSubsequence",
       "modulePath": "library_codex.string.LongestCommonSubsequence",
-      "summary": "ビット-parallel LCS長・反復Hirschberg復元。",
+      "summary": "2列の最長共通部分列の長さと実例を、bitsetまたは疎な一致位置から求める。",
       "capabilities": [
-        "lcs_length: lcs lengthを求める。",
-        "restore_lcs: firstとsecondの最長共通部分列を1つ復元する。"
+        "2列の最長共通部分列の長さと実例を求める。",
+        "疎=Trueで一致位置が少ない入力向けのHunt–Szymanski法を選べる。"
       ],
-      "article": null,
+      "article": {
+        "title": "最長共通部分列",
+        "markdown": "2つの列から順序を保って要素を選び、同じ列にできる最大の長さと、その実例を求めます。要素は飛ばせます。連続部分文字列を求める処理ではありません。\n\n## 主な機能\n\n- `lcs_length(first, second)`は最大の長さ、`restore_lcs(first, second)`は最長共通部分列を一つ返します。\n- 通常はbitsetを使用します。同じ文字が多く出現する列に向いています。\n- `sparse=True`では、値が一致する添字の組だけを処理するHunt–Szymanski法を使用します。順列や、種類の多い整数列・行単位の差分比較に向いています。\n\n一致する添字の組の数をRとします。\n\n$$\nR = |\\{(i,j) \\mid \\mathrm{first}[i]=\\mathrm{second}[j]\\}|\n$$\n\n長い方の長さをN、短い方をMとすると、疎な方式は期待 `O(N+M+R log(M+1))` 時間。長さのみなら`O(M)`空間、復元付きなら`O(M+R)`空間です。hash・比較を定数時間とします。\n\n## 使い方\n\n```python\nfrom library_codex.string.LongestCommonSubsequence import lcs_length, restore_lcs\n\na = [10, 20, 30, 40]\nb = [20, 10, 30, 40]\nassert lcs_length(a, b, sparse=True) == 3\nresult = restore_lcs(a, b, sparse=True)\nassert result in ([10, 30, 40], [20, 30, 40])\n\nassert lcs_length(\"abcde\", \"ace\") == 3\nassert restore_lcs(\"abcde\", \"ace\") == \"ace\"\n```\n\n- `lcs_length`: 0以上min(len(first), len(second))以下の整数。\n- `restore_lcs`: 両入力の部分列となる値の列。添字の組ではありません。\n- 復元結果の型: firstがstr・bytes・bytearray・tupleなら同じ型、それ以外はlist。\n- 空入力の復元結果: 上記の型の空列。\n\n## 方式の選び方\n\n- 同じ値がほとんど重ならない長い列では`sparse=True`を検討します。二乗サイズのbitset辞書を避けられます。\n- 例えば全要素が同じ場合、R=N×Mです。この場合に疎な方式を使うと遅くなるため、通常のbitset版を使ってください。\n- 自動切替はしません。普段の呼出し方と既定の方式は変更していません。\n- 通常版の長さ計算は`O(N ceil(M/w))`のword演算。wは多倍長整数の1桁のbit数です。復元はHirschberg分割を併用し、安全な上界は`O((N ceil(M/w)+N+M) log(N+M+1))`です。\n- 通常版はhashできない要素にも対応し、その場合は`O(NM)`のDPへ切り替わります。疎な方式ではhash可能な要素が必要です。\n- 複数の最適解がある場合、方式によって復元される列が異なることがあります。辞書順最小ではありません。\n\n## 参考\n\n- [Hunt–Szymanski: A fast algorithm for computing longest common subsequences](https://doi.org/10.1145/359581.359603)\n- [kemuniku/cplibのLCS](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/str/lcs.nim)",
+        "sourcePath": "library_codex/docs/articles/string/LongestCommonSubsequence.md"
+      },
       "searchTerms": [
         "LongestCommonSubsequence",
         "Longest Common Subsequence",
         "library_codex.string.LongestCommonSubsequence",
         "library codex string Longest Common Subsequence",
         "string/LongestCommonSubsequence.py",
-        "文字列"
+        "文字列",
+        "最長共通部分列",
+        "LCS",
+        "Hunt Szymanski",
+        "疎なLCS",
+        "差分"
       ],
-      "complexity": "長さ O(N⌈ M/w⌉) word演算",
+      "complexity": "実装依存",
       "sourcePath": "library_codex/string/LongestCommonSubsequence.py",
-      "inputFingerprint": "3ba6c0da8df2ce73aa7b06fbda28947f3d25abe1e5948a327f0a4c752705f7eb",
+      "inputFingerprint": "b58bce4ee290f7f1a65140c1344fd540b2c8375efb0b12f3070a4e447fbf5b5c",
       "importCode": "from library_codex.string.LongestCommonSubsequence import lcs_length, restore_lcs",
-      "sourceCode": "def _lcs_dp_length(first, second):\n    if len(first) < len(second):\n        first, second = second, first\n    row = [0] * (len(second) + 1)\n    for left_value in first:\n        diagonal = 0\n        for column, right_value in enumerate(second, 1):\n            old = row[column]\n            if left_value == right_value:\n                row[column] = diagonal + 1\n            elif row[column - 1] > old:\n                row[column] = row[column - 1]\n            diagonal = old\n    return row[-1]\n\n\ndef lcs_length(first, second):\n    if not first or not second:\n        return 0\n    if len(second) > len(first):\n        first, second = second, first\n    masks = {}\n    try:\n        for index, value in enumerate(second):\n            masks[value] = masks.get(value, 0) | (1 << index)\n        state = 0\n        for value in first:\n            matches = masks.get(value, 0)\n            union = state | matches\n            state = union & ~(union - ((state << 1) | 1))\n    except TypeError:\n        return _lcs_dp_length(first, second)\n    return state.bit_count()\n\n\ndef _lcs_row_dp(\n    first,\n    first_left,\n    first_right,\n    second,\n    second_left,\n    second_right,\n    reverse,\n):\n    width = second_right - second_left\n    row = [0] * (width + 1)\n    if reverse:\n        first_range = range(first_right - 1, first_left - 1, -1)\n    else:\n        first_range = range(first_left, first_right)\n    for first_index in first_range:\n        value = first[first_index]\n        diagonal = 0\n        for offset in range(width):\n            second_index = (\n                second_right - 1 - offset\n                if reverse\n                else second_left + offset\n            )\n            column = offset + 1\n            old = row[column]\n            if value == second[second_index]:\n                row[column] = diagonal + 1\n            elif row[column - 1] > old:\n                row[column] = row[column - 1]\n            diagonal = old\n    return row\n\n\ndef _lcs_row(\n    first,\n    first_left,\n    first_right,\n    second,\n    second_left,\n    second_right,\n    reverse,\n):\n    width = second_right - second_left\n    masks = {}\n    try:\n        for offset in range(width):\n            index = (\n                second_right - 1 - offset\n                if reverse\n                else second_left + offset\n            )\n            value = second[index]\n            masks[value] = masks.get(value, 0) | (1 << offset)\n        state = 0\n        if reverse:\n            first_range = range(first_right - 1, first_left - 1, -1)\n        else:\n            first_range = range(first_left, first_right)\n        for index in first_range:\n            matches = masks.get(first[index], 0)\n            union = state | matches\n            state = union & ~(union - ((state << 1) | 1))\n    except TypeError:\n        return _lcs_row_dp(\n            first,\n            first_left,\n            first_right,\n            second,\n            second_left,\n            second_right,\n            reverse,\n        )\n    packed = state.to_bytes((width + 7) >> 3, \"little\")\n    row = [0] * (width + 1)\n    count = 0\n    for offset in range(width):\n        count += (packed[offset >> 3] >> (offset & 7)) & 1\n        row[offset + 1] = count\n    return row\n\n\ndef _pack_like(sequence, values):\n    if isinstance(sequence, str):\n        return \"\".join(values)\n    if isinstance(sequence, bytes):\n        return bytes(values)\n    if isinstance(sequence, bytearray):\n        return bytearray(values)\n    if isinstance(sequence, tuple):\n        return tuple(values)\n    return values\n\n\ndef restore_lcs(first, second):\n    original = first\n    if len(second) > len(first):\n        first, second = second, first\n    result = []\n    stack = [(0, len(first), 0, len(second))]\n    while stack:\n        first_left, first_right, second_left, second_right = stack.pop()\n        if first_left == first_right or second_left == second_right:\n            continue\n        if first_right - first_left == 1:\n            value = first[first_left]\n            for index in range(second_left, second_right):\n                if second[index] == value:\n                    result.append(value)\n                    break\n            continue\n        if second_right - second_left == 1:\n            value = second[second_left]\n            for index in range(first_left, first_right):\n                if first[index] == value:\n                    result.append(value)\n                    break\n            continue\n\n        middle = (first_left + first_right) >> 1\n        forward = _lcs_row(\n            first,\n            first_left,\n            middle,\n            second,\n            second_left,\n            second_right,\n            False,\n        )\n        backward = _lcs_row(\n            first,\n            middle,\n            first_right,\n            second,\n            second_left,\n            second_right,\n            True,\n        )\n        width = second_right - second_left\n        split_offset = 0\n        best = -1\n        for offset in range(width + 1):\n            value = forward[offset] + backward[width - offset]\n            if value > best:\n                best = value\n                split_offset = offset\n        second_middle = second_left + split_offset\n        stack.append((middle, first_right, second_middle, second_right))\n        stack.append((first_left, middle, second_left, second_middle))\n    return _pack_like(original, result)\n\n\nlongest_common_subsequence = restore_lcs\nLCS = lcs_length\nrestoreLCS = restore_lcs\n",
-      "standaloneCode": "def _lcs_dp_length(first, second):\n    if len(first) < len(second):\n        first, second = second, first\n    row = [0] * (len(second) + 1)\n    for left_value in first:\n        diagonal = 0\n        for column, right_value in enumerate(second, 1):\n            old = row[column]\n            if left_value == right_value:\n                row[column] = diagonal + 1\n            elif row[column - 1] > old:\n                row[column] = row[column - 1]\n            diagonal = old\n    return row[-1]\n\n\ndef lcs_length(first, second):\n    if not first or not second:\n        return 0\n    if len(second) > len(first):\n        first, second = second, first\n    masks = {}\n    try:\n        for index, value in enumerate(second):\n            masks[value] = masks.get(value, 0) | (1 << index)\n        state = 0\n        for value in first:\n            matches = masks.get(value, 0)\n            union = state | matches\n            state = union & ~(union - ((state << 1) | 1))\n    except TypeError:\n        return _lcs_dp_length(first, second)\n    return state.bit_count()\n\n\ndef _lcs_row_dp(\n    first,\n    first_left,\n    first_right,\n    second,\n    second_left,\n    second_right,\n    reverse,\n):\n    width = second_right - second_left\n    row = [0] * (width + 1)\n    if reverse:\n        first_range = range(first_right - 1, first_left - 1, -1)\n    else:\n        first_range = range(first_left, first_right)\n    for first_index in first_range:\n        value = first[first_index]\n        diagonal = 0\n        for offset in range(width):\n            second_index = (\n                second_right - 1 - offset\n                if reverse\n                else second_left + offset\n            )\n            column = offset + 1\n            old = row[column]\n            if value == second[second_index]:\n                row[column] = diagonal + 1\n            elif row[column - 1] > old:\n                row[column] = row[column - 1]\n            diagonal = old\n    return row\n\n\ndef _lcs_row(\n    first,\n    first_left,\n    first_right,\n    second,\n    second_left,\n    second_right,\n    reverse,\n):\n    width = second_right - second_left\n    masks = {}\n    try:\n        for offset in range(width):\n            index = (\n                second_right - 1 - offset\n                if reverse\n                else second_left + offset\n            )\n            value = second[index]\n            masks[value] = masks.get(value, 0) | (1 << offset)\n        state = 0\n        if reverse:\n            first_range = range(first_right - 1, first_left - 1, -1)\n        else:\n            first_range = range(first_left, first_right)\n        for index in first_range:\n            matches = masks.get(first[index], 0)\n            union = state | matches\n            state = union & ~(union - ((state << 1) | 1))\n    except TypeError:\n        return _lcs_row_dp(\n            first,\n            first_left,\n            first_right,\n            second,\n            second_left,\n            second_right,\n            reverse,\n        )\n    packed = state.to_bytes((width + 7) >> 3, \"little\")\n    row = [0] * (width + 1)\n    count = 0\n    for offset in range(width):\n        count += (packed[offset >> 3] >> (offset & 7)) & 1\n        row[offset + 1] = count\n    return row\n\n\ndef _pack_like(sequence, values):\n    if isinstance(sequence, str):\n        return \"\".join(values)\n    if isinstance(sequence, bytes):\n        return bytes(values)\n    if isinstance(sequence, bytearray):\n        return bytearray(values)\n    if isinstance(sequence, tuple):\n        return tuple(values)\n    return values\n\n\ndef restore_lcs(first, second):\n    original = first\n    if len(second) > len(first):\n        first, second = second, first\n    result = []\n    stack = [(0, len(first), 0, len(second))]\n    while stack:\n        first_left, first_right, second_left, second_right = stack.pop()\n        if first_left == first_right or second_left == second_right:\n            continue\n        if first_right - first_left == 1:\n            value = first[first_left]\n            for index in range(second_left, second_right):\n                if second[index] == value:\n                    result.append(value)\n                    break\n            continue\n        if second_right - second_left == 1:\n            value = second[second_left]\n            for index in range(first_left, first_right):\n                if first[index] == value:\n                    result.append(value)\n                    break\n            continue\n\n        middle = (first_left + first_right) >> 1\n        forward = _lcs_row(\n            first,\n            first_left,\n            middle,\n            second,\n            second_left,\n            second_right,\n            False,\n        )\n        backward = _lcs_row(\n            first,\n            middle,\n            first_right,\n            second,\n            second_left,\n            second_right,\n            True,\n        )\n        width = second_right - second_left\n        split_offset = 0\n        best = -1\n        for offset in range(width + 1):\n            value = forward[offset] + backward[width - offset]\n            if value > best:\n                best = value\n                split_offset = offset\n        second_middle = second_left + split_offset\n        stack.append((middle, first_right, second_middle, second_right))\n        stack.append((first_left, middle, second_left, second_middle))\n    return _pack_like(original, result)\n\n\nlongest_common_subsequence = restore_lcs\nLCS = lcs_length\nrestoreLCS = restore_lcs\n",
+      "sourceCode": "\"\"\"2列の最長共通部分列の長さと実例を、bitsetまたは疎な一致位置から求める。\"\"\"\n\nfrom bisect import bisect_left\n\n\ndef _sparse_lcs(first, second, restore):\n    positions = {}\n    for i, value in enumerate(second):\n        if value not in positions:\n            positions[value] = []\n        positions[value].append(i)\n    tails = []\n    if not restore:\n        for value in first:\n            for j in reversed(positions.get(value, ())):\n                k = bisect_left(tails, j)\n                if k == len(tails):\n                    tails.append(j)\n                else:\n                    tails[k] = j\n        return len(tails)\n    nodes = []\n    indices = []\n    previous = []\n    for i, value in enumerate(first):\n        for j in reversed(positions.get(value, ())):\n            k = bisect_left(tails, j)\n            if k < len(tails) and tails[k] == j:\n                continue\n            node = len(indices)\n            indices.append(i)\n            previous.append(nodes[k - 1] if k else -1)\n            if k == len(tails):\n                tails.append(j)\n                nodes.append(node)\n            else:\n                tails[k] = j\n                nodes[k] = node\n    result = []\n    node = nodes[-1] if nodes else -1\n    while node >= 0:\n        result.append(first[indices[node]])\n        node = previous[node]\n    result.reverse()\n    return result\n\n\ndef _lcs_dp_length(first, second):\n    if len(first) < len(second):\n        first, second = second, first\n    row = [0] * (len(second) + 1)\n    for left_value in first:\n        diagonal = 0\n        for column, right_value in enumerate(second, 1):\n            old = row[column]\n            if left_value == right_value:\n                row[column] = diagonal + 1\n            elif row[column - 1] > old:\n                row[column] = row[column - 1]\n            diagonal = old\n    return row[-1]\n\n\ndef lcs_length(first, second, *, sparse=False):\n    \"\"\"最長共通部分列の長さを返す。sparse=Trueなら一致位置だけを処理する。\"\"\"\n    if not first or not second:\n        return 0\n    if len(second) > len(first):\n        first, second = second, first\n    if sparse:\n        return _sparse_lcs(first, second, False)\n    masks = {}\n    try:\n        for index, value in enumerate(second):\n            masks[value] = masks.get(value, 0) | (1 << index)\n        state = 0\n        for value in first:\n            matches = masks.get(value, 0)\n            union = state | matches\n            state = union & ~(union - ((state << 1) | 1))\n    except TypeError:\n        return _lcs_dp_length(first, second)\n    return state.bit_count()\n\n\ndef _lcs_row_dp(\n    first,\n    first_left,\n    first_right,\n    second,\n    second_left,\n    second_right,\n    reverse,\n):\n    width = second_right - second_left\n    row = [0] * (width + 1)\n    if reverse:\n        first_range = range(first_right - 1, first_left - 1, -1)\n    else:\n        first_range = range(first_left, first_right)\n    for first_index in first_range:\n        value = first[first_index]\n        diagonal = 0\n        for offset in range(width):\n            second_index = (\n                second_right - 1 - offset\n                if reverse\n                else second_left + offset\n            )\n            column = offset + 1\n            old = row[column]\n            if value == second[second_index]:\n                row[column] = diagonal + 1\n            elif row[column - 1] > old:\n                row[column] = row[column - 1]\n            diagonal = old\n    return row\n\n\ndef _lcs_row(\n    first,\n    first_left,\n    first_right,\n    second,\n    second_left,\n    second_right,\n    reverse,\n):\n    width = second_right - second_left\n    masks = {}\n    try:\n        for offset in range(width):\n            index = (\n                second_right - 1 - offset\n                if reverse\n                else second_left + offset\n            )\n            value = second[index]\n            masks[value] = masks.get(value, 0) | (1 << offset)\n        state = 0\n        if reverse:\n            first_range = range(first_right - 1, first_left - 1, -1)\n        else:\n            first_range = range(first_left, first_right)\n        for index in first_range:\n            matches = masks.get(first[index], 0)\n            union = state | matches\n            state = union & ~(union - ((state << 1) | 1))\n    except TypeError:\n        return _lcs_row_dp(\n            first,\n            first_left,\n            first_right,\n            second,\n            second_left,\n            second_right,\n            reverse,\n        )\n    packed = state.to_bytes((width + 7) >> 3, \"little\")\n    row = [0] * (width + 1)\n    count = 0\n    for offset in range(width):\n        count += (packed[offset >> 3] >> (offset & 7)) & 1\n        row[offset + 1] = count\n    return row\n\n\ndef _pack_like(sequence, values):\n    if isinstance(sequence, str):\n        return \"\".join(values)\n    if isinstance(sequence, bytes):\n        return bytes(values)\n    if isinstance(sequence, bytearray):\n        return bytearray(values)\n    if isinstance(sequence, tuple):\n        return tuple(values)\n    return values\n\n\ndef restore_lcs(first, second, *, sparse=False):\n    \"\"\"最長共通部分列を1つ返す。返り値の型はfirstに合わせる。\"\"\"\n    original = first\n    if len(second) > len(first):\n        first, second = second, first\n    if sparse:\n        return _pack_like(original, _sparse_lcs(first, second, True))\n    result = []\n    stack = [(0, len(first), 0, len(second))]\n    while stack:\n        first_left, first_right, second_left, second_right = stack.pop()\n        if first_left == first_right or second_left == second_right:\n            continue\n        if first_right - first_left == 1:\n            value = first[first_left]\n            for index in range(second_left, second_right):\n                if second[index] == value:\n                    result.append(value)\n                    break\n            continue\n        if second_right - second_left == 1:\n            value = second[second_left]\n            for index in range(first_left, first_right):\n                if first[index] == value:\n                    result.append(value)\n                    break\n            continue\n\n        middle = (first_left + first_right) >> 1\n        forward = _lcs_row(\n            first,\n            first_left,\n            middle,\n            second,\n            second_left,\n            second_right,\n            False,\n        )\n        backward = _lcs_row(\n            first,\n            middle,\n            first_right,\n            second,\n            second_left,\n            second_right,\n            True,\n        )\n        width = second_right - second_left\n        split_offset = 0\n        best = -1\n        for offset in range(width + 1):\n            value = forward[offset] + backward[width - offset]\n            if value > best:\n                best = value\n                split_offset = offset\n        second_middle = second_left + split_offset\n        stack.append((middle, first_right, second_middle, second_right))\n        stack.append((first_left, middle, second_left, second_middle))\n    return _pack_like(original, result)\n\n\nlongest_common_subsequence = restore_lcs\nLCS = lcs_length\nrestoreLCS = restore_lcs\n",
+      "standaloneCode": "\"\"\"2列の最長共通部分列の長さと実例を、bitsetまたは疎な一致位置から求める。\"\"\"\n\nfrom bisect import bisect_left\n\n\ndef _sparse_lcs(first, second, restore):\n    positions = {}\n    for i, value in enumerate(second):\n        if value not in positions:\n            positions[value] = []\n        positions[value].append(i)\n    tails = []\n    if not restore:\n        for value in first:\n            for j in reversed(positions.get(value, ())):\n                k = bisect_left(tails, j)\n                if k == len(tails):\n                    tails.append(j)\n                else:\n                    tails[k] = j\n        return len(tails)\n    nodes = []\n    indices = []\n    previous = []\n    for i, value in enumerate(first):\n        for j in reversed(positions.get(value, ())):\n            k = bisect_left(tails, j)\n            if k < len(tails) and tails[k] == j:\n                continue\n            node = len(indices)\n            indices.append(i)\n            previous.append(nodes[k - 1] if k else -1)\n            if k == len(tails):\n                tails.append(j)\n                nodes.append(node)\n            else:\n                tails[k] = j\n                nodes[k] = node\n    result = []\n    node = nodes[-1] if nodes else -1\n    while node >= 0:\n        result.append(first[indices[node]])\n        node = previous[node]\n    result.reverse()\n    return result\n\n\ndef _lcs_dp_length(first, second):\n    if len(first) < len(second):\n        first, second = second, first\n    row = [0] * (len(second) + 1)\n    for left_value in first:\n        diagonal = 0\n        for column, right_value in enumerate(second, 1):\n            old = row[column]\n            if left_value == right_value:\n                row[column] = diagonal + 1\n            elif row[column - 1] > old:\n                row[column] = row[column - 1]\n            diagonal = old\n    return row[-1]\n\n\ndef lcs_length(first, second, *, sparse=False):\n    \"\"\"最長共通部分列の長さを返す。sparse=Trueなら一致位置だけを処理する。\"\"\"\n    if not first or not second:\n        return 0\n    if len(second) > len(first):\n        first, second = second, first\n    if sparse:\n        return _sparse_lcs(first, second, False)\n    masks = {}\n    try:\n        for index, value in enumerate(second):\n            masks[value] = masks.get(value, 0) | (1 << index)\n        state = 0\n        for value in first:\n            matches = masks.get(value, 0)\n            union = state | matches\n            state = union & ~(union - ((state << 1) | 1))\n    except TypeError:\n        return _lcs_dp_length(first, second)\n    return state.bit_count()\n\n\ndef _lcs_row_dp(\n    first,\n    first_left,\n    first_right,\n    second,\n    second_left,\n    second_right,\n    reverse,\n):\n    width = second_right - second_left\n    row = [0] * (width + 1)\n    if reverse:\n        first_range = range(first_right - 1, first_left - 1, -1)\n    else:\n        first_range = range(first_left, first_right)\n    for first_index in first_range:\n        value = first[first_index]\n        diagonal = 0\n        for offset in range(width):\n            second_index = (\n                second_right - 1 - offset\n                if reverse\n                else second_left + offset\n            )\n            column = offset + 1\n            old = row[column]\n            if value == second[second_index]:\n                row[column] = diagonal + 1\n            elif row[column - 1] > old:\n                row[column] = row[column - 1]\n            diagonal = old\n    return row\n\n\ndef _lcs_row(\n    first,\n    first_left,\n    first_right,\n    second,\n    second_left,\n    second_right,\n    reverse,\n):\n    width = second_right - second_left\n    masks = {}\n    try:\n        for offset in range(width):\n            index = (\n                second_right - 1 - offset\n                if reverse\n                else second_left + offset\n            )\n            value = second[index]\n            masks[value] = masks.get(value, 0) | (1 << offset)\n        state = 0\n        if reverse:\n            first_range = range(first_right - 1, first_left - 1, -1)\n        else:\n            first_range = range(first_left, first_right)\n        for index in first_range:\n            matches = masks.get(first[index], 0)\n            union = state | matches\n            state = union & ~(union - ((state << 1) | 1))\n    except TypeError:\n        return _lcs_row_dp(\n            first,\n            first_left,\n            first_right,\n            second,\n            second_left,\n            second_right,\n            reverse,\n        )\n    packed = state.to_bytes((width + 7) >> 3, \"little\")\n    row = [0] * (width + 1)\n    count = 0\n    for offset in range(width):\n        count += (packed[offset >> 3] >> (offset & 7)) & 1\n        row[offset + 1] = count\n    return row\n\n\ndef _pack_like(sequence, values):\n    if isinstance(sequence, str):\n        return \"\".join(values)\n    if isinstance(sequence, bytes):\n        return bytes(values)\n    if isinstance(sequence, bytearray):\n        return bytearray(values)\n    if isinstance(sequence, tuple):\n        return tuple(values)\n    return values\n\n\ndef restore_lcs(first, second, *, sparse=False):\n    \"\"\"最長共通部分列を1つ返す。返り値の型はfirstに合わせる。\"\"\"\n    original = first\n    if len(second) > len(first):\n        first, second = second, first\n    if sparse:\n        return _pack_like(original, _sparse_lcs(first, second, True))\n    result = []\n    stack = [(0, len(first), 0, len(second))]\n    while stack:\n        first_left, first_right, second_left, second_right = stack.pop()\n        if first_left == first_right or second_left == second_right:\n            continue\n        if first_right - first_left == 1:\n            value = first[first_left]\n            for index in range(second_left, second_right):\n                if second[index] == value:\n                    result.append(value)\n                    break\n            continue\n        if second_right - second_left == 1:\n            value = second[second_left]\n            for index in range(first_left, first_right):\n                if first[index] == value:\n                    result.append(value)\n                    break\n            continue\n\n        middle = (first_left + first_right) >> 1\n        forward = _lcs_row(\n            first,\n            first_left,\n            middle,\n            second,\n            second_left,\n            second_right,\n            False,\n        )\n        backward = _lcs_row(\n            first,\n            middle,\n            first_right,\n            second,\n            second_left,\n            second_right,\n            True,\n        )\n        width = second_right - second_left\n        split_offset = 0\n        best = -1\n        for offset in range(width + 1):\n            value = forward[offset] + backward[width - offset]\n            if value > best:\n                best = value\n                split_offset = offset\n        second_middle = second_left + split_offset\n        stack.append((middle, first_right, second_middle, second_right))\n        stack.append((first_left, middle, second_left, second_middle))\n    return _pack_like(original, result)\n\n\nlongest_common_subsequence = restore_lcs\nLCS = lcs_length\nrestoreLCS = restore_lcs\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 2,
@@ -65656,58 +65665,66 @@
         {
           "name": "lcs_length",
           "kind": "function",
-          "signature": "lcs_length(first, second)",
-          "summary": "lcs lengthを求める。",
-          "description": "lcs lengthを求める。",
+          "signature": "lcs_length(first, second, *, sparse=False)",
+          "summary": "両入力から順序を保って選べる共通部分列の最大長を求める。",
+          "description": "両入力から順序を保って選べる共通部分列の最大長を求める。",
           "searchTerms": [
             "lcs_length",
             "lcs length",
-            "lcs_length(first, second)"
+            "lcs_length(first, second, *, sparse=False)"
           ],
-          "arguments": "first: 第1入力・左側の値 · second: 第2入力・右側の値",
+          "arguments": "first: 順序を保って要素を選ぶ第1の列。変更しない。 · second: 同じ値の列を取り出す第2の列。変更しない。 · sparse: Trueなら一致位置だけを処理する。要素はhash可能であること。同じ値が大量にある場合は遅くなる。Falseは従来のbitset版。",
           "argumentDetails": [
             {
               "name": "first",
-              "description": "第1入力・左側の値"
+              "description": "順序を保って要素を選ぶ第1の列。変更しない。"
             },
             {
               "name": "second",
-              "description": "第2入力・右側の値"
+              "description": "同じ値の列を取り出す第2の列。変更しない。"
+            },
+            {
+              "name": "sparse",
+              "description": "Trueなら一致位置だけを処理する。要素はhash可能であること。同じ値が大量にある場合は遅くなる。Falseは従来のbitset版。"
             }
           ],
-          "returns": "int — 求めたlcs length。",
+          "returns": "int — 0以上min(len(first), len(second))以下の整数。空入力なら0。",
           "returnFormat": "int",
-          "returnDescription": "求めたlcs length。",
-          "complexity": "O(N⌈ M/w⌉)",
-          "sourceLine": 17
+          "returnDescription": "0以上min(len(first), len(second))以下の整数。空入力なら0。",
+          "complexity": "sparse=True: 期待O(N+M+R log(M+1))時間・O(M+1)空間。通常版: O(N ceil(M/w)) word演算。hash不可ならO(NM)。Nは長い方、Mは短い方の長さ、Rは一致する添字の組数、wは整数の1桁のbit数",
+          "sourceLine": 64
         },
         {
           "name": "restore_lcs",
           "kind": "function",
-          "signature": "restore_lcs(first, second)",
-          "summary": "firstとsecondの最長共通部分列を1つ復元する。",
-          "description": "firstとsecondの最長共通部分列を1つ復元する。",
+          "signature": "restore_lcs(first, second, *, sparse=False)",
+          "summary": "両入力の最長共通部分列を一つ復元する。",
+          "description": "両入力の最長共通部分列を一つ復元する。",
           "searchTerms": [
             "restore_lcs",
             "restore lcs",
-            "restore_lcs(first, second)"
+            "restore_lcs(first, second, *, sparse=False)"
           ],
-          "arguments": "first: 第1入力・左側の値 · second: 第2入力・右側の値",
+          "arguments": "first: 順序を保って要素を選ぶ第1の列。変更しない。 · second: 同じ値の列を取り出す第2の列。変更しない。 · sparse: Trueなら一致位置だけを処理する。要素はhash可能であること。同じ値が大量にある場合は遅くなる。Falseは従来のbitset版。",
           "argumentDetails": [
             {
               "name": "first",
-              "description": "第1入力・左側の値"
+              "description": "順序を保って要素を選ぶ第1の列。変更しない。"
             },
             {
               "name": "second",
-              "description": "第2入力・右側の値"
+              "description": "同じ値の列を取り出す第2の列。変更しない。"
+            },
+            {
+              "name": "sparse",
+              "description": "Trueなら一致位置だけを処理する。要素はhash可能であること。同じ値が大量にある場合は遅くなる。Falseは従来のbitset版。"
             }
           ],
-          "returns": "list[object] | str — 両入力の部分列で、長さが最大のものを1つ。文字列入力ならstr、それ以外はlist。",
-          "returnFormat": "list[object] | str",
-          "returnDescription": "両入力の部分列で、長さが最大のものを1つ。文字列入力ならstr、それ以外はlist。",
-          "complexity": "O(N⌈ M/w⌉)",
-          "sourceLine": 130
+          "returns": "str | bytes | bytearray | tuple[object, ...] | list[object] — firstがstr・bytes・bytearray・tupleなら同じ型、それ以外はlistで要素の列を返す。両入力の部分列で長さが最大。空入力なら同じ規則の空列。添字ではなく値を返し、辞書順は保証しない。",
+          "returnFormat": "str | bytes | bytearray | tuple[object, ...] | list[object]",
+          "returnDescription": "firstがstr・bytes・bytearray・tupleなら同じ型、それ以外はlistで要素の列を返す。両入力の部分列で長さが最大。空入力なら同じ規則の空列。添字ではなく値を返し、辞書順は保証しない。",
+          "complexity": "sparse=True: 期待O(N+M+R log(M+1))時間・O(M+R+1)空間。通常版の上界: O((N ceil(M/w)+N+M) log(N+M+1))。hash不可ならO(NM)。Nは長い方、Mは短い方の長さ、Rは一致する添字の組数、wは整数の1桁のbit数",
+          "sourceLine": 180
         }
       ],
       "classes": []
@@ -65920,6 +65937,221 @@
         }
       ],
       "classes": []
+    },
+    {
+      "category": "string",
+      "categoryLabel": "文字列",
+      "domain": "string",
+      "domainLabel": "String",
+      "name": "PalindromePartition",
+      "modulePath": "library_codex.string.PalindromePartition",
+      "summary": "末尾への追加に対応し、最小個数の回文への分割とその区間を求める。",
+      "capabilities": [
+        "文字列・整数列を最小個数の回文に分割し、その半開区間を復元する。",
+        "末尾へ追加しながら、全接頭の最小分割数を保持する。"
+      ],
+      "article": {
+        "title": "最小個数の回文に分割する",
+        "markdown": "文字列や整数列を、いくつの連続した回文に切り分けられるかを求めます。末尾へ要素を追加しながら最小個数を更新でき、実際の切り分け方も復元できます。\n\n## 主な機能\n\n- `PalindromePartition(sequence)` は、全prefixの最小回文分割数を保持するclassです。\n- 長さNまでの構築・追加を合わせて期待 `O(N log(N+1))` 時間、`O(N)` 空間。要素のhash・比較を定数時間とします。\n- 過去のprefixの最小個数は`count(end)`で`O(1)`、区間の復元は分割数Kに対して`O(K)`です。\n\n## 使い方\n\n```python\nfrom library_codex.string.PalindromePartition import PalindromePartition\n\ns = \"abacdc\"\nsolver = PalindromePartition(s)\nassert solver.count() == 2\nassert solver.ranges() == [(0, 3), (3, 6)]\nparts = [s[l:r] for l, r in solver.ranges()]\nassert parts == [\"aba\", \"cdc\"]\nassert solver.count(3) == 1\nassert solver.add(\"x\") == 3\n```\n\n- `count()`: 現在の全体を分ける最小個数。空列なら0。\n- `ranges()`: 左から並べた半開区間`[l, r)`のlist。各区間の中身が回文で、隙間なく全体を覆います。\n- `count(end)`・`ranges(end)`: 先頭end要素だけを対象にします。end位置の要素は含みません。\n- `tolist()`: 長さN+1の配列。要素iが先頭i要素の最小分割数です。\n\n## 仕組み\n\n回文木のsuffix linkを一つずつ辿ると、同じ文字が続く場合に二乗時間になります。長さの差が同じ回文群をseries linkでまとめ、DPの最小値を共有します。ノードは整数IDと配列で保持し、ノードごとのclassや空dictは作りません。\n\n## 注意点\n\n- 回文の種類数・出現回数ではなく、列全体を切り分ける個数です。\n- `add`は1要素の追加です。文字列を渡す場合は1文字ずつ追加してください。\n- 1回の追加だけを見ると、長いsuffix linkを辿って`O(N)`になる場合があります。追加全体の償却で上の計算量になります。\n- 要素はhash可能で、格納後に比較結果やhashが変わらないものにしてください。\n- 最小分割が複数ある場合は、そのうち一つを返します。辞書順は保証しません。\n- 途中の書換え・削除には対応しません。\n\n## 参考\n\n- [kemuniku/cplibのseries link](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/str/palindromic_tree.nim)\n- [Rubinchik–Shur: EERTREE, Section 4](https://arxiv.org/abs/1506.04862)",
+        "sourcePath": "library_codex/docs/articles/string/PalindromePartition.md"
+      },
+      "searchTerms": [
+        "PalindromePartition",
+        "Palindrome Partition",
+        "library_codex.string.PalindromePartition",
+        "library codex string Palindrome Partition",
+        "string/PalindromePartition.py",
+        "文字列",
+        "回文分割",
+        "回文長",
+        "palindromic factorization",
+        "series link"
+      ],
+      "complexity": "実装依存",
+      "sourcePath": "library_codex/string/PalindromePartition.py",
+      "inputFingerprint": "8e081c2753b8ded3b95dbe215826b12408c333ad93d928ff09ec0c4d4cef4778",
+      "importCode": "from library_codex.string.PalindromePartition import PalindromePartition",
+      "sourceCode": "\"\"\"末尾への追加に対応し、最小個数の回文への分割とその区間を求める。\"\"\"\n\n\nclass PalindromePartition:\n    \"\"\"各prefixの最小回文分割数をseries link付き回文木で保持する。\"\"\"\n\n    __slots__ = (\"_text\", \"_length\", \"_link\", \"_diff\", \"_series\", \"_edges\", \"_last\", \"_best\", \"_cut\", \"_dp\", \"_prev\")\n\n    def __init__(self, sequence=()):\n        self._text = []\n        self._length = [-1, 0]\n        self._link = [0, 0]\n        self._diff = [0, 0]\n        self._series = [0, 0]\n        self._edges = {}\n        self._last = 1\n        self._best = [0, 0]\n        self._cut = [0, 0]\n        self._dp = [0]\n        self._prev = [0]\n        for symbol in sequence:\n            self.add(symbol)\n\n    def add(self, symbol):\n        \"\"\"末尾へ1要素を追加し、追加後の全体を分割する最小個数を返す。\"\"\"\n        hash(symbol)\n        text = self._text\n        length, link = self._length, self._link\n        diff, series, edges = self._diff, self._series, self._edges\n        pos = len(text)\n        text.append(symbol)\n        parent = self._last\n        while pos - length[parent] - 1 < 0 or text[pos - length[parent] - 1] != symbol:\n            parent = link[parent]\n        key = (parent, symbol)\n        node = edges.get(key, -1)\n        if node < 0:\n            node = len(length)\n            size = length[parent] + 2\n            length.append(size)\n            edges[key] = node\n            suffix = 1\n            if size > 1:\n                p = link[parent]\n                while pos - length[p] - 1 < 0 or text[pos - length[p] - 1] != symbol:\n                    p = link[p]\n                suffix = edges[p, symbol]\n            link.append(suffix)\n            delta = size - length[suffix]\n            diff.append(delta)\n            series.append(series[suffix] if delta == diff[suffix] else suffix)\n            self._best.append(0)\n            self._cut.append(0)\n        self._last = node\n        end = pos + 1\n        dp, best, cut = self._dp, self._best, self._cut\n        answer = end\n        previous = pos\n        while length[node] > 0:\n            start = end - length[series[node]] - diff[node]\n            value = dp[start]\n            suffix = link[node]\n            if diff[node] == diff[suffix] and best[suffix] < value:\n                value = best[suffix]\n                start = cut[suffix]\n            best[node] = value\n            cut[node] = start\n            if value + 1 < answer:\n                answer = value + 1\n                previous = start\n            node = series[node]\n        dp.append(answer)\n        self._prev.append(previous)\n        return answer\n\n    def count(self, end=None):\n        \"\"\"先頭end要素を回文に分ける最小個数を返す。\"\"\"\n        if end is None:\n            end = len(self._text)\n        if not 0 <= end <= len(self._text):\n            raise IndexError(\"prefix end out of range\")\n        return self._dp[end]\n\n    def ranges(self, end=None):\n        \"\"\"先頭end要素の最小回文分割を、左からの半開区間のlistで返す。\"\"\"\n        if end is None:\n            end = len(self._text)\n        if not 0 <= end <= len(self._text):\n            raise IndexError(\"prefix end out of range\")\n        result = []\n        previous = self._prev\n        while end:\n            start = previous[end]\n            result.append((start, end))\n            end = start\n        result.reverse()\n        return result\n\n    def tolist(self):\n        \"\"\"空prefixから全体までの最小分割数を新しいlistで返す。\"\"\"\n        return self._dp.copy()\n\n    def __len__(self):\n        return len(self._text)\n\n    def __str__(self):\n        return str(self._dp)\n\n    def __repr__(self):\n        return \"PalindromePartition(\" + str(self._dp) + \")\"\n",
+      "standaloneCode": "\"\"\"末尾への追加に対応し、最小個数の回文への分割とその区間を求める。\"\"\"\n\n\nclass PalindromePartition:\n    \"\"\"各prefixの最小回文分割数をseries link付き回文木で保持する。\"\"\"\n\n    __slots__ = (\"_text\", \"_length\", \"_link\", \"_diff\", \"_series\", \"_edges\", \"_last\", \"_best\", \"_cut\", \"_dp\", \"_prev\")\n\n    def __init__(self, sequence=()):\n        self._text = []\n        self._length = [-1, 0]\n        self._link = [0, 0]\n        self._diff = [0, 0]\n        self._series = [0, 0]\n        self._edges = {}\n        self._last = 1\n        self._best = [0, 0]\n        self._cut = [0, 0]\n        self._dp = [0]\n        self._prev = [0]\n        for symbol in sequence:\n            self.add(symbol)\n\n    def add(self, symbol):\n        \"\"\"末尾へ1要素を追加し、追加後の全体を分割する最小個数を返す。\"\"\"\n        hash(symbol)\n        text = self._text\n        length, link = self._length, self._link\n        diff, series, edges = self._diff, self._series, self._edges\n        pos = len(text)\n        text.append(symbol)\n        parent = self._last\n        while pos - length[parent] - 1 < 0 or text[pos - length[parent] - 1] != symbol:\n            parent = link[parent]\n        key = (parent, symbol)\n        node = edges.get(key, -1)\n        if node < 0:\n            node = len(length)\n            size = length[parent] + 2\n            length.append(size)\n            edges[key] = node\n            suffix = 1\n            if size > 1:\n                p = link[parent]\n                while pos - length[p] - 1 < 0 or text[pos - length[p] - 1] != symbol:\n                    p = link[p]\n                suffix = edges[p, symbol]\n            link.append(suffix)\n            delta = size - length[suffix]\n            diff.append(delta)\n            series.append(series[suffix] if delta == diff[suffix] else suffix)\n            self._best.append(0)\n            self._cut.append(0)\n        self._last = node\n        end = pos + 1\n        dp, best, cut = self._dp, self._best, self._cut\n        answer = end\n        previous = pos\n        while length[node] > 0:\n            start = end - length[series[node]] - diff[node]\n            value = dp[start]\n            suffix = link[node]\n            if diff[node] == diff[suffix] and best[suffix] < value:\n                value = best[suffix]\n                start = cut[suffix]\n            best[node] = value\n            cut[node] = start\n            if value + 1 < answer:\n                answer = value + 1\n                previous = start\n            node = series[node]\n        dp.append(answer)\n        self._prev.append(previous)\n        return answer\n\n    def count(self, end=None):\n        \"\"\"先頭end要素を回文に分ける最小個数を返す。\"\"\"\n        if end is None:\n            end = len(self._text)\n        if not 0 <= end <= len(self._text):\n            raise IndexError(\"prefix end out of range\")\n        return self._dp[end]\n\n    def ranges(self, end=None):\n        \"\"\"先頭end要素の最小回文分割を、左からの半開区間のlistで返す。\"\"\"\n        if end is None:\n            end = len(self._text)\n        if not 0 <= end <= len(self._text):\n            raise IndexError(\"prefix end out of range\")\n        result = []\n        previous = self._prev\n        while end:\n            start = previous[end]\n            result.append((start, end))\n            end = start\n        result.reverse()\n        return result\n\n    def tolist(self):\n        \"\"\"空prefixから全体までの最小分割数を新しいlistで返す。\"\"\"\n        return self._dp.copy()\n\n    def __len__(self):\n        return len(self._text)\n\n    def __str__(self):\n        return str(self._dp)\n\n    def __repr__(self):\n        return \"PalindromePartition(\" + str(self._dp) + \")\"\n",
+      "bundledDependencies": [],
+      "counts": {
+        "functions": 0,
+        "classes": 1,
+        "methods": 7
+      },
+      "functions": [],
+      "classes": [
+        {
+          "name": "PalindromePartition",
+          "summary": "各prefixを最小個数の回文へ切り分けるDPを保持する。",
+          "description": "各prefixを最小個数の回文へ切り分けるDPを保持する。",
+          "searchTerms": [
+            "PalindromePartition",
+            "Palindrome Partition",
+            "PalindromePartition(sequence=())"
+          ],
+          "constructor": "PalindromePartition(sequence=())",
+          "constructorArguments": "sequence: 文字列・bytes・hash可能な要素の列。省略すると空列。省略時: ()",
+          "constructorArgumentDetails": [
+            {
+              "name": "sequence",
+              "description": "文字列・bytes・ハッシュ可能な要素の列。省略すると空列。省略時は ()"
+            }
+          ],
+          "constructorReturns": "PalindromePartition instance",
+          "constructorReturnFormat": "PalindromePartition",
+          "constructorReturnDescription": "addで末尾に追加でき、countで最小分割数、rangesで左からの回文区間、tolistで全prefixの答えを取得できる。",
+          "constructorCreates": "addで末尾に追加でき、countで最小分割数、rangesで左からの回文区間、tolistで全prefixの答えを取得できる。",
+          "constructorComplexity": "期待O((N+1) log(N+2))時間・O(N+1)空間。Nは初期列の長さ、hash・比較はO(1)とする",
+          "constructorSourceLine": 9,
+          "methods": [
+            {
+              "name": "add",
+              "kind": "method",
+              "signature": "add(symbol)",
+              "summary": "末尾に1要素を追加して最小回文分割数を更新する。",
+              "description": "末尾に1要素を追加して最小回文分割数を更新する。",
+              "searchTerms": [
+                "add",
+                "add(symbol)"
+              ],
+              "arguments": "symbol: hash可能な1要素。文字列なら1文字を渡す。",
+              "argumentDetails": [
+                {
+                  "name": "symbol",
+                  "description": "hash可能な1要素。文字列なら1文字を渡す。"
+                }
+              ],
+              "returns": "int — 追加後の列全体を切り分ける最小個数。追加した要素は保持される。",
+              "returnFormat": "int",
+              "returnDescription": "追加後の列全体を切り分ける最小個数。追加した要素は保持される。",
+              "complexity": "償却で期待O(log(N+2))時間・O(1)追加空間。1回の最悪時間はO(N)。Nは現在の長さ、hash・比較はO(1)とする",
+              "sourceLine": 24
+            },
+            {
+              "name": "count",
+              "kind": "method",
+              "signature": "count(end=None)",
+              "summary": "指定したprefixを回文に分ける最小個数を取得する。",
+              "description": "指定したprefixを回文に分ける最小個数を取得する。",
+              "searchTerms": [
+                "count",
+                "count(end=None)"
+              ],
+              "arguments": "end: 対象prefixの長さ。0以上len(obj)以下。Noneなら現在の全体。範囲外はIndexError。",
+              "argumentDetails": [
+                {
+                  "name": "end",
+                  "description": "対象prefixの長さ。0以上len(obj)以下。Noneなら現在の全体。範囲外はIndexError。"
+                }
+              ],
+              "returns": "int — 先頭end要素の最小分割数。空prefixなら0。切断箇所の数ではなく回文の個数。",
+              "returnFormat": "int",
+              "returnDescription": "先頭end要素の最小分割数。空prefixなら0。切断箇所の数ではなく回文の個数。",
+              "complexity": "O(1)時間・空間",
+              "sourceLine": 76
+            },
+            {
+              "name": "ranges",
+              "kind": "method",
+              "signature": "ranges(end=None)",
+              "summary": "指定したprefixの最小回文分割を復元する。",
+              "description": "指定したprefixの最小回文分割を復元する。",
+              "searchTerms": [
+                "ranges",
+                "ranges(end=None)"
+              ],
+              "arguments": "end: 対象prefixの長さ。0以上len(obj)以下。Noneなら現在の全体。範囲外はIndexError。",
+              "argumentDetails": [
+                {
+                  "name": "end",
+                  "description": "対象prefixの長さ。0以上len(obj)以下。Noneなら現在の全体。範囲外はIndexError。"
+                }
+              ],
+              "returns": "list[tuple[int, int]] — 各要素は回文の半開区間[l, r)の両端。左からの順で、先頭end要素を重複・隙間なく覆う。空prefixなら[]。複数解のどれを返すかは未規定。",
+              "returnFormat": "list[tuple[int, int]]",
+              "returnDescription": "各要素は回文の半開区間[l, r)の両端。左からの順で、先頭end要素を重複・隙間なく覆う。空prefixなら[]。複数解のどれを返すかは未規定。",
+              "complexity": "O(K+1)時間・追加空間。Kは返す回文の個数",
+              "sourceLine": 84
+            },
+            {
+              "name": "tolist",
+              "kind": "method",
+              "signature": "tolist()",
+              "summary": "全prefixの最小分割数を取得する。",
+              "description": "全prefixの最小分割数を取得する。",
+              "searchTerms": [
+                "tolist",
+                "tolist()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "list[int] — 長さlen(obj)+1の新しいlist。result[i]は先頭i要素の最小回文分割数で、result[0]=0。返したlistの変更は内部状態に影響しない。",
+              "returnFormat": "list[int]",
+              "returnDescription": "長さlen(obj)+1の新しいlist。result[i]は先頭i要素の最小回文分割数で、result[0]=0。返したlistの変更は内部状態に影響しない。",
+              "complexity": "O(N+1)時間・追加空間。Nは現在の長さ",
+              "sourceLine": 99
+            },
+            {
+              "name": "__len__",
+              "kind": "method",
+              "signature": "__len__()",
+              "summary": "保持している列の長さを取得する。",
+              "description": "保持している列の長さを取得する。",
+              "searchTerms": [
+                "__len__",
+                "len",
+                "__len__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "int — 追加済みの要素数。回文木のノード数ではない。",
+              "returnFormat": "int",
+              "returnDescription": "追加済みの要素数。回文木のノード数ではない。",
+              "complexity": "O(1)",
+              "sourceLine": 103
+            },
+            {
+              "name": "__str__",
+              "kind": "method",
+              "signature": "__str__()",
+              "summary": "全prefixの最小分割数を表示する。",
+              "description": "全prefixの最小分割数を表示する。",
+              "searchTerms": [
+                "__str__",
+                "str",
+                "__str__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — tolist()と同じ配列の文字列表現。状態は変更しない。",
+              "returnFormat": "str",
+              "returnDescription": "tolist()と同じ配列の文字列表現。状態は変更しない。",
+              "complexity": "O(N+S)時間・O(S)追加空間。Sは出力文字数",
+              "sourceLine": 106
+            },
+            {
+              "name": "__repr__",
+              "kind": "method",
+              "signature": "__repr__()",
+              "summary": "全prefixの最小分割数を型名付きで表示する。",
+              "description": "全prefixの最小分割数を型名付きで表示する。",
+              "searchTerms": [
+                "__repr__",
+                "repr",
+                "__repr__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — PalindromePartition([...])の形式。状態は変更しない。",
+              "returnFormat": "str",
+              "returnDescription": "PalindromePartition([...])の形式。状態は変更しない。",
+              "complexity": "O(N+S)時間・O(S)追加空間。Sは出力文字数",
+              "sourceLine": 109
+            }
+          ]
+        }
+      ]
     },
     {
       "category": "string",

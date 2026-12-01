@@ -83,11 +83,20 @@ def test_segment_tree_change_selects_dependents_and_relevant_tests():
     tests = relative_tests(plan)
     assert "segment_tree/SegTree" in plan["direct"]
     assert plan["direct"] <= plan["affected"]
-    assert "verify/data_structure/test_basic_data_structures.py" in tests
+    assert "verify/segment_tree/test_segtree.py" in tests
     assert "verify/data_structure/test_debug_output.py" in tests
     assert "verify/test_api_reference.py" in tests
     assert "verify/test_library_catalog.py" in tests
     assert plan["recursion_paths"]
+
+
+def test_string_dp_changes_select_dedicated_tests():
+    for module, test in (
+        ("PalindromePartition", "test_palindrome_partition.py"),
+        ("LongestCommonSubsequence", "test_longest_common_subsequence.py"),
+    ):
+        plan = CHECK_CHANGED.plan_for(["library_codex/string/" + module + ".py"])
+        assert "verify/string/" + test in relative_tests(plan)
 
 
 def test_catalog_metadata_change_selects_catalog_contract_test():

@@ -1,3 +1,50 @@
+"""2列の最長共通部分列の長さと実例を、bitsetまたは疎な一致位置から求める。"""
+
+from bisect import bisect_left
+
+
+def _sparse_lcs(first, second, restore):
+    positions = {}
+    for i, value in enumerate(second):
+        if value not in positions:
+            positions[value] = []
+        positions[value].append(i)
+    tails = []
+    if not restore:
+        for value in first:
+            for j in reversed(positions.get(value, ())):
+                k = bisect_left(tails, j)
+                if k == len(tails):
+                    tails.append(j)
+                else:
+                    tails[k] = j
+        return len(tails)
+    nodes = []
+    indices = []
+    previous = []
+    for i, value in enumerate(first):
+        for j in reversed(positions.get(value, ())):
+            k = bisect_left(tails, j)
+            if k < len(tails) and tails[k] == j:
+                continue
+            node = len(indices)
+            indices.append(i)
+            previous.append(nodes[k - 1] if k else -1)
+            if k == len(tails):
+                tails.append(j)
+                nodes.append(node)
+            else:
+                tails[k] = j
+                nodes[k] = node
+    result = []
+    node = nodes[-1] if nodes else -1
+    while node >= 0:
+        result.append(first[indices[node]])
+        node = previous[node]
+    result.reverse()
+    return result
+
+
 def _lcs_dp_length(first, second):
     if len(first) < len(second):
         first, second = second, first
@@ -14,11 +61,14 @@ def _lcs_dp_length(first, second):
     return row[-1]
 
 
-def lcs_length(first, second):
+def lcs_length(first, second, *, sparse=False):
+    """最長共通部分列の長さを返す。sparse=Trueなら一致位置だけを処理する。"""
     if not first or not second:
         return 0
     if len(second) > len(first):
         first, second = second, first
+    if sparse:
+        return _sparse_lcs(first, second, False)
     masks = {}
     try:
         for index, value in enumerate(second):
@@ -127,10 +177,13 @@ def _pack_like(sequence, values):
     return values
 
 
-def restore_lcs(first, second):
+def restore_lcs(first, second, *, sparse=False):
+    """最長共通部分列を1つ返す。返り値の型はfirstに合わせる。"""
     original = first
     if len(second) > len(first):
         first, second = second, first
+    if sparse:
+        return _pack_like(original, _sparse_lcs(first, second, True))
     result = []
     stack = [(0, len(first), 0, len(second))]
     while stack:

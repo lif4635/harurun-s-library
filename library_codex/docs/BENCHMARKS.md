@@ -4,6 +4,9 @@
 
 以下は測定時点の記録。比較には各文書の入力、実行環境、source revisionを使い、現在の実装の速度と混同しない。
 
+- [個数制限付き・半分全列挙ナップサック](KNAPSACK_BENCHMARK.md)
+- [最小回文分割・疎なLCS](STRING_DP_BENCHMARK.md)
+
 - [編集距離・疎な微分方程式とDirichlet再測定](REFERENCE_EXPANSION_BENCHMARK.md)
 - [区間map・暗黙最短路・制約付き畳み込み](REFERENCE_ALGORITHMS_BENCHMARK.md)
 - [永続列・永続動的木・遡及キュー・遠い係数](PERSISTENT_RETROACTIVE_COEFFICIENT_BENCHMARK.md)

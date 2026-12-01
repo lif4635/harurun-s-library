@@ -6,10 +6,6 @@ import pytest
 
 sys.path.append(str(Path(__file__).resolve().parents[3]))
 
-from library_codex.string.LongestCommonSubsequence import (
-    lcs_length,
-    restore_lcs,
-)
 from library_codex.string.PrefixSubstringLCS import (
     PrefixSubstringLCS,
     prefix_substring_lcs,
@@ -95,32 +91,6 @@ def test_distinct_subsequences_against_brute():
     assert not is_subsequence([3, 2], range(10))
 
 
-def validate_lcs(first, second):
-    expected = brute_lcs_length(first, second)
-    assert lcs_length(first, second) == expected
-    restored = restore_lcs(first, second)
-    assert len(restored) == expected
-    assert is_subsequence(restored, first)
-    assert is_subsequence(restored, second)
-
-
-def test_lcs_against_brute():
-    rng = random.Random(2)
-    for _ in range(5000):
-        first = "".join(
-            rng.choice("abcd") for _ in range(rng.randrange(30))
-        )
-        second = "".join(
-            rng.choice("abcd") for _ in range(rng.randrange(30))
-        )
-        validate_lcs(first, second)
-    validate_lcs(bytes((0, 2, 1, 2, 3)), bytes((2, 0, 2, 3)))
-    validate_lcs((3, -1, 2, 3), (-1, 3, 2, 3))
-    first = [[1], [2], [3], [2]]
-    second = [[2], [1], [3], [2]]
-    validate_lcs(first, second)
-
-
 def test_prefix_substring_lcs_against_brute():
     rng = random.Random(3)
     for _ in range(2000):
@@ -191,21 +161,12 @@ def test_string_search_against_brute():
 
 
 def test_deep_and_large_without_recursion():
-    size = 20000
-    first = "a" * size + "b" * size
-    second = "b" * size + "a" * size
-    assert lcs_length(first, second) == size
-    restored = restore_lcs("ab" * 1500, "ba" * 1500)
-    assert len(restored) == 2999
-    assert is_subsequence(restored, "ab" * 1500)
-    assert is_subsequence(restored, "ba" * 1500)
     assert count_distinct_subsequences("a" * 300000) == 300000
 
 
 if __name__ == "__main__":
     test_run_length_encoding()
     test_distinct_subsequences_against_brute()
-    test_lcs_against_brute()
     test_prefix_substring_lcs_against_brute()
     test_string_search_against_brute()
     test_deep_and_large_without_recursion()

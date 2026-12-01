@@ -9025,6 +9025,49 @@ API_DETAILS_BY_SYMBOL[(_dioph_module, "LinearDiophantine", "kth")] = {
 API_DETAILS_BY_SYMBOL[(_dioph_module, "LinearDiophantine", "__repr__")] = {
     "description": "解の個数と最初の解を表示する。", "returnFormat": "str", "returnDescription": "LinearDiophantine(count=..., first=...)。解がなければfirst=None。全解は列挙しない。",
 }
+_partition_module = "string/PalindromePartition.py"
+MODULE_CAPABILITIES[_partition_module] = ("文字列・整数列を最小個数の回文に分割し、その半開区間を復元する。", "末尾へ追加しながら、全prefixの最小分割数を保持する。")
+SEARCH_TERMS_BY_MODULE[_partition_module] = ("回文分割", "回文長", "palindromic factorization", "series link")
+CLASS_DETAILS_BY_SYMBOL[(_partition_module, "PalindromePartition")] = {
+    "description": "各prefixを最小個数の回文へ切り分けるDPを保持する。",
+    "argumentDescriptions": {"sequence": "文字列・bytes・hash可能な要素の列。省略すると空列。"},
+    "constructorCreates": "addで末尾に追加でき、countで最小分割数、rangesで左からの回文区間、tolistで全prefixの答えを取得できる。",
+}
+COMPLEXITY_BY_MODULE[_partition_module] = {
+    "PalindromePartition": "期待O((N+1) log(N+2))時間・O(N+1)空間。Nは初期列の長さ、hash・比較はO(1)とする",
+    "add": "償却で期待O(log(N+2))時間・O(1)追加空間。1回の最悪時間はO(N)。Nは現在の長さ、hash・比較はO(1)とする",
+    "count": "O(1)時間・空間",
+    "ranges": "O(K+1)時間・追加空間。Kは返す回文の個数",
+    "tolist": "O(N+1)時間・追加空間。Nは現在の長さ",
+    "__len__": "O(1)",
+    "__str__": "O(N+S)時間・O(S)追加空間。Sは出力文字数",
+    "__repr__": "O(N+S)時間・O(S)追加空間。Sは出力文字数",
+}
+for _name, _desc, _format, _returns, _args in (
+    ("add", "末尾に1要素を追加して最小回文分割数を更新する。", "int", "追加後の列全体を切り分ける最小個数。追加した要素は保持される。", {"symbol": "hash可能な1要素。文字列なら1文字を渡す。"}),
+    ("count", "指定したprefixを回文に分ける最小個数を取得する。", "int", "先頭end要素の最小分割数。空prefixなら0。切断箇所の数ではなく回文の個数。", {"end": "対象prefixの長さ。0以上len(obj)以下。Noneなら現在の全体。範囲外はIndexError。"}),
+    ("ranges", "指定したprefixの最小回文分割を復元する。", "list[tuple[int, int]]", "各要素は回文の半開区間[l, r)の両端。左からの順で、先頭end要素を重複・隙間なく覆う。空prefixなら[]。複数解のどれを返すかは未規定。", {"end": "対象prefixの長さ。0以上len(obj)以下。Noneなら現在の全体。範囲外はIndexError。"}),
+    ("tolist", "全prefixの最小分割数を取得する。", "list[int]", "長さlen(obj)+1の新しいlist。result[i]は先頭i要素の最小回文分割数で、result[0]=0。返したlistの変更は内部状態に影響しない。", {}),
+    ("__len__", "保持している列の長さを取得する。", "int", "追加済みの要素数。回文木のノード数ではない。", {}),
+    ("__str__", "全prefixの最小分割数を表示する。", "str", "tolist()と同じ配列の文字列表現。状態は変更しない。", {}),
+    ("__repr__", "全prefixの最小分割数を型名付きで表示する。", "str", "PalindromePartition([...])の形式。状態は変更しない。", {}),
+):
+    API_DETAILS_BY_SYMBOL[(_partition_module, "PalindromePartition", _name)] = {"description": _desc, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": _args}
+
+_lcs_module = "string/LongestCommonSubsequence.py"
+MODULE_OVERVIEWS.pop(_lcs_module, None)
+MODULE_CAPABILITIES[_lcs_module] = ("2列の最長共通部分列の長さと実例を求める。", "sparse=Trueで一致位置が少ない入力向けのHunt–Szymanski法を選べる。")
+SEARCH_TERMS_BY_MODULE[_lcs_module] = ("最長共通部分列", "LCS", "Hunt Szymanski", "疎なLCS", "差分")
+COMPLEXITY_BY_MODULE[_lcs_module] = {
+    "lcs_length": "sparse=True: 期待O(N+M+R log(M+1))時間・O(M+1)空間。通常版: O(N ceil(M/w)) word演算。hash不可ならO(NM)。Nは長い方、Mは短い方の長さ、Rは一致する添字の組数、wは整数の1桁のbit数",
+    "restore_lcs": "sparse=True: 期待O(N+M+R log(M+1))時間・O(M+R+1)空間。通常版の上界: O((N ceil(M/w)+N+M) log(N+M+1))。hash不可ならO(NM)。Nは長い方、Mは短い方の長さ、Rは一致する添字の組数、wは整数の1桁のbit数",
+}
+for _name, _description, _format, _returns in (
+    ("lcs_length", "両入力から順序を保って選べる共通部分列の最大長を求める。", "int", "0以上min(len(first), len(second))以下の整数。空入力なら0。"),
+    ("restore_lcs", "両入力の最長共通部分列を一つ復元する。", "str | bytes | bytearray | tuple[object, ...] | list[object]", "firstがstr・bytes・bytearray・tupleなら同じ型、それ以外はlistで要素の列を返す。両入力の部分列で長さが最大。空入力なら同じ規則の空列。添字ではなく値を返し、辞書順は保証しない。"),
+):
+    API_DETAILS_BY_SYMBOL[(_lcs_module, None, _name)] = {"description": _description, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": {"first": "順序を保って要素を選ぶ第1の列。変更しない。", "second": "同じ値の列を取り出す第2の列。変更しない。", "sparse": "Trueなら一致位置だけを処理する。要素はhash可能であること。同じ値が大量にある場合は遅くなる。Falseは従来のbitset版。"}}
+
 _bounded_module = "optimization/BoundedKnapsack.py"
 MODULE_CAPABILITIES[_bounded_module] = ("品物ごとの個数制限を守り、各総重量での最大価値をO(NW)で求める。",)
 SEARCH_TERMS_BY_MODULE[_bounded_module] = ("個数制限付きナップサック", "多重ナップサック", "単調キュー")
