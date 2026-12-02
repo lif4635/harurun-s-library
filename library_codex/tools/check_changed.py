@@ -109,8 +109,9 @@ def source_files():
     return result
 
 
-def affected_modules(direct):
-    files = source_files()
+def affected_modules(direct, files=None):
+    if files is None:
+        files = source_files()
     dependencies = {
         key: imported_module_keys(path)
         for key, path in files.items()
@@ -126,10 +127,14 @@ def affected_modules(direct):
         affected.update(added)
 
 
-def imported_tests(modules):
+def imported_tests(modules, imports=None):
+    if imports is None:
+        imports = {}
     selected = set()
     for path in sorted((ROOT / "verify").rglob("test_*.py")):
-        if imported_module_keys(path) & modules:
+        keys = imported_module_keys(path)
+        imports[path] = keys
+        if keys & modules:
             selected.add(path)
     return selected
 
@@ -137,8 +142,10 @@ def imported_tests(modules):
 def plan_for(paths):
     paths = [normalize_path(path) for path in paths]
     direct = {key for key in map(source_module_key, paths) if key}
-    affected = affected_modules(direct) if direct else set()
-    tests = imported_tests(affected) if affected else set()
+    files = source_files() if direct else {}
+    affected = affected_modules(direct, files) if direct else set()
+    imports = {}
+    tests = imported_tests(affected, imports) if affected else set()
 
     for relative in paths:
         if relative.startswith("library_codex/verify/") and relative.endswith(".py"):
@@ -229,10 +236,16 @@ def plan_for(paths):
     if any(key.split("/", 1)[0] in DATA_STRUCTURE_CATEGORIES for key in direct):
         tests.add(ROOT / "verify" / "data_structure" / "test_debug_output.py")
 
+    covered = set()
+    if direct:
+        for path in tests:
+            if path not in imports and path.is_file():
+                imports[path] = imported_module_keys(path)
+            covered.update(imports.get(path, ()))
     categories_without_tests = {
         key.split("/", 1)[0]
         for key in direct
-        if not any(key in imported_module_keys(path) for path in tests if path.is_file())
+        if key not in covered
     }
     for category in categories_without_tests:
         directory = ROOT / "verify" / category
@@ -243,7 +256,6 @@ def plan_for(paths):
         REPOSITORY / relative for relative in paths
         if relative.endswith(".py") and (REPOSITORY / relative).is_file()
     ]
-    files = source_files()
     recursion_paths = [files[key] for key in sorted(direct) if key in files]
     return {
         "paths": paths,

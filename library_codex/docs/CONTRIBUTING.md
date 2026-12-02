@@ -137,6 +137,7 @@ test fileはsourceのcategoryとmoduleに対応させます。たとえば`graph
 
 反復中は差分検査を使います。Gitの未commit差分から、変更module、それをimportするmodule、対応test、API同期、変更fileだけの再帰監査を自動選択します。
 Windows / WSL 間の改行形式だけの差分は検査対象に含めません。
+検査対象の選択では、source変更がある場合だけ依存関係を走査します。同じ選択処理内のfile一覧とtestのimport解析は再利用しますが、次の呼出しには持ち越さず、編集・追加・削除を読み直します。検査の省略や永続cacheによる高速化ではありません。
 
 ```sh
 pypy3 library_codex/tools/check_changed.py

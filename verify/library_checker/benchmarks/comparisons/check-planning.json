@@ -1,0 +1,328 @@
+{
+  "schemaVersion": 1,
+  "python": "3.11.11 (7.3.19+dfsg-1~ppa1~ubuntu24.04, Feb 26 2025, 21:45:06)\n[PyPy 7.3.19 with GCC 13.3.0]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "baselineRevision": "955a26b48c7f746944ffd600ca794a36753b390e",
+  "inputSha256": "94b4670b6d00a1235a60dfc0797dedc06b1d8269ada54db16e90a2d49899c88d",
+  "repeat": 3,
+  "cases": {
+    "policy": {
+      "paths": [
+        "AGENTS.md"
+      ],
+      "plan": {
+        "paths": [
+          "AGENTS.md"
+        ],
+        "direct": [],
+        "affected": [],
+        "tests": [
+          "library_codex/verify/test_changed_checks.py",
+          "library_codex/verify/test_contribution_guide.py"
+        ],
+        "python_paths": [],
+        "recursion_paths": [],
+        "api_changed": false,
+        "catalog_changed": false
+      },
+      "samples": {
+        "baseline": [
+          {
+            "seconds": 4.667085598000995,
+            "peakRssKiB": 89052,
+            "sourceSha256": "22e0b2a9ff292cadd756a73b86bcc97d17070b8bc7ac1ccfbd4b728d2c1c354a"
+          },
+          {
+            "seconds": 4.7362152009991405,
+            "peakRssKiB": 89336,
+            "sourceSha256": "22e0b2a9ff292cadd756a73b86bcc97d17070b8bc7ac1ccfbd4b728d2c1c354a"
+          },
+          {
+            "seconds": 5.1675045439988025,
+            "peakRssKiB": 89196,
+            "sourceSha256": "22e0b2a9ff292cadd756a73b86bcc97d17070b8bc7ac1ccfbd4b728d2c1c354a"
+          }
+        ],
+        "current": [
+          {
+            "seconds": 0.019647462999273557,
+            "peakRssKiB": 87716,
+            "sourceSha256": "075143ff4f160d2b6e06afdd9d2ea2cd97e5716faacc823b8f60b8c801a141d4"
+          },
+          {
+            "seconds": 0.020241177000571042,
+            "peakRssKiB": 87652,
+            "sourceSha256": "075143ff4f160d2b6e06afdd9d2ea2cd97e5716faacc823b8f60b8c801a141d4"
+          },
+          {
+            "seconds": 0.019889425002475036,
+            "peakRssKiB": 88020,
+            "sourceSha256": "075143ff4f160d2b6e06afdd9d2ea2cd97e5716faacc823b8f60b8c801a141d4"
+          }
+        ]
+      },
+      "medianSeconds": {
+        "baseline": 4.7362152009991405,
+        "current": 0.019889425002475036
+      }
+    },
+    "metadata": {
+      "paths": [
+        "library_codex/tools/api_metadata.py"
+      ],
+      "plan": {
+        "paths": [
+          "library_codex/tools/api_metadata.py"
+        ],
+        "direct": [],
+        "affected": [],
+        "tests": [
+          "library_codex/verify/test_api_reference.py",
+          "library_codex/verify/test_library_catalog.py"
+        ],
+        "python_paths": [
+          "library_codex/tools/api_metadata.py"
+        ],
+        "recursion_paths": [],
+        "api_changed": true,
+        "catalog_changed": true
+      },
+      "samples": {
+        "baseline": [
+          {
+            "seconds": 4.889036046999536,
+            "peakRssKiB": 89888,
+            "sourceSha256": "22e0b2a9ff292cadd756a73b86bcc97d17070b8bc7ac1ccfbd4b728d2c1c354a"
+          },
+          {
+            "seconds": 5.099972055002581,
+            "peakRssKiB": 89660,
+            "sourceSha256": "22e0b2a9ff292cadd756a73b86bcc97d17070b8bc7ac1ccfbd4b728d2c1c354a"
+          },
+          {
+            "seconds": 4.723431514998083,
+            "peakRssKiB": 90004,
+            "sourceSha256": "22e0b2a9ff292cadd756a73b86bcc97d17070b8bc7ac1ccfbd4b728d2c1c354a"
+          }
+        ],
+        "current": [
+          {
+            "seconds": 0.019543256003089482,
+            "peakRssKiB": 87916,
+            "sourceSha256": "075143ff4f160d2b6e06afdd9d2ea2cd97e5716faacc823b8f60b8c801a141d4"
+          },
+          {
+            "seconds": 0.019626062003226252,
+            "peakRssKiB": 87772,
+            "sourceSha256": "075143ff4f160d2b6e06afdd9d2ea2cd97e5716faacc823b8f60b8c801a141d4"
+          },
+          {
+            "seconds": 0.01997673699952429,
+            "peakRssKiB": 88028,
+            "sourceSha256": "075143ff4f160d2b6e06afdd9d2ea2cd97e5716faacc823b8f60b8c801a141d4"
+          }
+        ]
+      },
+      "medianSeconds": {
+        "baseline": 4.889036046999536,
+        "current": 0.019626062003226252
+      }
+    },
+    "single_module": {
+      "paths": [
+        "library_codex/string/LongestCommonSubsequence.py"
+      ],
+      "plan": {
+        "paths": [
+          "library_codex/string/LongestCommonSubsequence.py"
+        ],
+        "direct": [
+          "string/LongestCommonSubsequence"
+        ],
+        "affected": [
+          "string/LongestCommonSubsequence"
+        ],
+        "tests": [
+          "library_codex/verify/string/test_longest_common_subsequence.py",
+          "library_codex/verify/test_api_reference.py",
+          "library_codex/verify/test_library_catalog.py",
+          "library_codex/verify/test_module_boundaries.py",
+          "library_codex/verify/test_official_library_checker.py"
+        ],
+        "python_paths": [
+          "library_codex/string/LongestCommonSubsequence.py"
+        ],
+        "recursion_paths": [
+          "library_codex/string/LongestCommonSubsequence.py"
+        ],
+        "api_changed": true,
+        "catalog_changed": true
+      },
+      "samples": {
+        "baseline": [
+          {
+            "seconds": 20.52762193200033,
+            "peakRssKiB": 112128,
+            "sourceSha256": "22e0b2a9ff292cadd756a73b86bcc97d17070b8bc7ac1ccfbd4b728d2c1c354a"
+          },
+          {
+            "seconds": 15.452985220999835,
+            "peakRssKiB": 112328,
+            "sourceSha256": "22e0b2a9ff292cadd756a73b86bcc97d17070b8bc7ac1ccfbd4b728d2c1c354a"
+          },
+          {
+            "seconds": 15.905591700000514,
+            "peakRssKiB": 112788,
+            "sourceSha256": "22e0b2a9ff292cadd756a73b86bcc97d17070b8bc7ac1ccfbd4b728d2c1c354a"
+          }
+        ],
+        "current": [
+          {
+            "seconds": 10.353726844001358,
+            "peakRssKiB": 117728,
+            "sourceSha256": "075143ff4f160d2b6e06afdd9d2ea2cd97e5716faacc823b8f60b8c801a141d4"
+          },
+          {
+            "seconds": 11.030296474000352,
+            "peakRssKiB": 118332,
+            "sourceSha256": "075143ff4f160d2b6e06afdd9d2ea2cd97e5716faacc823b8f60b8c801a141d4"
+          },
+          {
+            "seconds": 11.033103318997746,
+            "peakRssKiB": 112916,
+            "sourceSha256": "075143ff4f160d2b6e06afdd9d2ea2cd97e5716faacc823b8f60b8c801a141d4"
+          }
+        ]
+      },
+      "medianSeconds": {
+        "baseline": 15.905591700000514,
+        "current": 11.030296474000352
+      }
+    },
+    "multiple_modules": {
+      "paths": [
+        "library_codex/segment_tree/SegTree.py",
+        "library_codex/convolution/NTT998.py"
+      ],
+      "plan": {
+        "paths": [
+          "library_codex/segment_tree/SegTree.py",
+          "library_codex/convolution/NTT998.py"
+        ],
+        "direct": [
+          "convolution/NTT998",
+          "segment_tree/SegTree"
+        ],
+        "affected": [
+          "arithmetic_convolution/MultiplicativeConvolutionModPowerOfTwo",
+          "combinatorics/FactorialQueries",
+          "convolution/Convolution64",
+          "convolution/LargeConvolution",
+          "convolution/MultivariateMultiplication",
+          "convolution/NTT998",
+          "convolution/OrderedConvolution",
+          "fps/IncreasingSequences",
+          "fps/MultivariateFPS",
+          "fps998/Composition",
+          "fps998/FPS",
+          "fps998/LinearRecurrence",
+          "fps998/MultipointEvaluation",
+          "fps998/NTT2D",
+          "fps998/PowerProjection",
+          "fps998/SubsetSum",
+          "number_theory/BigIntegerMultiplication",
+          "polynomial/NewtonBasis998",
+          "polynomial/PolynomialDivision998",
+          "segment_tree/MaxInterval",
+          "segment_tree/SegTree",
+          "sequence_structure/SortableArray",
+          "tree/TreeDistanceFrequency",
+          "tree_query/TreeMonoid"
+        ],
+        "tests": [
+          "library_codex/verify/arithmetic_convolution/test_multiplicative_convolution_mod_power_of_two.py",
+          "library_codex/verify/combinatorics/test_factorial_queries.py",
+          "library_codex/verify/convolution/test_convolution64.py",
+          "library_codex/verify/convolution/test_fps998.py",
+          "library_codex/verify/convolution/test_fps998_family.py",
+          "library_codex/verify/convolution/test_large_convolution.py",
+          "library_codex/verify/convolution/test_multivariate_multiplication.py",
+          "library_codex/verify/convolution/test_ntt998.py",
+          "library_codex/verify/convolution/test_ordered_convolution.py",
+          "library_codex/verify/data_structure/test_debug_output.py",
+          "library_codex/verify/data_structure/test_max_interval.py",
+          "library_codex/verify/debug/test_debug_view.py",
+          "library_codex/verify/fps/test_increasing_sequences.py",
+          "library_codex/verify/fps/test_multivariate_fps.py",
+          "library_codex/verify/fps998/test_composition.py",
+          "library_codex/verify/fps998/test_linear_recurrence.py",
+          "library_codex/verify/fps998/test_power_projection.py",
+          "library_codex/verify/number_theory/test_big_integer_multiplication.py",
+          "library_codex/verify/polynomial/test_multipoint_evaluation.py",
+          "library_codex/verify/polynomial/test_newton_basis998.py",
+          "library_codex/verify/segment_tree/test_segtree.py",
+          "library_codex/verify/sequence_structure/test_sortable_array.py",
+          "library_codex/verify/test_api_reference.py",
+          "library_codex/verify/test_bivariate_comparison.py",
+          "library_codex/verify/test_codon.py",
+          "library_codex/verify/test_library_catalog.py",
+          "library_codex/verify/test_module_boundaries.py",
+          "library_codex/verify/test_official_library_checker.py",
+          "library_codex/verify/test_seventh_batch.py",
+          "library_codex/verify/tree/test_tree_distance_frequency.py"
+        ],
+        "python_paths": [
+          "library_codex/segment_tree/SegTree.py",
+          "library_codex/convolution/NTT998.py"
+        ],
+        "recursion_paths": [
+          "library_codex/convolution/NTT998.py",
+          "library_codex/segment_tree/SegTree.py"
+        ],
+        "api_changed": true,
+        "catalog_changed": true
+      },
+      "samples": {
+        "baseline": [
+          {
+            "seconds": 15.577650434999669,
+            "peakRssKiB": 118468,
+            "sourceSha256": "22e0b2a9ff292cadd756a73b86bcc97d17070b8bc7ac1ccfbd4b728d2c1c354a"
+          },
+          {
+            "seconds": 15.902681845000188,
+            "peakRssKiB": 117820,
+            "sourceSha256": "22e0b2a9ff292cadd756a73b86bcc97d17070b8bc7ac1ccfbd4b728d2c1c354a"
+          },
+          {
+            "seconds": 15.455449580997083,
+            "peakRssKiB": 113212,
+            "sourceSha256": "22e0b2a9ff292cadd756a73b86bcc97d17070b8bc7ac1ccfbd4b728d2c1c354a"
+          }
+        ],
+        "current": [
+          {
+            "seconds": 11.388673838999239,
+            "peakRssKiB": 112732,
+            "sourceSha256": "075143ff4f160d2b6e06afdd9d2ea2cd97e5716faacc823b8f60b8c801a141d4"
+          },
+          {
+            "seconds": 10.506705228999635,
+            "peakRssKiB": 112648,
+            "sourceSha256": "075143ff4f160d2b6e06afdd9d2ea2cd97e5716faacc823b8f60b8c801a141d4"
+          },
+          {
+            "seconds": 10.857289038001909,
+            "peakRssKiB": 111568,
+            "sourceSha256": "075143ff4f160d2b6e06afdd9d2ea2cd97e5716faacc823b8f60b8c801a141d4"
+          }
+        ]
+      },
+      "medianSeconds": {
+        "baseline": 15.577650434999669,
+        "current": 10.857289038001909
+      }
+    }
+  }
+}

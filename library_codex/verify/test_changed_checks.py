@@ -1,4 +1,5 @@
 import importlib.util
+import random
 import subprocess
 import sys
 from pathlib import Path
@@ -155,3 +156,88 @@ def test_changed_paths_ignores_line_ending_only_differences(monkeypatch, tmp_pat
     expected = sorted(["変更 file.py", "new file.py", "empty.py", "deleted.py"])
     assert CHECK_CHANGED.changed_paths() == expected
     assert CHECK_CHANGED.changed_paths(base="HEAD") == expected
+
+
+def test_non_source_change_does_not_scan_sources(monkeypatch):
+    def unexpected():
+        raise AssertionError("source scan was not needed")
+
+    monkeypatch.setattr(CHECK_CHANGED, "source_files", unexpected)
+    for paths in ([], ["AGENTS.md"], ["library_codex/tools/api_metadata.py"]):
+        plan = CHECK_CHANGED.plan_for(paths)
+        assert not plan["direct"]
+        assert not plan["recursion_paths"]
+
+
+def test_dependency_closure_matches_simple_graph_search(monkeypatch):
+    rng = random.Random(72901)
+    keys = ["string/M" + str(i) for i in range(20)]
+    for _ in range(100):
+        edges = {key: {other for other in keys if rng.randrange(10) == 0} for key in keys}
+        direct = set(rng.sample(keys, rng.randrange(21)))
+        expected = set(direct)
+        stack = list(direct)
+        while stack:
+            current = stack.pop()
+            for key in keys:
+                if key not in expected and current in edges[key]:
+                    expected.add(key)
+                    stack.append(key)
+        monkeypatch.setattr(CHECK_CHANGED, "imported_module_keys", edges.__getitem__)
+        assert CHECK_CHANGED.affected_modules(direct, dict(zip(keys, keys))) == expected
+
+
+def test_plan_reuses_reads_but_observes_later_edits(monkeypatch, tmp_path):
+    root = tmp_path / "library_codex"
+    source = root / "string"
+    tests = root / "verify" / "string"
+    source.mkdir(parents=True)
+    tests.mkdir(parents=True)
+    a, b, c = [source / (name + ".py") for name in ("A", "B", "C")]
+    a.write_text("from library_codex.string.B import value\n", encoding="utf-8")
+    b.write_text("from library_codex.string.C import value\n", encoding="utf-8")
+    c.write_text("value = 1\n", encoding="utf-8")
+    test_a = tests / "test_a.py"
+    test_c = tests / "test_c.py"
+    test_a.write_text("from library_codex.string.A import value\n", encoding="utf-8")
+    test_c.write_text("from library_codex.string.C import value\n", encoding="utf-8")
+    monkeypatch.setattr(CHECK_CHANGED, "ROOT", root)
+    monkeypatch.setattr(CHECK_CHANGED, "REPOSITORY", tmp_path)
+    monkeypatch.setattr(CHECK_CHANGED, "SOURCE_CATEGORIES", {"string"})
+    scan = CHECK_CHANGED.source_files
+    read = CHECK_CHANGED.imported_module_keys
+    scans, reads = [], []
+
+    def counted_scan():
+        scans.append(1)
+        return scan()
+
+    def counted_read(path):
+        reads.append(path)
+        return read(path)
+
+    monkeypatch.setattr(CHECK_CHANGED, "source_files", counted_scan)
+    monkeypatch.setattr(CHECK_CHANGED, "imported_module_keys", counted_read)
+
+    def plan():
+        scans.clear()
+        reads.clear()
+        result = CHECK_CHANGED.plan_for([str(c)])
+        assert len(scans) == 1
+        assert len(reads) == len(set(reads))
+        return result
+
+    result = plan()
+    assert result["affected"] == {"string/A", "string/B", "string/C"}
+    assert {test_a, test_c} <= result["tests"]
+    assert result["recursion_paths"] == [c]
+    a.write_text("value = 2\n", encoding="utf-8")
+    test_c.write_text("from library_codex.string.A import value\n", encoding="utf-8")
+    result = plan()
+    assert result["affected"] == {"string/B", "string/C"}
+    assert not {test_a, test_c} & result["tests"]
+    assert tests in result["tests"]
+    c.unlink()
+    result = plan()
+    assert result["affected"] == {"string/B", "string/C"}
+    assert not result["recursion_paths"]
