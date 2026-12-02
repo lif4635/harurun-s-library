@@ -48,10 +48,11 @@ exp・冪の平方分割は次数の3乗に依存する。圧縮後の有効次�
 ## 前からの残件
 
 - Dirichlet畳み込み・逆元の古かった反復測定は、各3ケース×5回を再測定済み。現在の最大中央値は22.076秒・16.870秒で、10秒切りは残件。公式全ケースの再判定とは区別する。
-- 大規模畳み込みdriverの整数入力を汎用化し、符号付き入力と通常read/splitとの比較を残す。
+- 整数入力は`algorithm/IntegerInput.py`へ汎用化済み。符号付き・list・整数arrayを通常read/splitと比較した。大規模畳み込みの専用driverは置換による速度改善を確認できなかったため維持する。測定条件と小入力での不利な結果は[比較記録](INTEGER_INPUT_BENCHMARK.md)に残す。
 - 編集距離・疎FPS以外の旧module記事を順次整備する。自動生成APIがあることと具体的な記事があることは区別する。
 - SPSの変換cache、Stirling固定k列、SegTreeTraversalの削除中心入力は性能比較を続ける。
 - 旧 `REFERENCE_INVENTORY.md` の過去のpath・Geometry保留表示を現行sourceへ照合する。新しい参照版の完了判定には使わない。
+- 新規module追加時のcatalog差分生成を改善する。IntegerInput追加では423 modules全てを再解析した。`build_catalog`が旧catalogを現在のsource一覧と厳密照合して破棄するため、追加・削除時にcacheを再利用できない。完成したcatalogの厳密検査は維持し、旧catalogの再利用判定だけを分ける案をtest・測定する。
 - CodonとユーザーのWSL内コピーの同期は後回しという指定を維持する。
 
 検証結果と速度・RSSは [編集距離・疎FPS](REFERENCE_EXPANSION_BENCHMARK.md)、[区間map・暗黙最短路・畳み込み](REFERENCE_ALGORITHMS_BENCHMARK.md)、[点列挙・一括k番目](OFFLINE_SPATIAL_BENCHMARK.md)、[永続構造・遡及キュー・遠い係数](PERSISTENT_RETROACTIVE_COEFFICIENT_BENCHMARK.md) に記録する。新しい候補を見つけたことと、実装・検証・公開の完了を分けて管理する。

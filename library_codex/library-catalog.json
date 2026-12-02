@@ -1,16 +1,16 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T22:02:36+00:00",
+  "generatedAt": "2026-12-02T18:18:11+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "84cbf27d055e78cc4e50f5acb50c8935a6c5d5bea0e90e0c076d8df052cfc0ec",
-  "inputStamp": "27e021991c8b6b39e84d171409b04e76310192ab7300ed3a2c8165a3c4fec498",
+  "sourceFingerprint": "ec7e311e01047fdc42d892bdd11795b830b7a0821d18ad87c7248f78c587ed17",
+  "inputStamp": "0f1ce171011de295b868257daaa8bfbbdd712d1e7f262849112a19c599a2e8b9",
   "generatorFingerprint": "e15978ff317ab15518dd4afd2cd1ad5ae2bdd891b28a4159bad9380a65965bfa",
   "textFormat": "markdown+tex",
   "stats": {
-    "modules": 422,
-    "articles": 138,
-    "functions": 552,
+    "modules": 423,
+    "articles": 139,
+    "functions": 553,
     "classes": 250,
     "methods": 1609,
     "tests": 1395
@@ -31,8 +31,8 @@
       "label": "アルゴリズム",
       "domain": "algorithm",
       "domainLabel": "Algorithms",
-      "modules": 17,
-      "functions": 36,
+      "modules": 18,
+      "functions": 37,
       "classes": 4,
       "methods": 16
     },
@@ -401,7 +401,7 @@
     {
       "slug": "algorithm",
       "label": "Algorithms",
-      "modules": 18
+      "modules": 19
     },
     {
       "slug": "convolution",
@@ -1316,6 +1316,86 @@
           "returnDescription": "index 番目のフィボナッチ数。",
           "complexity": "O(log index)",
           "sourceLine": 4
+        }
+      ],
+      "classes": []
+    },
+    {
+      "category": "algorithm",
+      "categoryLabel": "アルゴリズム",
+      "domain": "algorithm",
+      "domainLabel": "Algorithms",
+      "name": "IntegerInput",
+      "modulePath": "library_codex.algorithm.IntegerInput",
+      "summary": "空白区切りの符号付き整数を、入力全体を保持せずlistまたは整数arrayへ読む。",
+      "capabilities": [
+        "空白区切りの符号付き整数を、入力順のlistまたは固定幅の整数配列へ読み込む。"
+      ],
+      "article": {
+        "title": "整数列をまとめて読み込む",
+        "markdown": "空白区切りの整数を、入力全体や分割した文字列を保持せずに読み込む。大量の整数を入力する問題向け。\n\n## 主な機能\n\n- 符号付きの十進整数を、入力順のlistまたは整数型の`array.array`へ格納する。\n- 要素数が分かっていれば`count`を渡して領域を確保し、個数も検査する。分からなければ省略できる。\n- 読み取りは既定で64 KiBずつ。Bバイト・N個の入力ならO(B)回の整数演算とO(N + chunk_size)の空間を使う。整数が機械語に収まらない場合、その桁数に応じた演算・格納コストが別途かかる。\n\n## 使い方\n\n先頭行の個数を読み、その後の整数を最後まで読み込む。標準入力では`stream`に`sys.stdin.buffer`を渡す。\n\n```python\nfrom io import BytesIO\nfrom library_codex.algorithm.IntegerInput import read_ints\n\nstream = BytesIO(b\"3\\n10 -2 +4\")\nn = int(stream.readline())\nvalues = read_ints(stream, n)\nassert values == [10, -2, 4]\n```\n\n固定幅の整数配列が必要なら`typecode`を指定する。\n\n```python\nfrom io import BytesIO\nfrom library_codex.algorithm.IntegerInput import read_ints\n\nvalues = read_ints(BytesIO(b\"10 -2 4\\n\"), typecode=\"q\")\nassert values.tolist() == [10, -2, 4]\nassert values.typecode == \"q\"\n```\n\n- `values[i]`: 入力でi番目の整数。要素数は読み取った整数の個数。\n- `typecode=None`: `list[int]`を返す。整数の大きさを固定しない。\n- `typecode=\"q\"`など: 指定した整数型の`array.array`を返す。要素のバイト数は`values.itemsize`で確認できる。\n\n## 注意点\n\n- 現在位置からEOFまで読む。`count`は「ここで読み取りを止める個数」ではなく、残りの整数の総数。複数の配列を読む場合はまとめて読み、後から分ける。\n- 対話型問題には使わない。EOFが来るまで待つ。\n- `+`・`-`と十進数字を受け付ける。区切りはASCIIの空白、タブ、改行など6種類。小数、16進表記、桁区切りの`_`は受け付けない。\n- 不正な文字、数字のない符号、`count`との個数不一致は`ValueError`。整数配列の範囲外は`OverflowError`。エラー時も入力位置は巻き戻さない。\n- 小さい入力では通常の`read().split()`より遅い場合がある。入力処理以外やCPythonでの高速化は保証しない。\n\n## 参考\n\n- [Pythonの整数配列](https://docs.python.org/3.11/library/array.html): 型コードと値の範囲。\n- [NyaanのPython入力実装](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/unused/python/fastio.py): 固定サイズのバッファで読む方式を比較した。ここでは標準入力の差し替えやPyPy専用moduleを必要としない。",
+        "sourcePath": "library_codex/docs/articles/algorithm/IntegerInput.md"
+      },
+      "searchTerms": [
+        "IntegerInput",
+        "Integer Input",
+        "library_codex.algorithm.IntegerInput",
+        "library codex algorithm Integer Input",
+        "algorithm/IntegerInput.py",
+        "アルゴリズム",
+        "整数入力",
+        "高速入力",
+        "省メモリ入力",
+        "fast io"
+      ],
+      "complexity": "実装依存",
+      "sourcePath": "library_codex/algorithm/IntegerInput.py",
+      "inputFingerprint": "017916d9d5e234795d5458206a1a98a5a2eac6d8faf1d84e3335c1cd7bf52aa2",
+      "importCode": "from library_codex.algorithm.IntegerInput import read_ints",
+      "sourceCode": "\"\"\"空白区切りの符号付き整数を、入力全体を保持せずlistまたは整数arrayへ読む。\"\"\"\n\nfrom array import array\n\n\ndef read_ints(stream, count=None, *, typecode=None, chunk_size=65536):\n    \"\"\"binary streamの現在位置からEOFまで読み、入力順の整数列を返す。\"\"\"\n    if count is not None and count < 0:\n        raise ValueError(\"count must be nonnegative\")\n    if chunk_size <= 0:\n        raise ValueError(\"chunk_size must be positive\")\n    if typecode is not None and typecode not in (\"b\", \"B\", \"h\", \"H\", \"i\", \"I\", \"l\", \"L\", \"q\", \"Q\"):\n        raise ValueError(\"typecode must describe an integer array\")\n    size = 0 if count is None else count\n    result = [0] * size if typecode is None else array(typecode, [0]) * size\n    used = 0\n    value = 0\n    sign = 1\n    state = 0\n    while True:\n        chunk = stream.read(chunk_size)\n        if not chunk:\n            if state == 1:\n                raise ValueError(\"sign without digits\")\n            if state == 2:\n                if count is None:\n                    result.append(value * sign)\n                else:\n                    if used >= count:\n                        raise ValueError(\"unexpected number of integers\")\n                    result[used] = value * sign\n                used += 1\n            if count is not None and used != count:\n                raise ValueError(\"unexpected number of integers\")\n            return result\n        for digit in chunk:\n            if 48 <= digit <= 57:\n                value = value * 10 + digit - 48\n                state = 2\n            elif digit == 32 or 9 <= digit <= 13:\n                if state == 1:\n                    raise ValueError(\"sign without digits\")\n                if state == 2:\n                    if count is None:\n                        result.append(value * sign)\n                    else:\n                        if used >= count:\n                            raise ValueError(\"unexpected number of integers\")\n                        result[used] = value * sign\n                    used += 1\n                    value = 0\n                    sign = 1\n                    state = 0\n            elif (digit == 43 or digit == 45) and state == 0:\n                sign = -1 if digit == 45 else 1\n                state = 1\n            else:\n                raise ValueError(\"invalid integer token\")\n",
+      "standaloneCode": "\"\"\"空白区切りの符号付き整数を、入力全体を保持せずlistまたは整数arrayへ読む。\"\"\"\n\nfrom array import array\n\n\ndef read_ints(stream, count=None, *, typecode=None, chunk_size=65536):\n    \"\"\"binary streamの現在位置からEOFまで読み、入力順の整数列を返す。\"\"\"\n    if count is not None and count < 0:\n        raise ValueError(\"count must be nonnegative\")\n    if chunk_size <= 0:\n        raise ValueError(\"chunk_size must be positive\")\n    if typecode is not None and typecode not in (\"b\", \"B\", \"h\", \"H\", \"i\", \"I\", \"l\", \"L\", \"q\", \"Q\"):\n        raise ValueError(\"typecode must describe an integer array\")\n    size = 0 if count is None else count\n    result = [0] * size if typecode is None else array(typecode, [0]) * size\n    used = 0\n    value = 0\n    sign = 1\n    state = 0\n    while True:\n        chunk = stream.read(chunk_size)\n        if not chunk:\n            if state == 1:\n                raise ValueError(\"sign without digits\")\n            if state == 2:\n                if count is None:\n                    result.append(value * sign)\n                else:\n                    if used >= count:\n                        raise ValueError(\"unexpected number of integers\")\n                    result[used] = value * sign\n                used += 1\n            if count is not None and used != count:\n                raise ValueError(\"unexpected number of integers\")\n            return result\n        for digit in chunk:\n            if 48 <= digit <= 57:\n                value = value * 10 + digit - 48\n                state = 2\n            elif digit == 32 or 9 <= digit <= 13:\n                if state == 1:\n                    raise ValueError(\"sign without digits\")\n                if state == 2:\n                    if count is None:\n                        result.append(value * sign)\n                    else:\n                        if used >= count:\n                            raise ValueError(\"unexpected number of integers\")\n                        result[used] = value * sign\n                    used += 1\n                    value = 0\n                    sign = 1\n                    state = 0\n            elif (digit == 43 or digit == 45) and state == 0:\n                sign = -1 if digit == 45 else 1\n                state = 1\n            else:\n                raise ValueError(\"invalid integer token\")\n",
+      "bundledDependencies": [],
+      "counts": {
+        "functions": 1,
+        "classes": 0,
+        "methods": 0
+      },
+      "functions": [
+        {
+          "name": "read_ints",
+          "kind": "function",
+          "signature": "read_ints(stream, count=None, *, typecode=None, chunk_size=65536)",
+          "summary": "binary streamの現在位置からEOFまでを十進整数として読み込み、入力順に格納する。",
+          "description": "binary streamの現在位置からEOFまでを十進整数として読み込み、入力順に格納する。",
+          "searchTerms": [
+            "read_ints",
+            "read ints",
+            "read_ints(stream, count=None, *, typecode=None, chunk_size=65536)"
+          ],
+          "arguments": "stream: read(size)がbytesを返す入力。標準入力ならsys.stdin.buffer。現在位置からEOFまで消費し、エラーでも巻き戻さない。 · count: 残りの整数の総数。Noneなら可変長、非負整数なら領域を先に確保して個数を検査する。この個数で読み取りを止める指定ではない。 · typecode: Noneならlist。整数型コードb/B/h/H/i/I/l/L/q/Qならarray.array。符号・範囲は指定型に従い、範囲外はOverflowError。 · chunk_size: 1回のreadで要求する最大バイト数。正の整数。符号や数字が読み取り境界を跨いでもよい。",
+          "argumentDetails": [
+            {
+              "name": "stream",
+              "description": "read(size)がbytesを返す入力。標準入力ならsys.stdin.buffer。現在位置からEOFまで消費し、エラーでも巻き戻さない。"
+            },
+            {
+              "name": "count",
+              "description": "残りの整数の総数。Noneなら可変長、非負整数なら領域を先に確保して個数を検査する。この個数で読み取りを止める指定ではない。"
+            },
+            {
+              "name": "typecode",
+              "description": "Noneならlist。整数型コードb/B/h/H/i/I/l/L/q/Qならarray.array。符号・範囲は指定型に従い、範囲外はOverflowError。"
+            },
+            {
+              "name": "chunk_size",
+              "description": "1回のreadで要求する最大バイト数。正の整数。符号や数字が読み取り境界を跨いでもよい。"
+            }
+          ],
+          "returns": "list[int] | array.array — 入力順の整数列でresult[i]がi番目の整数。空入力は空列。count指定時の長さはcountで、不一致・不正な表記はValueError。arrayの要素幅はresult.itemsizeで確認できる。",
+          "returnFormat": "list[int] | array.array",
+          "returnDescription": "入力順の整数列でresult[i]がi番目の整数。空入力は空列。count指定時の長さはcountで、不一致・不正な表記はValueError。arrayの要素幅はresult.itemsizeで確認できる。",
+          "complexity": "O(B)回の整数演算・O(N+C)空間。Bは入力バイト数、Nは整数の個数、Cはchunk_size。整数が機械語に収まらない場合は桁数に応じたコストが加わる",
+          "sourceLine": 6
         }
       ],
       "classes": []

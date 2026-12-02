@@ -43,6 +43,7 @@ def load_catalog():
     "polynomial.PolynomialMatrixRecurrence",
     "fps.SparseCoefficient",
     "linear_algebra.Frobenius",
+    "algorithm.IntegerInput",
 ])
 def test_reference_expansion_article_and_bundle(name, tmp_path):
     module = module_by_path(load_catalog(), "library_codex." + name)

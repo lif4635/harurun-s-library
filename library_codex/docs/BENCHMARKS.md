@@ -5,6 +5,7 @@
 以下は測定時点の記録。比較には各文書の入力、実行環境、source revisionを使い、現在の実装の速度と混同しない。
 
 - [差分検査の対象選択](CHECK_PLANNING_BENCHMARK.md)
+- [整数入力の時間とメモリ](INTEGER_INPUT_BENCHMARK.md)
 
 - [個数制限付き・半分全列挙ナップサック](KNAPSACK_BENCHMARK.md)
 - [最小回文分割・疎なLCS](STRING_DP_BENCHMARK.md)

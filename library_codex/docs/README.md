@@ -37,7 +37,7 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | category | 内容 | modules | functions | classes | methods |
 | --- | --- | ---: | ---: | ---: | ---: |
 | [debug](api/debug/README.md) | ローカル実行時の状態の可視化 | 1 | 3 | 0 | 0 |
-| [algorithm](api/algorithm/README.md) | 汎用アルゴリズム・列・順列 | 17 | 36 | 4 | 16 |
+| [algorithm](api/algorithm/README.md) | 汎用アルゴリズム・列・順列 | 18 | 37 | 4 | 16 |
 | [convolution](api/convolution/README.md) | 係数畳み込み・min-plus・DFT・NTT | 12 | 25 | 1 | 4 |
 | [arithmetic_convolution](api/arithmetic_convolution/README.md) | 約数・倍数・GCD・LCM・乗法群上の畳み込み | 3 | 8 | 0 | 0 |
 | [bitwise_convolution](api/bitwise_convolution/README.md) | OR・AND・XOR・subset変換と畳み込み | 1 | 14 | 1 | 9 |
@@ -75,4 +75,4 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [heuristic](api/heuristic/README.md) | ヒューリスティック探索 | 4 | 0 | 5 | 9 |
 | [random](api/random/README.md) | 乱数・ランダムグラフ | 2 | 0 | 4 | 37 |
 
-合計: **422 modules / 552 functions / 250 classes / 1609 methods・properties**。
+合計: **423 modules / 553 functions / 250 classes / 1609 methods・properties**。

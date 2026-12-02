@@ -8881,6 +8881,22 @@ for _name, _description, _format, _returns, _arguments in (
         "description": _description, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": _arguments,
     }
 
+_integer_input_module = "algorithm/IntegerInput.py"
+MODULE_CAPABILITIES[_integer_input_module] = ("空白区切りの符号付き整数を、入力順のlistまたは固定幅の整数配列へ読み込む。",)
+SEARCH_TERMS_BY_MODULE[_integer_input_module] = ("整数入力", "高速入力", "省メモリ入力", "fast io")
+COMPLEXITY_BY_MODULE[_integer_input_module] = {"read_ints": "O(B)回の整数演算・O(N+C)空間。Bは入力バイト数、Nは整数の個数、Cはchunk_size。整数が機械語に収まらない場合は桁数に応じたコストが加わる"}
+API_DETAILS_BY_SYMBOL[(_integer_input_module, None, "read_ints")] = {
+    "description": "binary streamの現在位置からEOFまでを十進整数として読み込み、入力順に格納する。",
+    "argumentDescriptions": {
+        "stream": "read(size)がbytesを返す入力。標準入力ならsys.stdin.buffer。現在位置からEOFまで消費し、エラーでも巻き戻さない。",
+        "count": "残りの整数の総数。Noneなら可変長、非負整数なら領域を先に確保して個数を検査する。この個数で読み取りを止める指定ではない。",
+        "typecode": "Noneならlist。整数型コードb/B/h/H/i/I/l/L/q/Qならarray.array。符号・範囲は指定型に従い、範囲外はOverflowError。",
+        "chunk_size": "1回のreadで要求する最大バイト数。正の整数。符号や数字が読み取り境界を跨いでもよい。",
+    },
+    "returnFormat": "list[int] | array.array",
+    "returnDescription": "入力順の整数列でresult[i]がi番目の整数。空入力は空列。count指定時の長さはcountで、不一致・不正な表記はValueError。arrayの要素幅はresult.itemsizeで確認できる。",
+}
+
 _offline_kth_module = "range_query/OfflineRangeKth.py"
 SEARCH_TERMS_BY_MODULE[_offline_kth_module] = ("区間k番目", "オフライン順位", "一括順序統計")
 COMPLEXITY_BY_MODULE[_offline_kth_module] = {

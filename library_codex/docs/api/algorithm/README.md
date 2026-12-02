@@ -11,6 +11,7 @@
 | [`Doubling`](Doubling.md) | functional graphのbinary liftingと加算集約 | 0 | 1 | 2 |
 | [`DynamicProgramming`](DynamicProgramming.md) | 0/1 knapsack・bitset subset sum・解復元 | 4 | 0 | 0 |
 | [`Fibonacci`](Fibonacci.md) | 高速doublingによるFibonacci数 | 1 | 0 | 0 |
+| [`IntegerInput`](IntegerInput.md) | 空白区切りの符号付き整数を、入力全体を保持せずlistまたは整数arrayへ読む。 | 1 | 0 | 0 |
 | [`IntegerUtilities`](IntegerUtilities.md) | 非負整数の整数n乗根 | 1 | 0 | 0 |
 | [`ModularProgression`](ModularProgression.md) | mod付き等差数列の通常等差run分割 | 1 | 0 | 0 |
 | [`OfflineSetIntersection`](OfflineSetIntersection.md) | 複数の集合対について、共通要素数をまとめて求める。 | 1 | 0 | 0 |
