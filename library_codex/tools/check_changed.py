@@ -217,6 +217,10 @@ def plan_for(paths):
         tests.add(ROOT / "verify" / "test_api_reference.py")
     if catalog_changed:
         tests.add(ROOT / "verify" / "test_library_catalog.py")
+    if catalog_changed or "library_codex/benchmarks/compare_catalog_incremental.py" in paths:
+        tests.add(ROOT / "verify" / "test_catalog_incremental.py")
+    if "library_codex/benchmarks/compare_check_planning.py" in paths:
+        tests.add(ROOT / "verify" / "test_check_planning_comparison.py")
     if policy_changed:
         tests.add(ROOT / "verify" / "test_contribution_guide.py")
         tests.add(ROOT / "verify" / "test_changed_checks.py")

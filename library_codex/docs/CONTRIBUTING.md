@@ -199,6 +199,8 @@ pypy3 library_codex/tools/build_library_catalog.py --audit-descriptions
 
 通常の生成は、既存catalogのmodule別fingerprintを使い、変更moduleとそのbundle依存先だけを再生成します。入力に変更がなければJSONを書き換えません。生成結果は一時fileへ完成させ、JSONとschemaを検証してから置き換えるため、途中で失敗しても直前の正常なcatalogは維持されます。
 
+moduleの追加・削除・名前変更でも、未変更moduleの情報は再利用します。旧catalogの読込時は構造・module識別子の整合性を検査し、現在のsource一覧との一致は完成したcatalogの検査と`--check`で要求します。削除したmoduleは結果から除き、変更した依存を使うmoduleも再生成します。構造検査に失敗した旧catalogは再利用しません。生成器やcategory定義の変更、`--full`指定では全moduleを再生成します。ログの更新件数は削除した件数を含まず、実際に再解析したmodule数です。
+
 `--audit-descriptions`はcatalogを書き換えず、「上記の処理結果」「指定した範囲の集計結果」など、利用方法を判断できない説明を一覧にします。1件でも見つかれば非0で終了し、`check_changed.py`と`check_library.py`も失敗します。metadataはmodule別fingerprintへ分離されているため、特定moduleの説明だけを変えた場合は全moduleを再解析しません。
 
 `check_changed.py`と`check_library.py`はcatalog同期検査を含みます。source、API説明、category、検索語辞書を変更したら、catalogを再生成してから完了してください。

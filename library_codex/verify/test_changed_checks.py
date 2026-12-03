@@ -34,6 +34,16 @@ def relative_tests(plan):
     }
 
 
+def test_catalog_benchmark_selects_incremental_tests():
+    plan = CHECK_CHANGED.plan_for(["library_codex/benchmarks/compare_catalog_incremental.py"])
+    assert "verify/test_catalog_incremental.py" in relative_tests(plan)
+
+
+def test_planning_benchmark_selects_own_tests():
+    plan = CHECK_CHANGED.plan_for(["library_codex/benchmarks/compare_check_planning.py"])
+    assert "verify/test_check_planning_comparison.py" in relative_tests(plan)
+
+
 def test_source_module_key_accepts_only_public_modules():
     assert CHECK_CHANGED.source_module_key(
         "library_codex/segment_tree/SegTree.py"
@@ -105,6 +115,7 @@ def test_catalog_metadata_change_selects_catalog_contract_test():
     tests = relative_tests(plan)
     assert plan["catalog_changed"]
     assert "verify/test_library_catalog.py" in tests
+    assert "verify/test_catalog_incremental.py" in tests
 
 
 def test_article_change_selects_catalog_contract_test():

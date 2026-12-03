@@ -2579,7 +2579,9 @@ def validate_catalog_return_details(owner, symbol):
         raise ValueError(f"duplicate catalog return part names: {owner}")
 
 
-def validate_catalog(data, library_root):
+def validate_catalog_structure(data):
+    if not isinstance(data, dict):
+        raise ValueError("catalog must be an object")
     if data.get("schemaVersion") != SCHEMA_VERSION:
         raise ValueError(f"unsupported catalog schemaVersion: {data.get('schemaVersion')!r}")
     for key in (
@@ -2593,16 +2595,10 @@ def validate_catalog(data, library_root):
     modules = data["modules"]
     if not isinstance(modules, list):
         raise ValueError("catalog modules must be a list")
-    expected_paths = {
-        f"library_codex/{category}/{name}.py"
-        for category, name in source_module_paths(library_root)
-    }
-    actual_paths = {module.get("sourcePath") for module in modules}
-    if actual_paths != expected_paths:
-        missing = sorted(expected_paths - actual_paths)
-        extra = sorted(actual_paths - expected_paths)
-        raise ValueError(f"catalog module mismatch; missing={missing[:3]}, extra={extra[:3]}")
+    seen = set()
     for module in modules:
+        if not isinstance(module, dict):
+            raise ValueError("catalog module must be an object")
         for key in (
             "name", "modulePath", "sourcePath", "category", "categoryLabel",
             "summary", "capabilities", "article", "searchTerms", "importCode",
@@ -2611,6 +2607,17 @@ def validate_catalog(data, library_root):
         ):
             if key not in module:
                 raise ValueError(f"catalog module {module.get('name')} is missing {key}")
+        for key in ("category", "name", "sourcePath", "modulePath"):
+            validate_nonempty_text("catalog module", key, module[key])
+        category, name = module["category"], module["name"]
+        if (
+            module["sourcePath"] != f"library_codex/{category}/{name}.py"
+            or module["modulePath"] != f"library_codex.{category}.{name}"
+        ):
+            raise ValueError(f"inconsistent catalog module identity: {module['sourcePath']}")
+        if module["sourcePath"] in seen:
+            raise ValueError(f"duplicate catalog module: {module['sourcePath']}")
+        seen.add(module["sourcePath"])
         article = module["article"]
         if article is not None:
             if not isinstance(article, dict) or set(article) != {
@@ -2682,6 +2689,20 @@ def validate_catalog(data, library_root):
                     f"{method['name']}",
                     method,
                 )
+    return data
+
+
+def validate_catalog(data, library_root):
+    validate_catalog_structure(data)
+    expected_paths = {
+        f"library_codex/{category}/{name}.py"
+        for category, name in source_module_paths(library_root)
+    }
+    actual_paths = {module["sourcePath"] for module in data["modules"]}
+    if actual_paths != expected_paths:
+        missing = sorted(expected_paths - actual_paths)
+        extra = sorted(actual_paths - expected_paths)
+        raise ValueError(f"catalog module mismatch; missing={missing[:3]}, extra={extra[:3]}")
     return data
 
 
@@ -2827,7 +2848,7 @@ def build_catalog(library_root=ROOT, output=DEFAULT_OUTPUT, force_full=False):
     if output.is_file():
         try:
             previous = json.loads(output.read_text(encoding="utf-8"))
-            validate_catalog(previous, library_root)
+            validate_catalog_structure(previous)
         except (json.JSONDecodeError, ValueError):
             previous = None
     input_paths = catalog_input_paths(library_root, documents)
@@ -2836,6 +2857,7 @@ def build_catalog(library_root=ROOT, output=DEFAULT_OUTPUT, force_full=False):
         previous is not None
         and not force_full
         and previous.get("inputStamp") == input_stamp
+        and {(module["category"], module["name"]) for module in previous["modules"]} == set(source_paths)
     ):
         return previous, 0
     source_fingerprint, generator_fingerprint = catalog_fingerprints(
@@ -2916,7 +2938,7 @@ def build_catalog(library_root=ROOT, output=DEFAULT_OUTPUT, force_full=False):
         "modules": modules,
     }
     validate_catalog(data, library_root)
-    return data, len(reparsed)
+    return data, len(reparsed & documents.keys())
 
 
 def check_catalog(library_root=ROOT, output=DEFAULT_OUTPUT):

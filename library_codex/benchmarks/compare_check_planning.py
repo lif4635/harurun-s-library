@@ -32,15 +32,27 @@ def load_planner(variant, revision):
 
 
 def normalize(value):
-    if isinstance(value, Path):
-        return value.relative_to(ROOT).as_posix()
-    if isinstance(value, dict):
-        return {key: normalize(item) for key, item in value.items()}
-    if isinstance(value, set):
-        return sorted(normalize(item) for item in value)
-    if isinstance(value, list):
-        return [normalize(item) for item in value]
-    return value
+    result = [None]
+    stack = [(value, result, 0, False)]
+    while stack:
+        item, parent, key, finish = stack.pop()
+        if finish:
+            parent[key].sort()
+        elif isinstance(item, Path):
+            parent[key] = item.relative_to(ROOT).as_posix()
+        elif isinstance(item, dict):
+            target = {}
+            parent[key] = target
+            stack.extend((child, target, name, False) for name, child in reversed(list(item.items())))
+        elif isinstance(item, (list, set)):
+            target = [None] * len(item)
+            parent[key] = target
+            if isinstance(item, set):
+                stack.append((None, parent, key, True))
+            stack.extend((child, target, index, False) for index, child in enumerate(item))
+        else:
+            parent[key] = item
+    return result[0]
 
 
 def input_fingerprint():

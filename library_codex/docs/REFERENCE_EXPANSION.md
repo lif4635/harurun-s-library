@@ -52,7 +52,7 @@ exp・冪の平方分割は次数の3乗に依存する。圧縮後の有効次�
 - 編集距離・疎FPS以外の旧module記事を順次整備する。自動生成APIがあることと具体的な記事があることは区別する。
 - SPSの変換cache、Stirling固定k列、SegTreeTraversalの削除中心入力は性能比較を続ける。
 - 旧 `REFERENCE_INVENTORY.md` の過去のpath・Geometry保留表示を現行sourceへ照合する。新しい参照版の完了判定には使わない。
-- 新規module追加時のcatalog差分生成を改善する。IntegerInput追加では423 modules全てを再解析した。`build_catalog`が旧catalogを現在のsource一覧と厳密照合して破棄するため、追加・削除時にcacheを再利用できない。完成したcatalogの厳密検査は維持し、旧catalogの再利用判定だけを分ける案をtest・測定する。
+- module追加・削除・名前変更時のcatalog差分生成を修正した。完成品の厳密検査を維持し、未変更moduleを再利用する。PyPyの追加1件比較では426件の再解析が1件になり、27.62秒から8.38秒へ短縮した。全体の検査・fingerprint走査は残る。[条件と回帰検査](CATALOG_INCREMENTAL_BENCHMARK.md)を参照。
 - CodonとユーザーのWSL内コピーの同期は後回しという指定を維持する。
 
 検証結果と速度・RSSは [編集距離・疎FPS](REFERENCE_EXPANSION_BENCHMARK.md)、[区間map・暗黙最短路・畳み込み](REFERENCE_ALGORITHMS_BENCHMARK.md)、[点列挙・一括k番目](OFFLINE_SPATIAL_BENCHMARK.md)、[永続構造・遡及キュー・遠い係数](PERSISTENT_RETROACTIVE_COEFFICIENT_BENCHMARK.md) に記録する。新しい候補を見つけたことと、実装・検証・公開の完了を分けて管理する。
