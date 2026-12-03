@@ -7,6 +7,7 @@
 - [差分検査の対象選択](CHECK_PLANNING_BENCHMARK.md)
 - [module追加・削除時のcatalog生成](CATALOG_INCREMENTAL_BENCHMARK.md)
 - [整数入力の時間とメモリ](INTEGER_INPUT_BENCHMARK.md)
+- [Stirling固定k列の前計算削減](STIRLING_COLUMN_BENCHMARK.md)
 
 - [個数制限付き・半分全列挙ナップサック](KNAPSACK_BENCHMARK.md)
 - [最小回文分割・疎なLCS](STRING_DP_BENCHMARK.md)

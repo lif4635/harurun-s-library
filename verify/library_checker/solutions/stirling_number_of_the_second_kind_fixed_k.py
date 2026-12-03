@@ -238,15 +238,15 @@ def convolution_naive(first, second, mod=None):
         return []
     result = [0] * (len(first) + len(second) - 1)
     if len(first) > len(second):
-        (first, second) = (second, first)
+        first, second = (second, first)
     if mod is None:
-        for (left_index, left) in enumerate(first):
-            for (right_index, right) in enumerate(second):
+        for left_index, left in enumerate(first):
+            for right_index, right in enumerate(second):
                 result[left_index + right_index] += left * right
     else:
-        for (left_index, left) in enumerate(first):
+        for left_index, left in enumerate(first):
             left %= mod
-            for (right_index, right) in enumerate(second):
+            for right_index, right in enumerate(second):
                 position = left_index + right_index
                 result[position] += left * (right % mod)
             if left_index & 7 == 7:
@@ -279,12 +279,12 @@ def convolution_any_mod(first, second, mod):
     if bound >= _convolution_ntt_ARBITRARY_PRODUCT:
         raise OverflowError('modular convolution exceeds the CRT range')
     residues = _convolution_ntt_crt_convolutions(normalized_first, normalized_second)
-    (mod1, mod2, mod3) = _convolution_ntt_ARBITRARY_PRIMES
+    mod1, mod2, mod3 = _convolution_ntt_ARBITRARY_PRIMES
     inverse1 = pow(mod1, -1, mod2)
     mod12 = mod1 * mod2
     inverse12 = pow(mod12 % mod3, -1, mod3)
     result = [0] * len(residues[0])
-    (first_residue, second_residue, third_residue) = residues
+    first_residue, second_residue, third_residue = residues
     for index in range(len(result)):
         value1 = first_residue[index]
         coefficient2 = (second_residue[index] - value1) * inverse1 % mod2
@@ -304,12 +304,12 @@ def convolution_int(first, second):
     if bound >= product // 2:
         raise OverflowError('integer convolution exceeds the CRT range')
     residues = _convolution_ntt_crt_convolutions(first, second)
-    (mod1, mod2, mod3) = _convolution_ntt_ARBITRARY_PRIMES
+    mod1, mod2, mod3 = _convolution_ntt_ARBITRARY_PRIMES
     inverse1 = pow(mod1, -1, mod2)
     mod12 = mod1 * mod2
     inverse12 = pow(mod12 % mod3, -1, mod3)
     result = [0] * len(residues[0])
-    (first_residue, second_residue, third_residue) = residues
+    first_residue, second_residue, third_residue = residues
     half = product // 2
     for index in range(len(result)):
         value1 = first_residue[index]
@@ -458,7 +458,7 @@ def _fps_formal_power_series_fps_inverse_sparse(degree, first_inverse, terms, mo
     result[0] = first_inverse
     for index in range(1, degree):
         total = 0
-        for (offset, coefficient) in terms:
+        for offset, coefficient in terms:
             if offset > index:
                 break
             total += coefficient * result[index - offset]
@@ -469,7 +469,7 @@ def _fps_formal_power_series_fps_div_sparse(numerator, degree, first_inverse, te
     result = [0] * degree
     for index in range(degree):
         total = numerator[index] % mod if index < len(numerator) else 0
-        for (offset, coefficient) in terms:
+        for offset, coefficient in terms:
             if offset > index:
                 break
             total -= coefficient * result[index - offset]
@@ -481,7 +481,7 @@ def _fps_formal_power_series_fps_logarithm_sparse(series, degree, terms, mod):
     result = [0] * degree
     for index in range(1, degree):
         total = index * (series[index] % mod) if index < len(series) else 0
-        for (offset, coefficient) in terms:
+        for offset, coefficient in terms:
             if offset >= index:
                 break
             total -= (index - offset) * coefficient * result[index - offset]
@@ -494,7 +494,7 @@ def _fps_formal_power_series_fps_exponential_sparse(degree, terms, mod):
     result[0] = 1
     for index in range(1, degree):
         total = 0
-        for (offset, coefficient) in terms:
+        for offset, coefficient in terms:
             if offset > index:
                 break
             total += offset * coefficient * result[index - offset]
@@ -508,7 +508,7 @@ def _fps_formal_power_series_fps_power_unit_sparse(degree, exponent, terms, mod)
     exponent %= mod
     for index in range(1, degree):
         total = 0
-        for (offset, coefficient) in terms:
+        for offset, coefficient in terms:
             if offset > index:
                 break
             factor = (exponent * offset - index + offset) % mod
@@ -575,7 +575,7 @@ def fps_integral(series, mod=DEFAULT_MOD):
     """Return the formal integral with constant coefficient zero. O(N)."""
     inverse = _fps_formal_power_series_inverses(len(series), mod)
     result = [0] * (len(series) + 1)
-    for (index, value) in enumerate(series, 1):
+    for index, value in enumerate(series, 1):
         result[index] = value * inverse[index] % mod
     return result
 
@@ -722,7 +722,7 @@ def _fps_formal_power_series_fps_exponential_ntt(series, degree, transform):
             x[index - 1] = (x[index - 1] - index * b[index]) % mod
         x.extend([0] * size)
         for index in range(size - 1):
-            (x[size + index], x[index]) = (x[index], 0)
+            x[size + index], x[index] = (x[index], 0)
         transform.butterfly(x)
         for index in range(doubled):
             x[index] = x[index] * z2[index] % mod
@@ -730,7 +730,7 @@ def _fps_formal_power_series_fps_exponential_ntt(series, degree, transform):
         x.pop()
         for index in range(len(inverse), len(x) + 1):
             inverse.append(-inverse[mod % index] * (mod // index) % mod)
-        x = [0] + [value * inverse[index + 1] % mod for (index, value) in enumerate(x)]
+        x = [0] + [value * inverse[index + 1] % mod for index, value in enumerate(x)]
         for index in range(size):
             x[index] = 0
         for index in range(size, min(len(series), doubled)):
@@ -897,8 +897,8 @@ def fps_product(polynomials, mod=DEFAULT_MOD):
         return [1]
     heapify(heap)
     while len(heap) > 1:
-        (_, _, first) = heappop(heap)
-        (_, _, second) = heappop(heap)
+        _, _, first = heappop(heap)
+        _, _, second = heappop(heap)
         product = fps_multiply(first, second, mod)
         heappush(heap, (len(product), serial, product))
         serial += 1
@@ -943,7 +943,7 @@ def stirling_first_row(order, mod=DEFAULT_MOD, signed=False):
         if current & 1:
             result = [0] * (len(polynomial) + 1)
             scale = current - 1
-            for (index, value) in enumerate(polynomial):
+            for index, value in enumerate(polynomial):
                 result[index] = (result[index] + value * scale) % mod
                 result[index + 1] = (result[index + 1] + value) % mod
             polynomial = result
@@ -957,7 +957,7 @@ def stirling_second_row(order, mod=DEFAULT_MOD):
     """Return S(order, 0), ..., S(order, order)."""
     if order < 0:
         raise ValueError('order must be nonnegative')
-    (factorial, inverse_factorial) = _combinatorial_series_stirling_numbers_factorials(order, mod)
+    factorial, inverse_factorial = _combinatorial_series_stirling_numbers_factorials(order, mod)
     powers = [pow(index, order, mod) * inverse_factorial[index] % mod for index in range(order + 1)]
     signs = [(-inverse_factorial[index] if index & 1 else inverse_factorial[index]) % mod for index in range(order + 1)]
     return fps_multiply(powers, signs, mod)[:order + 1]
@@ -968,25 +968,36 @@ def stirling_first_column(column, upper, mod=DEFAULT_MOD):
         raise ValueError('indices must be nonnegative')
     if upper < column:
         return []
-    (factorial, inverse_factorial) = _combinatorial_series_stirling_numbers_factorials(upper, mod)
+    if upper >= mod:
+        raise ValueError('series degree must be smaller than mod')
     if column == 0:
         return [1] + [0] * upper
     if column == 1:
-        return [0] + factorial[:upper]
+        result = [0] * (upper + 1)
+        value = 1
+        for index in range(1, upper + 1):
+            result[index] = value
+            value = value * index % mod
+        return result
     if column == 2:
         result = [0] * (upper + 1)
-        harmonic = 0
+        value = 0
+        factorial = 1
         for index in range(2, upper + 1):
-            harmonic = (harmonic + factorial[index - 2] * inverse_factorial[index - 1]) % mod
-            result[index] = factorial[index - 1] * harmonic % mod
+            value = ((index - 1) * value + factorial) % mod
+            result[index] = value
+            factorial = factorial * (index - 1) % mod
         return result
     needed = upper - column + 1
-    logarithm = [0] + [factorial[index - 1] * inverse_factorial[index] % mod for index in range(1, needed + 1)]
-    values = fps_power(logarithm, column, upper + 1, mod)
-    scale = inverse_factorial[column]
+    factorial, inverse_factorial = _combinatorial_series_stirling_numbers_factorials(needed, mod)
+    logarithm = [factorial[index - 1] * inverse_factorial[index] % mod for index in range(1, needed + 1)]
+    values = fps_power(logarithm, column, needed, mod)
+    scale = 1
     result = [0] * (upper + 1)
-    for index in range(column, upper + 1):
-        result[index] = values[index] * scale % mod * factorial[index] % mod
+    result[column] = 1
+    for index in range(1, needed):
+        scale = scale * (column + index) % mod
+        result[column + index] = values[index] * scale % mod
     return result
 
 def stirling_second_column(column, upper, mod=DEFAULT_MOD):
@@ -995,7 +1006,8 @@ def stirling_second_column(column, upper, mod=DEFAULT_MOD):
         raise ValueError('indices must be nonnegative')
     if upper < column:
         return []
-    (factorial, inverse_factorial) = _combinatorial_series_stirling_numbers_factorials(upper, mod)
+    if upper >= mod:
+        raise ValueError('series degree must be smaller than mod')
     if column == 0:
         return [1] + [0] * upper
     if column == 1:
@@ -1007,17 +1019,20 @@ def stirling_second_column(column, upper, mod=DEFAULT_MOD):
             value = (2 * value + 1) % mod
             result[index] = value
         return result
-    exponential_minus_one = [0] + inverse_factorial[1:upper - column + 2]
-    values = fps_power(exponential_minus_one, column, upper + 1, mod)
-    scale = inverse_factorial[column]
+    needed = upper - column + 1
+    _, inverse_factorial = _combinatorial_series_stirling_numbers_factorials(needed, mod)
+    values = fps_power(inverse_factorial[1:], column, needed, mod)
+    scale = 1
     result = [0] * (upper + 1)
-    for index in range(column, upper + 1):
-        result[index] = values[index] * scale % mod * factorial[index] % mod
+    result[column] = 1
+    for index in range(1, needed):
+        scale = scale * (column + index) % mod
+        result[column + index] = values[index] * scale % mod
     return result
 import sys
 
 def main():
-    (n, k) = map(int, sys.stdin.buffer.readline().split())
+    n, k = map(int, sys.stdin.buffer.readline().split())
     result = stirling_second_column(k, n)
     sys.stdout.write(' '.join(map(str, result[k:])) + '\n')
 if __name__ == '__main__':

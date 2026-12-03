@@ -63,26 +63,37 @@ def stirling_first_column(column, upper, mod=DEFAULT_MOD):
         raise ValueError("indices must be nonnegative")
     if upper < column:
         return []
-    factorial, inverse_factorial = _factorials(upper, mod)
+    if upper >= mod:
+        raise ValueError("series degree must be smaller than mod")
     if column == 0:
         return [1] + [0] * upper
     if column == 1:
-        return [0] + factorial[:upper]
+        result = [0] * (upper + 1)
+        value = 1
+        for index in range(1, upper + 1):
+            result[index] = value
+            value = value * index % mod
+        return result
     if column == 2:
         result = [0] * (upper + 1)
-        harmonic = 0
+        value = 0
+        factorial = 1
         for index in range(2, upper + 1):
-            harmonic = (harmonic + factorial[index - 2] * inverse_factorial[index - 1]) % mod
-            result[index] = factorial[index - 1] * harmonic % mod
+            value = ((index - 1) * value + factorial) % mod
+            result[index] = value
+            factorial = factorial * (index - 1) % mod
         return result
     needed = upper - column + 1
-    logarithm = [0] + [factorial[index - 1] * inverse_factorial[index] % mod
+    factorial, inverse_factorial = _factorials(needed, mod)
+    logarithm = [factorial[index - 1] * inverse_factorial[index] % mod
                        for index in range(1, needed + 1)]
-    values = fps_power(logarithm, column, upper + 1, mod)
-    scale = inverse_factorial[column]
+    values = fps_power(logarithm, column, needed, mod)
+    scale = 1
     result = [0] * (upper + 1)
-    for index in range(column, upper + 1):
-        result[index] = values[index] * scale % mod * factorial[index] % mod
+    result[column] = 1
+    for index in range(1, needed):
+        scale = scale * (column + index) % mod
+        result[column + index] = values[index] * scale % mod
     return result
 
 def stirling_second_column(column, upper, mod=DEFAULT_MOD):
@@ -91,7 +102,8 @@ def stirling_second_column(column, upper, mod=DEFAULT_MOD):
         raise ValueError("indices must be nonnegative")
     if upper < column:
         return []
-    factorial, inverse_factorial = _factorials(upper, mod)
+    if upper >= mod:
+        raise ValueError("series degree must be smaller than mod")
     if column == 0:
         return [1] + [0] * upper
     if column == 1:
@@ -103,11 +115,14 @@ def stirling_second_column(column, upper, mod=DEFAULT_MOD):
             value = (2 * value + 1) % mod
             result[index] = value
         return result
-    exponential_minus_one = [0] + inverse_factorial[1:upper - column + 2]
-    values = fps_power(exponential_minus_one, column, upper + 1, mod)
-    scale = inverse_factorial[column]
+    needed = upper - column + 1
+    _, inverse_factorial = _factorials(needed, mod)
+    values = fps_power(inverse_factorial[1:], column, needed, mod)
+    scale = 1
     result = [0] * (upper + 1)
-    for index in range(column, upper + 1):
-        result[index] = values[index] * scale % mod * factorial[index] % mod
+    result[column] = 1
+    for index in range(1, needed):
+        scale = scale * (column + index) % mod
+        result[column + index] = values[index] * scale % mod
     return result
 

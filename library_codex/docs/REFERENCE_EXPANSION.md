@@ -50,7 +50,7 @@ exp・冪の平方分割は次数の3乗に依存する。圧縮後の有効次�
 - Dirichlet畳み込み・逆元の古かった反復測定は、各3ケース×5回を再測定済み。現在の最大中央値は22.076秒・16.870秒で、10秒切りは残件。公式全ケースの再判定とは区別する。
 - 整数入力は`algorithm/IntegerInput.py`へ汎用化済み。符号付き・list・整数arrayを通常read/splitと比較した。大規模畳み込みの専用driverは置換による速度改善を確認できなかったため維持する。測定条件と小入力での不利な結果は[比較記録](INTEGER_INPUT_BENCHMARK.md)に残す。
 - 編集距離・疎FPS以外の旧module記事を順次整備する。自動生成APIがあることと具体的な記事があることは区別する。
-- SPSの変換cache、Stirling固定k列、SegTreeTraversalの削除中心入力は性能比較を続ける。
+- Stirling固定k列は階乗表とFPSの保持範囲を削減し、小さいk・対角付近での改善を確認した。一般のkはほぼ同等か約3%遅く、FPS部分の改善は残件。[PyPy比較](STIRLING_COLUMN_BENCHMARK.md)を参照。SPSの変換cacheとSegTreeTraversalの削除中心入力は未完。
 - 旧 `REFERENCE_INVENTORY.md` の過去のpath・Geometry保留表示を現行sourceへ照合する。新しい参照版の完了判定には使わない。
 - module追加・削除・名前変更時のcatalog差分生成を修正した。完成品の厳密検査を維持し、未変更moduleを再利用する。PyPyの追加1件比較では426件の再解析が1件になり、27.62秒から8.38秒へ短縮した。全体の検査・fingerprint走査は残る。[条件と回帰検査](CATALOG_INCREMENTAL_BENCHMARK.md)を参照。
 - CodonとユーザーのWSL内コピーの同期は後回しという指定を維持する。
