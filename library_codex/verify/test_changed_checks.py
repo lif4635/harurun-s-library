@@ -44,6 +44,12 @@ def test_planning_benchmark_selects_own_tests():
     assert "verify/test_check_planning_comparison.py" in relative_tests(plan)
 
 
+def test_reference_inventory_changes_select_own_tests():
+    plan = CHECK_CHANGED.plan_for(["library_codex/tools/build_reference_inventory.py"])
+    assert relative_tests(plan) == {"verify/test_reference_inventory.py"}
+    assert not plan["direct"]
+
+
 def test_source_module_key_accepts_only_public_modules():
     assert CHECK_CHANGED.source_module_key(
         "library_codex/segment_tree/SegTree.py"

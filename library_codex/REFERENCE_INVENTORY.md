@@ -1,13 +1,20 @@
 # Reference source inventory
 
-この一覧は過去の参照版に対する記録で、対応先の旧pathやGeometryの保留表示は現行状態と一致しない箇所があります。現行版の未実装数や完了判定には使用しません。追加調査は[機能比較](docs/REFERENCE_EXPANSION.md)で管理します。
+この一覧は過去の参照版と旧対応先の記録です。現行版の未実装数や完了判定には使用しません。追加調査は[機能比較](docs/REFERENCE_EXPANSION.md)で管理します。
 
-4ライブラリの機能和集合を完了判定するための全ソース目録です。
-`[ ]` は未監査、`[x]` は `library` または `library_codex` の対応先と検証を確認済み、
-`[-]` は言語固有support、`[~]` はユーザー指定で保留中の Geometry を表します。
-このファイルは `tools/build_reference_inventory.py` で再生成できます。
+`[ ]` は旧記録で未監査、`[x]` は旧対応記録あり、`[-]` はsupportの暫定分類、
+`[~]` は旧Geometry保留記録です。現在の保留指示ではありません。
+対応先のファイルが存在しても、参照元と同じ機能・計算量を持つことや検証成功は保証しません。
 
-現在の列挙数: **792 files**（うちsupport暫定分類 92 files）。
+保存されている列挙数: **792 files**（うちsupport暫定分類 92 files）。参照元の現在の全件数ではありません。
+
+## ローカル対応先の確認
+
+2026-12-04、main `f4cb6c9`のsourceと照合した。対応辞書678件のうち232件が、現在は存在しない26種類の旧pathを指している。分割・移動後の機能もあるため、この232件を未実装数と扱わない。旧pathの分類別移行と、参照API単位の再監査は未完。
+
+Geometryには現在18 modulesがあり、たとえば`geometry/Delaunay.py`、`geometry/EuclideanMST.py`、`geometry/ConvexHull.py`と対応testが存在する。下の22件の旧保留表示から、Geometry全体が未着手・保留中とは判断しない。参照側の各APIとの同等性は別途確認する。
+
+`tools/build_reference_inventory.py --audit-local`は参照リポジトリを取得せず、存在しない対応先と参照元の組、現行Geometryのファイル一覧をJSONで標準出力へ返す。通常の再生成には4つの参照sourceが必要で、見つからない・空の場合は失敗し、保存済み一覧を変更しない。再生成の確認だけなら`--check`を使う。
 
 ## NachiaVivias/cp-library
 
@@ -38,8 +45,8 @@
 - [x] `counting/euler-cycles.hpp` — `graph_enumeration/GraphCounting.py`
 ### geometry
 
-- [~] `geometry/delaunay-triangulation.hpp` — Geometry（ユーザー指定で保留）
-- [~] `geometry/veci2.hpp` — Geometry（ユーザー指定で保留）
+- [~] `geometry/delaunay-triangulation.hpp` — 旧Geometry保留記録（現行実装は未照合）
+- [~] `geometry/veci2.hpp` — 旧Geometry保留記録（現行実装は未照合）
 ### graph
 
 - [x] `graph/biconnected-components.hpp` — `graph_connectivity/BiconnectedComponents.py`
@@ -224,10 +231,10 @@
 - [x] `FPS/sumofpowers.hpp` — `convolution/PolynomialAlgorithms.py`
 ### Geometry
 
-- [~] `Geometry/Enclosing.hpp` — Geometry（ユーザー指定で保留）
-- [~] `Geometry/FracCoord.hpp` — Geometry（ユーザー指定で保留）
-- [~] `Geometry/geometry.hpp` — Geometry（ユーザー指定で保留）
-- [~] `Geometry/intCoord.hpp` — Geometry（ユーザー指定で保留）
+- [~] `Geometry/Enclosing.hpp` — 旧Geometry保留記録（現行実装は未照合）
+- [~] `Geometry/FracCoord.hpp` — 旧Geometry保留記録（現行実装は未照合）
+- [~] `Geometry/geometry.hpp` — 旧Geometry保留記録（現行実装は未照合）
+- [~] `Geometry/intCoord.hpp` — 旧Geometry保留記録（現行実装は未照合）
 ### Graph
 
 - [x] `Graph/auxiliarytree.hpp` — `tree/TreeAlgorithms.py`
@@ -468,12 +475,12 @@
 - [x] `game/surreal-number.hpp` — `game/GameTheory.py`
 ### geometry
 
-- [~] `geometry/circle.hpp` — Geometry（ユーザー指定で保留）
-- [~] `geometry/geometry-base.hpp` — Geometry（ユーザー指定で保留）
-- [~] `geometry/integer-geometry.hpp` — Geometry（ユーザー指定で保留）
-- [~] `geometry/line.hpp` — Geometry（ユーザー指定で保留）
-- [~] `geometry/polygon.hpp` — Geometry（ユーザー指定で保留）
-- [~] `geometry/segment.hpp` — Geometry（ユーザー指定で保留）
+- [~] `geometry/circle.hpp` — 旧Geometry保留記録（現行実装は未照合）
+- [~] `geometry/geometry-base.hpp` — 旧Geometry保留記録（現行実装は未照合）
+- [~] `geometry/integer-geometry.hpp` — 旧Geometry保留記録（現行実装は未照合）
+- [~] `geometry/line.hpp` — 旧Geometry保留記録（現行実装は未照合）
+- [~] `geometry/polygon.hpp` — 旧Geometry保留記録（現行実装は未照合）
+- [~] `geometry/segment.hpp` — 旧Geometry保留記録（現行実装は未照合）
 ### graph
 
 - [x] `graph/biconnected-components.hpp` — `graph_connectivity/BiconnectedComponents.py`
@@ -547,7 +554,7 @@
 - [-] `math/bigint.hpp` — language support; feature audit is carried by consumers
 - [x] `math/constexpr-primitive-root.hpp` — `number_theory/ModularRoot.py`
 - [x] `math/elementary-function.hpp` — `number_theory/Elementary.py`
-- [~] `math/enumerate-convex.hpp` — Geometry（ユーザー指定で保留）
+- [~] `math/enumerate-convex.hpp` — 旧Geometry保留記録（現行実装は未照合）
 - [x] `math/enumerate-quotient.hpp` — `math/Combinatorics.py`
 - [x] `math/f2.hpp` — `linear_algebra/F2Matrix.py`
 - [x] `math/float-binomial.hpp` — `math/AlgebraExtras.py`
@@ -728,7 +735,7 @@
 - [x] `shortest-path/dijkstra-skew-heap.hpp` — `graph/ShortestPath.py`
 - [x] `shortest-path/dijkstra-with-restore.hpp` — `graph/ShortestPath.py`
 - [x] `shortest-path/dijkstra.hpp` — `graph/ShortestPath.py`
-- [~] `shortest-path/dual-of-shortest-path.hpp` — Geometry（ユーザー指定で保留）
+- [~] `shortest-path/dual-of-shortest-path.hpp` — 旧Geometry保留記録（現行実装は未照合）
 - [x] `shortest-path/restore-shortest-path.hpp` — `graph/ShortestPath.py`
 - [x] `shortest-path/warshall-floyd.hpp` — `graph/ShortestPath.py`
 ### string
@@ -836,14 +843,14 @@
 - [x] `convolution/xor_convolution.nim` — `bitwise_convolution/SetFunction.py`
 ### geometry
 
-- [~] `geometry/angle.nim` — Geometry（ユーザー指定で保留）
-- [~] `geometry/argsort.nim` — Geometry（ユーザー指定で保留）
-- [~] `geometry/base.nim` — Geometry（ユーザー指定で保留）
-- [~] `geometry/ccw.nim` — Geometry（ユーザー指定で保留）
-- [~] `geometry/distance.nim` — Geometry（ユーザー指定で保留）
-- [~] `geometry/intersect.nim` — Geometry（ユーザー指定で保留）
-- [~] `geometry/polygon.nim` — Geometry（ユーザー指定で保留）
-- [~] `geometry/projection.nim` — Geometry（ユーザー指定で保留）
+- [~] `geometry/angle.nim` — 旧Geometry保留記録（現行実装は未照合）
+- [~] `geometry/argsort.nim` — 旧Geometry保留記録（現行実装は未照合）
+- [~] `geometry/base.nim` — 旧Geometry保留記録（現行実装は未照合）
+- [~] `geometry/ccw.nim` — 旧Geometry保留記録（現行実装は未照合）
+- [~] `geometry/distance.nim` — 旧Geometry保留記録（現行実装は未照合）
+- [~] `geometry/intersect.nim` — 旧Geometry保留記録（現行実装は未照合）
+- [~] `geometry/polygon.nim` — 旧Geometry保留記録（現行実装は未照合）
+- [~] `geometry/projection.nim` — 旧Geometry保留記録（現行実装は未照合）
 ### graph
 
 - [x] `graph/SCC.nim` — `graph_connectivity/StronglyConnectedComponents.py`

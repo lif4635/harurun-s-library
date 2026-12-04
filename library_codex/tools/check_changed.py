@@ -154,6 +154,8 @@ def plan_for(paths):
                 tests.add(path)
 
     source_changed = bool(direct)
+    if "library_codex/tools/build_reference_inventory.py" in paths:
+        tests.add(ROOT / "verify" / "test_reference_inventory.py")
     if any(relative in {
         "library_codex/benchmarks/official_benchmark.py",
         "library_codex/benchmarks/official_comparison.py",

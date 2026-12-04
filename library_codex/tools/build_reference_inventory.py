@@ -1,4 +1,8 @@
+import argparse
+import json
+import os
 from pathlib import Path
+import tempfile
 
 
 SOURCES = (
@@ -94,9 +98,7 @@ SUPPORT_FILES = {
     ("kemuniku/cplib", "utils/sequtils2D.nim"),
 }
 
-# Geometry explicitly deferred by the user, including upstream files placed in
-# non-geometry directories.
-DEFERRED_GEOMETRY_FILES = {
+HISTORICAL_GEOMETRY_FILES = {
     ("NyaanNyaan/library", "math/enumerate-convex.hpp"),
     ("NyaanNyaan/library", "shortest-path/dual-of-shortest-path.hpp"),
 }
@@ -2251,12 +2253,16 @@ COVERED = {
 
 
 def source_files(root, suffix):
+    if not root.is_dir():
+        raise FileNotFoundError(f"reference source directory is missing: {root}")
     result = []
     for path in root.rglob("*" + suffix):
         relative = path.relative_to(root)
-        if any(part in EXCLUDED_PARTS for part in relative.parts):
+        if not path.is_file() or any(part in EXCLUDED_PARTS for part in relative.parts):
             continue
         result.append(relative)
+    if not result:
+        raise ValueError(f"no reference source files found: {root} ({suffix})")
     result.sort(key=lambda path: path.as_posix())
     return result
 
@@ -2265,10 +2271,10 @@ def build_inventory():
     lines = [
         "# Reference source inventory",
         "",
-        "4ライブラリの機能和集合を完了判定するための全ソース目録です。",
-        "`[ ]` は未監査、`[x]` は `library` または `library_codex` の対応先と検証を確認済み、",
-        "`[-]` は言語固有support、`[~]` はユーザー指定で保留中の Geometry を表します。",
-        "このファイルは `tools/build_reference_inventory.py` で再生成できます。",
+        "旧参照版と旧対応先の目録です。現在の機能の網羅性や検証成功を示すものではありません。",
+        "`[ ]` は旧記録で未監査、`[x]` は旧対応記録あり、",
+        "`[-]` はsupportの暫定分類、`[~]` は旧Geometry保留記録です。現在の保留指示ではありません。",
+        "再生成には参照source一式が必要です。ローカル対応先の存在確認は `tools/build_reference_inventory.py --audit-local` を使います。",
         "",
     ]
     total = 0
@@ -2289,11 +2295,11 @@ def build_inventory():
             if covered_by is not None:
                 marker = "[x]"
                 note = f" — `{covered_by}`"
-            elif (name, path.as_posix()) in DEFERRED_GEOMETRY_FILES or category in {
+            elif (name, path.as_posix()) in HISTORICAL_GEOMETRY_FILES or category in {
                 "geometry", "Geometry"
             }:
                 marker = "[~]"
-                note = " — Geometry（ユーザー指定で保留）"
+                note = " — 旧Geometry保留記録（現行実装は未照合）"
             elif (name, path.as_posix()) in SUPPORT_FILES or category in SUPPORT_CATEGORIES:
                 marker = "[-]"
                 note = " — language support; feature audit is carried by consumers"
@@ -2313,6 +2319,56 @@ def build_inventory():
     return "\n".join(lines) + "\n"
 
 
+def audit_local(root):
+    missing = {}
+    for (repository, source), target in sorted(COVERED.items()):
+        if not (root / target).is_file():
+            missing.setdefault(target, []).append({"repository": repository, "source": source})
+    return {
+        "scope": "historical mapping targets only; file existence is not feature equivalence or verification",
+        "mappingCount": len(COVERED),
+        "missingMappingCount": sum(map(len, missing.values())),
+        "missingTargetCount": len(missing),
+        "missingTargets": missing,
+        "geometryModules": sorted(p.relative_to(root).as_posix() for p in (root / "geometry").glob("*.py") if p.is_file() and not p.name.startswith("_")),
+    }
+
+
+def write_inventory(output, text):
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", newline="\n", dir=output.parent, delete=False) as stream:
+            temporary = Path(stream.name)
+            stream.write(text)
+        if temporary.read_text(encoding="utf-8") != text:
+            raise ValueError("reference inventory write verification failed")
+        os.replace(temporary, output)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+
+
+def main(argv=None):
+    root = Path(__file__).resolve().parents[1]
+    parser = argparse.ArgumentParser()
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--audit-local", action="store_true")
+    mode.add_argument("--check", action="store_true")
+    parser.add_argument("--output", type=Path, default=root / "REFERENCE_INVENTORY.md")
+    args = parser.parse_args(argv)
+    if args.audit_local:
+        print(json.dumps(audit_local(root), ensure_ascii=False, indent=2))
+        return
+    try:
+        text = build_inventory()
+        if args.check:
+            if args.output.read_text(encoding="utf-8") != text:
+                raise ValueError("reference inventory is stale")
+        else:
+            write_inventory(args.output, text)
+    except (OSError, ValueError) as error:
+        parser.exit(1, str(error) + "\n")
+
+
 if __name__ == "__main__":
-    output = Path(__file__).resolve().parents[1] / "REFERENCE_INVENTORY.md"
-    output.write_text(build_inventory())
+    main()
