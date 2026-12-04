@@ -50,7 +50,9 @@ exp・冪の平方分割は次数の3乗に依存する。圧縮後の有効次�
 - Dirichlet畳み込み・逆元の古かった反復測定は、各3ケース×5回を再測定済み。現在の最大中央値は22.076秒・16.870秒で、10秒切りは残件。公式全ケースの再判定とは区別する。
 - 整数入力は`algorithm/IntegerInput.py`へ汎用化済み。符号付き・list・整数arrayを通常read/splitと比較した。大規模畳み込みの専用driverは置換による速度改善を確認できなかったため維持する。測定条件と小入力での不利な結果は[比較記録](INTEGER_INPUT_BENCHMARK.md)に残す。
 - 編集距離・疎FPS以外の旧module記事を順次整備する。自動生成APIがあることと具体的な記事があることは区別する。
-- Stirling固定k列は階乗表とFPSの保持範囲を削減し、小さいk・対角付近での改善を確認した。一般のkはほぼ同等か約3%遅く、FPS部分の改善は残件。[PyPy比較](STIRLING_COLUMN_BENCHMARK.md)を参照。SPSの変換cacheは未完。
+- Stirling固定k列は階乗表とFPSの保持範囲を削減し、小さいk・対角付近での改善を確認した。一般のkはほぼ同等か約3%遅く、FPS部分の改善は残件。[PyPy比較](STIRLING_COLUMN_BENCHMARK.md)を参照。
+- SPS合成の右辺の変換再利用を採用した。左辺prefixの再利用とpower projectionのcacheは比較して不採用。小入力と一時メモリの増加も含め、[比較記録](SET_SERIES_CACHE_BENCHMARK.md)を参照。合成のAPIは維持する。
+- 2026-12-05にSetFunction依存の8問題・144ケースと、以前の更新後に結果が古かったStirlingの4問題・48ケースを公式checkerで再検証した。SPS合成の公式3ケースは各5回の反復測定も更新済み。反復測定のsourceが古い9問題（彩色多項式、SPS exp・log・power projection、部分集合畳み込み、Stirling 4問題）は[benchmark一覧](../../verify/library_checker/benchmarks/README.md)で「要再測定」として残す。公式全ケースの通過と反復測定の更新を混同しない。
 - SegTreeTraversalの削除中心入力は3種類を追加し、800万文字・20万操作の新旧コードを各5回比較した。単純解との回帰testも追加済み。class版は全B開始で同程度、ほかの入力で約5〜9%遅かった。公開APIは維持し、結合・更新の定数倍改善は残件。[条件と生データ](SEG_TREE_TRAVERSAL_BENCHMARK.md)を参照。
 - 旧[参照一覧](../REFERENCE_INVENTORY.md)の対応先を現行sourceへ照合した。678対応のうち232件が存在しない26種類の旧pathを指す。Geometryには18 modulesがあり、旧保留表示は現在の指示ではないと訂正した。参照sourceが消えた状態で再生成すると一覧を空にする不具合も修正し、失敗時の保持をtestした。`tools/build_reference_inventory.py --audit-local`で再確認できる。移動・分割先のAPI単位の対応付けは残件で、232件を未実装数とは扱わない。
 - module追加・削除・名前変更時のcatalog差分生成を修正した。完成品の厳密検査を維持し、未変更moduleを再利用する。PyPyの追加1件比較では426件の再解析が1件になり、27.62秒から8.38秒へ短縮した。全体の検査・fingerprint走査は残る。[条件と回帰検査](CATALOG_INCREMENTAL_BENCHMARK.md)を参照。

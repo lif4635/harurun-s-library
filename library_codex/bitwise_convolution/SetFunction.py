@@ -224,15 +224,31 @@ class SubsetConvolution:
             raise ValueError("mod must define a field")
         self.mod = mod
 
-    def _lift_and_zeta(self, first, second):
+    def _lift_and_zeta(self, first, second, cache=None):
         size = len(first)
         bits = (size - 1).bit_length()
         width = bits + 1
         popcount = _popcounts(size)
         total = size * width
         left = [0] * total
-        right = [0] * total
         mod = self.mod
+        if cache is not None and size in cache:
+            for mask in range(size):
+                left[mask * width + popcount[mask]] = first[mask] % mod
+            step = 1
+            while step < size:
+                block = step << 1
+                for start in range(0, size, block):
+                    for offset in range(step):
+                        source = start + offset
+                        target = source + step
+                        source_position = source * width
+                        target_position = target * width
+                        for rank in range(popcount[target]):
+                            left[target_position + rank] += left[source_position + rank]
+                step = block
+            return left, cache[size], popcount, bits, width
+        right = [0] * total
         for mask in range(size):
             position = mask * width + popcount[mask]
             left[position] = first[mask] % mod
@@ -255,6 +271,8 @@ class SubsetConvolution:
                             source_position + rank
                         ]
             step = block
+        if cache is not None:
+            cache[size] = right
         return left, right, popcount, bits, width
 
     def _mobius_and_unlift(self, values, popcount, bits, width):
@@ -280,9 +298,12 @@ class SubsetConvolution:
         ]
 
     def multiply(self, first, second):
+        return self._multiply(first, second)
+
+    def _multiply(self, first, second, cache=None):
         _check_pair(first, second)
         left, right, popcount, bits, width = self._lift_and_zeta(
-            first, second
+            first, second, cache
         )
         mod = self.mod
         for index in range(len(left)):
@@ -377,14 +398,16 @@ class SubsetConvolution:
         coefficients = [value % self.mod for value in derivatives[:bits + 1]]
         coefficients.extend([0] * (bits + 1 - len(coefficients)))
         current = [coefficients[bits]]
+        cache = {}
         for degree in range(bits - 1, -1, -1):
             stages = bits - degree
             next_values = [0] * (1 << stages)
             next_values[0] = coefficients[degree]
             for stage in range(stages):
                 half = 1 << stage
-                next_values[half:half << 1] = self.multiply(
-                    current[:half], series[half:half << 1]
+                next_values[half:half << 1] = self._multiply(
+                    current[:half], series[half:half << 1],
+                    cache if stage < bits - 1 else None,
                 )
             current = next_values
         return current

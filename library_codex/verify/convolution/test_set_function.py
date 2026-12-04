@@ -1,4 +1,5 @@
 import random
+import subprocess
 import sys
 from pathlib import Path
 
@@ -23,6 +24,22 @@ from library_codex.bitwise_convolution.SetFunction import (
 
 
 MOD = 998244353
+
+
+def test_composition_standalone(tmp_path):
+    from library_codex.tools.build_library_catalog import ROOT, build_standalone_code
+
+    series = [i * i + 7 for i in range(64)]
+    outer = [3, 1, 4, 1, 5, 9]
+    expected = [0] * len(series)
+    power = [1] + [0] * (len(series) - 1)
+    for coefficient in outer:
+        expected = [(a + coefficient * b) % MOD for a, b in zip(expected, power)]
+        power = brute_subset(power, series)
+    source, _ = build_standalone_code(ROOT / "bitwise_convolution/SetFunction.py", ROOT)
+    script = tmp_path / "main.py"
+    script.write_text(source + f"\nassert set_series_composition({outer}, {series}) == {expected}\n", encoding="utf-8")
+    subprocess.run([sys.executable, "-I", str(script)], cwd=tmp_path, check=True, timeout=30)
 
 
 def brute_subset(first, second, mod=MOD):

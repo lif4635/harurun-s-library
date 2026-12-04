@@ -21,7 +21,7 @@
 | [characteristic_polynomial](characteristic_polynomial.json) | 3 / 28 | 5 | 0.970 | 65.8 | 一致 |
 | [chordal_graph_recognition](chordal_graph_recognition.json) | 3 / 22 | 5 | 0.990 | 130.4 | 一致 |
 | [chromatic_number](chromatic_number.json) | 3 / 26 | 5 | 0.105 | 67.8 | 一致 |
-| [chromatic_polynomial](chromatic_polynomial.json) | 3 / 34 | 5 | 3.440 | 317.4 | 一致 |
+| [chromatic_polynomial](chromatic_polynomial.json) | 3 / 34 | 5 | 3.440 | 317.4 | 要再測定 |
 | [closest_pair](closest_pair.json) | 3 / 29 | 5 | 2.139 | 179.7 | 一致 |
 | [common_interval_decomposition_tree](common_interval_decomposition_tree.json) | 3 / 30 | 5 | 1.617 | 316.4 | 一致 |
 | [composition_of_formal_power_series](composition_of_formal_power_series.json) | 3 / 27 | 5 | 0.275 | 78.9 | 一致 |
@@ -67,7 +67,7 @@
 | [euclidean_mst](euclidean_mst.json) | 3 / 29 | 5 | 2.485 | 223.9 | 一致 |
 | [exp_of_formal_power_series](exp_of_formal_power_series.json) | 3 / 26 | 5 | 1.427 | 156.9 | 一致 |
 | [exp_of_formal_power_series_sparse](exp_of_formal_power_series_sparse.json) | 3 / 25 | 5 | 0.348 | 122.7 | 一致 |
-| [exp_of_set_power_series](exp_of_set_power_series.json) | 3 / 13 | 5 | 2.261 | 345.6 | 一致 |
+| [exp_of_set_power_series](exp_of_set_power_series.json) | 3 / 13 | 5 | 2.261 | 345.6 | 要再測定 |
 | [factorial](factorial.json) | 3 / 7 | 5 | 3.433 | 99.9 | 一致 |
 | [factorization_of_polynomials](factorization_of_polynomials.json) | 3 / 67 | 5 | 2.791 | 89.5 | 一致 |
 | [find_linear_recurrence](find_linear_recurrence.json) | 3 / 18 | 5 | 0.291 | 65.6 | 一致 |
@@ -93,7 +93,7 @@
 | [lcm_convolution](lcm_convolution.json) | 3 / 29 | 5 | 0.590 | 263.6 | 一致 |
 | [log_of_formal_power_series](log_of_formal_power_series.json) | 3 / 25 | 5 | 1.314 | 130.3 | 一致 |
 | [log_of_formal_power_series_sparse](log_of_formal_power_series_sparse.json) | 3 / 24 | 5 | 0.404 | 140.0 | 一致 |
-| [log_of_set_power_series](log_of_set_power_series.json) | 3 / 12 | 5 | 5.285 | 379.7 | 一致 |
+| [log_of_set_power_series](log_of_set_power_series.json) | 3 / 12 | 5 | 5.285 | 379.7 | 要再測定 |
 | [longest_increasing_subsequence](longest_increasing_subsequence.json) | 3 / 19 | 5 | 0.256 | 118.3 | 一致 |
 | [lyndon_factorization](lyndon_factorization.json) | 3 / 23 | 5 | 0.175 | 107.6 | 一致 |
 | [majority_voting](majority_voting.json) | 3 / 12 | 5 | 2.673 | 197.7 | 一致 |
@@ -143,7 +143,7 @@
 | [point_set_range_sort_range_composite](point_set_range_sort_range_composite.json) | 3 / 23 | 5 | 5.221 | 108.8 | 一致 |
 | [point_set_tree_path_composite_sum](point_set_tree_path_composite_sum.json) | 3 / 26 | 5 | 2.701 | 245.4 | 一致 |
 | [point_set_tree_path_composite_sum_fixed_root](point_set_tree_path_composite_sum_fixed_root.json) | 3 / 26 | 5 | 1.975 | 249.0 | 一致 |
-| [polynomial_composite_set_power_series](polynomial_composite_set_power_series.json) | 3 / 18 | 5 | 5.367 | 359.6 | 一致 |
+| [polynomial_composite_set_power_series](polynomial_composite_set_power_series.json) | 3 / 18 | 5 | 3.530 | 444.8 | 一致 |
 | [polynomial_interpolation](polynomial_interpolation.json) | 3 / 9 | 5 | 3.387 | 236.6 | 一致 |
 | [polynomial_interpolation_on_geometric_sequence](polynomial_interpolation_on_geometric_sequence.json) | 3 / 28 | 5 | 0.953 | 176.8 | 一致 |
 | [polynomial_root_finding](polynomial_root_finding.json) | 3 / 36 | 5 | 1.773 | 90.3 | 一致 |
@@ -151,7 +151,7 @@
 | [pow_of_formal_power_series](pow_of_formal_power_series.json) | 3 / 37 | 5 | 2.376 | 171.9 | 一致 |
 | [pow_of_formal_power_series_sparse](pow_of_formal_power_series_sparse.json) | 3 / 35 | 5 | 0.338 | 138.3 | 一致 |
 | [pow_of_matrix](pow_of_matrix.json) | 3 / 43 | 5 | 0.472 | 71.9 | 一致 |
-| [power_projection_of_set_power_series](power_projection_of_set_power_series.json) | 3 / 30 | 5 | 4.099 | 441.4 | 一致 |
+| [power_projection_of_set_power_series](power_projection_of_set_power_series.json) | 3 / 30 | 5 | 4.099 | 441.4 | 要再測定 |
 | [prefix_substring_lcs](prefix_substring_lcs.json) | 3 / 11 | 5 | 0.739 | 128.8 | 一致 |
 | [prefix_sum_of_polynomial](prefix_sum_of_polynomial.json) | 3 / 26 | 5 | 1.034 | 153.6 | 一致 |
 | [product_of_polynomial_sequence](product_of_polynomial_sequence.json) | 3 / 27 | 5 | 7.929 | 243.6 | 一致 |
@@ -182,13 +182,13 @@
 | [static_range_sum_with_upper_bound](static_range_sum_with_upper_bound.json) | 3 / 10 | 5 | 3.087 | 343.0 | 一致 |
 | [static_rectangle_add_rectangle_sum](static_rectangle_add_rectangle_sum.json) | 3 / 13 | 5 | 4.697 | 256.0 | 一致 |
 | [stern_brocot_tree](stern_brocot_tree.json) | 3 / 18 | 5 | 0.305 | 76.0 | 一致 |
-| [stirling_number_of_the_first_kind](stirling_number_of_the_first_kind.json) | 3 / 10 | 5 | 0.833 | 97.0 | 一致 |
-| [stirling_number_of_the_first_kind_fixed_k](stirling_number_of_the_first_kind_fixed_k.json) | 3 / 14 | 5 | 1.960 | 185.2 | 一致 |
+| [stirling_number_of_the_first_kind](stirling_number_of_the_first_kind.json) | 3 / 10 | 5 | 0.833 | 97.0 | 要再測定 |
+| [stirling_number_of_the_first_kind_fixed_k](stirling_number_of_the_first_kind_fixed_k.json) | 3 / 14 | 5 | 1.960 | 185.2 | 要再測定 |
 | [stirling_number_of_the_first_kind_small_p_large_n](stirling_number_of_the_first_kind_small_p_large_n.json) | 3 / 20 | 5 | 0.471 | 107.5 | 一致 |
-| [stirling_number_of_the_second_kind](stirling_number_of_the_second_kind.json) | 3 / 10 | 5 | 0.608 | 109.4 | 一致 |
-| [stirling_number_of_the_second_kind_fixed_k](stirling_number_of_the_second_kind_fixed_k.json) | 3 / 14 | 5 | 1.992 | 187.8 | 一致 |
+| [stirling_number_of_the_second_kind](stirling_number_of_the_second_kind.json) | 3 / 10 | 5 | 0.608 | 109.4 | 要再測定 |
+| [stirling_number_of_the_second_kind_fixed_k](stirling_number_of_the_second_kind_fixed_k.json) | 3 / 14 | 5 | 1.992 | 187.8 | 要再測定 |
 | [stirling_number_of_the_second_kind_small_p_large_n](stirling_number_of_the_second_kind_small_p_large_n.json) | 3 / 20 | 5 | 0.401 | 79.5 | 一致 |
-| [subset_convolution](subset_convolution.json) | 3 / 11 | 5 | 2.647 | 575.1 | 一致 |
+| [subset_convolution](subset_convolution.json) | 3 / 11 | 5 | 2.647 | 575.1 | 要再測定 |
 | [sum_of_exponential_times_polynomial](sum_of_exponential_times_polynomial.json) | 3 / 20 | 5 | 1.691 | 364.9 | 一致 |
 | [sum_of_exponential_times_polynomial_limit](sum_of_exponential_times_polynomial_limit.json) | 3 / 10 | 5 | 0.917 | 212.3 | 一致 |
 | [sum_of_multiplicative_function](sum_of_multiplicative_function.json) | 3 / 30 | 5 | 1.274 | 86.1 | 一致 |

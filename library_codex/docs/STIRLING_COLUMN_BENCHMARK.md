@@ -64,6 +64,12 @@ pypy3 -m pytest -q library_codex/verify/combinatorial_series/test_stirling_numbe
 
 `prepare_checkpoint.py --profile changed --no-benchmarks`で選ばれたPyPy回帰検査は247 passed・10 skipped。専用8件、API・catalog・単独提出コード・Codon配布manifestの同期、説明監査、変更moduleの再帰監査を含む。catalogの再生成は423 modules中1件だけだった。性能検査は上記の比較scriptで実施済みなので、汎用benchmarkの重複実行は省いた。
 
+## 2026-12-05の公式再検証
+
+第一種・第二種の行と固定k列の4問題は、source更新後の公式検証結果が古いままだった。PyPy 7.3.19 / Python 3.11.11で全48ケースを再実行し、公式checkerと制限時間内で通過した。各ケースの結果は`verify/library_checker/results/stirling_number_*.json`に保存した。この再検証では実装を追加変更していない。
+
+4問題の公式ケース反復ベンチマークは未更新のため、benchmark一覧では引き続き「要再測定」とする。上記の同一条件による新旧比較と、公式提出コード全体の反復測定は別の記録として扱う。
+
 ## 参照
 
 maspypy/libraryの`ede5df59c235e19937893bff5fc59c6f94aa06d4`にある[第一種](https://github.com/maspypy/library/blob/ede5df59c235e19937893bff5fc59c6f94aa06d4/seq/famous/stirling_number_1.hpp)・[第二種](https://github.com/maspypy/library/blob/ede5df59c235e19937893bff5fc59c6f94aa06d4/seq/famous/stirling_number_2.hpp)で、先頭の`x^k`を外す母関数の形を照合した。確認した版のREADME・file一覧には明示的なLICENSEを見つけられなかったため、コードの転載はしていない。変更は既存Python実装と係数の式から独立に行った。

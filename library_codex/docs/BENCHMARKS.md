@@ -57,6 +57,7 @@
 
 ## 数論・多項式・線形代数
 
+- [集合冪級数の合成で変換を再利用する](SET_SERIES_CACHE_BENCHMARK.md)
 - [GF(2^64)係数の畳み込み](BINARY_FIELD_CONVOLUTION_BENCHMARK.md)
 - [NTT上限を超える畳み込み](LARGE_CONVOLUTION_BENCHMARK.md)
 - [Dirichlet積と除算](DIRICHLET_BENCHMARK.md)

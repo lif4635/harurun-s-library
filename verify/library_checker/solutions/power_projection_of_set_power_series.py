@@ -238,15 +238,15 @@ def convolution_naive(first, second, mod=None):
         return []
     result = [0] * (len(first) + len(second) - 1)
     if len(first) > len(second):
-        (first, second) = (second, first)
+        first, second = (second, first)
     if mod is None:
-        for (left_index, left) in enumerate(first):
-            for (right_index, right) in enumerate(second):
+        for left_index, left in enumerate(first):
+            for right_index, right in enumerate(second):
                 result[left_index + right_index] += left * right
     else:
-        for (left_index, left) in enumerate(first):
+        for left_index, left in enumerate(first):
             left %= mod
-            for (right_index, right) in enumerate(second):
+            for right_index, right in enumerate(second):
                 position = left_index + right_index
                 result[position] += left * (right % mod)
             if left_index & 7 == 7:
@@ -279,12 +279,12 @@ def convolution_any_mod(first, second, mod):
     if bound >= _convolution_ntt_ARBITRARY_PRODUCT:
         raise OverflowError('modular convolution exceeds the CRT range')
     residues = _convolution_ntt_crt_convolutions(normalized_first, normalized_second)
-    (mod1, mod2, mod3) = _convolution_ntt_ARBITRARY_PRIMES
+    mod1, mod2, mod3 = _convolution_ntt_ARBITRARY_PRIMES
     inverse1 = pow(mod1, -1, mod2)
     mod12 = mod1 * mod2
     inverse12 = pow(mod12 % mod3, -1, mod3)
     result = [0] * len(residues[0])
-    (first_residue, second_residue, third_residue) = residues
+    first_residue, second_residue, third_residue = residues
     for index in range(len(result)):
         value1 = first_residue[index]
         coefficient2 = (second_residue[index] - value1) * inverse1 % mod2
@@ -304,12 +304,12 @@ def convolution_int(first, second):
     if bound >= product // 2:
         raise OverflowError('integer convolution exceeds the CRT range')
     residues = _convolution_ntt_crt_convolutions(first, second)
-    (mod1, mod2, mod3) = _convolution_ntt_ARBITRARY_PRIMES
+    mod1, mod2, mod3 = _convolution_ntt_ARBITRARY_PRIMES
     inverse1 = pow(mod1, -1, mod2)
     mod12 = mod1 * mod2
     inverse12 = pow(mod12 % mod3, -1, mod3)
     result = [0] * len(residues[0])
-    (first_residue, second_residue, third_residue) = residues
+    first_residue, second_residue, third_residue = residues
     half = product // 2
     for index in range(len(result)):
         value1 = first_residue[index]
@@ -458,7 +458,7 @@ def _fps_formal_power_series_fps_inverse_sparse(degree, first_inverse, terms, mo
     result[0] = first_inverse
     for index in range(1, degree):
         total = 0
-        for (offset, coefficient) in terms:
+        for offset, coefficient in terms:
             if offset > index:
                 break
             total += coefficient * result[index - offset]
@@ -469,7 +469,7 @@ def _fps_formal_power_series_fps_div_sparse(numerator, degree, first_inverse, te
     result = [0] * degree
     for index in range(degree):
         total = numerator[index] % mod if index < len(numerator) else 0
-        for (offset, coefficient) in terms:
+        for offset, coefficient in terms:
             if offset > index:
                 break
             total -= coefficient * result[index - offset]
@@ -481,7 +481,7 @@ def _fps_formal_power_series_fps_logarithm_sparse(series, degree, terms, mod):
     result = [0] * degree
     for index in range(1, degree):
         total = index * (series[index] % mod) if index < len(series) else 0
-        for (offset, coefficient) in terms:
+        for offset, coefficient in terms:
             if offset >= index:
                 break
             total -= (index - offset) * coefficient * result[index - offset]
@@ -494,7 +494,7 @@ def _fps_formal_power_series_fps_exponential_sparse(degree, terms, mod):
     result[0] = 1
     for index in range(1, degree):
         total = 0
-        for (offset, coefficient) in terms:
+        for offset, coefficient in terms:
             if offset > index:
                 break
             total += offset * coefficient * result[index - offset]
@@ -508,7 +508,7 @@ def _fps_formal_power_series_fps_power_unit_sparse(degree, exponent, terms, mod)
     exponent %= mod
     for index in range(1, degree):
         total = 0
-        for (offset, coefficient) in terms:
+        for offset, coefficient in terms:
             if offset > index:
                 break
             factor = (exponent * offset - index + offset) % mod
@@ -575,7 +575,7 @@ def fps_integral(series, mod=DEFAULT_MOD):
     """Return the formal integral with constant coefficient zero. O(N)."""
     inverse = _fps_formal_power_series_inverses(len(series), mod)
     result = [0] * (len(series) + 1)
-    for (index, value) in enumerate(series, 1):
+    for index, value in enumerate(series, 1):
         result[index] = value * inverse[index] % mod
     return result
 
@@ -722,7 +722,7 @@ def _fps_formal_power_series_fps_exponential_ntt(series, degree, transform):
             x[index - 1] = (x[index - 1] - index * b[index]) % mod
         x.extend([0] * size)
         for index in range(size - 1):
-            (x[size + index], x[index]) = (x[index], 0)
+            x[size + index], x[index] = (x[index], 0)
         transform.butterfly(x)
         for index in range(doubled):
             x[index] = x[index] * z2[index] % mod
@@ -730,7 +730,7 @@ def _fps_formal_power_series_fps_exponential_ntt(series, degree, transform):
         x.pop()
         for index in range(len(inverse), len(x) + 1):
             inverse.append(-inverse[mod % index] * (mod // index) % mod)
-        x = [0] + [value * inverse[index + 1] % mod for (index, value) in enumerate(x)]
+        x = [0] + [value * inverse[index + 1] % mod for index, value in enumerate(x)]
         for index in range(size):
             x[index] = 0
         for index in range(size, min(len(series), doubled)):
@@ -897,8 +897,8 @@ def fps_product(polynomials, mod=DEFAULT_MOD):
         return [1]
     heapify(heap)
     while len(heap) > 1:
-        (_, _, first) = heappop(heap)
-        (_, _, second) = heappop(heap)
+        _, _, first = heappop(heap)
+        _, _, second = heappop(heap)
         product = fps_multiply(first, second, mod)
         heappush(heap, (len(product), serial, product))
         serial += 1
@@ -1117,15 +1117,31 @@ class SubsetConvolution:
             raise ValueError('mod must define a field')
         self.mod = mod
 
-    def _lift_and_zeta(self, first, second):
+    def _lift_and_zeta(self, first, second, cache=None):
         size = len(first)
         bits = (size - 1).bit_length()
         width = bits + 1
         popcount = _bitwise_convolution_set_function_popcounts(size)
         total = size * width
         left = [0] * total
-        right = [0] * total
         mod = self.mod
+        if cache is not None and size in cache:
+            for mask in range(size):
+                left[mask * width + popcount[mask]] = first[mask] % mod
+            step = 1
+            while step < size:
+                block = step << 1
+                for start in range(0, size, block):
+                    for offset in range(step):
+                        source = start + offset
+                        target = source + step
+                        source_position = source * width
+                        target_position = target * width
+                        for rank in range(popcount[target]):
+                            left[target_position + rank] += left[source_position + rank]
+                step = block
+            return (left, cache[size], popcount, bits, width)
+        right = [0] * total
         for mask in range(size):
             position = mask * width + popcount[mask]
             left[position] = first[mask] % mod
@@ -1144,6 +1160,8 @@ class SubsetConvolution:
                         left[target_position + rank] += left[source_position + rank]
                         right[target_position + rank] += right[source_position + rank]
             step = block
+        if cache is not None:
+            cache[size] = right
         return (left, right, popcount, bits, width)
 
     def _mobius_and_unlift(self, values, popcount, bits, width):
@@ -1164,14 +1182,17 @@ class SubsetConvolution:
         return [values[mask * width + popcount[mask]] % mod for mask in range(size)]
 
     def multiply(self, first, second):
+        return self._multiply(first, second)
+
+    def _multiply(self, first, second, cache=None):
         _bitwise_convolution_set_function_check_pair(first, second)
-        (left, right, popcount, bits, width) = self._lift_and_zeta(first, second)
+        left, right, popcount, bits, width = self._lift_and_zeta(first, second, cache)
         mod = self.mod
         for index in range(len(left)):
             left[index] %= mod
             right[index] %= mod
         scratch = [0] * width
-        for (mask, degree) in enumerate(popcount):
+        for mask, degree in enumerate(popcount):
             position = mask * width
             for total_degree in range(degree, min(2 * degree, bits) + 1):
                 lower = max(0, total_degree - degree)
@@ -1190,7 +1211,7 @@ class SubsetConvolution:
             inverse_constant = pow(divisor[0] % self.mod, -1, self.mod)
         except ValueError as error:
             raise ZeroDivisionError('divisor[0] must be invertible modulo mod') from error
-        (left, right, popcount, bits, width) = self._lift_and_zeta(dividend, divisor)
+        left, right, popcount, bits, width = self._lift_and_zeta(dividend, divisor)
         mod = self.mod
         scratch = [0] * width
         for mask in range(len(popcount)):
@@ -1242,13 +1263,14 @@ class SubsetConvolution:
         coefficients = [value % self.mod for value in derivatives[:bits + 1]]
         coefficients.extend([0] * (bits + 1 - len(coefficients)))
         current = [coefficients[bits]]
+        cache = {}
         for degree in range(bits - 1, -1, -1):
             stages = bits - degree
             next_values = [0] * (1 << stages)
             next_values[0] = coefficients[degree]
             for stage in range(stages):
                 half = 1 << stage
-                next_values[half:half << 1] = self.multiply(current[:half], series[half:half << 1])
+                next_values[half:half << 1] = self._multiply(current[:half], series[half:half << 1], cache if stage < bits - 1 else None)
             current = next_values
         return current
 
@@ -1281,7 +1303,7 @@ class SubsetConvolution:
             for stage in range(bits - degree - 1, -1, -1):
                 half = 1 << stage
                 product = self.transpose_multiply(current[half:half << 1], series[half:half << 1])
-                for (index, value) in enumerate(product):
+                for index, value in enumerate(product):
                     next_values[index] = (next_values[index] + value) % self.mod
             current = next_values
             result[degree + 1] = current[0]
@@ -1350,7 +1372,7 @@ import sys
 
 def main():
     read = sys.stdin.buffer.readline
-    (n, m) = map(int, read().split())
+    n, m = map(int, read().split())
     series = list(map(int, read().split()))
     weights = list(map(int, read().split()))
     result = set_series_power_projection(series, weights, m)
