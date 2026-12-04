@@ -5,7 +5,6 @@ import os
 import platform
 from pathlib import Path
 import random
-import resource
 import statistics
 import subprocess
 import sys
@@ -13,6 +12,9 @@ from time import perf_counter
 
 from library_codex.benchmarks.experiments import keyboard_functions as example
 from verify.atcoder import abc434_g as current
+
+
+CASES = ("mixed", "digits", "cancellation", "deletion_heavy", "deletion_runs", "all_backspace")
 
 
 def stack_fold(size, left, right, prepend, initial):
@@ -54,9 +56,22 @@ class InlineKeyboard(example.Keyboard):
 
 
 def inputs(n, q, case):
+    if n < 1 or q < 0 or case not in CASES:
+        raise ValueError("expected positive n, nonnegative q and a known case")
     rng = random.Random(434)
-    alphabet = b"123456789BBBBBBBBB" if case == "mixed" else b"123456789"
-    text = bytes(rng.choice(alphabet) for _ in range(n))
+    updates = b"123456789BBBBBBBBB"
+    if case in ("deletion_heavy", "deletion_runs", "all_backspace"):
+        updates = b"123456789" + b"B" * 81
+        if case == "deletion_heavy":
+            text = bytes(rng.choice(updates) for _ in range(n))
+        elif case == "deletion_runs":
+            block = (b"123456789" * 4)[:32] + b"B" * 63
+            text = (block * ((n + len(block) - 1) // len(block)))[:n]
+        else:
+            text = b"B" * n
+    else:
+        alphabet = b"123456789BBBBBBBBB" if case == "mixed" else b"123456789"
+        text = bytes(rng.choice(alphabet) for _ in range(n))
     if case == "cancellation":
         block = b"123456789" * 7 + b"B" * 32
         text = (block * ((n + len(block) - 1) // len(block)))[:n]
@@ -67,11 +82,13 @@ def inputs(n, q, case):
             b = rng.randrange(a + 1, n + 1)
             operations.append((2, a, b))
         else:
-            operations.append((1, rng.randrange(n), rng.choice(b"123456789BBBBBBBBB")))
+            operations.append((1, rng.randrange(n), rng.choice(updates)))
     return text, operations
 
 
 def worker(args):
+    import resource
+
     if args.variant == "stack":
         example.fold = stack_fold
     if args.variant == "lists":
@@ -106,8 +123,8 @@ def main():
     parser.add_argument("--repeat", type=int, default=3)
     parser.add_argument("--cpu", type=int, default=2)
     parser.add_argument("--variant", choices=["shared", "inline", "stack", "lists", "class"])
-    parser.add_argument("--case", choices=["mixed", "digits", "cancellation"])
-    parser.add_argument("--cases", nargs="+", default=["mixed", "digits", "cancellation"], choices=["mixed", "digits", "cancellation"])
+    parser.add_argument("--case", choices=CASES)
+    parser.add_argument("--cases", nargs="+", default=["mixed", "digits", "cancellation"], choices=CASES)
     parser.add_argument("--variants", nargs="+", default=["shared", "class"], choices=["shared", "inline", "stack", "lists", "class"])
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()

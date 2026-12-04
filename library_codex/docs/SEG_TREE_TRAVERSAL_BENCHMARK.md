@@ -1,5 +1,44 @@
 # 子孫参照セグメント木のclass化
 
+## 削除中心入力の追加検証（2026-12-04）
+
+前回の`cancellation`は数字のほうが多いため、削除中心の入力を3種類追加した。公開API・Keyboard・提出コードは変更していない。
+
+- `deletion_heavy`: 初期文字と更新文字を、数字10%・B90%の分布から選ぶ。
+- `deletion_runs`: 数字32個・B63個を繰り返す。更新文字は数字10%・B90%。
+- `all_backspace`: 初期列はすべてB。更新では数字も10%含め、全削除状態からの復帰も調べる。
+- `cancellation`: 以前と同じ数字63個・B32個の初期列、数字とBが半々の更新。同じ環境で再測定する対照入力。
+
+各入力は固定seed、800万文字・20万操作で、更新と区間取得を半分ずつ含む。区間は空でない半開区間。小規模の専用testでは空区間も確認する。
+
+PyPy 7.3.19 / Python 3.11.11、WSL2 Linux、Ryzen 7 3700X。新旧の単独提出コードを各5回、順番を交互に反転して直列実行する。起動・JIT・入出力・終了を含み、入力生成は含めない。事前warmupなし。今回もPyPyのCPU affinity APIがなくCPU固定はしていない。OS全体の負荷は隔離していないため、細かい差を普遍的な速度差とは扱わない。
+
+旧版は下記の保存済み3関数版、現行版はmain `8a6187701c30c6b1fb7877ba3d861a7b29f1d7e4`のclass版。計測器・入力生成器には今回の変更があるため、実際のファイルSHA-256も各JSONへ記録する。最大入力の全出力を照合するが、その期待値は現行Keyboardで生成する。独立した正当性確認は、小さい入力の単純な文字列処理との比較が担当する。公式全ケース・オンライン提出・上位提出比較ではない。
+
+生データは`verify/library_checker/benchmarks/comparisons/keyboard-{case}.json`。入力・出力・実行コード・入力生成器のSHA-256、各回の時間とRSS、実行環境を収録する。以前のPyPy 7.3.16の記録と混ぜて速度比を計算しない。
+
+各5回の中央値。正の時間差はclass版のほうが遅い。
+
+| 入力 | 旧版 | class版 | 時間の変化 | 旧版RSS | class版RSS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| deletion_heavy | 0.712秒 | 0.775秒 | +8.8% | 335.08 MiB | 335.58 MiB |
+| deletion_runs | 0.824秒 | 0.863秒 | +4.8% | 339.55 MiB | 339.44 MiB |
+| all_backspace | 0.677秒 | 0.676秒 | -0.2% | 334.51 MiB | 334.56 MiB |
+| cancellation | 2.006秒 | 2.136秒 | +6.5% | 342.80 MiB | 344.08 MiB |
+
+削除中心の入力では、残る桁を探す前に全削除と判定できる結合が多い。今回の入力では数字が多い`cancellation`より速かったが、削除率だけで最悪時間を保証するものではない。新旧の差は最大約0.13秒、RSSの差は最大約1.28 MiB。class版が全面的に速いとは言えず、使いやすいAPIは維持したまま結合・更新の定数倍を改善する課題として残す。この検証では実装の置き換えや高速化の採用は行っていない。
+
+追加した15組の状態遷移testでは、新旧両方を独立した文字列処理と比較する。更新中の全体集約、指定区間、最後の全半開区間（空区間を含む）を検査する。専用testは39件成功。通常の差分検査は関連する149件が成功し、catalog・Codon配布物・Library Checker提出コードの同期検査も成功した。全ライブラリのtestを再実行した結果ではない。
+
+変更は計測器・test・比較記録だけで、公開source、API説明、catalog、配布コードは不変。サイトに反映する内容はないため、再生成・再公開は行わない。
+
+再実行はリポジトリ直下で、次の比較を1種類ずつ行う。`--case`を上記4種類へ変更する。
+
+```sh
+pypy3 -m pytest -q library_codex/verify/segment_tree/test_seg_tree_traversal.py
+pypy3 -m verify.atcoder.benchmark_keyboard --case deletion_heavy --compare --repeat 5 --output verify/library_checker/benchmarks/comparisons/keyboard-deletion_heavy.json
+```
+
 ## 比較対象
 
 - 旧版: `build`・`update`・`fold`を使うKeyboard。mainの`92129db27f2554b13747b6ea91a88d58ddb64db8`時点の単独提出コードを`benchmarks/experiments/keyboard_functions.py`へ保存した。

@@ -10,7 +10,7 @@ import subprocess
 import sys
 from time import perf_counter
 
-from library_codex.benchmarks.seg_tree_traversal import inputs
+from library_codex.benchmarks.seg_tree_traversal import CASES, inputs
 from verify.atcoder.abc434_g import Keyboard
 
 
@@ -19,7 +19,7 @@ def main():
     parser.add_argument("--n", type=int, default=8000000)
     parser.add_argument("--q", type=int, default=200000)
     parser.add_argument("--repeat", type=int, default=3)
-    parser.add_argument("--case", choices=["mixed", "digits", "cancellation"], default="cancellation")
+    parser.add_argument("--case", choices=CASES, default="cancellation")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--compare", action="store_true")
     parser.add_argument("--cpu", type=int, default=2)
@@ -58,12 +58,14 @@ def main():
             row = {"variant": variant, "repeat": repeat, "seconds": seconds, "peakRssKiB": int(run.stderr.strip()), "outputSha256": hashlib.sha256(run.stdout).hexdigest()}
             records.append(row)
             print(json.dumps(row), flush=True)
-    sources = [standalone, Path(__file__), root / "verify/atcoder/abc434_g.py", root / "library_codex/segment_tree/SegTreeTraversal.py"]
+    sources = [standalone, Path(__file__), root / "verify/atcoder/abc434_g.py", root / "library_codex/segment_tree/SegTreeTraversal.py", root / "library_codex/benchmarks/seg_tree_traversal.py"]
     if args.compare:
         sources.append(baseline)
     report = {
         "n": args.n, "q": args.q, "case": args.case,
         "python": sys.version, "platform": platform.platform(),
+        "cpuInfo": Path("/proc/cpuinfo").read_text().split("model name", 1)[-1].splitlines()[0].strip(),
+        "sourceRevision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip(),
         "affinity": sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else None,
         "timing": "fresh isolated standalone process; includes startup, JIT, stdin/stdout, excludes fixture generation; no warmup",
         "validation": "all stdout compared with imported implementation; independent naive oracle covered by unit tests, not this maximum-size fixture; not official judge data or online AC",

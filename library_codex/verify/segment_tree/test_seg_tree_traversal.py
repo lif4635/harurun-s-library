@@ -187,3 +187,44 @@ def test_default_storage_supports_descendant_merge():
     assert tree.prod(0, 4) == ("a", 0)
     tree.set(1, ("", 1))
     assert tree.prod(0, 4) == ("", 1)
+
+
+@pytest.mark.parametrize("case", ["deletion_heavy", "deletion_runs", "all_backspace"])
+@pytest.mark.parametrize("n", [1, 7, 32, 65, 129])
+def test_keyboard_deletion_workloads(case, n):
+    from library_codex.benchmarks.seg_tree_traversal import inputs
+    from library_codex.benchmarks.experiments.keyboard_functions import Keyboard as PreviousKeyboard
+
+    text, operations = inputs(n, 96, case)
+    assert (text, operations) == inputs(n, 96, case)
+    current = Keyboard(text)
+    previous = PreviousKeyboard(text)
+    chars = list(text.decode())
+    for kind, left, right in operations:
+        if kind == 1:
+            current.set(left, right)
+            previous.set(left, right)
+            chars[left] = chr(right)
+        else:
+            expected = normalize(chars[left:right])
+            assert current.prod(left, right) == previous.prod(left, right) == expected
+        assert current.prod(0, n) == previous.prod(0, n) == normalize(chars)
+    for left in range(n + 1):
+        for right in range(left, n + 1):
+            assert current.prod(left, right) == previous.prod(left, right) == normalize(chars[left:right])
+
+
+def test_keyboard_deletion_input_distribution():
+    from library_codex.benchmarks.seg_tree_traversal import inputs
+
+    for case in ("deletion_heavy", "deletion_runs", "all_backspace"):
+        text, operations = inputs(9500, 10000, case)
+        fraction = text.count(66) / len(text)
+        if case == "deletion_heavy":
+            assert 0.88 < fraction < 0.92
+        elif case == "deletion_runs":
+            assert text == ((b"123456789" * 4)[:32] + b"B" * 63) * 100
+        else:
+            assert fraction == 1
+        updates = [value for kind, _, value in operations if kind == 1]
+        assert 0.88 < updates.count(66) / len(updates) < 0.92
