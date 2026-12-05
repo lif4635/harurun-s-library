@@ -142,7 +142,7 @@ catalogの単独コードでも、約数個数の累積和と除算による復�
 
 更新後の単独提出コードは、同じ公式revisionのDirichlet積24ケース・逆元25ケースをすべて通過した。同じmoduleを含む乗法的関数の総和の通常版30ケース・large版20ケースも再検証し、計99ケースすべて公式checkerと各問題の時間制限内で通過した。総和アルゴリズム自体は変更していない。
 
-## 更新後の公式反復測定
+## 2026-12-05の公式反復測定
 
 PyPy 7.3.19 / Python 3.11.11で、全件検証の遅かった各3ケースを5回ずつ測定した。起動・JIT・入出力を含む、新しいprocessの直列実行。30回すべて公式checkerを通過した。
 
@@ -151,12 +151,104 @@ PyPy 7.3.19 / Python 3.11.11で、全件検証の遅かった各3ケースを5�
 | Dirichlet積 | 11.829秒 | 12.296秒 | 448.5 MiB |
 | Dirichlet逆元 | 9.563秒 | 10.021秒 | 369.8 MiB |
 
-- [積の生データ](../../verify/library_checker/benchmarks/dirichlet_convolution_and_prefix_sums.json)
-- [逆元の生データ](../../verify/library_checker/benchmarks/dirichlet_inverse_and_prefix_sums.json)
+- [積の生データ](https://github.com/lif4635/harurun-s-library/blob/983be3210175f00da93a373e760b6e62fc5800cd/verify/library_checker/benchmarks/dirichlet_convolution_and_prefix_sums.json)
+- [逆元の生データ](https://github.com/lif4635/harurun-s-library/blob/983be3210175f00da93a373e760b6e62fc5800cd/verify/library_checker/benchmarks/dirichlet_inverse_and_prefix_sums.json)
 
 逆元の最大中央値は10秒を下回ったが、全試行10秒未満ではない。先の全件検証にも10.313秒のケースがある。積の10秒切りも残件。メモリ制限は強制していない。
 
 変更前の公式記録とはPyPyの版・選択ケース・実行時期が異なるので、22.076秒や16.870秒との比を本変更の高速化率とは扱わない。採否には同一条件で行った前掲の新旧比較を使う。C++上位提出との比較・オンライン提出は実施していない。
+
+## 商の領域によるループ分割
+
+2026-12-06、前日の採用版`983be32`に相当する`selected`を基準に、残っていた直接添字との併用を調べた。実装とAPIの互換性を維持し、追加配列は作らない。外部実装の新たな移植ではなく、既存の整数商の式を整理した変更。
+
+内側で使う商は次の等式を満たす。
+
+$$
+u=\left\lfloor\frac{\lfloor N/z\rfloor}{x}\right\rfloor
+=\left\lfloor\frac{N}{zx}\right\rfloor.
+$$
+
+Sを整数平方根、Lを元の反復上限として、反復を次のTで分ける。
+
+$$
+S=\lfloor\sqrt N\rfloor,\qquad
+T=\min\left(L,\left\lfloor\frac{\lfloor N/z\rfloor}{S+1}\right\rfloor\right).
+$$
+
+- xがT以下ならuはSより大きく、表の添字は`size - z*x`。この領域では内側の整数除算2回と商の大小分岐を省く。
+- 残りではuがS以下なので、`value // x`がそのまま添字になる。
+- 除算の剰余は引き続きxの4項ごとと全反復後に取る。分割をまたいでも間引きの位置は変わらない。
+
+`selected_direct`は商の大小分岐を残し、除算の二度目の整数除算だけを積へ変える案。各5回の比較では、N=10¹²が10.093 → 9.988秒、N=10¹⁰が0.368 → 0.379秒で、改善は小さく条件によって逆転した。これは採用せず、積・除算の両方を2領域に分ける`selected_split`を採用した。
+
+### 同条件での5回比較
+
+時間・RSSは各5回の中央値。環境と計時範囲は前掲と同じ。新しいprocessを直列に起動し、2案の順序を交互にする。法998244353、同じ固定seedと全入力・出力hashの照合を使う。過去の別の実行との比ではなく、今回の組の中だけで比較する。
+
+| 演算・N | 分割前 | 分割後 | 分割前RSS | 分割後RSS |
+|---|---:|---:|---:|---:|
+| 積・10⁴ | 0.001155秒 | 0.001147秒 | 83328 KiB | 84616 KiB |
+| 除算・10⁴ | 0.001248秒 | 0.001296秒 | 83160 KiB | 84800 KiB |
+| 積・10⁸ | 0.048442秒 | 0.046650秒 | 87360 KiB | 88908 KiB |
+| 除算・10⁸ | 0.062022秒 | 0.057931秒 | 88016 KiB | 89180 KiB |
+| 積・10¹⁰ | 0.433219秒 | 0.377602秒 | 116188 KiB | 116520 KiB |
+| 除算・10¹⁰ | 0.365893秒 | 0.370869秒 | 107140 KiB | 117116 KiB |
+| 積・10¹² | 13.362763秒 | 11.431490秒 | 270684 KiB | 272044 KiB |
+| 除算・10¹² | 10.057657秒 | 9.382372秒 | 270716 KiB | 272060 KiB |
+
+N=10¹²の積は約14.5%、除算は約6.7%短縮した。一方、N=10¹⁰の除算は約1.4%遅く、RSSも約9.7 MiB増えた。10⁴の除算も約0.05ミリ秒遅い。保持配列数は同じでもprocess全体のRSSは同じとは限らず、全入力での高速化・省メモリ化とは扱わない。
+
+- [直接添字を併用した30回](../../verify/library_checker/benchmarks/comparisons/dirichlet-combined-indices.json)
+- [ループ分割の60回](../../verify/library_checker/benchmarks/comparisons/dirichlet-split-loops.json)
+- [小さい入力の20回](../../verify/library_checker/benchmarks/comparisons/dirichlet-split-small.json)
+
+110回すべてで対応する全入力・全出力hashが一致した。候補追加前に測った直接添字の記録は、その時点のrunner hashを保存している。各variantは同じ固定revisionから作るため、既存候補のsource hashは変わらない。採用sourceの改行正規化後のhashは、測定した`selected_split`と一致する。
+
+専用testには両候補と単純な約数列挙との照合、平方根をまたぐ商の添字の照合を追加した。後者は小さいNの列挙と10¹⁹付近までの境界・乱数を含み、巨大な表を確保せず添字の式を検査する。`prepare_checkpoint.py --profile changed --no-benchmarks`は262 passed・10 skipped。catalogは423 modules中1件を再生成し、API・bundle・Codon manifestの同期、説明監査、28関数の再帰監査も成功した。full検査・Codon実機の対応追加は行っていない。
+
+単独提出コードは積24・逆元25・乗法的関数の総和30・同large版20の公式99ケースを再検証し、すべてcheckerと各問題の時間制限内で通過した。総和アルゴリズムは変更していない。オンライン提出は行っていない。
+
+```sh
+pypy3 library_codex/benchmarks/compare_dirichlet_indices.py --sizes 100000000 10000000000 1000000000000 --operations divide --variants selected selected_direct --repeat 5 --output verify/library_checker/benchmarks/comparisons/dirichlet-combined-indices.json
+pypy3 library_codex/benchmarks/compare_dirichlet_indices.py --sizes 100000000 10000000000 1000000000000 --variants selected selected_split --repeat 5 --output verify/library_checker/benchmarks/comparisons/dirichlet-split-loops.json
+pypy3 library_codex/benchmarks/compare_dirichlet_indices.py --sizes 10000 --variants selected selected_split --repeat 5 --output verify/library_checker/benchmarks/comparisons/dirichlet-split-small.json
+```
+
+### 単独提出コード同士の比較
+
+演算部分だけでなく、`983be32`に保存した提出コードと、作業中のsourceから生成した提出コードを同じ公式`max_03`で各5回比較した。2問題×新旧2案×5回の20回を、新しいPyPy processで直列実行し、順序を交互にした。起動・JIT・入出力込みの比較で、全20回が公式checkerと時間制限を通過し、問題ごとの出力hashも一致した。
+
+| 問題 | 分割前の中央値 | 分割後の中央値 | 分割前RSS中央値 | 分割後RSS中央値 |
+|---|---:|---:|---:|---:|
+| Dirichlet積 | 13.359秒 | 12.161秒 | 443712 KiB | 458748 KiB |
+| Dirichlet逆元 | 10.343秒 | 9.734秒 | 378528 KiB | 377596 KiB |
+
+この入力では積が約9.0%、逆元が約5.9%短縮した。積のRSS中央値は約14.7 MiB増えた。5回中の最大RSSも457120 → 458804 KiBと約1.6 MiB増えており、省メモリ化ではない。逆元の最大RSSは378636 → 377676 KiB。入力や実行ごとのばらつきがあるため、すべての公式ケースでこの比率になるとは扱わない。
+
+[全20回とsource・入力・出力・checkerのhash](../../verify/library_checker/benchmarks/comparisons/dirichlet-split-standalone.json)を保存した。現行側のsource hashは前掲の公式全件検証・反復測定の単独コードとも一致する。
+
+`compare_official_versions.py`は他の問題でも、保存済みの提出コードと作業中のsourceを比較できる。`--base`を含むGit履歴と生成済み公式ケースが必要。現行側は実行時の作業treeから生成されるので、過去の結果を再現するときは対象版へ戻した別checkoutで実行する。計時の途中でも、完了した各試行と`complete: false`を保存し、最後に`true`へ変える。
+
+```sh
+pypy3 library_codex/benchmarks/compare_official_versions.py dirichlet_convolution_and_prefix_sums dirichlet_inverse_and_prefix_sums --base 983be3210175f00da93a373e760b6e62fc5800cd --official /path/to/library-checker-problems --case max_03 --repeat 5 --output verify/library_checker/benchmarks/comparisons/dirichlet-split-standalone.json
+```
+
+### 2026-12-06の公式反復測定
+
+更新後の全件検証で遅かった各3ケースを5回ずつ、単独提出コードで直列測定した。起動・JIT・入出力を含み、30回すべて公式checkerを通過した。
+
+| 問題 | ケース別中央値の最大 | 15回中の最大時間 | 15回中の最大RSS |
+|---|---:|---:|---:|
+| Dirichlet積 | 12.101秒 | 12.876秒 | 448.2 MiB |
+| Dirichlet逆元 | 9.681秒 | 10.037秒 | 369.8 MiB |
+
+- [積の現在の生データ](../../verify/library_checker/benchmarks/dirichlet_convolution_and_prefix_sums.json)
+- [逆元の現在の生データ](../../verify/library_checker/benchmarks/dirichlet_inverse_and_prefix_sums.json)
+
+積の10秒切りは未達。逆元も全件検証では10.293秒、反復測定では10.037秒の試行があり、全試行10秒未満ではない。前日とは負荷や選択ケースが揃っていないため、前日の公式中央値と今回の値の比は採用判断に使わない。
+
+同じmoduleを含む乗法的関数の総和2問題も各3ケース×5回を再測定し、4問題合計60回すべて公式checkerを通過した。これで[公式ベンチマーク一覧](../../verify/library_checker/benchmarks/README.md)のsource hashは現在の単独コードと一致する。全公式ケースを5回ずつ測ったわけではない。
 
 ## 再実行
 

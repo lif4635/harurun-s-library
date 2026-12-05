@@ -111,7 +111,7 @@ def test_dirichlet_identity_and_invalid_parameters():
         dirichlet_divide(DirichletQuotientSeries(1, [0, 1], 6), DirichletQuotientSeries(1, [0, 2], 6))
 
 
-@pytest.mark.parametrize("variant", ["current", "direct", "float", "batched", "prefix", "prefix_batch", "selected"])
+@pytest.mark.parametrize("variant", ["current", "direct", "float", "batched", "prefix", "prefix_batch", "selected", "selected_direct", "selected_split"])
 def test_dirichlet_arithmetic_candidates(variant):
     from subprocess import CalledProcessError
 
@@ -148,6 +148,30 @@ def test_dirichlet_arithmetic_candidates(variant):
             assert module.dirichlet_multiply(first, second).data == expected.data
             assert module.dirichlet_divide(expected, first).data == second.data
             assert [table.data for table in tables] == snapshots
+
+
+def test_dirichlet_split_quotient_indices():
+    rng = Random(610283)
+    bounds = list(range(1, 1000))
+    bounds += [10**k + delta for k in range(3, 20) for delta in (-1, 0, 1)]
+    bounds += [rng.randrange(10**19) + 1 for _ in range(300)]
+    for n in bounds:
+        square = isqrt(n)
+        limit = n // (square + 1)
+        size = square + limit + 1
+        if not limit:
+            continue
+        for z in {1, min(2, limit), limit, rng.randrange(1, limit + 1)}:
+            value = n // z
+            stop = min((isqrt(4 * value + 1) - 1) // 2, value // (z + 1))
+            split = min(stop, value // (square + 1))
+            for x in {2, stop, split - 1, split, split + 1, rng.randrange(2, max(3, stop + 1))}:
+                if not 2 <= x <= stop:
+                    continue
+                upper = value // x
+                expected = upper if upper <= square else size - n // upper
+                actual = size - z * x if x <= split else upper
+                assert actual == expected
 
 
 def test_enumerate_prefix_sum_deconvolution():

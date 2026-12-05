@@ -18,6 +18,9 @@ sys.path.insert(0, str(ROOT))
 
 
 def load_variant(variant):
+    name = variant
+    if variant in ("selected_direct", "selected_split"):
+        variant = "selected"
     source = subprocess.check_output(["git", "show", REVISION + ":" + SOURCE], cwd=ROOT, text=True)
     if variant in ("direct", "float"):
         old = "upper = upper if upper <= square else size - n // upper"
@@ -80,7 +83,34 @@ def load_variant(variant):
             if source.count(old) != 1:
                 raise ValueError("unexpected combined baseline")
             source = source.replace(old, new)
-    module = ModuleType("dirichlet_" + variant)
+    if name == "selected_direct":
+        start = source.index("def dirichlet_divide(")
+        end = source.index("def enumerate_multiplicative_function(")
+        section = source[start:end]
+        old = "upper = upper if upper <= square else size - n // upper"
+        if section.count(old) != 1:
+            raise ValueError("unexpected selected baseline")
+        section = section.replace(old, "upper = upper if upper <= square else size - z * x")
+        source = source[:start] + section + source[end:]
+    if name == "selected_split":
+        for level, sign, condition in ((8, "+=", "mod is not None"), (12, "-=", "mod is not None and x & 3 == 0")):
+            pad = " " * level
+            body = (f"{pad}    lower = max(x, z)\n"
+                    f"{pad}    total {sign} da[x] * (b[upper] - b[lower]) + db[x] * (a[upper] - a[lower])\n"
+                    f"{pad}    if {condition}:\n"
+                    f"{pad}        total %= mod\n")
+            old = (f"{pad}for x in range(2, stop + 1):\n"
+                   f"{pad}    upper = value // x\n"
+                   f"{pad}    upper = upper if upper <= square else size - n // upper\n" + body)
+            new = (f"{pad}split = min(stop, value // (square + 1))\n"
+                   f"{pad}for x in range(2, split + 1):\n"
+                   f"{pad}    upper = size - z * x\n" + body +
+                   f"{pad}for x in range(max(2, split + 1), stop + 1):\n"
+                   f"{pad}    upper = value // x\n" + body)
+            if source.count(old) != 1:
+                raise ValueError("unexpected split baseline")
+            source = source.replace(old, new)
+    module = ModuleType("dirichlet_" + name)
     exec(compile(source, module.__name__, "exec"), module.__dict__)
     return module, hashlib.sha256(source.encode()).hexdigest()
 
@@ -110,9 +140,10 @@ def main():
     parser.add_argument("--sizes", type=int, nargs="+", default=[10**8, 10**10])
     parser.add_argument("--variants", nargs="+", default=["baseline", "direct", "float"])
     parser.add_argument("--repeat", type=int, default=3)
+    parser.add_argument("--operations", nargs="+", choices=["multiply", "divide"], default=["multiply", "divide"])
     parser.add_argument("--n", type=int)
     parser.add_argument("--operation", choices=["multiply", "divide"])
-    parser.add_argument("--variant", choices=["baseline", "direct", "float", "batched", "prefix", "prefix_batch", "selected"])
+    parser.add_argument("--variant", choices=["baseline", "direct", "float", "batched", "prefix", "prefix_batch", "selected", "selected_direct", "selected_split"])
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if args.variant:
@@ -126,7 +157,7 @@ def main():
                   protocol="Fresh serial PyPy processes, alternating order, no warmup; same ModuleType loading; operation and JIT timed; RSS includes input preparation; no CPU affinity",
                   complete=False, records=[])
     for n in args.sizes:
-        for operation in ("multiply", "divide"):
+        for operation in args.operations:
             expected = None
             for repeat in range(args.repeat):
                 for variant in args.variants if repeat % 2 == 0 else args.variants[::-1]:
@@ -146,7 +177,7 @@ def main():
     report["complete"] = True
     report["medians"] = []
     for n in args.sizes:
-        for operation in ("multiply", "divide"):
+        for operation in args.operations:
             for variant in args.variants:
                 rows = [r for r in report["records"] if (r["n"], r["operation"], r["variant"]) == (n, operation, variant)]
                 report["medians"].append(dict(n=n, operation=operation, variant=variant,

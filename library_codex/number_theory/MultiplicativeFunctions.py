@@ -110,9 +110,15 @@ def dirichlet_multiply(first, second):
         value = n // z
         stop = min((isqrt(4 * value + 1) - 1) // 2, value // (z + 1))
         total = c[size - z]
-        for x in range(2, stop + 1):
+        split = min(stop, value // (square + 1))
+        for x in range(2, split + 1):
+            upper = size - z * x
+            lower = max(x, z)
+            total += da[x] * (b[upper] - b[lower]) + db[x] * (a[upper] - a[lower])
+            if mod is not None:
+                total %= mod
+        for x in range(max(2, split + 1), stop + 1):
             upper = value // x
-            upper = upper if upper <= square else size - n // upper
             lower = max(x, z)
             total += da[x] * (b[upper] - b[lower]) + db[x] * (a[upper] - a[lower])
             if mod is not None:
@@ -154,9 +160,15 @@ def dirichlet_divide(convolution, divisor):
             z = size - i
             value = n // z
             stop = min((isqrt(4 * value + 1) - 1) // 2, value // (z + 1))
-            for x in range(2, stop + 1):
+            split = min(stop, value // (square + 1))
+            for x in range(2, split + 1):
+                upper = size - z * x
+                lower = max(x, z)
+                total -= da[x] * (b[upper] - b[lower]) + db[x] * (a[upper] - a[lower])
+                if mod is not None and x & 3 == 0:
+                    total %= mod
+            for x in range(max(2, split + 1), stop + 1):
                 upper = value // x
-                upper = upper if upper <= square else size - n // upper
                 lower = max(x, z)
                 total -= da[x] * (b[upper] - b[lower]) + db[x] * (a[upper] - a[lower])
                 if mod is not None and x & 3 == 0:

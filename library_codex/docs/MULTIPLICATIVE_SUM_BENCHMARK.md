@@ -2,7 +2,7 @@
 
 `number_theory/MultiplicativeFunctions.py`の`MultiplicativePrefixSum.run`で、素数上の累積和と素数冪の値から乗法的関数の総和を求める。`prime_sum_table(linear=b, constant=a)`は、素数pにおける値が`a+b*p`の累積和を直接作る。引数を省略すれば従来どおり素数の和になる。
 
-以下の旧測定表はPyPy 7.3.16での記録。2026-12-05のPyPy 7.3.19による再検証は末尾にまとめる。リンク先の公式JSONは現行の単独提出コードの測定へ更新される。
+以下の旧測定表はPyPy 7.3.16での記録。2026-12-05以降のPyPy 7.3.19による再検証は末尾にまとめる。リンク先の公式JSONは現行の単独提出コードの測定へ更新される。
 
 ## 実装
 
@@ -106,7 +106,18 @@ PyPy 7.3.19 / Python 3.11.11、Ryzen 7 3700X、WSL2 Linuxで、遅かった各3�
 | 通常版 | 1.240秒 | 96796 KiB |
 | large版 | 26.095秒 | 291620 KiB |
 
-[通常版の全15回](../../verify/library_checker/benchmarks/sum_of_multiplicative_function.json)と[large版の全15回](../../verify/library_checker/benchmarks/sum_of_multiplicative_function_large.json)に入力・出力hashと各回の測定値を残す。旧測定とはPyPyの版・実行時期・選択ケースが異なるため、時間差をアルゴリズムの高速化率とは扱わない。メモリ制限は強制していない。
+[通常版の全15回](https://github.com/lif4635/harurun-s-library/blob/983be3210175f00da93a373e760b6e62fc5800cd/verify/library_checker/benchmarks/sum_of_multiplicative_function.json)と[large版の全15回](https://github.com/lif4635/harurun-s-library/blob/983be3210175f00da93a373e760b6e62fc5800cd/verify/library_checker/benchmarks/sum_of_multiplicative_function_large.json)に入力・出力hashと各回の測定値を残す。旧測定とはPyPyの版・実行時期・選択ケースが異なるため、時間差をアルゴリズムの高速化率とは扱わない。メモリ制限は強制していない。
+
+## 2026-12-06の再検証
+
+Dirichlet積・除算のループ分割で単独コードのsource hashが変わったため、通常版30ケース・large版20ケースと、各3ケース×5回の測定を更新した。総和アルゴリズム自体は変更していない。公式全50ケースと反復30回はすべてcheckerと時間制限を通過した。
+
+| 問題 | ケース別中央値の最大 | 最大時間 | 最大RSS |
+|---|---:|---:|---:|
+| 通常版 | 1.318秒 | 1.385秒 | 96956 KiB |
+| large版 | 28.550秒 | 28.614秒 | 291636 KiB |
+
+PyPy 7.3.19 / Python 3.11.11、Ryzen 7 3700X、WSL2 Linux。起動・JIT・入出力込みの直列実行で、メモリ制限は強制していない。[通常版](../../verify/library_checker/benchmarks/sum_of_multiplicative_function.json)・[large版](../../verify/library_checker/benchmarks/sum_of_multiplicative_function_large.json)に各回とhashを保存する。前日との時間差を同条件の比較とは扱わない。large版は30秒の制限に近く、環境や負荷が変わっても通る保証はない。
 
 ## 再実行
 
