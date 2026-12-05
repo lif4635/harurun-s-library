@@ -1271,6 +1271,8 @@ class SubsetConvolution:
             for stage in range(stages):
                 half = 1 << stage
                 next_values[half:half << 1] = self._multiply(current[:half], series[half:half << 1], cache if stage < bits - 1 else None)
+                if degree == 0:
+                    cache.pop(half, None)
             current = next_values
         return current
 

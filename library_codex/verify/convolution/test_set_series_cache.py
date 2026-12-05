@@ -58,6 +58,42 @@ def test_composition_has_no_persistent_input_cache():
     assert engine.__slots__ == ("mod",)
 
 
+@pytest.mark.parametrize("variant", ["retain", "clear", "consume"])
+def test_cache_lifetime_against_partitions(variant):
+    from library_codex.benchmarks.compare_set_series_cache_lifetime import load_engine
+
+    cls, _ = load_engine(variant)
+    rng = random.Random(62026)
+    for mod in (2, 6, 998244353):
+        engine = cls(mod)
+        for bits in range(7):
+            for _ in range(2):
+                series = [0] + [rng.randrange(-mod, 2 * mod) for _ in range((1 << bits) - 1)]
+                coefficients = [rng.randrange(-mod, 2 * mod) for _ in range(bits + 1)]
+                before = series[:], coefficients[:]
+                powers = partitions(series, mod)
+                expected = [sum(c * row[i] for c, row in zip(coefficients, powers)) % mod for i in range(len(series))]
+                assert engine.compose_egf(series, coefficients) == expected
+                assert engine.compose_egf(series, []) == [0] * len(series)
+                assert (series, coefficients) == before
+
+
+def test_last_stage_consumes_cached_blocks():
+    class Traced(SubsetConvolution):
+        def __init__(self):
+            super().__init__()
+            self.seen = []
+
+        def _multiply(self, first, second, cache=None):
+            self.seen.append((len(first), None if cache is None else tuple(sorted(cache))))
+            return super()._multiply(first, second, cache)
+
+    engine = Traced()
+    series = [0, 1, 2, 3, 4, 5, 6, 7]
+    assert engine.compose_egf(series, [1, 2, 3, 4]) == Baseline().compose_egf(series, [1, 2, 3, 4])
+    assert engine.seen[-3:] == [(1, (1, 2)), (2, (2,)), (4, None)]
+
+
 @pytest.mark.parametrize("cls", [SubsetConvolution, RightCached, PrefixCached])
 def test_failed_call_releases_cache(cls):
     engine = cls()

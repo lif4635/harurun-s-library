@@ -409,6 +409,8 @@ class SubsetConvolution:
                     current[:half], series[half:half << 1],
                     cache if stage < bits - 1 else None,
                 )
+                if degree == 0:
+                    cache.pop(half, None)
             current = next_values
         return current
 

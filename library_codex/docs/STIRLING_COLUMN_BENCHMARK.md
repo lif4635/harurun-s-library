@@ -68,7 +68,20 @@ pypy3 -m pytest -q library_codex/verify/combinatorial_series/test_stirling_numbe
 
 第一種・第二種の行と固定k列の4問題は、source更新後の公式検証結果が古いままだった。PyPy 7.3.19 / Python 3.11.11で全48ケースを再実行し、公式checkerと制限時間内で通過した。各ケースの結果は`verify/library_checker/results/stirling_number_*.json`に保存した。この再検証では実装を追加変更していない。
 
-4問題の公式ケース反復ベンチマークは未更新のため、benchmark一覧では引き続き「要再測定」とする。上記の同一条件による新旧比較と、公式提出コード全体の反復測定は別の記録として扱う。
+その後、同じPyPyで4問題の遅かった公式3ケースを各5回、合計60回測定し、すべて公式checkerを通過した。新しいprocessを直列起動し、起動・JIT・入出力を含む。時間はケース別中央値の最大、RSSは全15回の最大値。
+
+| 問題 | 最大中央値 | 最大RSS |
+|---|---:|---:|
+| 第一種・行 | 0.744秒 | 113.6 MiB |
+| 第一種・固定k列 | 1.789秒 | 181.6 MiB |
+| 第二種・行 | 0.559秒 | 118.3 MiB |
+| 第二種・固定k列 | 1.726秒 | 172.4 MiB |
+
+[公式benchmark一覧](../../verify/library_checker/benchmarks/README.md)と各JSONを更新し、sourceとの不一致を解消した。上記の同一条件による新旧比較と、公式提出コード全体の反復測定は別の記録として扱う。旧記録とはPyPyの版も異なるため、この更新だけで速度向上を主張しない。4問題の実装は今回変更していない。
+
+```sh
+pypy3 library_codex/benchmarks/official_benchmark.py stirling_number_of_the_first_kind stirling_number_of_the_first_kind_fixed_k stirling_number_of_the_second_kind stirling_number_of_the_second_kind_fixed_k --official /home/harurun/.cache/harurun-library-checker/problems --repeat 5 --slowest 3
+```
 
 ## 参照
 
