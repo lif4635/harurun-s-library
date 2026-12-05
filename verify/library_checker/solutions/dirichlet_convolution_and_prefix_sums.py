@@ -280,7 +280,7 @@ def dirichlet_multiply(first, second):
     square = first.square
     size = first.size
     mod = first.mod
-    (a, b) = (first.data, second.data)
+    a, b = (first.data, second.data)
     if mod is not None:
         a = [x % mod for x in a]
         b = [x % mod for x in b]
@@ -291,20 +291,20 @@ def dirichlet_multiply(first, second):
     result = DirichletQuotientSeries(n, mod=mod)
     c = result.data
     for x in range(2, square + 1):
-        (ax, bx) = (da[x], db[x])
+        ax, bx = (da[x], db[x])
         if not ax and (not bx):
             continue
         stop = min(x - 1, n // (x * x))
-        total = 0
         for y in range(2, stop + 1):
             value = x * y
             target = value if value <= square else size - n // value
             weight = ax * db[y] + bx * da[y]
             c[target] += weight
-            total += weight
             if mod is not None:
                 c[target] %= mod
-                total %= mod
+        total = ax * (b[stop] - b[1]) + bx * (a[stop] - a[1])
+        if mod is not None:
+            total %= mod
         c[size - x + 1] -= total
         value = x * x
         target = value if value <= square else size - n // value
@@ -370,27 +370,29 @@ def dirichlet_divide(convolution, divisor):
                 upper = upper if upper <= square else size - n // upper
                 lower = max(x, z)
                 total -= da[x] * (b[upper] - b[lower]) + db[x] * (a[upper] - a[lower])
-                if mod is not None:
+                if mod is not None and x & 3 == 0:
                     total %= mod
+        if mod is not None:
+            total %= mod
         b[i] = total
         if i <= square:
             db[i] = b[i] - b[i - 1]
         if i < 2 or i > square:
             continue
-        (ax, bx) = (da[i], db[i])
+        ax, bx = (da[i], db[i])
         if not ax and (not bx):
             continue
         stop = min(i - 1, n // (i * i))
-        weight_sum = 0
         for y in range(2, stop + 1):
             value = i * y
             target = value if value <= square else size - n // value
             weight = ax * db[y] + bx * da[y]
             delta[target] += weight
-            weight_sum += weight
             if mod is not None:
                 delta[target] %= mod
-                weight_sum %= mod
+        weight_sum = ax * (b[stop] - b[1]) + bx * (a[stop] - a[1])
+        if mod is not None:
+            weight_sum %= mod
         delta[size - i + 1] -= weight_sum
         value = i * i
         target = value if value <= square else size - n // value
@@ -563,13 +565,13 @@ class MultiplicativePrefixSum:
                 table[self.size - value] -= (table[self.size - value // prime] - previous) * prime
         if constant:
             counts = self.prime_count_table()
-            return [linear * x + constant * y for (x, y) in zip(table, counts)]
+            return [linear * x + constant * y for x, y in zip(table, counts)]
         if linear != 1:
             table = [linear * x for x in table]
         return table
 
     def _prime_sum_table_mod(self):
-        (limit, split, root, mod) = (self.limit, self.split, self.square, self.mod)
+        limit, split, root, mod = (self.limit, self.split, self.square, self.mod)
         high = [0] * split
         for i in range(1, split):
             x = (limit // i + 1) // 2
@@ -594,7 +596,7 @@ class MultiplicativePrefixSum:
         return high + [(small[(x - 1) // 2] + 2 * (x >= 2)) % mod for x in range(root, 0, -1)]
 
     def _prime_affine_table_mod(self, linear, constant):
-        (limit, split, root, mod) = (self.limit, self.split, self.square, self.mod)
+        limit, split, root, mod = (self.limit, self.split, self.square, self.mod)
         count = [0] * split
         high = [0] * split
         for i in range(1, split):
@@ -603,7 +605,7 @@ class MultiplicativePrefixSum:
             high[i] = (x * x - 1) % mod
         small_count = list(range((root + 1) // 2))
         small = [((i + 1) ** 2 - 1) % mod for i in range(len(small_count))]
-        for (pi, p) in enumerate(self.primes[1:]):
+        for pi, p in enumerate(self.primes[1:]):
             previous = small[(p - 3) // 2]
             stop = min(split, limit // (p * p) + 1)
             boundary = min(stop, (split - 1) // p + 1)
@@ -652,12 +654,12 @@ class MultiplicativePrefixSum:
             return 0
         if len(prime_prefix) != self.size:
             raise ValueError('prime prefix table has the wrong size')
-        (limit, square, size, mod) = (self.limit, self.square, self.size, self.mod)
+        limit, square, size, mod = (self.limit, self.square, self.size, self.mod)
         primes = self.primes
         count = len(primes)
         pi = [0] * (square + 1)
         start = 2
-        for (rank, prime) in enumerate(primes):
+        for rank, prime in enumerate(primes):
             for x in range(start, prime):
                 pi[x] = rank
             start = prime
@@ -669,10 +671,10 @@ class MultiplicativePrefixSum:
         answer = prime_prefix[self.index(limit)] + 1
         stack = [(i, 1, limit // primes[i], 1) for i in range(count)]
         while stack:
-            (index, exponent, remaining, coefficient) = stack.pop()
+            index, exponent, remaining, coefficient = stack.pop()
             prime = primes[index]
             if exponent == 1:
-                (value, next_value) = (first[index], second[index])
+                value, next_value = (first[index], second[index])
             else:
                 value = prime_power(prime, exponent)
                 next_value = prime_power(prime, exponent + 1)

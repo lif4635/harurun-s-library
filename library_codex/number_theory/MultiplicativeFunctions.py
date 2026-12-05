@@ -83,16 +83,16 @@ def dirichlet_multiply(first, second):
         if not ax and not bx:
             continue
         stop = min(x - 1, n // (x * x))
-        total = 0
         for y in range(2, stop + 1):
             value = x * y
             target = value if value <= square else size - n // value
             weight = ax * db[y] + bx * da[y]
             c[target] += weight
-            total += weight
             if mod is not None:
                 c[target] %= mod
-                total %= mod
+        total = ax * (b[stop] - b[1]) + bx * (a[stop] - a[1])
+        if mod is not None:
+            total %= mod
         c[size - x + 1] -= total
         value = x * x
         target = value if value <= square else size - n // value
@@ -159,8 +159,10 @@ def dirichlet_divide(convolution, divisor):
                 upper = upper if upper <= square else size - n // upper
                 lower = max(x, z)
                 total -= da[x] * (b[upper] - b[lower]) + db[x] * (a[upper] - a[lower])
-                if mod is not None:
+                if mod is not None and x & 3 == 0:
                     total %= mod
+        if mod is not None:
+            total %= mod
         b[i] = total
         if i <= square:
             db[i] = b[i] - b[i - 1]
@@ -170,16 +172,16 @@ def dirichlet_divide(convolution, divisor):
         if not ax and not bx:
             continue
         stop = min(i - 1, n // (i * i))
-        weight_sum = 0
         for y in range(2, stop + 1):
             value = i * y
             target = value if value <= square else size - n // value
             weight = ax * db[y] + bx * da[y]
             delta[target] += weight
-            weight_sum += weight
             if mod is not None:
                 delta[target] %= mod
-                weight_sum %= mod
+        weight_sum = ax * (b[stop] - b[1]) + bx * (a[stop] - a[1])
+        if mod is not None:
+            weight_sum %= mod
         delta[size - i + 1] -= weight_sum
         value = i * i
         target = value if value <= square else size - n // value

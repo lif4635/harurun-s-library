@@ -111,6 +111,45 @@ def test_dirichlet_identity_and_invalid_parameters():
         dirichlet_divide(DirichletQuotientSeries(1, [0, 1], 6), DirichletQuotientSeries(1, [0, 2], 6))
 
 
+@pytest.mark.parametrize("variant", ["current", "direct", "float", "batched", "prefix", "prefix_batch", "selected"])
+def test_dirichlet_arithmetic_candidates(variant):
+    from subprocess import CalledProcessError
+
+    from library_codex.benchmarks.compare_dirichlet_indices import load_variant
+
+    if variant == "current":
+        from library_codex.number_theory import MultiplicativeFunctions as module
+    else:
+        try:
+            module, _ = load_variant(variant)
+        except (CalledProcessError, FileNotFoundError):
+            pytest.skip("historical candidates require Git and baseline revision f845a95")
+    rng = Random(52971)
+    for mod in (None, 1, 6, 998244353, 2**30, 2**70 + 33):
+        magnitude = 7 if mod is None else mod - 1
+        for n in (1, 2, 9, 26, 65, 257, 1024):
+            a = [0, 1] + [rng.choice((-magnitude, magnitude)) for _ in range(n - 1)]
+            b = [0] + [rng.choice((-magnitude, magnitude)) for _ in range(n)]
+            c = [0] * (n + 1)
+            for x in range(1, n + 1):
+                for y in range(1, n // x + 1):
+                    c[x * y] += a[x] * b[y]
+            tables = []
+            for values in (a, b, c):
+                prefix = [Fraction(0) if mod is None else 0]
+                for value in values[1:]:
+                    total = prefix[-1] + value
+                    prefix.append(total if mod is None else total % mod)
+                table = module.DirichletQuotientSeries(n, mod=mod)
+                table.data = [prefix[table.value(i)] for i in range(table.size)]
+                tables.append(table)
+            first, second, expected = tables
+            snapshots = [table.data[:] for table in tables]
+            assert module.dirichlet_multiply(first, second).data == expected.data
+            assert module.dirichlet_divide(expected, first).data == second.data
+            assert [table.data for table in tables] == snapshots
+
+
 def test_enumerate_prefix_sum_deconvolution():
     for n in range(1, 1000):
         prefix_divisors = [0] * (n + 1)

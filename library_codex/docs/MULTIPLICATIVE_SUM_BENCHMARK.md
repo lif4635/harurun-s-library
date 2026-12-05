@@ -2,6 +2,8 @@
 
 `number_theory/MultiplicativeFunctions.py`の`MultiplicativePrefixSum.run`で、素数上の累積和と素数冪の値から乗法的関数の総和を求める。`prime_sum_table(linear=b, constant=a)`は、素数pにおける値が`a+b*p`の累積和を直接作る。引数を省略すれば従来どおり素数の和になる。
 
+以下の旧測定表はPyPy 7.3.16での記録。2026-12-05のPyPy 7.3.19による再検証は末尾にまとめる。リンク先の公式JSONは現行の単独提出コードの測定へ更新される。
+
 ## 実装
 
 [公式のMin 25実装](https://github.com/yosupo06/library-checker-problems/blob/1814c4e5205517e368bb57a8d1127eb961cfeaae/number_theory/sum_of_multiplicative_function/sol/min_25_sieve.cpp)を参考に、既存の反復探索を修正した。
@@ -92,6 +94,19 @@ binary64で被除数・除数が正確に表現できる範囲では、除算の
 段階別中央値は、素数表の準備が20.303秒から12.415秒、総和探索が16.028秒から13.105秒。全体時間には構築・起動・入出力・比較用の旧class読込も含む。
 
 比較用の測定上限180秒と、公式判定の30秒は別。`checkerPassed`だけでは制限内通過を意味しない。`withinTimeLimit`と公式全件結果も確認する。
+
+## 2026-12-05の再検証
+
+同じmodule内のDirichlet積・除算を変更したため、単独提出コードを再生成して検査した。乗法的関数の総和アルゴリズム自体は変更していない。公式revision `1814c4e5205517e368bb57a8d1127eb961cfeaae`の通常版30ケース・large版20ケースをすべて公式checkerと時間制限内で通過した。
+
+PyPy 7.3.19 / Python 3.11.11、Ryzen 7 3700X、WSL2 Linuxで、遅かった各3ケースを5回ずつ測定した。新しいprocessを直列に起動し、起動・JIT・入出力を含める。30回すべて公式checkerを通過した。
+
+| 問題 | ケース別中央値の最大 | 最大RSS |
+|---|---:|---:|
+| 通常版 | 1.240秒 | 96796 KiB |
+| large版 | 26.095秒 | 291620 KiB |
+
+[通常版の全15回](../../verify/library_checker/benchmarks/sum_of_multiplicative_function.json)と[large版の全15回](../../verify/library_checker/benchmarks/sum_of_multiplicative_function_large.json)に入力・出力hashと各回の測定値を残す。旧測定とはPyPyの版・実行時期・選択ケースが異なるため、時間差をアルゴリズムの高速化率とは扱わない。メモリ制限は強制していない。
 
 ## 再実行
 
