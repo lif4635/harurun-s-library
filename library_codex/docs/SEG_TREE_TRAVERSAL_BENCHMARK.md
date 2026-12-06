@@ -1,5 +1,73 @@
 # 子孫参照セグメント木・Keyboardの比較
 
+## 区間分割のbit長計算を1回にする（2026-12-07）
+
+`SegTreeTraversal.prod`で各ノードを選ぶ際のbit長計算を2回から1回にした。正の整数ではbit長が単調非減少なので、2つのbit長の最小値を取る代わりに、小さい整数を先に選んでそのbit長だけを求める。選択するノード、呼出し順、`merge`の回数は変わらない。
+
+$$B(\min(a,b))=\min(B(a),B(b))\quad(a,b>0)$$
+
+ここでBは整数のbit長。ループ内では右端のlowbitと未処理区間長がともに正となる。空区間ではこの計算を行わない。公開API・計算量・構築・更新・保存形式は変更せず、追加配列やノードobjectも作らない。外部実装の新たな移植ではなく、既存の式の同値変形。
+
+### 汎用classの区間取得
+
+基準版はmain `3ef3902ce106b772b8b5baf2dd1d4c9ca1d5b438`。PyPy 7.3.19 / Python 3.11.11、WSL2、Ryzen 7 3700X。同じ読み込み方法の新旧classを別processで各5回実行し、順序を交互にする。warmup・CPU固定・OS負荷の隔離なし。
+
+`compare_traversal_queries.py`はN=262144の整数列に20万回の取得を行う。全回答を独立した累積和と比較する。構築と取得を別々に測り、以下は取得部分のみの中央値。起動・source読込・入力生成・正解計算・答え照合は時間に含めず、取得中のJITは含む。RSSは除外した処理も含む子process全体の最大値。
+
+| 区間 | 変更前 | 変更後 | 変更前RSS | 変更後RSS |
+|---|---:|---:|---:|---:|
+| ランダムな半開区間 | 0.072388秒 | 0.054173秒 | 114936 KiB | 114880 KiB |
+| 2の冪の長さ・整列した区間 | 0.019538秒 | 0.018314秒 | 114832 KiB | 114816 KiB |
+| 1要素 | 0.021299秒 | 0.019775秒 | 115620 KiB | 115632 KiB |
+| 列全体 | 0.013204秒 | 0.012276秒 | 126048 KiB | 126004 KiB |
+| 空区間 | 0.002134秒 | 0.002334秒 | 115664 KiB | 115680 KiB |
+
+ランダム区間の取得は約25%短縮。他の空でない区間は約6〜7%短縮した。空区間は変更行を通らないが、約0.2ミリ秒遅い中央値となった。絶対時間が短く実行時の揺れも含むため、全入力・すべての`merge`でこの比率になるとは扱わない。通常の区間和にこのclassを推奨する比較でもなく、走査部分の負担を分離するための軽い演算である。
+
+### Keyboardの提出コード全体
+
+800万文字・20万操作の6種類を、新旧の単独コードで各5回比較した。入力生成を除き、起動・JIT・入出力・終了を含む時間。更新と取得は半分ずつ。前日の数字数による冪表削減は両方に含まれ、今回の比較では変えていない。
+
+| 入力 | 変更前 | 変更後 | 時間の変化 | 変更前RSS | 変更後RSS |
+|---|---:|---:|---:|---:|---:|
+| mixed | 1.613540秒 | 1.649688秒 | +2.2% | 342136 KiB | 342072 KiB |
+| digits | 0.993269秒 | 0.910560秒 | -8.3% | 349636 KiB | 349576 KiB |
+| cancellation | 2.037920秒 | 1.994125秒 | -2.1% | 341752 KiB | 341796 KiB |
+| deletion_heavy | 0.752486秒 | 0.713690秒 | -5.2% | 315584 KiB | 315220 KiB |
+| deletion_runs | 0.869701秒 | 0.825934秒 | -5.0% | 327268 KiB | 327128 KiB |
+| all_backspace | 0.651322秒 | 0.635521秒 | -2.4% | 311296 KiB | 311212 KiB |
+
+mixedは約2.2%遅く、残る5種類は約2.1〜8.3%短縮した。全入力での高速化ではない。RSS差はすべて1 MiB未満で、構造的なメモリ削減とは扱わない。
+
+1000文字・2000操作も各5回比較した。
+
+| 入力 | 変更前 | 変更後 | 変更前RSS | 変更後RSS |
+|---|---:|---:|---:|---:|
+| cancellation | 0.108959秒 | 0.122302秒 | 71528 KiB | 71276 KiB |
+| all_backspace | 0.077855秒 | 0.089601秒 | 69968 KiB | 69976 KiB |
+
+小入力は約12〜13ミリ秒、約12〜15%遅かった。これは前日の変更からさらに測った差で、以前の小入力悪化が解消したという結果ではない。JIT等を含む全体時間であり、差を特定の命令だけへ帰属させない。追加の分岐・状態を増やさず、大きい入力と汎用classの走査で改善が見られたため採用するが、小入力は引き続き課題。
+
+### 記録・再実行
+
+- 汎用class50回: `verify/library_checker/benchmarks/comparisons/traversal-single-bitlength-queries.json`。
+- Keyboard大入力60回・小入力20回: `keyboard-single-bitlength-{case}.json`と`keyboard-single-bitlength-small-{case}.json`。
+- 先行するcancellation各3回の試行6回: `keyboard-single-bitlength-probe.json`。中央値は1.961624 → 1.889323秒、RSS341696 → 341876 KiB。本比較へ混ぜて集計しない。
+- 合計136回。基準Git版、実際のsource・入力・出力のhash、環境、各回の時間とRSSをJSONに保存した。
+
+Keyboardの大入力の期待値はimport版で作るため独立oracleではない。独立な文字列処理、非可換な結合、境界条件は専用testで確認する。区間分解には標準の左右走査を使う比較器を追加し、正確なノード列が右から左の同じ順になることも確認した。公式全ケース、オンラインAC、C++上位提出との比較ではない。
+
+```sh
+pypy3 verify/atcoder/build_keyboard.py
+pypy3 -m library_codex.benchmarks.compare_traversal_queries --base 3ef3902ce106b772b8b5baf2dd1d4c9ca1d5b438 --output verify/library_checker/benchmarks/comparisons/traversal-single-bitlength-queries.json
+pypy3 -m verify.atcoder.benchmark_keyboard --base 3ef3902ce106b772b8b5baf2dd1d4c9ca1d5b438 --case cancellation --repeat 5 --output verify/library_checker/benchmarks/comparisons/keyboard-single-bitlength-cancellation.json
+pypy3 -m verify.atcoder.benchmark_keyboard --base 3ef3902ce106b772b8b5baf2dd1d4c9ca1d5b438 --n 1000 --q 2000 --case cancellation --repeat 5 --output verify/library_checker/benchmarks/comparisons/keyboard-single-bitlength-small-cancellation.json
+```
+
+他の入力は`--case`と出力名を変える。比較器を変更した場合も専用testが差分検査へ選ばれる。全ライブラリのfull検査やCodon実機検証は今回の対象外。
+
+通常の差分検査は349 passed、10 skipped。skipはCodon実機検証で、今回のPyPy比較ではない。API文書、catalog、単独コード、Codon配布manifestの同期と説明監査も成功した。catalogは変更した1件のみ再解析した。
+
 ## 数字の個数を使った冪表の削減（2026-12-06）
 
 `Keyboard`の10の冪表を、文字列全長ではなく、初期列にある数字の個数に最大256項の余裕を加えた範囲で構築する。上限は文字列長。更新で数字が増え、表を超えるときだけ1項を追加する。`B`で削除した後の残存桁数ではなく、元の文字列に含まれる数字の個数を保持する。どの区間に残る数字もこの個数以下なので、全区間の結合に十分な表になる。

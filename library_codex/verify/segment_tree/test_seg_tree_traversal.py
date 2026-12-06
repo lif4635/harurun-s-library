@@ -94,6 +94,39 @@ def test_storage_and_iterable():
     assert tree.tolist() == [0, 0, 0, 7, 0]
 
 
+@pytest.mark.parametrize("n", [0, 1, 2, 7, 16, 17, 127, 128, 129, 1023])
+def test_query_visits_exact_right_to_left_cover(n):
+    calls = []
+
+    def merge(data, node, right):
+        calls.append(node)
+        return data[node] + right
+
+    values = list(range(n))
+    tree = SegTreeTraversal(merge, 0, values)
+    rng = random.Random(n)
+    ranges = [(0, n), (n, n)]
+    if n <= 17:
+        ranges += [(left, right) for left in range(n + 1) for right in range(left, n + 1)]
+    else:
+        ranges += [tuple(sorted((rng.randrange(n + 1), rng.randrange(n + 1)))) for _ in range(500)]
+    for left, right in ranges:
+        first, last = left + tree.size, right + tree.size
+        prefix, suffix = [], []
+        while first < last:
+            if first & 1:
+                prefix.append(first)
+                first += 1
+            if last & 1:
+                last -= 1
+                suffix.append(last)
+            first >>= 1
+            last >>= 1
+        calls.clear()
+        assert tree.prod(left, right) == sum(values[left:right])
+        assert calls == suffix + prefix[::-1]
+
+
 @pytest.mark.parametrize("n", [0, 1, 2, 3, 7, 16, 31, 65, 129])
 def test_keyboard_random(n):
     rng = random.Random(n)

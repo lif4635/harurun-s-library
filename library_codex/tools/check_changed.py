@@ -163,6 +163,7 @@ def plan_for(paths):
         "verify/atcoder/benchmark_keyboard.py",
         "library_codex/segment_tree/SegTreeTraversal.py",
         "library_codex/benchmarks/seg_tree_traversal.py",
+        "library_codex/benchmarks/compare_traversal_queries.py",
         "library_codex/benchmarks/experiments/keyboard_functions.py",
         "library_codex/benchmarks/experiments/keyboard_empty_prefix.patch",
         "library_codex/benchmarks/experiments/keyboard_lazy_powers.patch",
@@ -170,6 +171,7 @@ def plan_for(paths):
     } for relative in paths):
         tests.add(ROOT / "verify" / "segment_tree" / "test_seg_tree_traversal.py")
         tests.add(ROOT / "verify" / "test_keyboard_benchmark.py")
+        tests.add(ROOT / "verify" / "test_traversal_query_benchmark.py")
     if any(relative in {
         "library_codex/benchmarks/official_benchmark.py",
         "library_codex/benchmarks/official_comparison.py",

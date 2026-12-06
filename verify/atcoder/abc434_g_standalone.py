@@ -54,7 +54,7 @@ class SegTreeTraversal:
         merge = self.merge
         result = self.identity
         while left < right:
-            height = min((right & -right).bit_length(), (right - left).bit_length()) - 1
+            height = min(right & -right, right - left).bit_length() - 1
             result = merge(data, (right >> height) - 1, result)
             right -= 1 << height
         return result
