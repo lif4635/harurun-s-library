@@ -157,6 +157,20 @@ def plan_for(paths):
     if "library_codex/tools/build_reference_inventory.py" in paths:
         tests.add(ROOT / "verify" / "test_reference_inventory.py")
     if any(relative in {
+        "verify/atcoder/abc434_g.py",
+        "verify/atcoder/abc434_g_standalone.py",
+        "verify/atcoder/build_keyboard.py",
+        "verify/atcoder/benchmark_keyboard.py",
+        "library_codex/segment_tree/SegTreeTraversal.py",
+        "library_codex/benchmarks/seg_tree_traversal.py",
+        "library_codex/benchmarks/experiments/keyboard_functions.py",
+        "library_codex/benchmarks/experiments/keyboard_empty_prefix.patch",
+        "library_codex/benchmarks/experiments/keyboard_lazy_powers.patch",
+        "library_codex/benchmarks/experiments/keyboard_digit_powers.patch",
+    } for relative in paths):
+        tests.add(ROOT / "verify" / "segment_tree" / "test_seg_tree_traversal.py")
+        tests.add(ROOT / "verify" / "test_keyboard_benchmark.py")
+    if any(relative in {
         "library_codex/benchmarks/official_benchmark.py",
         "library_codex/benchmarks/official_comparison.py",
         "library_codex/benchmarks/library_checker.py",

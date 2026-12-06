@@ -1,0 +1,20 @@
+diff --git a/verify/atcoder/abc434_g.py b/verify/atcoder/abc434_g.py
+--- a/verify/atcoder/abc434_g.py
++++ b/verify/atcoder/abc434_g.py
+@@ -57,12 +57,13 @@ def _merge(data, node, right):
+             if count <= first:
+                 node <<= 1
+             else:
+-                prefix = (prefix * power[first] + head[node]) % 998244353
++                if first:
++                    prefix = (prefix * power[first] + head[node]) % 998244353 if prefix else head[node]
+                 count -= first
+                 node = child
+         if count:
+-            prefix = (prefix * power[count] + values[node]) % 998244353
+-    return back, kept + length, (prefix * power[length] + value) % 998244353, prefix
++            prefix = (prefix * power[count] + values[node]) % 998244353 if prefix else values[node]
++    return back, kept + length, (prefix * power[length] + value) % 998244353 if length else prefix, prefix
+ 
+ 
+ class Keyboard:

@@ -67,19 +67,27 @@ def _merge(data, node, right):
 
 
 class Keyboard:
-    __slots__ = ("tree", "n")
+    __slots__ = ("tree", "n", "_digits")
 
     def __init__(self, text):
         if isinstance(text, str):
             text = text.encode()
         self.n = n = len(text)
+        self._digits = digits = n - text.count(66)
         self.tree = SegTreeTraversal(_merge, (0, 0, 0, 0), text,
-                                     storage=lambda capacity, identity: _KeyboardData(capacity, n))
+                                     storage=lambda capacity, identity: _KeyboardData(capacity, min(n, digits + 256)))
 
     def set(self, index, char):
         if isinstance(char, (str, bytes)):
             char = ord(char)
+        if char != 66 and not 49 <= char <= 57:
+            raise ValueError("expected digits 1..9 or B")
+        digits = self._digits + (char != 66) - self.tree.get(index)[1]
+        power = self.tree.data.power
+        if digits >= len(power):
+            power.append(power[-1] * 10 % 998244353)
         self.tree.set(index, char)
+        self._digits = digits
 
     def prod(self, left, right):
         back, length, value, _ = self.tree.prod(left, right)

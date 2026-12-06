@@ -18,7 +18,7 @@ class SegTreeTraversal:
         if len(data) != size << 1:
             raise ValueError('storage has incorrect length')
         if values is not None:
-            for (index, value) in enumerate(values):
+            for index, value in enumerate(values):
                 data[size + index] = value
         for node in range(size - 1, 0, -1):
             data[node] = merge(data, node << 1, data[node << 1 | 1])
@@ -102,9 +102,9 @@ class _KeyboardData:
         if isinstance(value, int):
             if value != 66 and (not 49 <= value <= 57):
                 raise ValueError('expected digits 1..9 or B')
-            (back, length, value, head) = (1, 0, 0, 0) if value == 66 else (0, 1, value - 48, 0)
+            back, length, value, head = (1, 0, 0, 0) if value == 66 else (0, 1, value - 48, 0)
         else:
-            (back, length, value, head) = value
+            back, length, value, head = value
         self.back[node] = back
         self.length[node] = length
         self.value[node] = value
@@ -112,7 +112,7 @@ class _KeyboardData:
             self.head[node] = head
 
 def _merge(data, node, right):
-    (back, length, value, _) = right
+    back, length, value, _ = right
     kept = data.length[node] - back
     if kept <= 0:
         return (data.back[node] - kept, length, value, 0)
@@ -139,21 +139,29 @@ def _merge(data, node, right):
     return (back, kept + length, (prefix * power[length] + value) % 998244353, prefix)
 
 class Keyboard:
-    __slots__ = ('tree', 'n')
+    __slots__ = ('tree', 'n', '_digits')
 
     def __init__(self, text):
         if isinstance(text, str):
             text = text.encode()
         self.n = n = len(text)
-        self.tree = SegTreeTraversal(_merge, (0, 0, 0, 0), text, storage=lambda capacity, identity: _KeyboardData(capacity, n))
+        self._digits = digits = n - text.count(66)
+        self.tree = SegTreeTraversal(_merge, (0, 0, 0, 0), text, storage=lambda capacity, identity: _KeyboardData(capacity, min(n, digits + 256)))
 
     def set(self, index, char):
         if isinstance(char, (str, bytes)):
             char = ord(char)
+        if char != 66 and (not 49 <= char <= 57):
+            raise ValueError('expected digits 1..9 or B')
+        digits = self._digits + (char != 66) - self.tree.get(index)[1]
+        power = self.tree.data.power
+        if digits >= len(power):
+            power.append(power[-1] * 10 % 998244353)
         self.tree.set(index, char)
+        self._digits = digits
 
     def prod(self, left, right):
-        (back, length, value, _) = self.tree.prod(left, right)
+        back, length, value, _ = self.tree.prod(left, right)
         return (back, length, value)
 
     def tolist(self):
@@ -169,17 +177,17 @@ class Keyboard:
 
 def main():
     stream = sys.stdin.buffer
-    (n, q) = map(int, stream.readline().split())
+    n, q = map(int, stream.readline().split())
     tree = Keyboard(stream.readline().strip())
     if tree.n != n:
         raise ValueError('unexpected string length')
     answers = []
     for _ in range(q):
-        (kind, first, second) = stream.readline().split()
+        kind, first, second = stream.readline().split()
         if kind == b'1':
             tree.set(int(first) - 1, second)
         else:
-            (_, length, value) = tree.prod(int(first) - 1, int(second))
+            _, length, value = tree.prod(int(first) - 1, int(second))
             answers.append(str(value if length else -1))
     sys.stdout.write('\n'.join(answers) + '\n')
 if __name__ == '__main__':

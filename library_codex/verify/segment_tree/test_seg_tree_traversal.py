@@ -158,6 +158,31 @@ def test_keyboard_sample():
     assert answers == [567, 2345678, 236323538, -1, 5678, 567891, 589, 125891]
 
 
+@pytest.mark.parametrize("n", [0, 1, 7, 257, 513])
+def test_keyboard_power_growth(n):
+    tree = Keyboard("B" * n)
+    power = tree.tree.data.power
+    assert len(power) == min(n, 256) + 1
+    assert tree._digits == 0
+    for i in range(n):
+        tree.set(i, "9")
+        assert tree._digits == i + 1
+        assert len(power) == max(min(n, 256), i + 1) + 1
+        assert tree.prod(0, i + 1) == normalize("9" * (i + 1))
+        assert tree.prod(0, n) == normalize("9" * (i + 1) + "B" * (n - i - 1))
+    assert list(power) == [pow(10, i, 998244353) for i in range(len(power))]
+    for i in range(n):
+        tree.set(i, "B")
+        assert tree._digits == n - i - 1
+        assert len(power) == n + 1
+        assert tree.prod(0, n) == normalize("B" * (i + 1) + "9" * (n - i - 1))
+    before = tree._digits, list(power), str(tree)
+    for index, value, error in ((-1, "1", IndexError), (n, "1", IndexError), (0, "0", ValueError)):
+        with pytest.raises(error):
+            tree.set(index, value)
+        assert (tree._digits, list(power), str(tree)) == before
+
+
 def test_standalone(tmp_path):
     from library_codex.tools.build_library_catalog import build_standalone_code
 

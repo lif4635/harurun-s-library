@@ -50,6 +50,18 @@ def test_reference_inventory_changes_select_own_tests():
     assert not plan["direct"]
 
 
+def test_keyboard_changes_select_example_and_benchmark_tests():
+    for path in ("verify/atcoder/abc434_g.py", "verify/atcoder/abc434_g_standalone.py",
+                 "verify/atcoder/build_keyboard.py", "verify/atcoder/benchmark_keyboard.py",
+                 "library_codex/benchmarks/seg_tree_traversal.py",
+                 "library_codex/benchmarks/experiments/keyboard_functions.py",
+                 "library_codex/benchmarks/experiments/keyboard_empty_prefix.patch",
+                 "library_codex/benchmarks/experiments/keyboard_lazy_powers.patch",
+                 "library_codex/benchmarks/experiments/keyboard_digit_powers.patch"):
+        assert relative_tests(CHECK_CHANGED.plan_for([path])) == {
+            "verify/segment_tree/test_seg_tree_traversal.py", "verify/test_keyboard_benchmark.py"}
+
+
 def test_source_module_key_accepts_only_public_modules():
     assert CHECK_CHANGED.source_module_key(
         "library_codex/segment_tree/SegTree.py"

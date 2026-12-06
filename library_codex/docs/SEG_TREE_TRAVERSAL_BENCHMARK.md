@@ -1,4 +1,79 @@
-# 子孫参照セグメント木のclass化
+# 子孫参照セグメント木・Keyboardの比較
+
+## 数字の個数を使った冪表の削減（2026-12-06）
+
+`Keyboard`の10の冪表を、文字列全長ではなく、初期列にある数字の個数に最大256項の余裕を加えた範囲で構築する。上限は文字列長。更新で数字が増え、表を超えるときだけ1項を追加する。`B`で削除した後の残存桁数ではなく、元の文字列に含まれる数字の個数を保持する。どの区間に残る数字もこの個数以下なので、全区間の結合に十分な表になる。
+
+結合処理・区間走査・公開`SegTreeTraversal`は変更しない。数字数は`Keyboard`全体で整数1個を持つだけで、ノードごとのobjectは増やさない。表を縮めず、更新時の拡張は償却O(1)。`array.append`の再確保が起きる1回は表の長さに比例するため、Keyboard例の更新は償却O(log² N)。通常の`SegTreeTraversal.set`自体の計算量には影響しない。
+
+256は初期表の直後への追加で再確保を起こしにくくするための余裕で、最適な値を探索した結果ではない。数字だけの入力では従来と同じ長さの表を用意する。
+
+### 同条件比較
+
+基準版はmain `51306ba7144dc5f56ca31f1fdba0efd871b9f171`のclass版。以前の3関数版ではない。`benchmark_keyboard.py --base`を追加し、指定したGit版の単独コードと作業中の単独コードを比較できるようにした。
+
+PyPy 7.3.19 / Python 3.11.11、WSL2、Ryzen 7 3700X。各5回を新しいprocessで直列実行し、順序を交互にする。時間は起動・JIT・入出力・終了込み。入力生成は除外し、RSSは子processの最大常駐メモリ。CPU固定・warmup・OS負荷の隔離は行っていない。以下は時間とRSSの中央値。
+
+大入力は800万文字・20万操作、更新と区間取得が半分ずつ。入力の6種類は既存の固定seed生成器と同じ。
+
+| 入力 | 変更前 | 変更後 | 時間の変化 | 変更前RSS | 変更後RSS |
+|---|---:|---:|---:|---:|---:|
+| mixed | 1.574299秒 | 1.581378秒 | +0.4% | 351608 KiB | 342216 KiB |
+| digits | 0.975634秒 | 0.951513秒 | -2.5% | 349184 KiB | 349592 KiB |
+| cancellation | 1.980987秒 | 1.997882秒 | +0.9% | 352360 KiB | 341724 KiB |
+| deletion_heavy | 0.736916秒 | 0.703934秒 | -4.5% | 343672 KiB | 315608 KiB |
+| deletion_runs | 0.841333秒 | 0.810749秒 | -3.6% | 347636 KiB | 327280 KiB |
+| all_backspace | 0.655823秒 | 0.632492秒 | -3.6% | 342524 KiB | 311320 KiB |
+
+削除中心の3ケースは約3.6〜4.5%短縮し、RSS中央値は約20〜30 MiB減った。mixed・cancellationは約0.4〜0.9%遅く、digitsのRSSは約0.4 MiB増えた。細かい時間差は実行時の揺れを含む。全入力で速くなる変更ではなく、Bが多いときの表と前計算の削減を主な採用理由とする。
+
+1000文字・2000操作の小入力も各5回測った。
+
+| 入力 | 変更前 | 変更後 | 変更前RSS | 変更後RSS |
+|---|---:|---:|---:|---:|
+| cancellation | 0.103914秒 | 0.117953秒 | 71148 KiB | 71520 KiB |
+| all_backspace | 0.076079秒 | 0.087519秒 | 70348 KiB | 70056 KiB |
+
+小入力は約11〜14ミリ秒、約13.5〜15.0%遅かった。更新時の個数管理を含む変更全体の比較であり、遅くなった時間を特定の命令だけへ帰属させてはいない。小入力の負担を減らす余地は残る。
+
+大入力60回・小入力20回すべてで全出力を照合した。大入力の期待値はimport版Keyboardで作るため、独立な正当性確認ではない。独立な文字列処理との比較は専用testで行う。公式全ケース・オンラインAC・上位提出との比較は今回行っていない。
+
+生データは`verify/library_checker/benchmarks/comparisons/keyboard-digit-powers-{case}.json`、小入力は`keyboard-digit-powers-small-{case}.json`。実行環境、基準Git版、入力・全出力・sourceのhash、各回の時間とRSSを残した。
+
+### 試して採用しなかった形
+
+同じcancellationの最大入力を各3回、基準版と交互に測った。下表の時間・RSSはそれぞれの組の中央値。異なる組の絶対時間同士から優劣を計算しない。
+
+| 案 | 基準版 | 候補 | 基準版RSS | 候補RSS |
+|---|---:|---:|---:|---:|
+| 空文字列の連結・0からの連結で剰余を省く | 1.886703秒 | 1.946938秒 | 352328 KiB | 352968 KiB |
+| mergeごとに必要な指数を調べて冪表を伸ばす | 1.900062秒 | 2.005139秒 | 352324 KiB | 340440 KiB |
+| 数字の個数を上限とするが初期の余裕を置かない | 2.052134秒 | 1.932856秒 | 352264 KiB | 351360 KiB |
+
+最初の2案はこの比較で約3.2%、約5.5%遅く、不採用。3案目の方針は使うが、採用版には上記の余裕を加えた。余裕0と256を同じ組で直接比較したわけではなく、最適性は主張しない。
+
+- [空の連結を省く案](../../verify/library_checker/benchmarks/comparisons/keyboard-empty-prefix-probe.json)
+- [merge内で表を伸ばす案](../../verify/library_checker/benchmarks/comparisons/keyboard-lazy-powers-probe.json)
+- [初期の余裕なし](../../verify/library_checker/benchmarks/comparisons/keyboard-digit-powers-probe.json)
+
+各案の差分は`benchmarks/experiments/keyboard_{empty_prefix,lazy_powers,digit_powers}.patch`に残した。testでは基準版へ差分を適用し、変更後のsourceと依存のhashが各記録と一致することを検査する。今回の試行は合計98回で、いずれも全出力が一致した。
+
+### 継続検証
+
+全Bから数字だけの列へ更新し、その後全Bへ戻すtestを追加した。長さ0・1・7・257・513で、初期の余裕の境界、1項ずつの拡張、表を縮めないこと、不正な更新で状態が変わらないこと、列全体と各接頭区間の取得結果を確認する。保存済み単独コードとの同期検査も維持する。
+
+Keyboardのdriver・生成器・比較器だけを変更した場合も、差分検査が専用testを選ぶようにした。基準Git版の取得と交互の実行順は小さい入力で検査する。Git履歴がない配布ZIPでは、基準版を必要とするtestだけをskipする。
+
+`check_changed.py`は292 passed。catalogは記事を変更した1件だけ再生成し、単独コード・catalog・Codon配布物の同期と説明監査も成功した。公開API・Library Checkerの解答は変えていないため、その公式ケースは再実行していない。全ライブラリのfull検査とCodon実機検証も行っていない。
+
+```sh
+pypy3 verify/atcoder/build_keyboard.py
+pypy3 -m pytest -q library_codex/verify/segment_tree/test_seg_tree_traversal.py library_codex/verify/test_keyboard_benchmark.py
+pypy3 -m verify.atcoder.benchmark_keyboard --case deletion_heavy --base 51306ba7144dc5f56ca31f1fdba0efd871b9f171 --repeat 5 --output verify/library_checker/benchmarks/comparisons/keyboard-digit-powers-deletion_heavy.json
+pypy3 -m verify.atcoder.benchmark_keyboard --n 1000 --q 2000 --case cancellation --base 51306ba7144dc5f56ca31f1fdba0efd871b9f171 --repeat 5 --output verify/library_checker/benchmarks/comparisons/keyboard-digit-powers-small-cancellation.json
+```
+
+他の入力は`--case`と出力名を変える。基準版はGitから取得し、比較対象側は作業中の提出コードを使うため、必ず先に`build_keyboard.py`を実行する。
 
 ## 削除中心入力の追加検証（2026-12-04）
 

@@ -1,0 +1,29 @@
+diff --git a/verify/atcoder/abc434_g.py b/verify/atcoder/abc434_g.py
+--- a/verify/atcoder/abc434_g.py
++++ b/verify/atcoder/abc434_g.py
+@@ -12,11 +12,7 @@ class _KeyboardData:
+         self.length = array("I", [0]) * capacity
+         self.value = array("I", [0]) * capacity
+         self.head = array("I", [0]) * (capacity >> 1)
+-        self.power = power = array("I", [1]) * (n + 1)
+-        p = 1
+-        for i in range(n):
+-            p = p * 10 % 998244353
+-            power[i + 1] = p
++        self.power = array("I", [1])
+ 
+     def __len__(self):
+         return len(self.back)
+@@ -45,6 +41,12 @@ def _merge(data, node, right):
+         return data.back[node] - kept, length, value, 0
+     back = data.back[node]
+     power = data.power
++    needed = max(kept, length)
++    if needed >= len(power):
++        p = power[-1]
++        for _ in range(len(power), needed + 1):
++            p = p * 10 % 998244353
++            power.append(p)
+     prefix = data.value[node]
+     if kept != data.length[node]:
+         count = kept
