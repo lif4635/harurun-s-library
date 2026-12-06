@@ -226,7 +226,7 @@ pypy3 library_codex/benchmarks/compare_dirichlet_indices.py --sizes 10000 --vari
 
 この入力では積が約9.0%、逆元が約5.9%短縮した。積のRSS中央値は約14.7 MiB増えた。5回中の最大RSSも457120 → 458804 KiBと約1.6 MiB増えており、省メモリ化ではない。逆元の最大RSSは378636 → 377676 KiB。入力や実行ごとのばらつきがあるため、すべての公式ケースでこの比率になるとは扱わない。
 
-[全20回とsource・入力・出力・checkerのhash](../../verify/library_checker/benchmarks/comparisons/dirichlet-split-standalone.json)を保存した。現行側のsource hashは前掲の公式全件検証・反復測定の単独コードとも一致する。
+[全20回とsource・入力・出力・checkerのhash](../../verify/library_checker/benchmarks/comparisons/dirichlet-split-standalone.json)を保存した。分割後側のsource hashは、この時点の公式全件検証・反復測定の単独コードとも一致する。
 
 `compare_official_versions.py`は他の問題でも、保存済みの提出コードと作業中のsourceを比較できる。`--base`を含むGit履歴と生成済み公式ケースが必要。現行側は実行時の作業treeから生成されるので、過去の結果を再現するときは対象版へ戻した別checkoutで実行する。計時の途中でも、完了した各試行と`complete: false`を保存し、最後に`true`へ変える。
 
@@ -234,7 +234,7 @@ pypy3 library_codex/benchmarks/compare_dirichlet_indices.py --sizes 10000 --vari
 pypy3 library_codex/benchmarks/compare_official_versions.py dirichlet_convolution_and_prefix_sums dirichlet_inverse_and_prefix_sums --base 983be3210175f00da93a373e760b6e62fc5800cd --official /path/to/library-checker-problems --case max_03 --repeat 5 --output verify/library_checker/benchmarks/comparisons/dirichlet-split-standalone.json
 ```
 
-### 2026-12-06の公式反復測定
+### 2026-12-06のループ分割後の公式反復測定
 
 更新後の全件検証で遅かった各3ケースを5回ずつ、単独提出コードで直列測定した。起動・JIT・入出力を含み、30回すべて公式checkerを通過した。
 
@@ -243,12 +243,67 @@ pypy3 library_codex/benchmarks/compare_official_versions.py dirichlet_convolutio
 | Dirichlet積 | 12.101秒 | 12.876秒 | 448.2 MiB |
 | Dirichlet逆元 | 9.681秒 | 10.037秒 | 369.8 MiB |
 
-- [積の現在の生データ](../../verify/library_checker/benchmarks/dirichlet_convolution_and_prefix_sums.json)
-- [逆元の現在の生データ](../../verify/library_checker/benchmarks/dirichlet_inverse_and_prefix_sums.json)
+- [積のこの時点の生データ](https://github.com/lif4635/harurun-s-library/blob/4033719eaae126f77527fd508d14bcaaecaf0363/verify/library_checker/benchmarks/dirichlet_convolution_and_prefix_sums.json)
+- [逆元のこの時点の生データ](https://github.com/lif4635/harurun-s-library/blob/4033719eaae126f77527fd508d14bcaaecaf0363/verify/library_checker/benchmarks/dirichlet_inverse_and_prefix_sums.json)
 
 積の10秒切りは未達。逆元も全件検証では10.293秒、反復測定では10.037秒の試行があり、全試行10秒未満ではない。前日とは負荷や選択ケースが揃っていないため、前日の公式中央値と今回の値の比は採用判断に使わない。
 
-同じmoduleを含む乗法的関数の総和2問題も各3ケース×5回を再測定し、4問題合計60回すべて公式checkerを通過した。これで[公式ベンチマーク一覧](../../verify/library_checker/benchmarks/README.md)のsource hashは現在の単独コードと一致する。全公式ケースを5回ずつ測ったわけではない。
+同じmoduleを含む乗法的関数の総和2問題も各3ケース×5回を再測定し、4問題合計60回すべて公式checkerを通過した。この時点で[公式ベンチマーク一覧](../../verify/library_checker/benchmarks/README.md)のsource hashの古さを解消した。全公式ケースを5回ずつ測ったわけではない。
+
+## 提出コードの入出力と一時メモリ
+
+2026-12-06、`4033719`の提出コードと比較した。演算本体と公開APIは変えず、積・逆元のdriverで既存の`IntegerInput.read_ints`を利用する。
+
+- 表の内部サイズが8192以上の入力行だけ、`BytesIO`と個数指定の`read_ints`で読む。小さい行は従来の`map(int, read().split())`を使う。
+- `BytesIO`へ渡すのは1行だけ。後続の行や次のケースを先読みしない。入力行のbytes自体は保持するが、整数ごとのbytes一覧を作らない。
+- 出力は8192要素ずつ書く。全出力の文字列一覧と結合文字列を同時に保持しない。
+
+閾値の最適性や入力処理単独の効果は未検証。以下は入力処理と出力分割を合わせた変更の比較。
+
+### 同じ公式入力での比較
+
+PyPy 7.3.19 / Python 3.11.11、WSL2、Ryzen 7 3700X。起動・JIT・入出力を含む新しいprocessを直列に起動し、変更前後の順序を交互にして各5回測定した。CPU固定やwarmupは行わず、RSSはprocess全体の最大値をGNU timeで測る。表は時間・RSSとも5回の中央値。
+
+| 問題・ケース | 変更前 | 変更後 | 変更前RSS | 変更後RSS |
+|---|---:|---:|---:|---:|
+| 積・max_03 | 11.575915秒 | 11.146327秒 | 458664 KiB | 215428 KiB |
+| 逆元・max_03 | 9.284943秒 | 8.972744秒 | 377440 KiB | 225268 KiB |
+| 積・small_00 | 0.091041秒 | 0.105126秒 | 74148 KiB | 74000 KiB |
+| 逆元・small_00 | 0.100203秒 | 0.099443秒 | 75036 KiB | 74636 KiB |
+| 積・many_00 | 0.544525秒 | 0.569367秒 | 83420 KiB | 85384 KiB |
+| 逆元・many_00 | 0.583861秒 | 0.598050秒 | 86100 KiB | 85440 KiB |
+
+最大入力のRSS中央値は積で約53%、逆元で約40%減った。時間はそれぞれ約3.7%、約3.4%短縮した。一方、小入力の積は約14ミリ秒、多数ケースでは積が約4.6%、逆元が約2.4%遅かった。全入力で高速化したとは扱わず、大きい入力の一時メモリ削減を主な採用理由とする。
+
+最大入力の積は引き続き10秒切り未達。逆元も変更後5回のうち2回は10秒を超えた。以前の測定とは負荷が揃っていないため、以前の絶対時間との比を改善率に使わない。
+
+- [max_03の20回](../../verify/library_checker/benchmarks/comparisons/dirichlet-stream-io.json)
+- [small_00の20回](../../verify/library_checker/benchmarks/comparisons/dirichlet-stream-io-small.json)
+- [many_00の20回](../../verify/library_checker/benchmarks/comparisons/dirichlet-stream-io-many.json)
+
+全60回が公式checkerと時間制限を通過し、同じ問題・ケースの出力hashはすべて一致した。各記録に実行環境、source・入力・出力・checkerのhash、全試行の時間とRSSを保存する。オンライン提出やC++上位提出との新しい比較は行っていない。
+
+driver専用testでは、入力の切替と出力分割の境界をまたぐ複数ケースを、packageを使わない単独コードで検査する。CRLF、タブ、正符号、最終改行なしを含み、積は単位元との積、逆元は2の冪にだけ係数を持つ単純な級数を独立な期待値にする。数値だけでなく、空白・改行まで照合する。
+
+`check_changed.py`は112 passed。単独提出コード・catalog・Codon配布物の同期と説明監査も成功した。公開moduleのsourceは不変で、APIやcatalogの再生成は不要だった。変更した2問題は公式24+25ケースをすべて再実行し、checkerと時間制限を通過した。全件検証中の最大時間は積12.064秒、逆元9.608秒。メモリ制限の強制、ライブラリ全体のfull検査、Codon実機検証は行っていない。
+
+その全件検証で遅かった各3ケースを5回ずつ測定し、30回すべて公式checkerを通過した。
+
+| 問題 | ケース別中央値の最大 | 15回中の最大時間 | 15回中の最大RSS |
+|---|---:|---:|---:|
+| Dirichlet積 | 10.826秒 | 11.161秒 | 212.0 MiB |
+| Dirichlet逆元 | 9.198秒 | 9.349秒 | 230.4 MiB |
+
+- [積の反復測定](../../verify/library_checker/benchmarks/dirichlet_convolution_and_prefix_sums.json)
+- [逆元の反復測定](../../verify/library_checker/benchmarks/dirichlet_inverse_and_prefix_sums.json)
+
+ここでの逆元は全15回が10秒未満だが、前掲の新旧比較には10秒超の試行がある。常に10秒未満という保証にはしない。比較記録・全件検証・反復測定のsource hashは生成済み単独コードと一致する。演算moduleを変更していないため、乗法的関数の総和2問題は今回は再実行していない。
+
+```sh
+pypy3 library_codex/benchmarks/compare_official_versions.py dirichlet_convolution_and_prefix_sums dirichlet_inverse_and_prefix_sums --base 4033719eaae126f77527fd508d14bcaaecaf0363 --official /path/to/library-checker-problems --case max_03 --repeat 5 --output verify/library_checker/benchmarks/comparisons/dirichlet-stream-io.json
+pypy3 library_codex/benchmarks/compare_official_versions.py dirichlet_convolution_and_prefix_sums dirichlet_inverse_and_prefix_sums --base 4033719eaae126f77527fd508d14bcaaecaf0363 --official /path/to/library-checker-problems --case small_00 --repeat 5 --output verify/library_checker/benchmarks/comparisons/dirichlet-stream-io-small.json
+pypy3 library_codex/benchmarks/compare_official_versions.py dirichlet_convolution_and_prefix_sums dirichlet_inverse_and_prefix_sums --base 4033719eaae126f77527fd508d14bcaaecaf0363 --official /path/to/library-checker-problems --case many_00 --repeat 5 --output verify/library_checker/benchmarks/comparisons/dirichlet-stream-io-many.json
+```
 
 ## 再実行
 

@@ -274,6 +274,46 @@ def test_driver_input_output_contracts(tmp_path, name, data, expected):
     assert result.stdout.split() == expected.split()
 
 
+@pytest.mark.parametrize("name", ["dirichlet_convolution_and_prefix_sums", "dirichlet_inverse_and_prefix_sums"])
+def test_dirichlet_driver_chunk_boundaries(tmp_path, name):
+    from math import isqrt
+
+    source, _ = lc.solution(name)
+    assert "from library_codex" not in source
+    path = tmp_path / "main.py"
+    path.write_text(source)
+    mod = 998244353
+    coefficient = 123456789
+    rng = random.Random(605329)
+    sizes = (1, 4, 4095**2, 4096**2, 4097**2, 16)
+    lines = [str(len(sizes))]
+    expected = []
+    for n in sizes:
+        square = isqrt(n)
+        count = square + n // (square + 1)
+        values = [i if i <= square else n // (count + 1 - i) for i in range(1, count + 1)]
+        lines.append(str(n))
+        if "convolution" in name:
+            lines.append(" ".join("1" for _ in values))
+            answer = [rng.randrange(mod) for _ in values]
+            lines.append("\t".join("+" + str(v) for v in answer))
+        else:
+            lines.append(" ".join(str(1 if v == 1 else coefficient + 1) for v in values))
+            sums = []
+            term = 1
+            total = 0
+            for _ in range(n.bit_length()):
+                total = (total + term) % mod
+                sums.append(total)
+                term = term * (-coefficient) % mod
+            answer = [sums[v.bit_length() - 1] for v in values]
+        expected.append(" ".join(map(str, answer)))
+    data = "\r\n".join(lines)
+    result = subprocess.run([sys.executable, str(path)], input=data, text=True,
+                            capture_output=True, check=True, cwd=tmp_path, timeout=30)
+    assert result.stdout == "\n".join(expected) + "\n"
+
+
 @pytest.mark.parametrize("name", [
     "point_set_range_composite_large_array",
     "range_affine_range_sum_large_array",

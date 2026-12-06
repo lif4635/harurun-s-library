@@ -1,70 +1,107 @@
 {
   "schemaVersion": 1,
   "problem": "dirichlet_inverse_and_prefix_sums",
-  "measuredAt": "2026-12-05T18:33:09.722036+00:00",
+  "measuredAt": "2026-12-06T02:15:54.191579+00:00",
   "environment": {
     "runtime": "Python 3.11.11 (7.3.19+dfsg-1~ppa1~ubuntu24.04, Feb 26 2025, 21:45:06)\n[PyPy 7.3.19 with GCC 13.3.0]",
     "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
     "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
     "machine": "x86_64"
   },
-  "sourceSha256": "dda5c2a8294c31c6196cd7898101d9b54ef70eed739eb8a396a60a9bf13cedc4",
+  "sourceSha256": "2936028a715a87a0cf34585e72b57a61a5aac0362f7dcc99987c1f89e394bcf8",
   "modules": [
+    "library_codex.algorithm.IntegerInput",
     "library_codex.prime.Sieve",
     "library_codex.number_theory.MultiplicativeFunctions"
   ],
   "problemVersion": "ad7ebb0f3d8f247d9f63564b8b609d24d316bd276d10c2000013d27969f9d5bc",
   "officialHashSha256": "032c685907ebc70df7c10446928c10dc435cd2ad5808708f13e089c6ca569fb0",
   "checkerSha256": "9141417f9200aa8cd1ddcb4cf20607f975d65fc9001a99099af0ac03f969f70b",
-  "verificationSha256": "2eae3d8ce815642767e76ee22b382df573a8ebd6c9e7a20d7f69af5292fc7587",
+  "verificationSha256": "124b43ebb0c10e3c85d3919403ce3592de4e0ab1a6061fd068627b64f1b593da",
   "upstreamRevision": "1814c4e5205517e368bb57a8d1127eb961cfeaae",
   "repeat": 5,
   "seed": 92471,
   "officialCases": 25,
   "selection": "slowest cases in preceding full verification",
   "selectedCases": [
-    "max_03",
-    "random_03",
-    "max_02"
+    "max_00",
+    "max_01",
+    "random_03"
   ],
   "timeLimitSeconds": 30.0,
   "protocol": "sequential fresh PyPy processes; startup, JIT and I/O included; shuffled case order; official checker; peak RSS from GNU time; memory limit not enforced",
   "results": [
     {
-      "case": "max_03",
-      "inputSha256": "b555dc1399b2bd9a4e31394ecb90647c379dc41f9007fb93f0890772f558340a",
-      "expectedSha256": "4644238132abbf5070b4af66618aeb2e6075b815a6ae71ef0cba55f1b476e9ad",
+      "case": "max_00",
+      "inputSha256": "ac3d3aceada7135ebc8e580aac90344013c660219908543e607fc6c7c5b29bf4",
+      "expectedSha256": "15350449907cbf3856603061adb494f09ec9bea097b9b585c59dde68326396e5",
       "samples": [
         {
-          "seconds": 9.905759599991143,
-          "peakRssKiB": 377448,
-          "outputSha256": "4644238132abbf5070b4af66618aeb2e6075b815a6ae71ef0cba55f1b476e9ad"
+          "seconds": 9.194296978996135,
+          "peakRssKiB": 225140,
+          "outputSha256": "15350449907cbf3856603061adb494f09ec9bea097b9b585c59dde68326396e5"
         },
         {
-          "seconds": 9.438577802968211,
-          "peakRssKiB": 377288,
-          "outputSha256": "4644238132abbf5070b4af66618aeb2e6075b815a6ae71ef0cba55f1b476e9ad"
+          "seconds": 9.317261203948874,
+          "peakRssKiB": 225236,
+          "outputSha256": "15350449907cbf3856603061adb494f09ec9bea097b9b585c59dde68326396e5"
         },
         {
-          "seconds": 9.421365678019356,
-          "peakRssKiB": 377504,
-          "outputSha256": "4644238132abbf5070b4af66618aeb2e6075b815a6ae71ef0cba55f1b476e9ad"
+          "seconds": 9.062228039023466,
+          "peakRssKiB": 225176,
+          "outputSha256": "15350449907cbf3856603061adb494f09ec9bea097b9b585c59dde68326396e5"
         },
         {
-          "seconds": 9.819596173998434,
-          "peakRssKiB": 377324,
-          "outputSha256": "4644238132abbf5070b4af66618aeb2e6075b815a6ae71ef0cba55f1b476e9ad"
+          "seconds": 9.058593367051799,
+          "peakRssKiB": 225268,
+          "outputSha256": "15350449907cbf3856603061adb494f09ec9bea097b9b585c59dde68326396e5"
         },
         {
-          "seconds": 9.558870462002233,
-          "peakRssKiB": 378644,
-          "outputSha256": "4644238132abbf5070b4af66618aeb2e6075b815a6ae71ef0cba55f1b476e9ad"
+          "seconds": 9.160837342962623,
+          "peakRssKiB": 225332,
+          "outputSha256": "15350449907cbf3856603061adb494f09ec9bea097b9b585c59dde68326396e5"
         }
       ],
-      "medianSeconds": 9.558870462002233,
-      "minSeconds": 9.421365678019356,
-      "maxSeconds": 9.905759599991143,
-      "peakRssKiB": 378644
+      "medianSeconds": 9.160837342962623,
+      "minSeconds": 9.058593367051799,
+      "maxSeconds": 9.317261203948874,
+      "peakRssKiB": 225332
+    },
+    {
+      "case": "max_01",
+      "inputSha256": "9d24a2854d6ca7aa29409dcde7dc7f5b859ee24169acf8669becb92c6e39d3fd",
+      "expectedSha256": "1d2c0be862833676436cdb45a88f318da1d2351e5ea3189a04ca903c57ed972f",
+      "samples": [
+        {
+          "seconds": 9.129472836968489,
+          "peakRssKiB": 225392,
+          "outputSha256": "1d2c0be862833676436cdb45a88f318da1d2351e5ea3189a04ca903c57ed972f"
+        },
+        {
+          "seconds": 9.07857332500862,
+          "peakRssKiB": 225232,
+          "outputSha256": "1d2c0be862833676436cdb45a88f318da1d2351e5ea3189a04ca903c57ed972f"
+        },
+        {
+          "seconds": 8.912198317004368,
+          "peakRssKiB": 225296,
+          "outputSha256": "1d2c0be862833676436cdb45a88f318da1d2351e5ea3189a04ca903c57ed972f"
+        },
+        {
+          "seconds": 8.9858620929881,
+          "peakRssKiB": 225356,
+          "outputSha256": "1d2c0be862833676436cdb45a88f318da1d2351e5ea3189a04ca903c57ed972f"
+        },
+        {
+          "seconds": 9.176032840972766,
+          "peakRssKiB": 225300,
+          "outputSha256": "1d2c0be862833676436cdb45a88f318da1d2351e5ea3189a04ca903c57ed972f"
+        }
+      ],
+      "medianSeconds": 9.07857332500862,
+      "minSeconds": 8.912198317004368,
+      "maxSeconds": 9.176032840972766,
+      "peakRssKiB": 225392
     },
     {
       "case": "random_03",
@@ -72,71 +109,35 @@
       "expectedSha256": "464c3c13ff565b8c9c21c01c4073bb84895bcdcaca1e5b8398bcbf8b92bb3f01",
       "samples": [
         {
-          "seconds": 10.03748086100677,
-          "peakRssKiB": 342628,
+          "seconds": 9.005805086053442,
+          "peakRssKiB": 235972,
           "outputSha256": "464c3c13ff565b8c9c21c01c4073bb84895bcdcaca1e5b8398bcbf8b92bb3f01"
         },
         {
-          "seconds": 9.929459002974909,
-          "peakRssKiB": 342500,
+          "seconds": 8.942713172989897,
+          "peakRssKiB": 235804,
           "outputSha256": "464c3c13ff565b8c9c21c01c4073bb84895bcdcaca1e5b8398bcbf8b92bb3f01"
         },
         {
-          "seconds": 9.68139413598692,
-          "peakRssKiB": 342536,
+          "seconds": 9.31153250503121,
+          "peakRssKiB": 235668,
           "outputSha256": "464c3c13ff565b8c9c21c01c4073bb84895bcdcaca1e5b8398bcbf8b92bb3f01"
         },
         {
-          "seconds": 9.459661560016684,
-          "peakRssKiB": 342624,
+          "seconds": 9.197598691971507,
+          "peakRssKiB": 235960,
           "outputSha256": "464c3c13ff565b8c9c21c01c4073bb84895bcdcaca1e5b8398bcbf8b92bb3f01"
         },
         {
-          "seconds": 9.604226630995981,
-          "peakRssKiB": 342584,
+          "seconds": 9.348551905015483,
+          "peakRssKiB": 235932,
           "outputSha256": "464c3c13ff565b8c9c21c01c4073bb84895bcdcaca1e5b8398bcbf8b92bb3f01"
         }
       ],
-      "medianSeconds": 9.68139413598692,
-      "minSeconds": 9.459661560016684,
-      "maxSeconds": 10.03748086100677,
-      "peakRssKiB": 342628
-    },
-    {
-      "case": "max_02",
-      "inputSha256": "c9d9d9a48e03f7061222687d2db393697ff55cff5be4138098d9b39b846d6773",
-      "expectedSha256": "a3d046f0b96a7d9aa2ca2c08d2f7e97206150f4fd6701ab9212be9895353e4a7",
-      "samples": [
-        {
-          "seconds": 9.152969499991741,
-          "peakRssKiB": 377276,
-          "outputSha256": "a3d046f0b96a7d9aa2ca2c08d2f7e97206150f4fd6701ab9212be9895353e4a7"
-        },
-        {
-          "seconds": 9.73599799600197,
-          "peakRssKiB": 377636,
-          "outputSha256": "a3d046f0b96a7d9aa2ca2c08d2f7e97206150f4fd6701ab9212be9895353e4a7"
-        },
-        {
-          "seconds": 9.500985786959063,
-          "peakRssKiB": 377224,
-          "outputSha256": "a3d046f0b96a7d9aa2ca2c08d2f7e97206150f4fd6701ab9212be9895353e4a7"
-        },
-        {
-          "seconds": 9.60852435400011,
-          "peakRssKiB": 377496,
-          "outputSha256": "a3d046f0b96a7d9aa2ca2c08d2f7e97206150f4fd6701ab9212be9895353e4a7"
-        },
-        {
-          "seconds": 9.685149387980346,
-          "peakRssKiB": 377536,
-          "outputSha256": "a3d046f0b96a7d9aa2ca2c08d2f7e97206150f4fd6701ab9212be9895353e4a7"
-        }
-      ],
-      "medianSeconds": 9.60852435400011,
-      "minSeconds": 9.152969499991741,
-      "maxSeconds": 9.73599799600197,
-      "peakRssKiB": 377636
+      "medianSeconds": 9.197598691971507,
+      "minSeconds": 8.942713172989897,
+      "maxSeconds": 9.348551905015483,
+      "peakRssKiB": 235972
     }
   ]
 }
