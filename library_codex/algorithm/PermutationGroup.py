@@ -14,10 +14,6 @@ def simplify_permutation_subgroup(n, permutations, force_size_n=True):
     if n < 1:
         raise ValueError("n must be positive")
     identity = list(range(n))
-    for permutation in permutations:
-        if len(permutation) != n or sorted(permutation) != identity:
-            raise ValueError("every generator must be a permutation of range(n)")
-
     elimination = [[None] * index for index in range(n)]
 
     def insert(permutation, size, table):
@@ -36,6 +32,8 @@ def simplify_permutation_subgroup(n, permutations, force_size_n=True):
                 permutation[index] = next_permutation[permutation[index]]
 
     for permutation in permutations:
+        if len(permutation) != n or sorted(permutation) != identity:
+            raise ValueError("every generator must be a permutation of range(n)")
         insert(list(permutation), n, elimination)
 
     result = [[] for _ in range(n)]

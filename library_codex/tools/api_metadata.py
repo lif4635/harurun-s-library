@@ -2022,7 +2022,8 @@ API_DETAILS_BY_SYMBOL.update({
         "argumentDescriptions": {
             "n": "置換が作用する点の個数。1以上。",
             "permutations": (
-                "許された置換を並べたlist。各pは0からn-1を1回ずつ含み、点iをp[i]へ移す。空listも可。"
+                "許された置換を順に返すiterable。list・tuple・generatorを渡せる。"
+                "各pは長さnの列で、0からn-1を1回ずつ含み、点iをp[i]へ移す。空も可。1回だけ走査する。"
             ),
             "force_size_n": (
                 "Trueなら全代表置換を長さnで返す。Falseならlevels[i]の固定済み末尾を省き、"

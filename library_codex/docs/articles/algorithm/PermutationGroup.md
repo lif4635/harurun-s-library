@@ -56,10 +56,21 @@ restored = [[p + list(range(i + 1, 3)) for p in level] for i, level in enumerate
 ## 注意点
 
 - Nは1以上。各入力置換は長さNで、0からN-1を1回ずつ含む必要がある。
-- 入力するのは生成元のlist。1回だけ読めるiteratorは渡さない。
+- 生成元はlist・tuple・generatorで渡せる。全生成元をlistへ保存する必要はなく、入力を1回だけ走査する。各置換自体は長さNのlistやtupleにする。
 - 生成元が空でも、何もしない恒等置換は作れる。群の要素数は1。N=1なら返り値は`[[]]`。
 - 同じ色の駒など、区別できない要素を含む配置の数は、置換の総数とは一致しない場合がある。
 - 入力listは変更しない。返った代表は呼出し側で使える通常の整数list。
+
+## 生成元を順に渡す
+
+```python
+stream = (p for p in generators)
+streamed = simplify_permutation_subgroup(3, stream)
+```
+
+- `streamed == levels`。返り値の形式・代表の選び方はlistで渡す場合と同じ。
+- 生成元を読み込むたびに検査・取り込みを行う。iteratorは消費され、再利用できない。
+- 不正な置換で`ValueError`になった場合、その置換まで読み込んだ状態で止まる。入力iteratorを巻き戻さない。
 
 ## 計算量の上界
 

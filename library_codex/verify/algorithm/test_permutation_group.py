@@ -88,6 +88,7 @@ def test_article_examples_and_standalone():
     assert sorted(namespace["fixing_two"]) == [[0, 1, 2], [1, 0, 2]]
     assert namespace["lengths"] == [[], [2, 2], [3, 3, 3]]
     assert namespace["restored"] == namespace["levels"]
+    assert namespace["streamed"] == namespace["levels"]
     source, _ = build_standalone_code(root / "algorithm/PermutationGroup.py", root)
     assert "from library_codex" not in source
     standalone = {}
@@ -108,3 +109,64 @@ def test_symmetric_group_three_has_stabilizer_chain_sizes_three_and_two():
 
 def test_no_redundant_camel_case_alias():
     assert not hasattr(permutation_group_module, "SimplifyPermutationSubgroup")
+
+
+@pytest.mark.parametrize("force_size_n", [False, True])
+def test_one_pass_generators(force_size_n):
+    rng = random.Random(71207)
+    for n in range(1, 7):
+        for _ in range(12):
+            generators = [rng.sample(range(n), n) for _ in range(rng.randrange(5))]
+            expected = simplify_permutation_subgroup(n, generators, force_size_n)
+            assert simplify_permutation_subgroup(n, iter(generators), force_size_n) == expected
+            assert simplify_permutation_subgroup(n, (tuple(p) for p in generators), force_size_n) == expected
+            restored = [p + list(range(len(p), n)) for level in expected for p in level]
+            assert _closure(n, restored) == _closure(n, generators)
+
+
+def test_stream_is_not_restarted_and_reused_buffer_is_copied():
+    class Stream:
+        def __init__(self):
+            self.started = False
+            self.buffer = [0, 1, 2]
+            self.position = 0
+
+        def __iter__(self):
+            assert not self.started
+            self.started = True
+            return self
+
+        def __next__(self):
+            if self.position == 2:
+                raise StopIteration
+            self.buffer[:] = ([1, 0, 2], [0, 2, 1])[self.position]
+            self.position += 1
+            return self.buffer
+
+    stream = Stream()
+    result = simplify_permutation_subgroup(3, stream)
+    assert result == simplify_permutation_subgroup(3, [[1, 0, 2], [0, 2, 1]])
+    assert stream.buffer == [0, 2, 1]
+    stream.buffer[:] = [2, 1, 0]
+    assert result == simplify_permutation_subgroup(3, [[1, 0, 2], [0, 2, 1]])
+
+
+def test_stream_stops_at_invalid_generator():
+    def stream():
+        yield [1, 0, 2]
+        yield [0, 0, 2]
+        raise AssertionError("must stop at the invalid generator")
+
+    with pytest.raises(ValueError, match="every generator"):
+        simplify_permutation_subgroup(3, stream())
+
+
+def test_standalone_accepts_generator():
+    from library_codex.tools.build_library_catalog import build_standalone_code
+
+    root = Path(__file__).resolve().parents[2]
+    source, _ = build_standalone_code(root / "algorithm/PermutationGroup.py", root)
+    namespace = {}
+    exec(source, namespace)
+    generators = [[1, 0, 2], [0, 2, 1]]
+    assert namespace["simplify_permutation_subgroup"](3, iter(generators)) == simplify_permutation_subgroup(3, generators)
