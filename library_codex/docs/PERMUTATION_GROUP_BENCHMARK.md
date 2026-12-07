@@ -45,3 +45,35 @@ taskset -c 2 pypy3 library_codex/benchmarks/compare_permutation_group.py --repea
 ```
 
 [全80試行・環境・入力とsourceのhash](../../verify/library_checker/benchmarks/comparisons/permutation-group-stream.json)。より鋭い計算量評価と群構築本体の高速化は未実施。
+
+## 作業配列の確保を減らす案
+
+2026-12-08測定。生成元iterator対応後の`ee5b7d42a1b8114b3087f9157d9fd8f6849519e1`を基準に、内部の`insert`で逆置換計算に使う配列を変更した。公開実装へは採用しなかった。
+
+- 遅延確保: 最初から`permutation[:]`を作らず、既存の代表と衝突して消去が必要になったときだけ配列を確保する。
+- 共用: 関数の開始時に長さNの配列を1つ作り、全`insert`で再利用する。消去のたびに必要な先頭部分を上書きする。
+- 対照: 同じ現行sourceをGit revisionと作業ファイルからそれぞれ読み込み、別processで測る。生データの`after_list`もこの時点では現行版と同一sourceで、新たな採用版ではない。
+
+前節と同じPyPy・CPU・OSで、CPU 2固定、各条件5回、1 processずつ、事前warmupなし。入力生成・関数呼出し・JITを含み、source読込とhash計算を除く。すべてlist入力に揃えた。4方式・7入力の全140試行で、入力hashと返却表全体のhashが一致し、群の位数も各入力の既知の値と一致した。
+
+各5回の時間中央値、単位は秒。
+
+| 入力 | 現行版 | 同一sourceの対照 | 遅延確保 | 共用 |
+| --- | ---: | ---: | ---: | ---: |
+| N=3、500回呼出し | 0.1060 | 0.1209 | 0.0984 | 0.1002 |
+| N=64、対称群の2生成元 | 4.9226 | 4.7528 | 4.6985 | 4.6706 |
+| N=96、対称群の2生成元 | 46.7737 | 48.0693 | 47.9815 | 46.3884 |
+| N=64、独立した32組の交換 | 0.0445 | 0.0455 | 0.0440 | 0.0456 |
+| N=128、全体の回転1個 | 0.0306 | 0.0311 | 0.0316 | 0.0298 |
+| N=32、恒等置換10万個 | 0.2044 | 0.2027 | 0.1908 | 0.2059 |
+| N=32、回転置換3万個 | 0.1117 | 0.1155 | 0.1038 | 0.1112 |
+
+共用はN=64の対称群で約5%短縮したが、N=96では1%弱に留まった。独立した交換と恒等置換多数では少し遅い。遅延確保は一部の入力で短縮したが、N=96の対称群と回転1個では遅くなった。同一sourceの対照にも数%から小入力で約14%の差があり、小さな差を安定した改善とは判断しない。RSS中央値の差はいずれも1 MiB未満だった。
+
+この結果では、配列確保の変更だけで群構築の大きな負担を減らせない。現行実装を維持し、次は同じ代表の逆置換を衝突ごとに計算し直す箇所の再利用を候補とする。ただし、保持領域が増えるため、速度だけでなくメモリも比較してから判断する。逆置換のcache自体は未実装・未測定。
+
+```sh
+taskset -c 2 pypy3 library_codex/benchmarks/compare_permutation_group.py --baseline ee5b7d42a1b8114b3087f9157d9fd8f6849519e1 --modes list --experiments lazy_scratch shared_scratch --cases small symmetric64 symmetric96 disjoint64 cyclic128 many_identity repeated_cycle --repeat 5 --output verify/library_checker/benchmarks/comparisons/permutation-group-scratch.json
+```
+
+[140試行の生データと候補sourceのhash](../../verify/library_checker/benchmarks/comparisons/permutation-group-scratch.json)。候補の生成方法は比較scriptへ残してある。N=96の各試行は約47秒かかるため、軽い確認では`--cases small symmetric64 disjoint64 cyclic128`に絞れる。前節とは測定日も実行時の揺れも異なるため、前節の時間と直接比較しない。
