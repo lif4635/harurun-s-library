@@ -544,6 +544,11 @@ def test_catalog_has_precise_group_middle_product_and_half_open_range_details():
     )
     assert simplify["returnFormat"] == "list[list[list[int]]]"
     assert "level長が[0, 2, 3]" in simplify["returnDescription"]
+    assert "levels[0]は空" in simplify["returnDescription"]
+    assert "O(K N^2 + N^6)" in simplify["complexity"]
+    assert "保守的上界" in simplify["complexity"]
+    assert "## 返り値の読み方" in group["article"]["markdown"]
+    assert "force_size_n=False" in group["article"]["markdown"]
 
     middle = module_by_path(data, "library_codex.convolution.MiddleProduct")
     assert middle["functions"][0]["signature"] == (

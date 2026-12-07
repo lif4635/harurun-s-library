@@ -1,15 +1,15 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-06T18:07:31+00:00",
+  "generatedAt": "2026-12-07T02:07:00+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "c4070e7fbf5eb9042c0b43ecbd110421a3f62a4a40a6b9975e6e69def6c42645",
-  "inputStamp": "40071a9ab209d91d7b0562cc33e8863d6ea236f9d0d033a14caad61aa6bbfb4f",
+  "sourceFingerprint": "2e6fa8202e0fd4ce85374a057fe5145b1405fe9cd1dfd7801203c5765bb331d5",
+  "inputStamp": "d9e6f2c00c0363ccaae09ffb979c9e23346e494a4bc21ac94ba106b7ee37f684",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 423,
-    "articles": 139,
+    "articles": 140,
     "functions": 553,
     "classes": 250,
     "methods": 1609,
@@ -1694,13 +1694,17 @@
       "domainLabel": "Algorithms",
       "name": "PermutationGroup",
       "modulePath": "library_codex.algorithm.PermutationGroup",
-      "summary": "置換群の安定化列と軌道代表元。",
+      "summary": "許された並べ替えから作れる置換を、点の移り先ごとの代表で表す。",
       "capabilities": [
-        "置換の生成元から、点を後ろから順に固定する安定化列の代表置換を構築できる。",
-        "各levelの代表元数を掛け合わせて、生成された有限置換群の要素数を求められる。",
-        "全levelを平坦化すると、入力と同じ置換群を生成する置換listとして再利用できる。"
+        "許された並べ替えを繰り返して作れる置換を、点の移り先ごとの代表で表せる。",
+        "代表の個数を段ごとに掛けて、作れる異なる置換の総数を求められる。空の段は1と数える。",
+        "代表を1つのlistへ集めると、元と同じ並べ替えを実現できる生成元として使える。最小個数の保証はない。"
       ],
-      "article": null,
+      "article": {
+        "title": "許された並べ替えから作れる置換",
+        "markdown": "## 主な機能\n\n「この2点の交換」「全体の回転」など、使ってよい並べ替えを与え、それらを好きな回数・順番で繰り返して作れる置換を整理する。たとえば、ラベルの異なる駒について、作れる配置の総数を求めたいときに使う。\n\n`simplify_permutation_subgroup`は、その総数そのものではなく、点の移り先ごとに代表置換を残した表を返す。この表から、群の要素数、つまり作れる異なる置換の総数を数えられる。すべての置換を列挙する必要はない。\n\n点の個数をN、入力の置換数をKとすると、現在の実装の保守的な上界はO(K N² + N⁶)時間・O(N³)追加領域。Nが大きい用途向けの高速な群演算一式ではない。置換が属するかの判定や、元の操作列の復元は、この関数には含まれない。\n\n## 使い方\n\n3つの点について、0と1の交換、1と2の交換を許す。\n\n```python\nfrom math import prod\nfrom library_codex.algorithm.PermutationGroup import simplify_permutation_subgroup\n\ngenerators = [[1, 0, 2], [0, 2, 1]]\nlevels = simplify_permutation_subgroup(3, generators)\nsizes = [len(level) for level in levels]\norder = prod(len(level) or 1 for level in levels)\nimages = sorted(p[2] for p in levels[2])\nfixing_two = levels[1]\n```\n\n- `generators[0] = [1, 0, 2]`は、点0を1へ、点1を0へ移し、点2を動かさない置換。\n- `sizes`は`[0, 2, 3]`、`order`は`6`。この2つの交換を組み合わせると、3点の並べ替えをすべて作れる。\n- `images`は`[0, 1, 2]`。点2はどの点へも移せる。\n- `fixing_two`には`[0, 1, 2]`と`[1, 0, 2]`が入る。点2を動かさない条件でも、点1は0または1へ移せる。\n\n## 返り値の読み方\n\n- 全体: 長さNの三重listで、`levels[i]`が1つの段を表す。\n- `levels[0]`: 空list。残りの点を全部固定すると点0も動かせないため、この段だけ省略される。\n- `levels[i]`（iが1以上）: 点i+1からN-1をすべて動かさない置換だけを考える。その条件で点iを移せる先ごとに、代表置換を1つずつ保持する。\n- 各代表`p`: `p[i]`が移り先。`levels[i][j]`のjを移り先とみなさない。代表の並びや、同じ移り先にどの代表を選ぶかには依存しないこと。\n- `len(levels[i])`: その段での移り先の個数。各段の個数を掛けると群の要素数になる。空の0段目だけ1として扱う。\n\n$$|G|=\\prod_{i=0}^{N-1}\\max(1,\\lvert\\mathrm{levels}[i]\\rvert)$$\n\n各段から1つずつ代表を選んで合成することで、群の置換を表せる。このように固定する点を増やして群を分ける表を、安定化列の軌道代表元と呼ぶ。代表を全部集めたlistも元と同じ群を生成するが、生成元が最小個数になる保証はない。\n\n## 固定済みの末尾を省く\n\n```python\nshort = simplify_permutation_subgroup(3, generators, force_size_n=False)\nlengths = [[len(p) for p in level] for level in short]\nrestored = [[p + list(range(i + 1, 3)) for p in level] for i, level in enumerate(short)]\n```\n\n- `lengths`は`[[], [2, 2], [3, 3, 3]]`。第i段の代表は長さi+1になる。\n- 省略した点は固定されているので、`restored`のように末尾を戻せる。この例では`restored == levels`。\n- 代表数と群の要素数は変わらない。既定でも省略時でも、出力の最悪領域はO(N³)。\n\n## 注意点\n\n- Nは1以上。各入力置換は長さNで、0からN-1を1回ずつ含む必要がある。\n- 入力するのは生成元のlist。1回だけ読めるiteratorは渡さない。\n- 生成元が空でも、何もしない恒等置換は作れる。群の要素数は1。N=1なら返り値は`[[]]`。\n- 同じ色の駒など、区別できない要素を含む配置の数は、置換の総数とは一致しない場合がある。\n- 入力listは変更しない。返った代表は呼出し側で使える通常の整数list。\n\n## 計算量の上界\n\n入力生成元の整理には、1つあたり高々N段の消去と各段O(N)の置換合成を使うためO(K N²)。その後、残る点がm個の段では、高々O(m²)個の生成元とO(m)個の移り先の組を調べる。各組の生成・消去に高々O(m²)かかるので、段ごとの上界はO(m⁵)、全段でO(N⁶)となる。\n\nこれはループをそのまま数えた保守的な上界で、常にN⁶相当の時間がかかるという意味ではない。生成元数だけから高速に終わると判断しないこと。\n\n## 参考\n\n- [SymPyのbasic_orbits・basic_stabilizers・basic_transversalsの説明](https://docs.sympy.org/latest/modules/combinatorics/perm_groups.html#sympy.combinatorics.perm_groups.PermutationGroup.basic_transversals)。用語の参考。SymPyのコードやAPIを使用しているわけではない。",
+        "sourcePath": "library_codex/docs/articles/algorithm/PermutationGroup.md"
+      },
       "searchTerms": [
         "PermutationGroup",
         "Permutation Group",
@@ -1709,9 +1713,9 @@
         "algorithm/PermutationGroup.py",
         "アルゴリズム"
       ],
-      "complexity": "O(N^2 K)を目安（Kは生成元数）",
+      "complexity": "O(K N^2 + N^6)時間の保守的上界、O(N^3)追加領域。N=n、Kは入力の置換数",
       "sourcePath": "library_codex/algorithm/PermutationGroup.py",
-      "inputFingerprint": "037a45ec41487208f2f2b9197e32546a6c5f213daaeeb7458cd42d2e3e0ee759",
+      "inputFingerprint": "dd2aafd281aa1b1b762b464f7a9d7e1531a11cf859f7548d2090674ac45c6588",
       "importCode": "from library_codex.algorithm.PermutationGroup import simplify_permutation_subgroup",
       "sourceCode": "def simplify_permutation_subgroup(n, permutations, force_size_n=True):\n    \"\"\"Build orbit representatives along a stabilizer chain.\n\n    ``result[i]`` contains one representative for each reachable image of\n    ``i`` under the subgroup that fixes ``i + 1, ..., n - 1``.  Every\n    representative in that level fixes those larger points.  Consequently,\n    flattening the levels generates the same group as the input, and the\n    group order is the product of the nonempty level lengths.\n\n    With ``force_size_n=True`` every representative is a permutation of\n    ``range(n)``.  Otherwise, representatives in level ``i`` have length\n    ``i + 1`` because the omitted suffix is fixed pointwise.\n    \"\"\"\n    if n < 1:\n        raise ValueError(\"n must be positive\")\n    identity = list(range(n))\n    for permutation in permutations:\n        if len(permutation) != n or sorted(permutation) != identity:\n            raise ValueError(\"every generator must be a permutation of range(n)\")\n\n    elimination = [[None] * index for index in range(n)]\n\n    def insert(permutation, size, table):\n        next_permutation = permutation[:]\n        for pivot in range(size - 1, 0, -1):\n            image = permutation[pivot]\n            if image == pivot:\n                continue\n            target = table[pivot][image]\n            if target is None:\n                table[pivot][image] = permutation\n                return\n            for index in range(size):\n                next_permutation[target[index]] = index\n            for index in range(size):\n                permutation[index] = next_permutation[permutation[index]]\n\n    for permutation in permutations:\n        insert(list(permutation), n, elimination)\n\n    result = [[] for _ in range(n)]\n    for fixed in range(n - 1, 0, -1):\n        orbit = [None] * (fixed + 1)\n        bfs = [fixed]\n        orbit[fixed] = list(range(fixed + 1))\n        scan = 0\n        while scan < len(bfs):\n            source = bfs[scan]\n            scan += 1\n            for pivot in range(source, fixed + 1):\n                for permutation in elimination[pivot]:\n                    if permutation is None:\n                        continue\n                    destination = permutation[source]\n                    if orbit[destination] is None:\n                        orbit[destination] = [\n                            permutation[orbit[source][index]]\n                            for index in range(fixed + 1)\n                        ]\n                        bfs.append(destination)\n\n        inverse_orbit = [None] * (fixed + 1)\n        for image in range(fixed + 1):\n            permutation = orbit[image]\n            if permutation is not None:\n                inverse = [0] * (fixed + 1)\n                for index, value in enumerate(permutation):\n                    inverse[value] = index\n                inverse_orbit[image] = inverse\n\n        old = elimination\n        elimination = [[None] * (index + 1) for index in range(fixed + 1)]\n        for pivot in range(1, fixed + 1):\n            for permutation in old[pivot]:\n                if permutation is None:\n                    continue\n                for image in bfs:\n                    inverse = inverse_orbit[permutation[image]]\n                    transported = [\n                        inverse[permutation[orbit[image][index]]]\n                        for index in range(fixed)\n                    ]\n                    insert(transported, fixed, elimination)\n\n        for image in bfs:\n            permutation = orbit[image]\n            if force_size_n:\n                extended = list(range(n))\n                extended[:fixed + 1] = permutation\n                result[fixed].append(extended)\n            else:\n                result[fixed].append(permutation)\n    return result\n",
       "standaloneCode": "def simplify_permutation_subgroup(n, permutations, force_size_n=True):\n    \"\"\"Build orbit representatives along a stabilizer chain.\n\n    ``result[i]`` contains one representative for each reachable image of\n    ``i`` under the subgroup that fixes ``i + 1, ..., n - 1``.  Every\n    representative in that level fixes those larger points.  Consequently,\n    flattening the levels generates the same group as the input, and the\n    group order is the product of the nonempty level lengths.\n\n    With ``force_size_n=True`` every representative is a permutation of\n    ``range(n)``.  Otherwise, representatives in level ``i`` have length\n    ``i + 1`` because the omitted suffix is fixed pointwise.\n    \"\"\"\n    if n < 1:\n        raise ValueError(\"n must be positive\")\n    identity = list(range(n))\n    for permutation in permutations:\n        if len(permutation) != n or sorted(permutation) != identity:\n            raise ValueError(\"every generator must be a permutation of range(n)\")\n\n    elimination = [[None] * index for index in range(n)]\n\n    def insert(permutation, size, table):\n        next_permutation = permutation[:]\n        for pivot in range(size - 1, 0, -1):\n            image = permutation[pivot]\n            if image == pivot:\n                continue\n            target = table[pivot][image]\n            if target is None:\n                table[pivot][image] = permutation\n                return\n            for index in range(size):\n                next_permutation[target[index]] = index\n            for index in range(size):\n                permutation[index] = next_permutation[permutation[index]]\n\n    for permutation in permutations:\n        insert(list(permutation), n, elimination)\n\n    result = [[] for _ in range(n)]\n    for fixed in range(n - 1, 0, -1):\n        orbit = [None] * (fixed + 1)\n        bfs = [fixed]\n        orbit[fixed] = list(range(fixed + 1))\n        scan = 0\n        while scan < len(bfs):\n            source = bfs[scan]\n            scan += 1\n            for pivot in range(source, fixed + 1):\n                for permutation in elimination[pivot]:\n                    if permutation is None:\n                        continue\n                    destination = permutation[source]\n                    if orbit[destination] is None:\n                        orbit[destination] = [\n                            permutation[orbit[source][index]]\n                            for index in range(fixed + 1)\n                        ]\n                        bfs.append(destination)\n\n        inverse_orbit = [None] * (fixed + 1)\n        for image in range(fixed + 1):\n            permutation = orbit[image]\n            if permutation is not None:\n                inverse = [0] * (fixed + 1)\n                for index, value in enumerate(permutation):\n                    inverse[value] = index\n                inverse_orbit[image] = inverse\n\n        old = elimination\n        elimination = [[None] * (index + 1) for index in range(fixed + 1)]\n        for pivot in range(1, fixed + 1):\n            for permutation in old[pivot]:\n                if permutation is None:\n                    continue\n                for image in bfs:\n                    inverse = inverse_orbit[permutation[image]]\n                    transported = [\n                        inverse[permutation[orbit[image][index]]]\n                        for index in range(fixed)\n                    ]\n                    insert(transported, fixed, elimination)\n\n        for image in bfs:\n            permutation = orbit[image]\n            if force_size_n:\n                extended = list(range(n))\n                extended[:fixed + 1] = permutation\n                result[fixed].append(extended)\n            else:\n                result[fixed].append(permutation)\n    return result\n",
@@ -1726,32 +1730,32 @@
           "name": "simplify_permutation_subgroup",
           "kind": "function",
           "signature": "simplify_permutation_subgroup(n, permutations, force_size_n=True)",
-          "summary": "入力された生成元と同じ置換群を表す、安定化列の軌道代表元を構築する。位置をn-1から順に固定し、各位置が移れる先ごとに代表置換を1つ残す。",
-          "description": "入力された生成元と同じ置換群を表す、安定化列の軌道代表元を構築する。位置をn-1から順に固定し、各位置が移れる先ごとに代表置換を1つ残す。",
+          "summary": "許された置換を繰り返して作れる並べ替えを、点の移り先ごとの代表で表す。点をn-1から順に動かさない条件を加え、各段で残る移り先を調べる。",
+          "description": "許された置換を繰り返して作れる並べ替えを、点の移り先ごとの代表で表す。点をn-1から順に動かさない条件を加え、各段で残る移り先を調べる。",
           "searchTerms": [
             "simplify_permutation_subgroup",
             "simplify permutation subgroup",
             "simplify_permutation_subgroup(n, permutations, force_size_n=True)"
           ],
-          "arguments": "n: 置換が作用する点の個数。点は0からn-1。 · permutations: 置換群の生成元。各置換pは長さnのlistで、p[i]が点iの移り先。 · force_size_n: Trueなら全代表置換を長さnで返す。Falseならlevel iの固定済み末尾を省き、各代表を長さi+1で返す。",
+          "arguments": "n: 置換が作用する点の個数。1以上。 · permutations: 許された置換を並べたlist。各pは0からn-1を1回ずつ含み、点iをp[i]へ移す。空listも可。 · force_size_n: Trueなら全代表置換を長さnで返す。Falseならlevels[i]の固定済み末尾を省き、各代表を長さi+1で返す。",
           "argumentDetails": [
             {
               "name": "n",
-              "description": "置換が作用する点の個数。点は0からn-1。"
+              "description": "置換が作用する点の個数。1以上。"
             },
             {
               "name": "permutations",
-              "description": "置換群の生成元。各置換pは長さnのlistで、p[i]が点iの移り先。"
+              "description": "許された置換を並べたlist。各pは0からn-1を1回ずつ含み、点iをp[i]へ移す。空listも可。"
             },
             {
               "name": "force_size_n",
-              "description": "Trueなら全代表置換を長さnで返す。Falseならlevel iの固定済み末尾を省き、各代表を長さi+1で返す。"
+              "description": "Trueなら全代表置換を長さnで返す。Falseならlevels[i]の固定済み末尾を省き、各代表を長さi+1で返す。"
             }
           ],
-          "returns": "list[list[list[int]]] — 外側のindex iが、i+1からn-1を固定した部分群のlevel。levels[i]には、点iの到達可能な移り先ごとに代表置換が1つ入る。level内のp[i]は重複せず、全levelの置換を合わせると入力と同じ群を生成する。群の要素数は、空levelを1として各levelの長さを掛けた値。例えば3点の対称群S3ではlevel長が[0, 2, 3]となり、群の要素数は1*2*3=6。",
+          "returns": "list[list[list[int]]] — 長さnのlist。levels[0]は空。i>=1では、点i+1からn-1を動かさずに点iを移せる先ごとに、代表置換pが1つ入る。移り先はp[i]で読み、代表の並びが移り先順とは限らない。代表の長さは既定でn、force_size_n=Falseならi+1。全置換の列挙ではない。作れる異なる置換の総数は、空の段を1として各段の長さを掛けた値。例えば3点の対称群S3ではlevel長が[0, 2, 3]となり、群の要素数は1*2*3=6。",
           "returnFormat": "list[list[list[int]]]",
-          "returnDescription": "外側のindex iが、i+1からn-1を固定した部分群のlevel。levels[i]には、点iの到達可能な移り先ごとに代表置換が1つ入る。level内のp[i]は重複せず、全levelの置換を合わせると入力と同じ群を生成する。群の要素数は、空levelを1として各levelの長さを掛けた値。例えば3点の対称群S3ではlevel長が[0, 2, 3]となり、群の要素数は1*2*3=6。",
-          "complexity": "O(N^2 K) を目安（Kは生成元数）",
+          "returnDescription": "長さnのlist。levels[0]は空。i>=1では、点i+1からn-1を動かさずに点iを移せる先ごとに、代表置換pが1つ入る。移り先はp[i]で読み、代表の並びが移り先順とは限らない。代表の長さは既定でn、force_size_n=Falseならi+1。全置換の列挙ではない。作れる異なる置換の総数は、空の段を1として各段の長さを掛けた値。例えば3点の対称群S3ではlevel長が[0, 2, 3]となり、群の要素数は1*2*3=6。",
+          "complexity": "O(K N^2 + N^6)時間の保守的上界、O(N^3)追加領域。N=n、Kは入力の置換数",
           "sourceLine": 1
         }
       ],

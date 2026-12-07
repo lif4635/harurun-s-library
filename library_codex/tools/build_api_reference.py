@@ -49,10 +49,6 @@ MODULE_OVERRIDES = {
     ),
     "algorithm/Base64Integers.py": ("符号付き整数列のBase64可変長符号化・復号", "入出力サイズに線形"),
     "algorithm/MiscAlgorithms.py": ("商列挙・区間列挙などの汎用小アルゴリズム", "各標準計算量"),
-    "algorithm/PermutationGroup.py": (
-        "置換群の安定化列と軌道代表元",
-        "O(N^2 K)を目安（Kは生成元数）",
-    ),
     "algorithm/PermutationTree.py": (
         "順列の共通区間を表すstrong interval tree",
         "構築 O(N log N)、全区間列挙 O(N+K)",

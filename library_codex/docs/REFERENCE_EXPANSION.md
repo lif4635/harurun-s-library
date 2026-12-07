@@ -49,7 +49,7 @@ exp・冪の平方分割は次数の3乗に依存する。圧縮後の有効次�
 
 - Dirichlet積・除算は商の大小によるループ分割に加え、提出driverで大きい入力行のreaderと出力分割を変更した。後者の公式`max_03`各5回比較では、積11.576 → 11.146秒・RSS448 → 210 MiB、逆元9.285 → 8.973秒・RSS369 → 220 MiB。小入力の積は約14ミリ秒、多数ケースは約2〜5%遅くなった。演算本体と公開APIはこの入出力変更では維持する。[比較記録](DIRICHLET_BENCHMARK.md)に入出力変更の60回、以前のループ分割と不採用案を残す。積の10秒切り・逆元の全試行10秒切りは未達。小入力の負担と演算本体の定数倍改善が残件。
 - 整数入力は`algorithm/IntegerInput.py`へ汎用化済み。符号付き・list・整数arrayを通常read/splitと比較した。大規模畳み込みの専用driverは置換による速度改善を確認できなかったため維持する。測定条件と小入力での不利な結果は[比較記録](INTEGER_INPUT_BENCHMARK.md)に残す。
-- 編集距離・疎FPS以外の旧module記事を順次整備する。自動生成APIがあることと具体的な記事があることは区別する。
+- 旧module記事を順次整備する。2026-12-07にPermutationGroupを記事へ移行し、代表元の三重list、固定する点、群の要素数、末尾省略を例とtestで明記した。O(K N²)だけだった計算量表示は入力整理後の処理を含まないため、sourceから数えた保守的上界O(K N² + N⁶)へ訂正した。実装・API・速度は変更していない。生成元iterator対応、より鋭い計算量評価と高速化は未実施。残る旧module記事も順次整備する。
 - Stirling固定k列は階乗表とFPSの保持範囲を削減し、小さいk・対角付近での改善を確認した。一般のkはほぼ同等か約3%遅く、FPS部分の改善は残件。[PyPy比較](STIRLING_COLUMN_BENCHMARK.md)を参照。
 - SPS合成の右辺の変換再利用と、最後の使用直後のcache解放を採用した。20要素denseの同一条件比較では、時間をほぼ維持したままRSSを411.2 → 326.1 MiBへ削減した。左辺prefixの再利用とpower projectionのcacheは比較して不採用。小入力・不利な条件も含め、[比較記録](SET_SERIES_CACHE_BENCHMARK.md)を参照。合成のAPIは維持する。
 - 2026-12-05にSetFunction依存の8問題・144ケースと、以前の更新後に結果が古かったStirlingの4問題・48ケースを公式checkerで再検証した。cache保持期間の変更後もSetFunctionの144ケースを再検証済み。残っていた9問題（彩色多項式、SPS exp・log・power projection、部分集合畳み込み、Stirling 4問題）と変更後のSPS合成について、各3ケース×5回、合計150回の反復測定を更新した。[benchmark一覧](../../verify/library_checker/benchmarks/README.md)のsource古さは解消したが、全公式ケースを5回ずつ測ったわけではない。

@@ -192,6 +192,8 @@ def test_api_reference_has_actionable_semantics():
     permutation_group = documents["docs/api/algorithm/PermutationGroup.md"]
     assert "list[list[list[int]]]" in permutation_group
     assert "level長が[0, 2, 3]" in permutation_group
+    assert "O(K N^2 + N^6)" in permutation_group
+    assert "O(N^2 K)" not in permutation_group
 
     permutation_tree = documents["docs/api/algorithm/PermutationTree.md"]
     assert "list[tuple[int, int]]" in permutation_tree

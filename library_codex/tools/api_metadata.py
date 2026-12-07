@@ -291,9 +291,9 @@ MODULE_CAPABILITIES = {
 
 MODULE_CAPABILITIES.update({
     "algorithm/PermutationGroup.py": (
-        "置換の生成元から、点を後ろから順に固定する安定化列の代表置換を構築できる。",
-        "各levelの代表元数を掛け合わせて、生成された有限置換群の要素数を求められる。",
-        "全levelを平坦化すると、入力と同じ置換群を生成する置換listとして再利用できる。",
+        "許された並べ替えを繰り返して作れる置換を、点の移り先ごとの代表で表せる。",
+        "代表の個数を段ごとに掛けて、作れる異なる置換の総数を求められる。空の段は1と数える。",
+        "代表を1つのlistへ集めると、元と同じ並べ替えを実現できる生成元として使える。最小個数の保証はない。",
     ),
     "convolution/MiddleProduct.py": (
         r"長い列 $a$ と短い列 $b$ から、$c_i=\sum_j b_j a_{i+j}$ をまとめて計算できる。",
@@ -2016,25 +2016,25 @@ API_DETAILS_BY_SYMBOL.update({
 API_DETAILS_BY_SYMBOL.update({
     ("algorithm/PermutationGroup.py", None, "simplify_permutation_subgroup"): {
         "description": (
-            "入力された生成元と同じ置換群を表す、安定化列の軌道代表元を構築する。"
-            "位置をn-1から順に固定し、各位置が移れる先ごとに代表置換を1つ残す。"
+            "許された置換を繰り返して作れる並べ替えを、点の移り先ごとの代表で表す。"
+            "点をn-1から順に動かさない条件を加え、各段で残る移り先を調べる。"
         ),
         "argumentDescriptions": {
-            "n": "置換が作用する点の個数。点は0からn-1。",
+            "n": "置換が作用する点の個数。1以上。",
             "permutations": (
-                "置換群の生成元。各置換pは長さnのlistで、p[i]が点iの移り先。"
+                "許された置換を並べたlist。各pは0からn-1を1回ずつ含み、点iをp[i]へ移す。空listも可。"
             ),
             "force_size_n": (
-                "Trueなら全代表置換を長さnで返す。Falseならlevel iの固定済み末尾を省き、"
+                "Trueなら全代表置換を長さnで返す。Falseならlevels[i]の固定済み末尾を省き、"
                 "各代表を長さi+1で返す。"
             ),
         },
         "returnFormat": "list[list[list[int]]]",
         "returnDescription": (
-            "外側のindex iが、i+1からn-1を固定した部分群のlevel。"
-            "levels[i]には、点iの到達可能な移り先ごとに代表置換が1つ入る。"
-            "level内のp[i]は重複せず、全levelの置換を合わせると入力と同じ群を生成する。"
-            "群の要素数は、空levelを1として各levelの長さを掛けた値。"
+            "長さnのlist。levels[0]は空。i>=1では、点i+1からn-1を動かさずに点iを移せる先ごとに、"
+            "代表置換pが1つ入る。移り先はp[i]で読み、代表の並びが移り先順とは限らない。"
+            "代表の長さは既定でn、force_size_n=Falseならi+1。全置換の列挙ではない。"
+            "作れる異なる置換の総数は、空の段を1として各段の長さを掛けた値。"
             "例えば3点の対称群S3ではlevel長が[0, 2, 3]となり、群の要素数は1*2*3=6。"
         ),
     },
@@ -2333,7 +2333,7 @@ COMPLEXITY_BY_MODULE = {
         "kth_element": "期待 O(N)、最悪 O(N log N)",
     },
     "algorithm/PermutationGroup.py": {
-        "simplify_permutation_subgroup": "O(N^2 K) を目安（Kは生成元数）",
+        "simplify_permutation_subgroup": "O(K N^2 + N^6)時間の保守的上界、O(N^3)追加領域。N=n、Kは入力の置換数",
     },
     "convolution/MiddleProduct.py": {
         "middle_product": "O(N log N)、短い入力では O(M(N-M+1))",
@@ -7749,6 +7749,10 @@ MODULE_CAPABILITIES["linear_algebra/Adjugate.py"] = (
     "階数N−1の行列では、非零の列から同次方程式の非零解を取り出せる。",
 )
 MODULE_OVERVIEWS = {
+    "algorithm/PermutationGroup.py": (
+        "許された並べ替えから作れる置換を、点の移り先ごとの代表で表す。",
+        "O(K N^2 + N^6)時間の保守的上界、O(N^3)追加領域。N=n、Kは入力の置換数",
+    ),
     "fps/IncreasingSequences.py": (
         "上下限を満たす広義単調増加列の個数を求める。",
         "998244353では O((N+W) log²(N+W+2))、それ以外は O(NW)。Nは列の長さ、Wは補正後の値域幅。",

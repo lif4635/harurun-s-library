@@ -1,5 +1,9 @@
 import itertools
 import random
+from pathlib import Path
+import re
+
+import pytest
 
 from library_codex.algorithm.PermutationGroup import simplify_permutation_subgroup
 import library_codex.algorithm.PermutationGroup as permutation_group_module
@@ -29,17 +33,66 @@ def test_simplify_permutation_subgroup_small_random_groups():
         for _ in range(30):
             generators = [list(rng.choice(all_permutations))
                           for _ in range(rng.randrange(5))]
+            original = [p[:] for p in generators]
+            group = _closure(n, generators)
             basis = simplify_permutation_subgroup(n, generators)
             flattened = [permutation for level in basis for permutation in level]
-            assert _closure(n, generators) == _closure(n, flattened)
+            assert group == _closure(n, flattened)
+            assert generators == original
             order = 1
             for fixed, level in enumerate(basis):
                 images = {permutation[fixed] for permutation in level}
                 assert len(images) == len(level)
                 for permutation in level:
+                    assert tuple(permutation) in group
                     assert permutation[fixed + 1:] == list(range(fixed + 1, n))
+                if fixed:
+                    expected = {p[fixed] for p in group if p[fixed + 1:] == tuple(range(fixed + 1, n))}
+                    assert images == expected
                 order *= len(level) or 1
-            assert order == len(_closure(n, generators))
+            assert order == len(group)
+
+
+@pytest.mark.parametrize("n,generators", [(1, []), (1, [[0]]), (4, []),
+    (3, [[1, 2, 0]]), (3, [[1, 0, 2], [0, 2, 1]]),
+    (4, [[1, 0, 2, 3], [0, 1, 3, 2]])])
+def test_truncated_representatives(n, generators):
+    full = simplify_permutation_subgroup(n, generators)
+    short = simplify_permutation_subgroup(n, generators, force_size_n=False)
+    assert short[0] == []
+    assert len(short) == n
+    assert [[p + list(range(i + 1, n)) for p in level] for i, level in enumerate(short)] == full
+    assert all(len(p) == i + 1 for i, level in enumerate(short) for p in level)
+    if not generators:
+        assert [len(level) for level in short] == [0] + [1] * (n - 1)
+
+
+@pytest.mark.parametrize("n,generators", [(0, []), (-1, []), (2, [[0]]),
+    (2, [[0, 0]]), (2, [[0, 2]]), (2, [[-1, 1]])])
+def test_invalid_permutations(n, generators):
+    with pytest.raises(ValueError):
+        simplify_permutation_subgroup(n, generators)
+
+
+def test_article_examples_and_standalone():
+    from library_codex.tools.build_library_catalog import build_standalone_code
+
+    root = Path(__file__).resolve().parents[2]
+    article = (root / "docs/articles/algorithm/PermutationGroup.md").read_text(encoding="utf-8")
+    namespace = {}
+    for code in re.findall(r"```python\n(.*?)```", article, re.S):
+        exec(code, namespace)
+    assert namespace["sizes"] == [0, 2, 3]
+    assert namespace["order"] == 6
+    assert namespace["images"] == [0, 1, 2]
+    assert sorted(namespace["fixing_two"]) == [[0, 1, 2], [1, 0, 2]]
+    assert namespace["lengths"] == [[], [2, 2], [3, 3, 3]]
+    assert namespace["restored"] == namespace["levels"]
+    source, _ = build_standalone_code(root / "algorithm/PermutationGroup.py", root)
+    assert "from library_codex" not in source
+    standalone = {}
+    exec(source, standalone)
+    assert standalone["simplify_permutation_subgroup"](3, namespace["generators"]) == namespace["levels"]
 
 
 def test_symmetric_group_three_has_stabilizer_chain_sizes_three_and_two():
