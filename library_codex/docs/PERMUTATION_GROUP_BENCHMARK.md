@@ -1,4 +1,4 @@
-# 置換群の生成元を1回だけ読む変更
+# 置換群の実装比較
 
 2026-12-07測定。対象は`algorithm/PermutationGroup.py`の`simplify_permutation_subgroup`。
 
@@ -70,10 +70,41 @@ taskset -c 2 pypy3 library_codex/benchmarks/compare_permutation_group.py --repea
 
 共用はN=64の対称群で約5%短縮したが、N=96では1%弱に留まった。独立した交換と恒等置換多数では少し遅い。遅延確保は一部の入力で短縮したが、N=96の対称群と回転1個では遅くなった。同一sourceの対照にも数%から小入力で約14%の差があり、小さな差を安定した改善とは判断しない。RSS中央値の差はいずれも1 MiB未満だった。
 
-この結果では、配列確保の変更だけで群構築の大きな負担を減らせない。現行実装を維持し、次は同じ代表の逆置換を衝突ごとに計算し直す箇所の再利用を候補とする。ただし、保持領域が増えるため、速度だけでなくメモリも比較してから判断する。逆置換のcache自体は未実装・未測定。
+この比較では、配列確保の変更だけで群構築の大きな負担を減らせないと判断し、実装を維持した。続けて、同じ代表の逆置換を衝突ごとに計算し直す箇所を調べた。保持領域が増えるため、速度とメモリの両方を比較した結果が次節。
 
 ```sh
 taskset -c 2 pypy3 library_codex/benchmarks/compare_permutation_group.py --baseline ee5b7d42a1b8114b3087f9157d9fd8f6849519e1 --modes list --experiments lazy_scratch shared_scratch --cases small symmetric64 symmetric96 disjoint64 cyclic128 many_identity repeated_cycle --repeat 5 --output verify/library_checker/benchmarks/comparisons/permutation-group-scratch.json
 ```
 
 [140試行の生データと候補sourceのhash](../../verify/library_checker/benchmarks/comparisons/permutation-group-scratch.json)。候補の生成方法は比較scriptへ残してある。N=96の各試行は約47秒かかるため、軽い確認では`--cases small symmetric64 disjoint64 cyclic128`に絞れる。前節とは測定日も実行時の揺れも異なるため、前節の時間と直接比較しない。
+
+## 代表の逆置換を再利用する
+
+2026-12-08に採用。比較元は`3f8bb0767cf1dd51ce0f17b5f2b36a878f7a9f3d`。旧版は、消去表の代表と衝突するたびにその逆置換を作り直していた。新版では代表を表へ入れるときに1回だけ計算し、同じ添字の別のlistへ保持する。次の段の表を作るときに逆置換の表も作り直し、過去の段のcacheは保持し続けない。
+
+表に入れた代表は以後変更しないため、逆置換を再利用してよい。変化するのは消去中の候補だけで、その候補は入力置換のコピーか、新しく作った置換である。返却する代表の選択・順序・入力を変更しない性質・iterator対応・公開APIは維持する。保守的な時間上界O(K N² + N⁶)と追加領域O(N³)は変わらないが、保持する逆置換の分だけ領域の定数倍が増える。
+
+PyPy 7.3.19 / Python 3.11.11、WSL2、Ryzen 7 3700X、CPU 2固定。新旧各5回を1 processずつ、固定seedで順序をシャッフルして実行。時間・RSSの測定範囲は前節と同じで、入力生成・JITを含み、source読込・hash計算を除く。7入力・全70試行で入力と返却表全体のhash、および既知の群の位数が一致した。
+
+各5回の中央値。時間は秒、RSSはMiB。
+
+| 入力 | 旧版 | 逆置換再利用 | 旧RSS | 新RSS |
+| --- | ---: | ---: | ---: | ---: |
+| N=3、500回呼出し | 0.0602 | 0.0623 | 82.4 | 83.0 |
+| N=64、対称群の2生成元 | 3.1383 | 1.9338 | 101.7 | 103.5 |
+| N=96、対称群の2生成元 | 30.3712 | 18.1739 | 105.4 | 107.8 |
+| N=64、独立した32組の交換 | 0.0201 | 0.0216 | 82.0 | 81.9 |
+| N=128、全体の回転1個 | 0.0157 | 0.0177 | 82.2 | 82.3 |
+| N=32、恒等置換10万個 | 0.1142 | 0.1133 | 116.4 | 116.4 |
+| N=32、回転置換3万個 | 0.0621 | 0.0587 | 91.9 | 91.9 |
+
+対称群では約38〜40%短縮し、RSSは約1.9〜2.4 MiB増えた。一方、小さい群では逆置換を先に作る負担があり、独立した交換と回転1個は約7〜13%遅く、時間差は約1.5〜2.0ミリ秒だった。小さい入力での無条件な高速化や省メモリ化ではない。大きい対称群の改善を優先して採用したが、N=96でも約18秒かかり、大きなN全般へ使える実装になったわけではない。
+
+専用testには、頂点をランダムに付け替えた独立交換群と3点対称群の直積を追加した。固定する点や段の長さが変わっても、BFS全列挙した群・軌道・代表の固定点と一致することを末尾省略の両設定で検査する。既存のNが7以下のrandom群、入力非破壊、1回だけ読める入力、不正入力、記事例、standalone codeのtestも使う。
+
+```sh
+PYTHONPATH=../../outputs/check-deps pypy3 -m pytest -q library_codex/verify/algorithm/test_permutation_group.py
+taskset -c 2 pypy3 library_codex/benchmarks/compare_permutation_group.py --baseline 3f8bb0767cf1dd51ce0f17b5f2b36a878f7a9f3d --modes list --cases small symmetric64 symmetric96 disjoint64 cyclic128 many_identity repeated_cycle --repeat 5 --output verify/library_checker/benchmarks/comparisons/permutation-group-inverse.json
+```
+
+[全70試行・環境・入力とsourceのhash](../../verify/library_checker/benchmarks/comparisons/permutation-group-inverse.json)。前節の測定値とは直接比較せず、この節の同時期の新旧比較を使う。外部の最速実装との比較、オンライン提出、より鋭い計算量評価は未実施。

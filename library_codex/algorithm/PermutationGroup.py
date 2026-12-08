@@ -15,21 +15,23 @@ def simplify_permutation_subgroup(n, permutations, force_size_n=True):
         raise ValueError("n must be positive")
     identity = list(range(n))
     elimination = [[None] * index for index in range(n)]
+    inverse_elimination = [[None] * index for index in range(n)]
 
     def insert(permutation, size, table):
-        next_permutation = permutation[:]
         for pivot in range(size - 1, 0, -1):
             image = permutation[pivot]
             if image == pivot:
                 continue
-            target = table[pivot][image]
-            if target is None:
+            inverse = inverse_elimination[pivot][image]
+            if inverse is None:
                 table[pivot][image] = permutation
+                inverse = [0] * size
+                for index in range(size):
+                    inverse[permutation[index]] = index
+                inverse_elimination[pivot][image] = inverse
                 return
             for index in range(size):
-                next_permutation[target[index]] = index
-            for index in range(size):
-                permutation[index] = next_permutation[permutation[index]]
+                permutation[index] = inverse[permutation[index]]
 
     for permutation in permutations:
         if len(permutation) != n or sorted(permutation) != identity:
@@ -68,6 +70,7 @@ def simplify_permutation_subgroup(n, permutations, force_size_n=True):
 
         old = elimination
         elimination = [[None] * (index + 1) for index in range(fixed + 1)]
+        inverse_elimination = [[None] * (index + 1) for index in range(fixed + 1)]
         for pivot in range(1, fixed + 1):
             for permutation in old[pivot]:
                 if permutation is None:

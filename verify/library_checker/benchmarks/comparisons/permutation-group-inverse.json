@@ -1,0 +1,1013 @@
+{
+  "python": "3.11.11 (7.3.19+dfsg-1~ppa1~ubuntu24.04, Feb 26 2025, 21:45:06)\n[PyPy 7.3.19 with GCC 13.3.0]",
+  "executable": "/usr/bin/pypy3",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "cpuAffinity": "pid 1644397's current affinity list: 2",
+  "baseline": "3f8bb0767cf1dd51ce0f17b5f2b36a878f7a9f3d",
+  "workingBase": "3f8bb0767cf1dd51ce0f17b5f2b36a878f7a9f3d",
+  "command": [
+    "/usr/bin/pypy3",
+    "library_codex/benchmarks/compare_permutation_group.py",
+    "--baseline",
+    "3f8bb0767cf1dd51ce0f17b5f2b36a878f7a9f3d",
+    "--modes",
+    "list",
+    "--cases",
+    "small",
+    "symmetric64",
+    "symmetric96",
+    "disjoint64",
+    "cyclic128",
+    "many_identity",
+    "repeated_cycle",
+    "--repeat",
+    "5",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/permutation-group-inverse.json"
+  ],
+  "benchmarkSha256": "edb0d3fdc068edfc8b967b77fda7af6290c74f4fd754ef0b9aac47d33aeab598",
+  "timing": "Input generation, optional materialization and library calls; excludes interpreter startup, source loading and hashes; JIT included. RSS is the whole worker peak before hashing.",
+  "cases": {
+    "small": {
+      "runs": {
+        "before_list": [
+          {
+            "seconds": 0.0617547050351277,
+            "peakRssKiB": 84352,
+            "inputSha256": "7dcc482c0dd0df39fc58ea25db6d087c0ec12dbac8d41201de181b1d39a7ebcd",
+            "outputSha256": "9d770586a54318a967679ee26d185c9d9099a4caed69a4ad99d10fc88d33249b",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 6,
+            "n": 3,
+            "generators": 2,
+            "calls": 500
+          },
+          {
+            "seconds": 0.060226325993426144,
+            "peakRssKiB": 84488,
+            "inputSha256": "7dcc482c0dd0df39fc58ea25db6d087c0ec12dbac8d41201de181b1d39a7ebcd",
+            "outputSha256": "9d770586a54318a967679ee26d185c9d9099a4caed69a4ad99d10fc88d33249b",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 6,
+            "n": 3,
+            "generators": 2,
+            "calls": 500
+          },
+          {
+            "seconds": 0.057469381019473076,
+            "peakRssKiB": 84436,
+            "inputSha256": "7dcc482c0dd0df39fc58ea25db6d087c0ec12dbac8d41201de181b1d39a7ebcd",
+            "outputSha256": "9d770586a54318a967679ee26d185c9d9099a4caed69a4ad99d10fc88d33249b",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 6,
+            "n": 3,
+            "generators": 2,
+            "calls": 500
+          },
+          {
+            "seconds": 0.056199693004600704,
+            "peakRssKiB": 84284,
+            "inputSha256": "7dcc482c0dd0df39fc58ea25db6d087c0ec12dbac8d41201de181b1d39a7ebcd",
+            "outputSha256": "9d770586a54318a967679ee26d185c9d9099a4caed69a4ad99d10fc88d33249b",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 6,
+            "n": 3,
+            "generators": 2,
+            "calls": 500
+          },
+          {
+            "seconds": 0.06330730300396681,
+            "peakRssKiB": 84364,
+            "inputSha256": "7dcc482c0dd0df39fc58ea25db6d087c0ec12dbac8d41201de181b1d39a7ebcd",
+            "outputSha256": "9d770586a54318a967679ee26d185c9d9099a4caed69a4ad99d10fc88d33249b",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 6,
+            "n": 3,
+            "generators": 2,
+            "calls": 500
+          }
+        ],
+        "after_list": [
+          {
+            "seconds": 0.06469163100700825,
+            "peakRssKiB": 84956,
+            "inputSha256": "7dcc482c0dd0df39fc58ea25db6d087c0ec12dbac8d41201de181b1d39a7ebcd",
+            "outputSha256": "9d770586a54318a967679ee26d185c9d9099a4caed69a4ad99d10fc88d33249b",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 6,
+            "n": 3,
+            "generators": 2,
+            "calls": 500
+          },
+          {
+            "seconds": 0.0623084400431253,
+            "peakRssKiB": 85012,
+            "inputSha256": "7dcc482c0dd0df39fc58ea25db6d087c0ec12dbac8d41201de181b1d39a7ebcd",
+            "outputSha256": "9d770586a54318a967679ee26d185c9d9099a4caed69a4ad99d10fc88d33249b",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 6,
+            "n": 3,
+            "generators": 2,
+            "calls": 500
+          },
+          {
+            "seconds": 0.06226745998719707,
+            "peakRssKiB": 84848,
+            "inputSha256": "7dcc482c0dd0df39fc58ea25db6d087c0ec12dbac8d41201de181b1d39a7ebcd",
+            "outputSha256": "9d770586a54318a967679ee26d185c9d9099a4caed69a4ad99d10fc88d33249b",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 6,
+            "n": 3,
+            "generators": 2,
+            "calls": 500
+          },
+          {
+            "seconds": 0.06215929501922801,
+            "peakRssKiB": 84968,
+            "inputSha256": "7dcc482c0dd0df39fc58ea25db6d087c0ec12dbac8d41201de181b1d39a7ebcd",
+            "outputSha256": "9d770586a54318a967679ee26d185c9d9099a4caed69a4ad99d10fc88d33249b",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 6,
+            "n": 3,
+            "generators": 2,
+            "calls": 500
+          },
+          {
+            "seconds": 0.062683102034498,
+            "peakRssKiB": 84664,
+            "inputSha256": "7dcc482c0dd0df39fc58ea25db6d087c0ec12dbac8d41201de181b1d39a7ebcd",
+            "outputSha256": "9d770586a54318a967679ee26d185c9d9099a4caed69a4ad99d10fc88d33249b",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 6,
+            "n": 3,
+            "generators": 2,
+            "calls": 500
+          }
+        ]
+      },
+      "executionOrder": [
+        "before_list",
+        "after_list",
+        "before_list",
+        "after_list",
+        "after_list",
+        "before_list",
+        "after_list",
+        "before_list",
+        "after_list",
+        "before_list"
+      ],
+      "medians": {
+        "before_list": {
+          "seconds": 0.060226325993426144,
+          "peakRssKiB": 84364
+        },
+        "after_list": {
+          "seconds": 0.0623084400431253,
+          "peakRssKiB": 84956
+        }
+      }
+    },
+    "symmetric64": {
+      "runs": {
+        "before_list": [
+          {
+            "seconds": 3.0594094199477695,
+            "peakRssKiB": 104196,
+            "inputSha256": "82e500caf4f3b5255f76c764ab6ff3956e0a14d0df721243e960067f390b2043",
+            "outputSha256": "2ae3849a03e54ed57dde0587971b99649f44bf2b3de07858c6e840d0f4c24974",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 126886932185884164103433389335161480802865516174545192198801894375214704230400000000000000,
+            "n": 64,
+            "generators": 2,
+            "calls": 1
+          },
+          {
+            "seconds": 3.1322894229670055,
+            "peakRssKiB": 104124,
+            "inputSha256": "82e500caf4f3b5255f76c764ab6ff3956e0a14d0df721243e960067f390b2043",
+            "outputSha256": "2ae3849a03e54ed57dde0587971b99649f44bf2b3de07858c6e840d0f4c24974",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 126886932185884164103433389335161480802865516174545192198801894375214704230400000000000000,
+            "n": 64,
+            "generators": 2,
+            "calls": 1
+          },
+          {
+            "seconds": 3.150610801996663,
+            "peakRssKiB": 104068,
+            "inputSha256": "82e500caf4f3b5255f76c764ab6ff3956e0a14d0df721243e960067f390b2043",
+            "outputSha256": "2ae3849a03e54ed57dde0587971b99649f44bf2b3de07858c6e840d0f4c24974",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 126886932185884164103433389335161480802865516174545192198801894375214704230400000000000000,
+            "n": 64,
+            "generators": 2,
+            "calls": 1
+          },
+          {
+            "seconds": 3.175292498024646,
+            "peakRssKiB": 104200,
+            "inputSha256": "82e500caf4f3b5255f76c764ab6ff3956e0a14d0df721243e960067f390b2043",
+            "outputSha256": "2ae3849a03e54ed57dde0587971b99649f44bf2b3de07858c6e840d0f4c24974",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 126886932185884164103433389335161480802865516174545192198801894375214704230400000000000000,
+            "n": 64,
+            "generators": 2,
+            "calls": 1
+          },
+          {
+            "seconds": 3.138345269020647,
+            "peakRssKiB": 104108,
+            "inputSha256": "82e500caf4f3b5255f76c764ab6ff3956e0a14d0df721243e960067f390b2043",
+            "outputSha256": "2ae3849a03e54ed57dde0587971b99649f44bf2b3de07858c6e840d0f4c24974",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 126886932185884164103433389335161480802865516174545192198801894375214704230400000000000000,
+            "n": 64,
+            "generators": 2,
+            "calls": 1
+          }
+        ],
+        "after_list": [
+          {
+            "seconds": 1.8667027549818158,
+            "peakRssKiB": 105864,
+            "inputSha256": "82e500caf4f3b5255f76c764ab6ff3956e0a14d0df721243e960067f390b2043",
+            "outputSha256": "2ae3849a03e54ed57dde0587971b99649f44bf2b3de07858c6e840d0f4c24974",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 126886932185884164103433389335161480802865516174545192198801894375214704230400000000000000,
+            "n": 64,
+            "generators": 2,
+            "calls": 1
+          },
+          {
+            "seconds": 1.93379088799702,
+            "peakRssKiB": 106320,
+            "inputSha256": "82e500caf4f3b5255f76c764ab6ff3956e0a14d0df721243e960067f390b2043",
+            "outputSha256": "2ae3849a03e54ed57dde0587971b99649f44bf2b3de07858c6e840d0f4c24974",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 126886932185884164103433389335161480802865516174545192198801894375214704230400000000000000,
+            "n": 64,
+            "generators": 2,
+            "calls": 1
+          },
+          {
+            "seconds": 1.9872877120506018,
+            "peakRssKiB": 106472,
+            "inputSha256": "82e500caf4f3b5255f76c764ab6ff3956e0a14d0df721243e960067f390b2043",
+            "outputSha256": "2ae3849a03e54ed57dde0587971b99649f44bf2b3de07858c6e840d0f4c24974",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 126886932185884164103433389335161480802865516174545192198801894375214704230400000000000000,
+            "n": 64,
+            "generators": 2,
+            "calls": 1
+          },
+          {
+            "seconds": 1.9527209660154767,
+            "peakRssKiB": 105948,
+            "inputSha256": "82e500caf4f3b5255f76c764ab6ff3956e0a14d0df721243e960067f390b2043",
+            "outputSha256": "2ae3849a03e54ed57dde0587971b99649f44bf2b3de07858c6e840d0f4c24974",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 126886932185884164103433389335161480802865516174545192198801894375214704230400000000000000,
+            "n": 64,
+            "generators": 2,
+            "calls": 1
+          },
+          {
+            "seconds": 1.9250362390303053,
+            "peakRssKiB": 106032,
+            "inputSha256": "82e500caf4f3b5255f76c764ab6ff3956e0a14d0df721243e960067f390b2043",
+            "outputSha256": "2ae3849a03e54ed57dde0587971b99649f44bf2b3de07858c6e840d0f4c24974",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 126886932185884164103433389335161480802865516174545192198801894375214704230400000000000000,
+            "n": 64,
+            "generators": 2,
+            "calls": 1
+          }
+        ]
+      },
+      "executionOrder": [
+        "after_list",
+        "before_list",
+        "after_list",
+        "before_list",
+        "before_list",
+        "after_list",
+        "after_list",
+        "before_list",
+        "after_list",
+        "before_list"
+      ],
+      "medians": {
+        "before_list": {
+          "seconds": 3.138345269020647,
+          "peakRssKiB": 104124
+        },
+        "after_list": {
+          "seconds": 1.93379088799702,
+          "peakRssKiB": 106032
+        }
+      }
+    },
+    "symmetric96": {
+      "runs": {
+        "before_list": [
+          {
+            "seconds": 30.37124397000298,
+            "peakRssKiB": 107900,
+            "inputSha256": "71617ac234105164e49064bb274eb9e64a8c69b812b35d62915420793c816984",
+            "outputSha256": "df46546bce9942f6b953ee1624eb677db29f56a74f053e5f81492dbc66d7f998",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 991677934870949689209571401541893801158183648651267795444376054838492222809091499987689476037000748982075094738965754305639874560000000000000000000000,
+            "n": 96,
+            "generators": 2,
+            "calls": 1
+          },
+          {
+            "seconds": 30.932703819999006,
+            "peakRssKiB": 107792,
+            "inputSha256": "71617ac234105164e49064bb274eb9e64a8c69b812b35d62915420793c816984",
+            "outputSha256": "df46546bce9942f6b953ee1624eb677db29f56a74f053e5f81492dbc66d7f998",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 991677934870949689209571401541893801158183648651267795444376054838492222809091499987689476037000748982075094738965754305639874560000000000000000000000,
+            "n": 96,
+            "generators": 2,
+            "calls": 1
+          },
+          {
+            "seconds": 30.258067479007877,
+            "peakRssKiB": 107900,
+            "inputSha256": "71617ac234105164e49064bb274eb9e64a8c69b812b35d62915420793c816984",
+            "outputSha256": "df46546bce9942f6b953ee1624eb677db29f56a74f053e5f81492dbc66d7f998",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 991677934870949689209571401541893801158183648651267795444376054838492222809091499987689476037000748982075094738965754305639874560000000000000000000000,
+            "n": 96,
+            "generators": 2,
+            "calls": 1
+          },
+          {
+            "seconds": 30.498823583999183,
+            "peakRssKiB": 107920,
+            "inputSha256": "71617ac234105164e49064bb274eb9e64a8c69b812b35d62915420793c816984",
+            "outputSha256": "df46546bce9942f6b953ee1624eb677db29f56a74f053e5f81492dbc66d7f998",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 991677934870949689209571401541893801158183648651267795444376054838492222809091499987689476037000748982075094738965754305639874560000000000000000000000,
+            "n": 96,
+            "generators": 2,
+            "calls": 1
+          },
+          {
+            "seconds": 30.28721983503783,
+            "peakRssKiB": 107872,
+            "inputSha256": "71617ac234105164e49064bb274eb9e64a8c69b812b35d62915420793c816984",
+            "outputSha256": "df46546bce9942f6b953ee1624eb677db29f56a74f053e5f81492dbc66d7f998",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 991677934870949689209571401541893801158183648651267795444376054838492222809091499987689476037000748982075094738965754305639874560000000000000000000000,
+            "n": 96,
+            "generators": 2,
+            "calls": 1
+          }
+        ],
+        "after_list": [
+          {
+            "seconds": 18.11971167603042,
+            "peakRssKiB": 110252,
+            "inputSha256": "71617ac234105164e49064bb274eb9e64a8c69b812b35d62915420793c816984",
+            "outputSha256": "df46546bce9942f6b953ee1624eb677db29f56a74f053e5f81492dbc66d7f998",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 991677934870949689209571401541893801158183648651267795444376054838492222809091499987689476037000748982075094738965754305639874560000000000000000000000,
+            "n": 96,
+            "generators": 2,
+            "calls": 1
+          },
+          {
+            "seconds": 19.45660932402825,
+            "peakRssKiB": 110344,
+            "inputSha256": "71617ac234105164e49064bb274eb9e64a8c69b812b35d62915420793c816984",
+            "outputSha256": "df46546bce9942f6b953ee1624eb677db29f56a74f053e5f81492dbc66d7f998",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 991677934870949689209571401541893801158183648651267795444376054838492222809091499987689476037000748982075094738965754305639874560000000000000000000000,
+            "n": 96,
+            "generators": 2,
+            "calls": 1
+          },
+          {
+            "seconds": 18.17389594798442,
+            "peakRssKiB": 110340,
+            "inputSha256": "71617ac234105164e49064bb274eb9e64a8c69b812b35d62915420793c816984",
+            "outputSha256": "df46546bce9942f6b953ee1624eb677db29f56a74f053e5f81492dbc66d7f998",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 991677934870949689209571401541893801158183648651267795444376054838492222809091499987689476037000748982075094738965754305639874560000000000000000000000,
+            "n": 96,
+            "generators": 2,
+            "calls": 1
+          },
+          {
+            "seconds": 18.17663000000175,
+            "peakRssKiB": 109900,
+            "inputSha256": "71617ac234105164e49064bb274eb9e64a8c69b812b35d62915420793c816984",
+            "outputSha256": "df46546bce9942f6b953ee1624eb677db29f56a74f053e5f81492dbc66d7f998",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 991677934870949689209571401541893801158183648651267795444376054838492222809091499987689476037000748982075094738965754305639874560000000000000000000000,
+            "n": 96,
+            "generators": 2,
+            "calls": 1
+          },
+          {
+            "seconds": 18.132497952959966,
+            "peakRssKiB": 110764,
+            "inputSha256": "71617ac234105164e49064bb274eb9e64a8c69b812b35d62915420793c816984",
+            "outputSha256": "df46546bce9942f6b953ee1624eb677db29f56a74f053e5f81492dbc66d7f998",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 991677934870949689209571401541893801158183648651267795444376054838492222809091499987689476037000748982075094738965754305639874560000000000000000000000,
+            "n": 96,
+            "generators": 2,
+            "calls": 1
+          }
+        ]
+      },
+      "executionOrder": [
+        "before_list",
+        "after_list",
+        "after_list",
+        "before_list",
+        "before_list",
+        "after_list",
+        "before_list",
+        "after_list",
+        "before_list",
+        "after_list"
+      ],
+      "medians": {
+        "before_list": {
+          "seconds": 30.37124397000298,
+          "peakRssKiB": 107900
+        },
+        "after_list": {
+          "seconds": 18.17389594798442,
+          "peakRssKiB": 110340
+        }
+      }
+    },
+    "disjoint64": {
+      "runs": {
+        "before_list": [
+          {
+            "seconds": 0.02088050899328664,
+            "peakRssKiB": 84012,
+            "inputSha256": "47429661000d8349aba28df7b9c92532b97bdc0783d1504fd0cf9372b523d773",
+            "outputSha256": "4aef0b913b599ffa179364e8d136cd49ffb9cc407759538dbb831a28fa4480d6",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 4294967296,
+            "n": 64,
+            "generators": 32,
+            "calls": 1
+          },
+          {
+            "seconds": 0.01986463600769639,
+            "peakRssKiB": 83856,
+            "inputSha256": "47429661000d8349aba28df7b9c92532b97bdc0783d1504fd0cf9372b523d773",
+            "outputSha256": "4aef0b913b599ffa179364e8d136cd49ffb9cc407759538dbb831a28fa4480d6",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 4294967296,
+            "n": 64,
+            "generators": 32,
+            "calls": 1
+          },
+          {
+            "seconds": 0.020483681990299374,
+            "peakRssKiB": 83932,
+            "inputSha256": "47429661000d8349aba28df7b9c92532b97bdc0783d1504fd0cf9372b523d773",
+            "outputSha256": "4aef0b913b599ffa179364e8d136cd49ffb9cc407759538dbb831a28fa4480d6",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 4294967296,
+            "n": 64,
+            "generators": 32,
+            "calls": 1
+          },
+          {
+            "seconds": 0.020141855988185853,
+            "peakRssKiB": 84112,
+            "inputSha256": "47429661000d8349aba28df7b9c92532b97bdc0783d1504fd0cf9372b523d773",
+            "outputSha256": "4aef0b913b599ffa179364e8d136cd49ffb9cc407759538dbb831a28fa4480d6",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 4294967296,
+            "n": 64,
+            "generators": 32,
+            "calls": 1
+          },
+          {
+            "seconds": 0.01993047201540321,
+            "peakRssKiB": 83964,
+            "inputSha256": "47429661000d8349aba28df7b9c92532b97bdc0783d1504fd0cf9372b523d773",
+            "outputSha256": "4aef0b913b599ffa179364e8d136cd49ffb9cc407759538dbb831a28fa4480d6",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 4294967296,
+            "n": 64,
+            "generators": 32,
+            "calls": 1
+          }
+        ],
+        "after_list": [
+          {
+            "seconds": 0.021516720997169614,
+            "peakRssKiB": 84236,
+            "inputSha256": "47429661000d8349aba28df7b9c92532b97bdc0783d1504fd0cf9372b523d773",
+            "outputSha256": "4aef0b913b599ffa179364e8d136cd49ffb9cc407759538dbb831a28fa4480d6",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 4294967296,
+            "n": 64,
+            "generators": 32,
+            "calls": 1
+          },
+          {
+            "seconds": 0.02162912202766165,
+            "peakRssKiB": 84116,
+            "inputSha256": "47429661000d8349aba28df7b9c92532b97bdc0783d1504fd0cf9372b523d773",
+            "outputSha256": "4aef0b913b599ffa179364e8d136cd49ffb9cc407759538dbb831a28fa4480d6",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 4294967296,
+            "n": 64,
+            "generators": 32,
+            "calls": 1
+          },
+          {
+            "seconds": 0.021440225013066083,
+            "peakRssKiB": 83884,
+            "inputSha256": "47429661000d8349aba28df7b9c92532b97bdc0783d1504fd0cf9372b523d773",
+            "outputSha256": "4aef0b913b599ffa179364e8d136cd49ffb9cc407759538dbb831a28fa4480d6",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 4294967296,
+            "n": 64,
+            "generators": 32,
+            "calls": 1
+          },
+          {
+            "seconds": 0.022512808965984732,
+            "peakRssKiB": 83860,
+            "inputSha256": "47429661000d8349aba28df7b9c92532b97bdc0783d1504fd0cf9372b523d773",
+            "outputSha256": "4aef0b913b599ffa179364e8d136cd49ffb9cc407759538dbb831a28fa4480d6",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 4294967296,
+            "n": 64,
+            "generators": 32,
+            "calls": 1
+          },
+          {
+            "seconds": 0.02377571101533249,
+            "peakRssKiB": 83872,
+            "inputSha256": "47429661000d8349aba28df7b9c92532b97bdc0783d1504fd0cf9372b523d773",
+            "outputSha256": "4aef0b913b599ffa179364e8d136cd49ffb9cc407759538dbb831a28fa4480d6",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 4294967296,
+            "n": 64,
+            "generators": 32,
+            "calls": 1
+          }
+        ]
+      },
+      "executionOrder": [
+        "before_list",
+        "after_list",
+        "before_list",
+        "after_list",
+        "before_list",
+        "after_list",
+        "after_list",
+        "before_list",
+        "after_list",
+        "before_list"
+      ],
+      "medians": {
+        "before_list": {
+          "seconds": 0.020141855988185853,
+          "peakRssKiB": 83964
+        },
+        "after_list": {
+          "seconds": 0.02162912202766165,
+          "peakRssKiB": 83884
+        }
+      }
+    },
+    "cyclic128": {
+      "runs": {
+        "before_list": [
+          {
+            "seconds": 0.01564861403312534,
+            "peakRssKiB": 84136,
+            "inputSha256": "7a139514a8478619e469925ad234368b8567ac1b476c3420e180a12870e18169",
+            "outputSha256": "a073be9f15c6e2a9505453286da0f5b83e91a67889cfe66a256c7fcdf4590d1e",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 128,
+            "n": 128,
+            "generators": 1,
+            "calls": 1
+          },
+          {
+            "seconds": 0.015355367038864642,
+            "peakRssKiB": 84060,
+            "inputSha256": "7a139514a8478619e469925ad234368b8567ac1b476c3420e180a12870e18169",
+            "outputSha256": "a073be9f15c6e2a9505453286da0f5b83e91a67889cfe66a256c7fcdf4590d1e",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 128,
+            "n": 128,
+            "generators": 1,
+            "calls": 1
+          },
+          {
+            "seconds": 0.015693405002821237,
+            "peakRssKiB": 84456,
+            "inputSha256": "7a139514a8478619e469925ad234368b8567ac1b476c3420e180a12870e18169",
+            "outputSha256": "a073be9f15c6e2a9505453286da0f5b83e91a67889cfe66a256c7fcdf4590d1e",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 128,
+            "n": 128,
+            "generators": 1,
+            "calls": 1
+          },
+          {
+            "seconds": 0.015742255956865847,
+            "peakRssKiB": 84488,
+            "inputSha256": "7a139514a8478619e469925ad234368b8567ac1b476c3420e180a12870e18169",
+            "outputSha256": "a073be9f15c6e2a9505453286da0f5b83e91a67889cfe66a256c7fcdf4590d1e",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 128,
+            "n": 128,
+            "generators": 1,
+            "calls": 1
+          },
+          {
+            "seconds": 0.015821787004824728,
+            "peakRssKiB": 84064,
+            "inputSha256": "7a139514a8478619e469925ad234368b8567ac1b476c3420e180a12870e18169",
+            "outputSha256": "a073be9f15c6e2a9505453286da0f5b83e91a67889cfe66a256c7fcdf4590d1e",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 128,
+            "n": 128,
+            "generators": 1,
+            "calls": 1
+          }
+        ],
+        "after_list": [
+          {
+            "seconds": 0.017122923978604376,
+            "peakRssKiB": 84244,
+            "inputSha256": "7a139514a8478619e469925ad234368b8567ac1b476c3420e180a12870e18169",
+            "outputSha256": "a073be9f15c6e2a9505453286da0f5b83e91a67889cfe66a256c7fcdf4590d1e",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 128,
+            "n": 128,
+            "generators": 1,
+            "calls": 1
+          },
+          {
+            "seconds": 0.017740255978424102,
+            "peakRssKiB": 84232,
+            "inputSha256": "7a139514a8478619e469925ad234368b8567ac1b476c3420e180a12870e18169",
+            "outputSha256": "a073be9f15c6e2a9505453286da0f5b83e91a67889cfe66a256c7fcdf4590d1e",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 128,
+            "n": 128,
+            "generators": 1,
+            "calls": 1
+          },
+          {
+            "seconds": 0.018267164996359497,
+            "peakRssKiB": 84164,
+            "inputSha256": "7a139514a8478619e469925ad234368b8567ac1b476c3420e180a12870e18169",
+            "outputSha256": "a073be9f15c6e2a9505453286da0f5b83e91a67889cfe66a256c7fcdf4590d1e",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 128,
+            "n": 128,
+            "generators": 1,
+            "calls": 1
+          },
+          {
+            "seconds": 0.017769735015463084,
+            "peakRssKiB": 84148,
+            "inputSha256": "7a139514a8478619e469925ad234368b8567ac1b476c3420e180a12870e18169",
+            "outputSha256": "a073be9f15c6e2a9505453286da0f5b83e91a67889cfe66a256c7fcdf4590d1e",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 128,
+            "n": 128,
+            "generators": 1,
+            "calls": 1
+          },
+          {
+            "seconds": 0.017729313985910267,
+            "peakRssKiB": 84348,
+            "inputSha256": "7a139514a8478619e469925ad234368b8567ac1b476c3420e180a12870e18169",
+            "outputSha256": "a073be9f15c6e2a9505453286da0f5b83e91a67889cfe66a256c7fcdf4590d1e",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 128,
+            "n": 128,
+            "generators": 1,
+            "calls": 1
+          }
+        ]
+      },
+      "executionOrder": [
+        "after_list",
+        "before_list",
+        "after_list",
+        "before_list",
+        "before_list",
+        "after_list",
+        "before_list",
+        "after_list",
+        "before_list",
+        "after_list"
+      ],
+      "medians": {
+        "before_list": {
+          "seconds": 0.015693405002821237,
+          "peakRssKiB": 84136
+        },
+        "after_list": {
+          "seconds": 0.017740255978424102,
+          "peakRssKiB": 84232
+        }
+      }
+    },
+    "many_identity": {
+      "runs": {
+        "before_list": [
+          {
+            "seconds": 0.1188540140283294,
+            "peakRssKiB": 119224,
+            "inputSha256": "ecc90913c5221302ede264b7f632187376d5388bf51989c8ac031cf61214749a",
+            "outputSha256": "ddf79a7bef73ab9f98e87990e673b1f93a961235b33243e1642bc206bc033363",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 1,
+            "n": 32,
+            "generators": 100000,
+            "calls": 1
+          },
+          {
+            "seconds": 0.1127509229700081,
+            "peakRssKiB": 119192,
+            "inputSha256": "ecc90913c5221302ede264b7f632187376d5388bf51989c8ac031cf61214749a",
+            "outputSha256": "ddf79a7bef73ab9f98e87990e673b1f93a961235b33243e1642bc206bc033363",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 1,
+            "n": 32,
+            "generators": 100000,
+            "calls": 1
+          },
+          {
+            "seconds": 0.12555681896628812,
+            "peakRssKiB": 119152,
+            "inputSha256": "ecc90913c5221302ede264b7f632187376d5388bf51989c8ac031cf61214749a",
+            "outputSha256": "ddf79a7bef73ab9f98e87990e673b1f93a961235b33243e1642bc206bc033363",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 1,
+            "n": 32,
+            "generators": 100000,
+            "calls": 1
+          },
+          {
+            "seconds": 0.114183193014469,
+            "peakRssKiB": 119304,
+            "inputSha256": "ecc90913c5221302ede264b7f632187376d5388bf51989c8ac031cf61214749a",
+            "outputSha256": "ddf79a7bef73ab9f98e87990e673b1f93a961235b33243e1642bc206bc033363",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 1,
+            "n": 32,
+            "generators": 100000,
+            "calls": 1
+          },
+          {
+            "seconds": 0.11218094499781728,
+            "peakRssKiB": 119324,
+            "inputSha256": "ecc90913c5221302ede264b7f632187376d5388bf51989c8ac031cf61214749a",
+            "outputSha256": "ddf79a7bef73ab9f98e87990e673b1f93a961235b33243e1642bc206bc033363",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 1,
+            "n": 32,
+            "generators": 100000,
+            "calls": 1
+          }
+        ],
+        "after_list": [
+          {
+            "seconds": 0.11139777099015191,
+            "peakRssKiB": 118972,
+            "inputSha256": "ecc90913c5221302ede264b7f632187376d5388bf51989c8ac031cf61214749a",
+            "outputSha256": "ddf79a7bef73ab9f98e87990e673b1f93a961235b33243e1642bc206bc033363",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 1,
+            "n": 32,
+            "generators": 100000,
+            "calls": 1
+          },
+          {
+            "seconds": 0.1152508640079759,
+            "peakRssKiB": 118948,
+            "inputSha256": "ecc90913c5221302ede264b7f632187376d5388bf51989c8ac031cf61214749a",
+            "outputSha256": "ddf79a7bef73ab9f98e87990e673b1f93a961235b33243e1642bc206bc033363",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 1,
+            "n": 32,
+            "generators": 100000,
+            "calls": 1
+          },
+          {
+            "seconds": 0.10867873299866915,
+            "peakRssKiB": 119312,
+            "inputSha256": "ecc90913c5221302ede264b7f632187376d5388bf51989c8ac031cf61214749a",
+            "outputSha256": "ddf79a7bef73ab9f98e87990e673b1f93a961235b33243e1642bc206bc033363",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 1,
+            "n": 32,
+            "generators": 100000,
+            "calls": 1
+          },
+          {
+            "seconds": 0.12103827798273414,
+            "peakRssKiB": 119168,
+            "inputSha256": "ecc90913c5221302ede264b7f632187376d5388bf51989c8ac031cf61214749a",
+            "outputSha256": "ddf79a7bef73ab9f98e87990e673b1f93a961235b33243e1642bc206bc033363",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 1,
+            "n": 32,
+            "generators": 100000,
+            "calls": 1
+          },
+          {
+            "seconds": 0.11327325901947916,
+            "peakRssKiB": 119176,
+            "inputSha256": "ecc90913c5221302ede264b7f632187376d5388bf51989c8ac031cf61214749a",
+            "outputSha256": "ddf79a7bef73ab9f98e87990e673b1f93a961235b33243e1642bc206bc033363",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 1,
+            "n": 32,
+            "generators": 100000,
+            "calls": 1
+          }
+        ]
+      },
+      "executionOrder": [
+        "before_list",
+        "after_list",
+        "before_list",
+        "after_list",
+        "after_list",
+        "before_list",
+        "before_list",
+        "after_list",
+        "after_list",
+        "before_list"
+      ],
+      "medians": {
+        "before_list": {
+          "seconds": 0.114183193014469,
+          "peakRssKiB": 119224
+        },
+        "after_list": {
+          "seconds": 0.11327325901947916,
+          "peakRssKiB": 119168
+        }
+      }
+    },
+    "repeated_cycle": {
+      "runs": {
+        "before_list": [
+          {
+            "seconds": 0.06208004796644673,
+            "peakRssKiB": 94224,
+            "inputSha256": "b8e576190efc410e18bba63c9bab35d71a87749d5e268caf188fcbaa8becd311",
+            "outputSha256": "df63cae269295bb58570103e93faa4a8aaee09cab0c6ea1a9870622667c38de8",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 32,
+            "n": 32,
+            "generators": 30000,
+            "calls": 1
+          },
+          {
+            "seconds": 0.06512107403250411,
+            "peakRssKiB": 94128,
+            "inputSha256": "b8e576190efc410e18bba63c9bab35d71a87749d5e268caf188fcbaa8becd311",
+            "outputSha256": "df63cae269295bb58570103e93faa4a8aaee09cab0c6ea1a9870622667c38de8",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 32,
+            "n": 32,
+            "generators": 30000,
+            "calls": 1
+          },
+          {
+            "seconds": 0.06095915997866541,
+            "peakRssKiB": 93984,
+            "inputSha256": "b8e576190efc410e18bba63c9bab35d71a87749d5e268caf188fcbaa8becd311",
+            "outputSha256": "df63cae269295bb58570103e93faa4a8aaee09cab0c6ea1a9870622667c38de8",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 32,
+            "n": 32,
+            "generators": 30000,
+            "calls": 1
+          },
+          {
+            "seconds": 0.06431562796933576,
+            "peakRssKiB": 94036,
+            "inputSha256": "b8e576190efc410e18bba63c9bab35d71a87749d5e268caf188fcbaa8becd311",
+            "outputSha256": "df63cae269295bb58570103e93faa4a8aaee09cab0c6ea1a9870622667c38de8",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 32,
+            "n": 32,
+            "generators": 30000,
+            "calls": 1
+          },
+          {
+            "seconds": 0.060907618957571685,
+            "peakRssKiB": 94120,
+            "inputSha256": "b8e576190efc410e18bba63c9bab35d71a87749d5e268caf188fcbaa8becd311",
+            "outputSha256": "df63cae269295bb58570103e93faa4a8aaee09cab0c6ea1a9870622667c38de8",
+            "sourceSha256": "6b580866a674d07e58cd0d0fc5427da78ffef68adaf884298d64945c8e23f669",
+            "order": 32,
+            "n": 32,
+            "generators": 30000,
+            "calls": 1
+          }
+        ],
+        "after_list": [
+          {
+            "seconds": 0.05687062500510365,
+            "peakRssKiB": 94176,
+            "inputSha256": "b8e576190efc410e18bba63c9bab35d71a87749d5e268caf188fcbaa8becd311",
+            "outputSha256": "df63cae269295bb58570103e93faa4a8aaee09cab0c6ea1a9870622667c38de8",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 32,
+            "n": 32,
+            "generators": 30000,
+            "calls": 1
+          },
+          {
+            "seconds": 0.0670393459731713,
+            "peakRssKiB": 93964,
+            "inputSha256": "b8e576190efc410e18bba63c9bab35d71a87749d5e268caf188fcbaa8becd311",
+            "outputSha256": "df63cae269295bb58570103e93faa4a8aaee09cab0c6ea1a9870622667c38de8",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 32,
+            "n": 32,
+            "generators": 30000,
+            "calls": 1
+          },
+          {
+            "seconds": 0.05782715801615268,
+            "peakRssKiB": 94476,
+            "inputSha256": "b8e576190efc410e18bba63c9bab35d71a87749d5e268caf188fcbaa8becd311",
+            "outputSha256": "df63cae269295bb58570103e93faa4a8aaee09cab0c6ea1a9870622667c38de8",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 32,
+            "n": 32,
+            "generators": 30000,
+            "calls": 1
+          },
+          {
+            "seconds": 0.05867874197429046,
+            "peakRssKiB": 94088,
+            "inputSha256": "b8e576190efc410e18bba63c9bab35d71a87749d5e268caf188fcbaa8becd311",
+            "outputSha256": "df63cae269295bb58570103e93faa4a8aaee09cab0c6ea1a9870622667c38de8",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 32,
+            "n": 32,
+            "generators": 30000,
+            "calls": 1
+          },
+          {
+            "seconds": 0.06353231804678217,
+            "peakRssKiB": 93968,
+            "inputSha256": "b8e576190efc410e18bba63c9bab35d71a87749d5e268caf188fcbaa8becd311",
+            "outputSha256": "df63cae269295bb58570103e93faa4a8aaee09cab0c6ea1a9870622667c38de8",
+            "sourceSha256": "8e8bb58806a705cc2bc08e0c0c75b6d8631fa1f460707bdfde2ba2247598c04a",
+            "order": 32,
+            "n": 32,
+            "generators": 30000,
+            "calls": 1
+          }
+        ]
+      },
+      "executionOrder": [
+        "before_list",
+        "after_list",
+        "before_list",
+        "after_list",
+        "before_list",
+        "after_list",
+        "after_list",
+        "before_list",
+        "after_list",
+        "before_list"
+      ],
+      "medians": {
+        "before_list": {
+          "seconds": 0.06208004796644673,
+          "peakRssKiB": 94120
+        },
+        "after_list": {
+          "seconds": 0.05867874197429046,
+          "peakRssKiB": 94088
+        }
+      }
+    }
+  }
+}

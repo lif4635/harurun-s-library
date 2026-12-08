@@ -170,3 +170,30 @@ def test_standalone_accepts_generator():
     exec(source, namespace)
     generators = [[1, 0, 2], [0, 2, 1]]
     assert namespace["simplify_permutation_subgroup"](3, iter(generators)) == simplify_permutation_subgroup(3, generators)
+
+
+@pytest.mark.parametrize("force_size_n", [False, True])
+def test_relabelled_product_groups(force_size_n):
+    rng = random.Random(81207)
+    n = 18
+    for pairs, expected_order in [([(i, i + 1) for i in range(0, 16, 2)], 256),
+                                  ([(i, i + 1) for start in (0, 3, 6) for i in (start, start + 1)], 216)]:
+        for _ in range(4):
+            labels = rng.sample(range(n), n)
+            generators = []
+            for a, b in pairs:
+                p = list(range(n))
+                a, b = labels[a], labels[b]
+                p[a], p[b] = b, a
+                generators.append(p)
+            original = [p[:] for p in generators]
+            group = _closure(n, generators)
+            assert len(group) == expected_order
+            levels = simplify_permutation_subgroup(n, iter(generators * 3), force_size_n)
+            restored = [[p + list(range(len(p), n)) for p in level] for level in levels]
+            assert _closure(n, [p for level in restored for p in level]) == group
+            for i, level in enumerate(restored):
+                assert all(tuple(p) in group and p[i + 1:] == list(range(i + 1, n)) for p in level)
+                if i:
+                    assert {p[i] for p in level} == {p[i] for p in group if p[i + 1:] == tuple(range(i + 1, n))}
+            assert generators == original

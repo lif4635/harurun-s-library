@@ -78,6 +78,8 @@ streamed = simplify_permutation_subgroup(3, stream)
 
 これはループをそのまま数えた保守的な上界で、常にN⁶相当の時間がかかるという意味ではない。生成元数だけから高速に終わると判断しないこと。
 
+消去に使う代表の逆置換は一度だけ計算して再利用する。この保持領域もO(N³)に含む。
+
 ## 参考
 
 - [SymPyのbasic_orbits・basic_stabilizers・basic_transversalsの説明](https://docs.sympy.org/latest/modules/combinatorics/perm_groups.html#sympy.combinatorics.perm_groups.PermutationGroup.basic_transversals)。用語の参考。SymPyのコードやAPIを使用しているわけではない。
