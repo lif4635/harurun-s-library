@@ -25,6 +25,7 @@ CASES = {
     "symmetric96": (96, 2, 1),
     "disjoint64": (64, 32, 1),
     "cyclic128": (128, 1, 1),
+    "prefix32_fixed128": (128, 2, 1),
 }
 
 
@@ -33,6 +34,9 @@ def inputs(case):
     identity = list(range(n))
     if case in ("small", "symmetric", "symmetric64", "symmetric96"):
         yield identity[1:] + [0]
+        yield [1, 0] + identity[2:]
+    elif case == "prefix32_fixed128":
+        yield identity[1:32] + [0] + identity[32:]
         yield [1, 0] + identity[2:]
     elif case == "disjoint64":
         for i in range(0, n, 2):
@@ -80,7 +84,7 @@ def worker(args):
         result = module.simplify_permutation_subgroup(n, generators)
     seconds = time.perf_counter() - started
     peak_rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-    expected_order = math.factorial(n) if args.case.startswith("symmetric") or args.case == "small" else 1 if args.case == "many_identity" else 1 << (n // 2) if args.case == "disjoint64" else n
+    expected_order = math.factorial(32) if args.case == "prefix32_fixed128" else math.factorial(n) if args.case.startswith("symmetric") or args.case == "small" else 1 if args.case == "many_identity" else 1 << (n // 2) if args.case == "disjoint64" else n
     assert math.prod(len(level) or 1 for level in result) == expected_order
     digest = hashlib.sha256()
     for p in inputs(args.case):

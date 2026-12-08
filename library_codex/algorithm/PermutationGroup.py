@@ -25,13 +25,14 @@ def simplify_permutation_subgroup(n, permutations, force_size_n=True):
             inverse = inverse_elimination[pivot][image]
             if inverse is None:
                 table[pivot][image] = permutation
-                inverse = [0] * size
-                for index in range(size):
+                inverse = [0] * (pivot + 1)
+                for index in range(pivot + 1):
                     inverse[permutation[index]] = index
                 inverse_elimination[pivot][image] = inverse
                 return
-            for index in range(size):
+            for index in range(pivot):
                 permutation[index] = inverse[permutation[index]]
+            permutation[pivot] = pivot
 
     for permutation in permutations:
         if len(permutation) != n or sorted(permutation) != identity:

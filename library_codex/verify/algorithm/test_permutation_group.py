@@ -197,3 +197,20 @@ def test_relabelled_product_groups(force_size_n):
                 if i:
                     assert {p[i] for p in level} == {p[i] for p in group if p[i + 1:] == tuple(range(i + 1, n))}
             assert generators == original
+
+
+@pytest.mark.parametrize("force_size_n", [False, True])
+def test_generators_with_long_fixed_suffix(force_size_n):
+    n = 64
+    generators = [list(p) + list(range(4, n)) for p in itertools.permutations(range(4))]
+    random.Random(81208).shuffle(generators)
+    original = [p[:] for p in generators]
+    group = _closure(n, generators)
+    levels = simplify_permutation_subgroup(n, iter(generators * 3), force_size_n)
+    restored = [[p + list(range(len(p), n)) for p in level] for level in levels]
+    assert len(group) == 24
+    assert _closure(n, [p for level in restored for p in level]) == group
+    assert [len(level) for level in levels] == [0, 2, 3, 4] + [1] * (n - 4)
+    for i, level in enumerate(restored):
+        assert all(tuple(p) in group and p[i + 1:] == list(range(i + 1, n)) for p in level)
+    assert generators == original

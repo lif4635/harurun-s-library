@@ -108,3 +108,37 @@ taskset -c 2 pypy3 library_codex/benchmarks/compare_permutation_group.py --basel
 ```
 
 [全70試行・環境・入力とsourceのhash](../../verify/library_checker/benchmarks/comparisons/permutation-group-inverse.json)。前節の測定値とは直接比較せず、この節の同時期の新旧比較を使う。外部の最速実装との比較、オンライン提出、より鋭い計算量評価は未実施。
+
+## 消去で固定済みの末尾を処理しない
+
+2026-12-08に採用。逆置換再利用後の`8b794dd45c61b657dfea35faa9b424ea0c481d95`との比較。
+
+消去は大きい添字から進める。添字pを処理するとき、候補と表の代表はどちらもpより大きい点を固定している。したがって、その逆置換も先頭p+1要素だけ保存すればよい。衝突時の合成は先頭p要素だけ計算し、p自身はpへ戻す。末尾はすでに正しい恒等写像なので書き直さない。置換であることから、先頭p+1要素の値がこの範囲を出ないことも保証される。
+
+公開API、入力の非破壊、代表の選択と順序は維持する。返却する置換の長さは従来どおり`force_size_n`で決まり、内部cacheの省略とは独立。最悪計算量O(K N² + N⁶)時間・O(N³)領域は変わらない。
+
+PyPy 7.3.19 / Python 3.11.11、WSL2、Ryzen 7 3700X、CPU 2固定。8入力、新旧各5回、計80試行を別processで直列に実行し、各組の順序は固定seedでシャッフルした。入力生成・呼出し・JITを計時し、process起動・source読込・hash計算は除く。RSSはhash計算前までのworker全体の最大値。全試行の入力・返却表のhashと既知の群の位数が一致した。
+
+各5回の中央値。時間は秒、RSSはMiB。
+
+| 入力 | 旧版 | 末尾省略 | 旧RSS | 新RSS |
+| --- | ---: | ---: | ---: | ---: |
+| N=3、500回呼出し | 0.0667 | 0.0632 | 83.4 | 82.8 |
+| N=64、対称群の2生成元 | 1.9008 | 1.2331 | 104.4 | 103.6 |
+| N=96、対称群の2生成元 | 17.7827 | 10.6139 | 108.0 | 107.8 |
+| N=64、独立した32組の交換 | 0.0220 | 0.0204 | 82.3 | 82.2 |
+| N=128、全体の回転1個 | 0.0166 | 0.0162 | 82.8 | 82.7 |
+| N=32、恒等置換10万個 | 0.1108 | 0.1095 | 116.8 | 116.6 |
+| N=32、回転置換3万個 | 0.0583 | 0.0576 | 92.4 | 92.3 |
+| N=128、先頭32点だけの対称群 | 0.0810 | 0.0695 | 85.3 | 84.9 |
+
+対称群N=64/96で約35〜40%短縮、先頭32点だけが動く入力で約14%短縮した。8入力の中央値では悪化はなかったが、恒等置換多数・回転置換多数の差は約1%であり、安定した改善とは断定しない。RSSの差も全入力で1 MiB未満で、大きな省メモリ化とは扱わない。前節の値と直接比較せず、今回の同条件の新旧を比較する。
+
+専用testには、N=64で先頭4点の全置換だけを繰り返し与えるケースを追加した。独立のBFS全列挙と照合し、長い固定末尾、入力の非破壊、返却表の段ごとの大きさを`force_size_n`の両設定で検査する。既存のランダム群、付け替えた直積群、記事例とstandaloneの検査も維持する。
+
+```sh
+PYTHONPATH=../../outputs/check-deps pypy3 -m pytest -q library_codex/verify/algorithm/test_permutation_group.py
+taskset -c 2 pypy3 library_codex/benchmarks/compare_permutation_group.py --baseline 8b794dd45c61b657dfea35faa9b424ea0c481d95 --modes list --cases small symmetric64 symmetric96 disjoint64 cyclic128 many_identity repeated_cycle prefix32_fixed128 --repeat 5 --output verify/library_checker/benchmarks/comparisons/permutation-group-prefix.json
+```
+
+[80試行の生データ・環境・hash](../../verify/library_checker/benchmarks/comparisons/permutation-group-prefix.json)。外部最速実装との比較、オンライン提出は行っていない。搬送する置換の組数や消去回数そのものは減らしておらず、大きなNへの適用限界は残る。
