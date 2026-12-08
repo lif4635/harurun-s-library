@@ -1,15 +1,15 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T10:12:26+00:00",
+  "generatedAt": "2026-12-08T18:13:30+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "7f1aaa5255f9ab4245367ba571fd05e422bcfaffc5eafa8758972633ac72ac09",
-  "inputStamp": "7dea43a6f53d377edfd5d5943649c5132bc216dbfaaaf8e38e8c9223a9b7ec46",
+  "sourceFingerprint": "ac81baf506163f1dbbc8808463d4f177bd74a4b4d05ad31c7fc0709d2c10b427",
+  "inputStamp": "826d421b84e953448f69320a0b35fbb14743661b50790f65bedbe1d1aafc623f",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 423,
-    "articles": 140,
+    "articles": 142,
     "functions": 553,
     "classes": 250,
     "methods": 1609,
@@ -14100,10 +14100,14 @@
       "summary": "一点更新しながら最大・最小部分配列和を求めるセグメント木用モノイド。",
       "capabilities": [
         "数列の区間和、最大部分配列和、最小部分配列和を1つのマージ可能な値として保持できる。",
-        "max_interval_segment_treeで数列を構築すると、一点更新後の全体の最大・最小部分配列和を O(log N) で取得できる。",
-        "部分区間をSegmentTree.prodで集約し、その区間内の最大部分配列和をmaximumから取得できる。"
+        "max_interval_segment_treeでO(N)構築し、一点代入はO(log N)、全体の集約値はall_prod()でO(1)取得できる。",
+        "prod(l, r)で半開区間[l, r)をO(log N)で集約し、maximum・minimumから空でない部分配列の和の最大・最小値を取得できる。"
       ],
-      "article": null,
+      "article": {
+        "title": "一点更新と最大・最小部分配列和",
+        "markdown": "## 主な機能\n\n数列の値を1か所ずつ置き換えながら、指定した半開区間の中で「連続する1要素以上を選んだ和」の最大値・最小値を求める。正負が混じる得点列から、合計が最大の連続部分を選ぶときなどに使う。\n\n`MaxInterval`は1区間の集約値を表すclass。`max_interval_segment_tree(values)`は、その集約値を使う`SegTree`を作るfunction。構築O(N)、一点代入と部分区間の取得O(log N)、全体の取得`all_prod()`はO(1)。\n\n`tree.prod(l, r).maximum`が表す値は、空でない照会区間について次のとおり。\n\n$$\\max_{l\\le i<j\\le r}\\sum_{k=i}^{j-1}a_k$$\n\n返すのは和の値で、最大になる部分配列の端点は保持しない。\n\n## 使い方\n\n```python\nfrom library_codex.segment_tree.MaxInterval import MaxInterval, max_interval_segment_tree\n\ntree = max_interval_segment_tree([-2, 3, -1, 4, -5])\nwhole = tree.all_prod()\nsummary = (whole.sum, whole.maximum, whole.minimum)\nmiddle = tree.prod(1, 4)\nmiddle_best = middle.maximum\ntree.set(2, MaxInterval.single(-10))\nafter = tree.all_prod().maximum\nempty = tree.prod(2, 2)\n```\n\n- `summary`は`(-1, 6, -5)`。全体の和は-1、最大は部分列`[3, -1, 4]`の6、最小は`[-5]`の-5。\n- `middle_best`は6。半開区間`[1, 4)`、つまり`[3, -1, 4]`の中だけで選ぶ。\n- `after`は4。位置2を-10へ置き換えた後は、`[4]`が最大になる。\n- `empty.length`は0、各和は0。空区間用の単位元であり、空でない区間で和0の部分配列が見つかったという意味ではない。\n\n## 集約値の読み方\n\n- `length`: 区間内の要素数。\n- `sum`: 区間全体の和。\n- `maximum`・`minimum`: 空でない連続部分の和の最大値・最小値。\n- `left_maximum`・`left_minimum`: 区間の左端を含む、空でないprefixの和の最大値・最小値。\n- `right_maximum`・`right_minimum`: 区間の右端側の要素を含む、空でないsuffixの和の最大値・最小値。\n\nたとえば上の`middle`では、prefixは`[3]`・`[3, -1]`・`[3, -1, 4]`。`left_maximum`は6、`left_minimum`は2。各属性の読み取りはO(1)。\n\n## 同じ値の繰り返しと連結\n\n```python\nfrom library_codex.segment_tree.MaxInterval import merge_max_interval\n\nnegative = MaxInterval(-3, 4)\nnegative_summary = (negative.sum, negative.maximum, negative.minimum)\ncombined = merge_max_interval(negative, MaxInterval.single(5))\ncombined_best = combined.maximum\nidentity = MaxInterval()\n```\n\n- `negative`は`[-3, -3, -3, -3]`を表し、`negative_summary`は`(-12, -3, -12)`。全要素が負でも、最大値を0へ切り上げない。\n- `combined`はその右へ5を連結した集約値。`combined_best`は5。左右の順序を守る。\n- `identity`は空区間。`MaxInterval(5)`もlengthの既定値が0なので空区間になる。1要素には`single(5)`または`MaxInterval(5, 1)`を使う。\n- constructorと連結はO(1)。繰り返した値の配列を実際には作らない。\n\n## 注意点\n\n- 更新は`tree.set(i, MaxInterval.single(x))`。数値xだけを直接渡さない。\n- `tree.add`は集約値同士の連結であり、数値への加算には使わない。数値を増やすなら`tree.set(i, MaxInterval.single(tree.get(i).sum + delta))`とする。\n- `prod`・`all_prod`の返り値やその属性を直接書き換えない。木の内部と同じobjectを返す場合がある。\n- `merge_max_interval`は入力を変更しないが、片方が空ならもう片方をそのまま返す。常に新しいobjectになるわけではない。\n- 空部分配列も選べる問題なら、空でない区間で得た最大値と0の大きい方を答えにする。",
+        "sourcePath": "library_codex/docs/articles/segment_tree/MaxInterval.md"
+      },
       "searchTerms": [
         "MaxInterval",
         "Max Interval",
@@ -14114,10 +14118,10 @@
       ],
       "complexity": "構築 O(N)、更新・問い合わせ O(log N)",
       "sourcePath": "library_codex/segment_tree/MaxInterval.py",
-      "inputFingerprint": "06073c04e3ceaff20b6578d9bbe33367cf96f8b8a357a68e49a55935a7814c79",
+      "inputFingerprint": "23affcb0ae7e3e28c1eac33008d25ff299eec509cd4893c214f9419b25a5b5b9",
       "importCode": "from library_codex.segment_tree.MaxInterval import merge_max_interval, max_interval_segment_tree, MaxInterval",
-      "sourceCode": "\"\"\"Maximum and minimum subarray sums under point updates.\n\n``MaxInterval`` is the mergeable state for one interval: total sum, maximum\nand minimum subarray sums, and the corresponding prefix/suffix sums.\n``max_interval_segment_tree`` builds a SegTree so changing one value and\nreading the whole array's best contiguous sum both take logarithmic time.\nEmpty subarrays are not selected for nonempty input intervals.\n\"\"\"\n\nfrom library_codex.segment_tree.SegTree import SegTree\n\n\nclass MaxInterval:\n    __slots__ = (\n        \"sum\", \"maximum\", \"left_maximum\", \"right_maximum\",\n        \"minimum\", \"left_minimum\", \"right_minimum\", \"length\"\n    )\n\n    def __init__(self, value=0, length=0):\n        self.length = length\n        if length == 0:\n            self.sum = 0\n            self.maximum = 0\n            self.left_maximum = 0\n            self.right_maximum = 0\n            self.minimum = 0\n            self.left_minimum = 0\n            self.right_minimum = 0\n        else:\n            total = value * length\n            self.sum = total\n            self.maximum = self.left_maximum = self.right_maximum = (\n                total if value > 0 else value\n            )\n            self.minimum = self.left_minimum = self.right_minimum = (\n                total if value < 0 else value\n            )\n\n    @classmethod\n    def single(cls, value):\n        return cls(value, 1)\n\n\ndef merge_max_interval(first, second):\n    if first.length == 0:\n        return second\n    if second.length == 0:\n        return first\n    result = MaxInterval()\n    result.length = first.length + second.length\n    result.sum = first.sum + second.sum\n    result.maximum = max(\n        first.maximum,\n        second.maximum,\n        first.right_maximum + second.left_maximum,\n    )\n    result.left_maximum = max(\n        first.left_maximum, first.sum + second.left_maximum\n    )\n    result.right_maximum = max(\n        second.right_maximum, second.sum + first.right_maximum\n    )\n    result.minimum = min(\n        first.minimum,\n        second.minimum,\n        first.right_minimum + second.left_minimum,\n    )\n    result.left_minimum = min(\n        first.left_minimum, first.sum + second.left_minimum\n    )\n    result.right_minimum = min(\n        second.right_minimum, second.sum + first.right_minimum\n    )\n    return result\n\n\ndef max_interval_segment_tree(values):\n    return SegTree(\n        merge_max_interval,\n        MaxInterval(),\n        [MaxInterval.single(value) for value in values],\n    )\n",
-      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: segment_tree/SegTree.py\n\"\"\"Point updates and range products for an arbitrary monoid.\n\nUse this when values change one position at a time and a half-open interval\nmust be folded with an associative operation.  ``max_right`` and ``min_left``\nalso find the first boundary where a monotone predicate stops holding.\n\"\"\"\n\nclass SegTree:\n    __slots__ = ('n', 'size', 'log', 'data', 'op', 'e')\n\n    def __init__(self, op, e, lst):\n        if isinstance(lst, int):\n            n = lst\n            if n < 0:\n                raise ValueError('size must be nonnegative')\n            lst = [e] * n\n        else:\n            lst = list(lst)\n            n = len(lst)\n        size = 1 << (n - 1).bit_length() if n else 1\n        data = [e] * (size << 1)\n        data[size:size + n] = lst\n        for node in range(size - 1, 0, -1):\n            data[node] = op(data[node << 1], data[node << 1 | 1])\n        self.n = n\n        self.size = size\n        self.log = size.bit_length() - 1\n        self.data = data\n        self.op = op\n        self.e = e\n\n    def set(self, i, x):\n        node = i + self.size\n        data = self.data\n        data[node] = x\n        op = self.op\n        node >>= 1\n        while node:\n            data[node] = op(data[node << 1], data[node << 1 | 1])\n            node >>= 1\n\n    def add(self, i, x):\n        \"\"\"iの現在値をop(x, current)で置き換える。O(log N)。\"\"\"\n        node = i + self.size\n        data = self.data\n        op = self.op\n        data[node] = op(x, data[node])\n        node >>= 1\n        while node:\n            data[node] = op(data[node << 1], data[node << 1 | 1])\n            node >>= 1\n\n    def get(self, i):\n        return self.data[i + self.size]\n\n    def tolist(self):\n        \"\"\"現在の要素列をlistで返す。O(N)。\"\"\"\n        return self.data[self.size:self.size + self.n]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'SegTree(%r)' % self.tolist()\n\n    def prod(self, l, r):\n        left = l + self.size\n        right = r + self.size\n        first = self.e\n        second = self.e\n        data = self.data\n        op = self.op\n        while left < right:\n            if left & 1:\n                first = op(first, data[left])\n                left += 1\n            if right & 1:\n                right -= 1\n                second = op(data[right], second)\n            left >>= 1\n            right >>= 1\n        return op(first, second)\n\n    def all_prod(self):\n        return self.data[1]\n\n    def max_right(self, l, g):\n        if l == self.n:\n            return self.n\n        left = l + self.size\n        value = self.e\n        data = self.data\n        op = self.op\n        while True:\n            while not left & 1:\n                left >>= 1\n            merged = op(value, data[left])\n            if not g(merged):\n                while left < self.size:\n                    left <<= 1\n                    merged = op(value, data[left])\n                    if g(merged):\n                        value = merged\n                        left += 1\n                return min(left - self.size, self.n)\n            value = merged\n            left += 1\n            if left & -left == left:\n                break\n        return self.n\n\n    def min_left(self, r, g):\n        if r == -1:\n            r = self.n\n        if r == 0:\n            return 0\n        right = r + self.size\n        value = self.e\n        data = self.data\n        op = self.op\n        while True:\n            right -= 1\n            while right > 1 and right & 1:\n                right >>= 1\n            merged = op(data[right], value)\n            if not g(merged):\n                while right < self.size:\n                    right = right << 1 | 1\n                    merged = op(data[right], value)\n                    if g(merged):\n                        value = merged\n                        right -= 1\n                return max(0, right + 1 - self.size)\n            value = merged\n            if right & -right == right:\n                break\n        return 0\n\n    def __getitem__(self, index):\n        return self.get(index)\n\n# 本体\n\"\"\"Maximum and minimum subarray sums under point updates.\n\n``MaxInterval`` is the mergeable state for one interval: total sum, maximum\nand minimum subarray sums, and the corresponding prefix/suffix sums.\n``max_interval_segment_tree`` builds a SegTree so changing one value and\nreading the whole array's best contiguous sum both take logarithmic time.\nEmpty subarrays are not selected for nonempty input intervals.\n\"\"\"\n\nclass MaxInterval:\n    __slots__ = ('sum', 'maximum', 'left_maximum', 'right_maximum', 'minimum', 'left_minimum', 'right_minimum', 'length')\n\n    def __init__(self, value=0, length=0):\n        self.length = length\n        if length == 0:\n            self.sum = 0\n            self.maximum = 0\n            self.left_maximum = 0\n            self.right_maximum = 0\n            self.minimum = 0\n            self.left_minimum = 0\n            self.right_minimum = 0\n        else:\n            total = value * length\n            self.sum = total\n            self.maximum = self.left_maximum = self.right_maximum = total if value > 0 else value\n            self.minimum = self.left_minimum = self.right_minimum = total if value < 0 else value\n\n    @classmethod\n    def single(cls, value):\n        return cls(value, 1)\n\ndef merge_max_interval(first, second):\n    if first.length == 0:\n        return second\n    if second.length == 0:\n        return first\n    result = MaxInterval()\n    result.length = first.length + second.length\n    result.sum = first.sum + second.sum\n    result.maximum = max(first.maximum, second.maximum, first.right_maximum + second.left_maximum)\n    result.left_maximum = max(first.left_maximum, first.sum + second.left_maximum)\n    result.right_maximum = max(second.right_maximum, second.sum + first.right_maximum)\n    result.minimum = min(first.minimum, second.minimum, first.right_minimum + second.left_minimum)\n    result.left_minimum = min(first.left_minimum, first.sum + second.left_minimum)\n    result.right_minimum = min(second.right_minimum, second.sum + first.right_minimum)\n    return result\n\ndef max_interval_segment_tree(values):\n    return SegTree(merge_max_interval, MaxInterval(), [MaxInterval.single(value) for value in values])\n",
+      "sourceCode": "\"\"\"Maximum and minimum subarray sums under point updates.\n\n``MaxInterval`` is the mergeable state for one interval: total sum, maximum\nand minimum subarray sums, and the corresponding prefix/suffix sums.\n``max_interval_segment_tree`` builds a SegTree in O(N). Point replacement\nand a range query take O(log N); reading the whole-array aggregate is O(1).\nEmpty subarrays are not selected for nonempty input intervals.\n\"\"\"\n\nfrom library_codex.segment_tree.SegTree import SegTree\n\n\nclass MaxInterval:\n    __slots__ = (\n        \"sum\", \"maximum\", \"left_maximum\", \"right_maximum\",\n        \"minimum\", \"left_minimum\", \"right_minimum\", \"length\"\n    )\n\n    def __init__(self, value=0, length=0):\n        self.length = length\n        if length == 0:\n            self.sum = 0\n            self.maximum = 0\n            self.left_maximum = 0\n            self.right_maximum = 0\n            self.minimum = 0\n            self.left_minimum = 0\n            self.right_minimum = 0\n        else:\n            total = value * length\n            self.sum = total\n            self.maximum = self.left_maximum = self.right_maximum = (\n                total if value > 0 else value\n            )\n            self.minimum = self.left_minimum = self.right_minimum = (\n                total if value < 0 else value\n            )\n\n    @classmethod\n    def single(cls, value):\n        return cls(value, 1)\n\n\ndef merge_max_interval(first, second):\n    if first.length == 0:\n        return second\n    if second.length == 0:\n        return first\n    result = MaxInterval()\n    result.length = first.length + second.length\n    result.sum = first.sum + second.sum\n    result.maximum = max(\n        first.maximum,\n        second.maximum,\n        first.right_maximum + second.left_maximum,\n    )\n    result.left_maximum = max(\n        first.left_maximum, first.sum + second.left_maximum\n    )\n    result.right_maximum = max(\n        second.right_maximum, second.sum + first.right_maximum\n    )\n    result.minimum = min(\n        first.minimum,\n        second.minimum,\n        first.right_minimum + second.left_minimum,\n    )\n    result.left_minimum = min(\n        first.left_minimum, first.sum + second.left_minimum\n    )\n    result.right_minimum = min(\n        second.right_minimum, second.sum + first.right_minimum\n    )\n    return result\n\n\ndef max_interval_segment_tree(values):\n    return SegTree(\n        merge_max_interval,\n        MaxInterval(),\n        [MaxInterval.single(value) for value in values],\n    )\n",
+      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: segment_tree/SegTree.py\n\"\"\"Point updates and range products for an arbitrary monoid.\n\nUse this when values change one position at a time and a half-open interval\nmust be folded with an associative operation.  ``max_right`` and ``min_left``\nalso find the first boundary where a monotone predicate stops holding.\n\"\"\"\n\nclass SegTree:\n    __slots__ = ('n', 'size', 'log', 'data', 'op', 'e')\n\n    def __init__(self, op, e, lst):\n        if isinstance(lst, int):\n            n = lst\n            if n < 0:\n                raise ValueError('size must be nonnegative')\n            lst = [e] * n\n        else:\n            lst = list(lst)\n            n = len(lst)\n        size = 1 << (n - 1).bit_length() if n else 1\n        data = [e] * (size << 1)\n        data[size:size + n] = lst\n        for node in range(size - 1, 0, -1):\n            data[node] = op(data[node << 1], data[node << 1 | 1])\n        self.n = n\n        self.size = size\n        self.log = size.bit_length() - 1\n        self.data = data\n        self.op = op\n        self.e = e\n\n    def set(self, i, x):\n        node = i + self.size\n        data = self.data\n        data[node] = x\n        op = self.op\n        node >>= 1\n        while node:\n            data[node] = op(data[node << 1], data[node << 1 | 1])\n            node >>= 1\n\n    def add(self, i, x):\n        \"\"\"iの現在値をop(x, current)で置き換える。O(log N)。\"\"\"\n        node = i + self.size\n        data = self.data\n        op = self.op\n        data[node] = op(x, data[node])\n        node >>= 1\n        while node:\n            data[node] = op(data[node << 1], data[node << 1 | 1])\n            node >>= 1\n\n    def get(self, i):\n        return self.data[i + self.size]\n\n    def tolist(self):\n        \"\"\"現在の要素列をlistで返す。O(N)。\"\"\"\n        return self.data[self.size:self.size + self.n]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'SegTree(%r)' % self.tolist()\n\n    def prod(self, l, r):\n        left = l + self.size\n        right = r + self.size\n        first = self.e\n        second = self.e\n        data = self.data\n        op = self.op\n        while left < right:\n            if left & 1:\n                first = op(first, data[left])\n                left += 1\n            if right & 1:\n                right -= 1\n                second = op(data[right], second)\n            left >>= 1\n            right >>= 1\n        return op(first, second)\n\n    def all_prod(self):\n        return self.data[1]\n\n    def max_right(self, l, g):\n        if l == self.n:\n            return self.n\n        left = l + self.size\n        value = self.e\n        data = self.data\n        op = self.op\n        while True:\n            while not left & 1:\n                left >>= 1\n            merged = op(value, data[left])\n            if not g(merged):\n                while left < self.size:\n                    left <<= 1\n                    merged = op(value, data[left])\n                    if g(merged):\n                        value = merged\n                        left += 1\n                return min(left - self.size, self.n)\n            value = merged\n            left += 1\n            if left & -left == left:\n                break\n        return self.n\n\n    def min_left(self, r, g):\n        if r == -1:\n            r = self.n\n        if r == 0:\n            return 0\n        right = r + self.size\n        value = self.e\n        data = self.data\n        op = self.op\n        while True:\n            right -= 1\n            while right > 1 and right & 1:\n                right >>= 1\n            merged = op(data[right], value)\n            if not g(merged):\n                while right < self.size:\n                    right = right << 1 | 1\n                    merged = op(data[right], value)\n                    if g(merged):\n                        value = merged\n                        right -= 1\n                return max(0, right + 1 - self.size)\n            value = merged\n            if right & -right == right:\n                break\n        return 0\n\n    def __getitem__(self, index):\n        return self.get(index)\n\n# 本体\n\"\"\"Maximum and minimum subarray sums under point updates.\n\n``MaxInterval`` is the mergeable state for one interval: total sum, maximum\nand minimum subarray sums, and the corresponding prefix/suffix sums.\n``max_interval_segment_tree`` builds a SegTree in O(N). Point replacement\nand a range query take O(log N); reading the whole-array aggregate is O(1).\nEmpty subarrays are not selected for nonempty input intervals.\n\"\"\"\n\nclass MaxInterval:\n    __slots__ = ('sum', 'maximum', 'left_maximum', 'right_maximum', 'minimum', 'left_minimum', 'right_minimum', 'length')\n\n    def __init__(self, value=0, length=0):\n        self.length = length\n        if length == 0:\n            self.sum = 0\n            self.maximum = 0\n            self.left_maximum = 0\n            self.right_maximum = 0\n            self.minimum = 0\n            self.left_minimum = 0\n            self.right_minimum = 0\n        else:\n            total = value * length\n            self.sum = total\n            self.maximum = self.left_maximum = self.right_maximum = total if value > 0 else value\n            self.minimum = self.left_minimum = self.right_minimum = total if value < 0 else value\n\n    @classmethod\n    def single(cls, value):\n        return cls(value, 1)\n\ndef merge_max_interval(first, second):\n    if first.length == 0:\n        return second\n    if second.length == 0:\n        return first\n    result = MaxInterval()\n    result.length = first.length + second.length\n    result.sum = first.sum + second.sum\n    result.maximum = max(first.maximum, second.maximum, first.right_maximum + second.left_maximum)\n    result.left_maximum = max(first.left_maximum, first.sum + second.left_maximum)\n    result.right_maximum = max(second.right_maximum, second.sum + first.right_maximum)\n    result.minimum = min(first.minimum, second.minimum, first.right_minimum + second.left_minimum)\n    result.left_minimum = min(first.left_minimum, first.sum + second.left_minimum)\n    result.right_minimum = min(second.right_minimum, second.sum + first.right_minimum)\n    return result\n\ndef max_interval_segment_tree(values):\n    return SegTree(merge_max_interval, MaxInterval(), [MaxInterval.single(value) for value in values])\n",
       "bundledDependencies": [
         "library_codex.segment_tree.SegTree"
       ],
@@ -14131,105 +14135,105 @@
           "name": "merge_max_interval",
           "kind": "function",
           "signature": "merge_max_interval(first, second)",
-          "summary": "隣り合う2区間の集約値を結合し、結合後の区間和・最大部分配列和・最小部分配列和を返す。",
-          "description": "隣り合う2区間の集約値を結合し、結合後の区間和・最大部分配列和・最小部分配列和を返す。",
+          "summary": "firstの直後にsecondを連結し、空でない部分配列の和の最大・最小値などを集約する。",
+          "description": "firstの直後にsecondを連結し、空でない部分配列の和の最大・最小値などを集約する。",
           "searchTerms": [
             "merge_max_interval",
             "merge max interval",
             "merge_max_interval(first, second)"
           ],
-          "arguments": "first: 結合する左側区間のMaxInterval · second: 結合する右側区間のMaxInterval",
+          "arguments": "first: 左側のMaxInterval。 · second: 右側のMaxInterval。順序は入れ替えない。",
           "argumentDetails": [
             {
               "name": "first",
-              "description": "結合する左側区間のMaxInterval"
+              "description": "左側のMaxInterval。"
             },
             {
               "name": "second",
-              "description": "結合する右側区間のMaxInterval"
+              "description": "右側のMaxInterval。順序は入れ替えない。"
             }
           ],
-          "returns": "MaxInterval — firstの直後にsecondを連結した区間の集約値",
+          "returns": "MaxInterval — 連結後のlength・sum・maximum・minimumと左右のprefix/suffix和。どちらかが空なら他方のobjectをそのまま返す。入力objectは変更しない。",
           "returnFormat": "MaxInterval",
-          "returnDescription": "firstの直後にsecondを連結した区間の集約値",
-          "complexity": "O(log N)",
+          "returnDescription": "連結後のlength・sum・maximum・minimumと左右のprefix/suffix和。どちらかが空なら他方のobjectをそのまま返す。入力objectは変更しない。",
+          "complexity": "O(1)時間・追加空間",
           "sourceLine": 44
         },
         {
           "name": "max_interval_segment_tree",
           "kind": "function",
           "signature": "max_interval_segment_tree(values)",
-          "summary": "数列から、各区間の最大・最小部分配列和を取得できるSegmentTreeを構築する。",
-          "description": "数列から、各区間の最大・最小部分配列和を取得できるSegmentTreeを構築する。",
+          "summary": "一点代入と区間内の最大・最小部分配列和を処理する木を構築する。",
+          "description": "一点代入と区間内の最大・最小部分配列和を処理する木を構築する。",
           "searchTerms": [
             "max_interval_segment_tree",
             "max interval segment tree",
             "max_interval_segment_tree(values)"
           ],
-          "arguments": "values: 最大・最小部分配列和を管理する数列",
+          "arguments": "values: 足し算・大小比較のできる数値列。負数を含めてよい。変更しない。",
           "argumentDetails": [
             {
               "name": "values",
-              "description": "最大・最小部分配列和を管理する数列"
+              "description": "足し算・大小比較のできる数値列。負数を含めてよい。変更しない。"
             }
           ],
-          "returns": "SegTree — 各ノードがMaxIntervalを持つSegTree。prod(...).maximumで最大部分配列和を取得する",
+          "returns": "SegTree — prod(l, r)とall_prod()がMaxIntervalを返す木。set(i, MaxInterval.single(x))で位置iを数値xへ置き換える。集約結果のmaximum・minimumは和であり、区間の端点ではない。",
           "returnFormat": "SegTree",
-          "returnDescription": "各ノードがMaxIntervalを持つSegTree。prod(...).maximumで最大部分配列和を取得する",
-          "complexity": "O(N) / O(log N)",
+          "returnDescription": "prod(l, r)とall_prod()がMaxIntervalを返す木。set(i, MaxInterval.single(x))で位置iを数値xへ置き換える。集約結果のmaximum・minimumは和であり、区間の端点ではない。",
+          "complexity": "O(N)時間・空間。Nは要素数",
           "sourceLine": 77
         }
       ],
       "classes": [
         {
           "name": "MaxInterval",
-          "summary": "一点更新しながら最大・最小部分配列和を求めるセグメント木用モノイドを行うクラス。",
-          "description": "一点更新しながら最大・最小部分配列和を求めるセグメント木用モノイドを行うクラス。",
+          "summary": "1区間の長さ・総和・空でない部分配列の和の最大値と最小値を保持する集約値。",
+          "description": "1区間の長さ・総和・空でない部分配列の和の最大値と最小値を保持する集約値。",
           "searchTerms": [
             "MaxInterval",
             "Max Interval",
             "MaxInterval(value=0, length=0)"
           ],
           "constructor": "MaxInterval(value=0, length=0)",
-          "constructorArguments": "value: 区間内の全要素に共通する初期値。省略時: 0 · length: 同じ初期値を持つ区間の要素数。0なら単位元。省略時: 0",
+          "constructorArguments": "value: 区間内で繰り返す数値。省略時: 0 · length: 繰り返す個数。非負整数。0ならvalueによらず空区間。省略時: 0",
           "constructorArgumentDetails": [
             {
               "name": "value",
-              "description": "区間内の全要素に共通する初期値。省略時は 0"
+              "description": "区間内で繰り返す数値。省略時は 0"
             },
             {
               "name": "length",
-              "description": "同じ初期値を持つ区間の要素数。0なら単位元。省略時は 0"
+              "description": "繰り返す個数。非負整数。0ならvalueによらず空区間。省略時は 0"
             }
           ],
           "constructorReturns": "MaxInterval instance",
           "constructorReturnFormat": "MaxInterval",
-          "constructorReturnDescription": "一点更新しながら最大・最小部分配列和を求めるセグメント木用モノイドを行うクラス。",
-          "constructorCreates": "一点更新しながら最大・最小部分配列和を求めるセグメント木用モノイドを行うクラス。",
-          "constructorComplexity": "O(N)",
+          "constructorReturnDescription": "同じvalueをlength個並べた区間を、配列を作らず保持する。sum・maximum・minimumを読み、merge_max_intervalで他の区間と連結できる。length=0ではすべての和が0。",
+          "constructorCreates": "同じvalueをlength個並べた区間を、配列を作らず保持する。sum・maximum・minimumを読み、merge_max_intervalで他の区間と連結できる。length=0ではすべての和が0。",
+          "constructorComplexity": "O(1)時間・空間。数値演算をO(1)とする",
           "constructorSourceLine": 19,
           "methods": [
             {
               "name": "single",
               "kind": "classmethod",
               "signature": "single(value)",
-              "summary": "1要素だけを含む区間のMaxIntervalを作る。",
-              "description": "1要素だけを含む区間のMaxIntervalを作る。",
+              "summary": "数値valueの1要素だけを表す集約値を作る。",
+              "description": "数値valueの1要素だけを表す集約値を作る。",
               "searchTerms": [
                 "single",
                 "single(value)"
               ],
-              "arguments": "value: 区間内の全要素に共通する初期値",
+              "arguments": "value: その1要素の値。負数を含めてよい。",
               "argumentDetails": [
                 {
                   "name": "value",
-                  "description": "区間内の全要素に共通する初期値"
+                  "description": "その1要素の値。負数を含めてよい。"
                 }
               ],
-              "returns": "MaxInterval — valueだけを含む長さ1の区間集約値",
+              "returns": "MaxInterval — lengthが1、sumと最大・最小の各和がすべてvalueの新しいobject。SegTree.setへ渡せる。",
               "returnFormat": "MaxInterval",
-              "returnDescription": "valueだけを含む長さ1の区間集約値",
-              "complexity": "O(N) / O(log N)",
+              "returnDescription": "lengthが1、sumと最大・最小の各和がすべてvalueの新しいobject。SegTree.setへ渡せる。",
+              "complexity": "O(1)時間・空間",
               "sourceLine": 40
             }
           ]
@@ -24251,7 +24255,11 @@
         "整数集合を、互いに交わらない半開区間 $[\\mathrm{left},\\mathrm{right})$ の列として保持できる。",
         "半開区間の一括追加・一括削除、1点の包含判定、指定値以上のmexを処理できる。"
       ],
-      "article": null,
+      "article": {
+        "title": "整数の連続区間をまとめて追加・削除する",
+        "markdown": "## 主な機能\n\n`RangeSet`は、登録済みの整数を連続区間にまとめて保持するclass。たとえば使用中の番号を区間ごとに追加・削除し、指定した番号以上で最初に空いている番号を`mex`で求められる。10億個の連続した整数でも、1個ずつ登録する必要はない。\n\nすべて半開区間`[left, right)`で、leftを含みrightを含まない。重なる区間だけでなく、端点が接する区間も結合する。値を重複して追加しても個数は増えない。\n\n保持区間数をIとすると、包含判定とmexは期待O(log(I+2))。追加・削除は処理する区間数をKとして期待O((K+1) log(I+2))。区間幅には比例しないが、多くの区間をまとめる操作はO(log I)だけでは終わらない。\n\n## 使い方\n\n```python\nfrom library_codex.ordered_set.RangeSet import RangeSet\n\nused = RangeSet()\nadded_first = used.add(2, 6)\nadded_second = used.add(5, 9)\nmerged = used.intervals()\nremoved = used.discard(4, 7)\nremaining = used.intervals()\ncount = used.covered_length\npieces = len(used)\nnext_free = used.mex(3)\nhas_right_end = used.contains(9)\n```\n\n- `added_first`は4。整数2・3・4・5を追加する。\n- `added_second`は3。すでにある5は数えず、6・7・8だけが増える。\n- `merged`は`[(2, 9)]`。要素の2値は半開区間`[2, 9)`の両端。\n- `removed`は3。整数4・5・6を削除する。\n- `remaining`は`[(2, 4), (7, 9)]`。半開区間`[2, 4)`と`[7, 9)`を左端の昇順に返す。\n- `count`は4で、整数の個数。`pieces`は2で、区間の本数。\n- `next_free`は4。指定した3以上で最初に登録されていない整数。\n- `has_right_end`はFalse。右端9は含まれない。\n\n## 接する区間と空区間\n\n```python\nranges = RangeSet()\nranges.add(-3, 0)\nranges.add(0, 2)\njoined = ranges.intervals()\nfrom_negative = ranges.mex(-2)\nempty_added = ranges.add(2, 2)\n```\n\n- `joined`は`[(-3, 2)]`で、半開区間`[-3, 2)`。整数の隙間がないため1区間になる。\n- `from_negative`は2。mexの開始位置には負数も渡せる。\n- `empty_added`は0。`left >= right`の追加・削除は何も変えず0を返す。\n\n## 注意点\n\n- 端点と検索値は整数を渡す。実数の区間集合や、同じ値を複数回数える多重集合ではない。\n- `intervals()`は端点の組を並べた新しいlist。整数を全部展開したlistではない。\n- `covered_length`を読むだけならO(1)、`intervals()`はO(I)。\n- `starts`・`ends`・`covered_length`を直接書き換えない。更新には`add`・`discard`を使う。\n- 現在の内部Treapは削除したノードの領域を再利用しない。追加・削除を繰り返すと、保持区間数が小さくても内部配列は増える。使用メモリは現在のIだけでなく、これまで作った区間開始点の累計にも依存する。",
+        "sourcePath": "library_codex/docs/articles/ordered_set/RangeSet.md"
+      },
       "searchTerms": [
         "RangeSet",
         "Range Set",
@@ -24262,7 +24270,7 @@
       ],
       "complexity": "contains・mex O(log I)、add・discard O((K+1) log I)",
       "sourcePath": "library_codex/ordered_set/RangeSet.py",
-      "inputFingerprint": "a9624b313f5e8b0afd09f5c4f9792dcb42be6b78a266bf5cd422bda10634a6ee",
+      "inputFingerprint": "32355ec34c8a744f9ac82db37515e13b083c8d88faef8bf34877397da5fb5cec",
       "importCode": "from library_codex.ordered_set.RangeSet import RangeSet",
       "sourceCode": "\"\"\"整数集合を互いに交わらない半開区間 $[left, right)$ で保持する。\"\"\"\n\nfrom library_codex.ordered_set.TreapSet import TreapSet\n\nclass RangeSet:\n    \"\"\"A set of integers stored as disjoint half-open intervals.\"\"\"\n    __slots__ = (\"starts\", \"ends\", \"covered_length\")\n\n    def __init__(self):\n        self.starts = TreapSet()\n        self.ends = {}\n        self.covered_length = 0\n\n    def add(self, left, right):\n        \"\"\"Add every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        previously_covered = 0\n        start = starts.le(left)\n        if start is not None and ends[start] >= left:\n            left = start\n            right = max(right, ends[start])\n            length = ends.pop(start) - start\n            previously_covered += length\n            self.covered_length -= length\n            starts.discard(start)\n        start = starts.ge(left)\n        while start is not None and start <= right:\n            right = max(right, ends[start])\n            length = ends.pop(start) - start\n            previously_covered += length\n            self.covered_length -= length\n            starts.discard(start)\n            start = starts.ge(left)\n        starts.add(left)\n        ends[left] = right\n        merged_length = right - left\n        self.covered_length += merged_length\n        return merged_length - previously_covered\n\n    def discard(self, left, right):\n        \"\"\"Remove every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        overlaps = []\n        start = self.starts.le(left)\n        if start is None or self.ends[start] <= left:\n            start = self.starts.ge(left)\n        while start is not None and start < right:\n            overlaps.append((start, self.ends[start]))\n            start = self.starts.gt(start)\n        removed = 0\n        for start, end in overlaps:\n            self.starts.discard(start)\n            del self.ends[start]\n            overlap = max(0, min(end, right) - max(start, left))\n            removed += overlap\n            self.covered_length -= end - start\n            if start < left:\n                self.starts.add(start)\n                self.ends[start] = left\n                self.covered_length += left - start\n            if right < end:\n                self.starts.add(right)\n                self.ends[right] = end\n                self.covered_length += end - right\n        return removed\n\n    erase = discard\n\n    def contains(self, value):\n        \"\"\"Return whether value belongs to one of the stored intervals.\"\"\"\n        start = self.starts.le(value)\n        return start is not None and value < self.ends[start]\n\n    def mex(self, value=0):\n        \"\"\"Return the smallest integer at least value that is not stored.\"\"\"\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return self.ends[start]\n        return value\n\n    def intervals(self):\n        \"\"\"Return disjoint half-open intervals [left, right) by left endpoint.\"\"\"\n        return [(start, self.ends[start]) for start in self.starts]\n\n    def __len__(self):\n        \"\"\"Return the number of disjoint intervals, not covered integers.\"\"\"\n        return len(self.starts)\n",
       "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: ordered_set/TreapSet.py\n\"\"\"順序・k番目・前後要素を対数時間で扱う乱択平衡二分探索木。\"\"\"\nfrom operator import add\n\nclass TreapSet:\n    __slots__ = ('root', 'key', 'priority', 'left', 'right', 'parent', 'size', 'state')\n\n    def __init__(self, values=()):\n        self.root = -1\n        self.key = []\n        self.priority = []\n        self.left = []\n        self.right = []\n        self.parent = []\n        self.size = []\n        self.state = 11400714819323198485\n        for value in values:\n            self.add(value)\n\n    def _random(self):\n        value = self.state\n        value ^= value << 7 & (1 << 64) - 1\n        value ^= value >> 9\n        self.state = value\n        return value\n\n    def _new(self, key):\n        node = len(self.key)\n        self.key.append(key)\n        self.priority.append(self._random())\n        self.left.append(-1)\n        self.right.append(-1)\n        self.parent.append(-1)\n        self.size.append(1)\n        return node\n\n    def _update(self, node):\n        left = self.left[node]\n        right = self.right[node]\n        self.size[node] = 1 + (self.size[left] if left >= 0 else 0) + (self.size[right] if right >= 0 else 0)\n\n    def _update_up(self, node):\n        while node >= 0:\n            self._update(node)\n            node = self.parent[node]\n\n    def _rotate(self, node):\n        parent = self.parent[node]\n        grandparent = self.parent[parent]\n        if self.left[parent] == node:\n            middle = self.right[node]\n            self.right[node] = parent\n            self.left[parent] = middle\n        else:\n            middle = self.left[node]\n            self.left[node] = parent\n            self.right[parent] = middle\n        if middle >= 0:\n            self.parent[middle] = parent\n        self.parent[parent] = node\n        self.parent[node] = grandparent\n        if grandparent < 0:\n            self.root = node\n        elif self.left[grandparent] == parent:\n            self.left[grandparent] = node\n        else:\n            self.right[grandparent] = node\n        self._update(parent)\n        self._update(node)\n\n    def _find(self, key):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if key == current:\n                return node\n            node = self.left[node] if key < current else self.right[node]\n        return -1\n\n    def add(self, key):\n        if self.root < 0:\n            self.root = self._new(key)\n            return True\n        node = self.root\n        while True:\n            current = self.key[node]\n            if key == current:\n                return False\n            if key < current:\n                child = self.left[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.left[node] = child\n                    self.parent[child] = node\n                    break\n            else:\n                child = self.right[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.right[node] = child\n                    self.parent[child] = node\n                    break\n            node = child\n        self._update_up(node)\n        while self.parent[child] >= 0 and self.priority[child] < self.priority[self.parent[child]]:\n            self._rotate(child)\n        self._update_up(self.parent[child])\n        return True\n    insert = add\n\n    def discard(self, key):\n        node = self._find(key)\n        if node < 0:\n            return False\n        while self.left[node] >= 0 or self.right[node] >= 0:\n            left = self.left[node]\n            right = self.right[node]\n            if right < 0 or (left >= 0 and self.priority[left] < self.priority[right]):\n                self._rotate(left)\n            else:\n                self._rotate(right)\n        parent = self.parent[node]\n        if parent < 0:\n            self.root = -1\n        elif self.left[parent] == node:\n            self.left[parent] = -1\n        else:\n            self.right[parent] = -1\n        self._update_up(parent)\n        return True\n    erase = discard\n\n    def bisect_left(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] < key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n    lower_bound = bisect_left\n\n    def bisect_right(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] <= key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n    upper_bound = bisect_right\n\n    def kth(self, index):\n        if index < 0 or index >= len(self):\n            raise IndexError('kth index out of range')\n        node = self.root\n        while True:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if index < left_size:\n                node = left\n            elif index == left_size:\n                return self.key[node]\n            else:\n                index -= left_size + 1\n                node = self.right[node]\n\n    def ge(self, key, default=None):\n        index = self.bisect_left(key)\n        return self.kth(index) if index < len(self) else default\n\n    def gt(self, key, default=None):\n        index = self.bisect_right(key)\n        return self.kth(index) if index < len(self) else default\n\n    def le(self, key, default=None):\n        index = self.bisect_right(key) - 1\n        return self.kth(index) if index >= 0 else default\n\n    def lt(self, key, default=None):\n        index = self.bisect_left(key) - 1\n        return self.kth(index) if index >= 0 else default\n\n    def min(self):\n        return self.kth(0)\n\n    def max(self):\n        return self.kth(len(self) - 1)\n\n    def __contains__(self, key):\n        return self._find(key) >= 0\n\n    def __len__(self):\n        root = self.root\n        return self.size[root] if root >= 0 else 0\n\n    def __iter__(self):\n        stack = []\n        node = self.root\n        while stack or node >= 0:\n            while node >= 0:\n                stack.append(node)\n                node = self.left[node]\n            node = stack.pop()\n            yield self.key[node]\n            node = self.right[node]\n\n    def tolist(self):\n        \"\"\"保持するkeyを昇順listで返す。O(N)。\"\"\"\n        return list(self)\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'TreapSet(%r)' % self.tolist()\n\n# 本体\n\"\"\"整数集合を互いに交わらない半開区間 $[left, right)$ で保持する。\"\"\"\n\nclass RangeSet:\n    \"\"\"A set of integers stored as disjoint half-open intervals.\"\"\"\n    __slots__ = ('starts', 'ends', 'covered_length')\n\n    def __init__(self):\n        self.starts = TreapSet()\n        self.ends = {}\n        self.covered_length = 0\n\n    def add(self, left, right):\n        \"\"\"Add every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        previously_covered = 0\n        start = starts.le(left)\n        if start is not None and ends[start] >= left:\n            left = start\n            right = max(right, ends[start])\n            length = ends.pop(start) - start\n            previously_covered += length\n            self.covered_length -= length\n            starts.discard(start)\n        start = starts.ge(left)\n        while start is not None and start <= right:\n            right = max(right, ends[start])\n            length = ends.pop(start) - start\n            previously_covered += length\n            self.covered_length -= length\n            starts.discard(start)\n            start = starts.ge(left)\n        starts.add(left)\n        ends[left] = right\n        merged_length = right - left\n        self.covered_length += merged_length\n        return merged_length - previously_covered\n\n    def discard(self, left, right):\n        \"\"\"Remove every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        overlaps = []\n        start = self.starts.le(left)\n        if start is None or self.ends[start] <= left:\n            start = self.starts.ge(left)\n        while start is not None and start < right:\n            overlaps.append((start, self.ends[start]))\n            start = self.starts.gt(start)\n        removed = 0\n        for start, end in overlaps:\n            self.starts.discard(start)\n            del self.ends[start]\n            overlap = max(0, min(end, right) - max(start, left))\n            removed += overlap\n            self.covered_length -= end - start\n            if start < left:\n                self.starts.add(start)\n                self.ends[start] = left\n                self.covered_length += left - start\n            if right < end:\n                self.starts.add(right)\n                self.ends[right] = end\n                self.covered_length += end - right\n        return removed\n    erase = discard\n\n    def contains(self, value):\n        \"\"\"Return whether value belongs to one of the stored intervals.\"\"\"\n        start = self.starts.le(value)\n        return start is not None and value < self.ends[start]\n\n    def mex(self, value=0):\n        \"\"\"Return the smallest integer at least value that is not stored.\"\"\"\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return self.ends[start]\n        return value\n\n    def intervals(self):\n        \"\"\"Return disjoint half-open intervals [left, right) by left endpoint.\"\"\"\n        return [(start, self.ends[start]) for start in self.starts]\n\n    def __len__(self):\n        \"\"\"Return the number of disjoint intervals, not covered integers.\"\"\"\n        return len(self.starts)\n",
@@ -24319,7 +24327,7 @@
               "returns": "int — 今回の操作で集合へ新しく加わった整数の個数。空区間なら0。",
               "returnFormat": "int",
               "returnDescription": "今回の操作で集合へ新しく加わった整数の個数。空区間なら0。",
-              "complexity": "O((K+1) log I)（Kは結合する区間数、Iは保持区間数）",
+              "complexity": "期待O((K+1) log(I+2))。Kは結合する区間数、Iは操作前の保持区間数",
               "sourceLine": 14
             },
             {
@@ -24346,7 +24354,7 @@
               "returns": "int — 今回の操作で集合から実際に削除された整数の個数。空区間なら0。",
               "returnFormat": "int",
               "returnDescription": "今回の操作で集合から実際に削除された整数の個数。空区間なら0。",
-              "complexity": "O((K+1) log I)（Kは交わる区間数、Iは保持区間数）",
+              "complexity": "期待O((K+1) log(I+2))。Kは交わる区間数、Iは操作前の保持区間数",
               "sourceLine": 43
             },
             {
@@ -24369,7 +24377,7 @@
               "returns": "bool — valueが保持中の半開区間のどれかに含まれればTrue。",
               "returnFormat": "bool",
               "returnDescription": "valueが保持中の半開区間のどれかに含まれればTrue。",
-              "complexity": "O(log I)",
+              "complexity": "期待O(log(I+2))。Iは保持区間数",
               "sourceLine": 73
             },
             {
@@ -24392,7 +24400,7 @@
               "returns": "int — value以上で保持中のどの半開区間にも含まれない最小の整数。",
               "returnFormat": "int",
               "returnDescription": "value以上で保持中のどの半開区間にも含まれない最小の整数。",
-              "complexity": "O(log I)",
+              "complexity": "期待O(log(I+2))。Iは保持区間数",
               "sourceLine": 78
             },
             {

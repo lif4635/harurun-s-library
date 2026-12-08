@@ -57,6 +57,7 @@ exp・冪の平方分割は次数の3乗に依存する。圧縮後の有効次�
 - SegTreeTraversalの公開APIは維持し、Keyboard例の冪表を数字数で制限した。さらに2026-12-07に区間分割のbit長計算を2回から1回へ減らした。後者の各5回比較では、汎用classのランダム区間取得が約25%短縮。Keyboard最大入力は6種類中5種類で約2〜8%短縮、mixedは約2%遅く、小入力も約12〜13ミリ秒遅かった。RSSはほぼ同等。前日の冪表削減による約20〜30 MiB減とは別の比較。汎用classの結合・更新の定数倍、小入力の負担は引き続き残件。[条件・不利な入力・生データ](SEG_TREE_TRAVERSAL_BENCHMARK.md)を参照。
 - 旧[参照一覧](../REFERENCE_INVENTORY.md)の対応先を現行sourceへ照合した。678対応のうち232件が存在しない26種類の旧pathを指す。Geometryには18 modulesがあり、旧保留表示は現在の指示ではないと訂正した。参照sourceが消えた状態で再生成すると一覧を空にする不具合も修正し、失敗時の保持をtestした。`tools/build_reference_inventory.py --audit-local`で再確認できる。移動・分割先のAPI単位の対応付けは残件で、232件を未実装数とは扱わない。
 - module追加・削除・名前変更時のcatalog差分生成を修正した。完成品の厳密検査を維持し、未変更moduleを再利用する。PyPyの追加1件比較では426件の再解析が1件になり、27.62秒から8.38秒へ短縮した。全体の検査・fingerprint走査は残る。[条件と回帰検査](CATALOG_INCREMENTAL_BENCHMARK.md)を参照。
+- 2026-12-09にRangeSetとMaxIntervalを記事へ移行した。半開区間、追加・削除で変化した個数、区間数と整数の個数の違い、空でない部分配列、各集約属性、更新方法を実行例で説明した。MaxIntervalのconstructor・single・mergeはO(1)、木の構築O(N)、全体取得O(1)とAPI説明を修正した。実行処理と公開signatureは変更せず、性能の再測定は行っていない。専用testへ既存testを移し、全列挙・境界・記事例・standaloneを追加した。RangeSetの内部Treapは削除済みノードの領域を再利用せず、長期の追加・削除で配列が増える点を確認し記事へ明記。領域再利用はPyPyの時間・RSS比較を伴う次の調査候補で、今回未変更。
 - CodonとユーザーのWSL内コピーの同期は後回しという指定を維持する。
 
 検証結果と速度・RSSは [編集距離・疎FPS](REFERENCE_EXPANSION_BENCHMARK.md)、[区間map・暗黙最短路・畳み込み](REFERENCE_ALGORITHMS_BENCHMARK.md)、[点列挙・一括k番目](OFFLINE_SPATIAL_BENCHMARK.md)、[永続構造・遡及キュー・遠い係数](PERSISTENT_RETROACTIVE_COEFFICIENT_BENCHMARK.md) に記録する。新しい候補を見つけたことと、実装・検証・公開の完了を分けて管理する。

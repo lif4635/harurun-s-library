@@ -1,0 +1,89 @@
+from pathlib import Path
+import random
+import re
+
+from library_codex.ordered_set.RangeSet import RangeSet
+
+
+def test_range_set_random_boolean_universe():
+    rng = random.Random(731028)
+    size = 300
+    present = [False] * size
+    solver = RangeSet()
+    for _ in range(20000):
+        left = rng.randrange(size + 1)
+        right = rng.randrange(left, size + 1)
+        if rng.randrange(2):
+            expected_added = sum(not value for value in present[left:right])
+            assert solver.add(left, right) == expected_added
+            present[left:right] = [True] * (right - left)
+        else:
+            expected_removed = sum(present[left:right])
+            assert solver.discard(left, right) == expected_removed
+            present[left:right] = [False] * (right - left)
+        assert solver.covered_length == sum(present)
+        value = rng.randrange(size)
+        assert solver.contains(value) == present[value]
+        expected = value
+        while expected < size and present[expected]:
+            expected += 1
+        assert solver.mex(value) == expected
+        reconstructed = [False] * size
+        for interval_left, interval_right in solver.intervals():
+            reconstructed[interval_left:interval_right] = [True] * (interval_right - interval_left)
+        assert reconstructed == present
+        assert len(solver) == len(solver.intervals())
+
+
+def test_negative_large_endpoints_and_adjacency():
+    ranges = RangeSet()
+    bound = 10**30
+    assert ranges.add(-bound, 0) == bound
+    assert ranges.add(0, bound) == bound
+    assert ranges.intervals() == [(-bound, bound)]
+    assert ranges.add(-2, 2) == 0
+    assert ranges.mex(-bound) == bound
+    assert ranges.mex(-bound - 1) == -bound - 1
+    assert not ranges.contains(bound)
+    assert ranges.discard(-1, 1) == 2
+    assert ranges.intervals() == [(-bound, -1), (1, bound)]
+    assert ranges.covered_length == 2 * bound - 2
+    assert len(ranges) == 2
+    assert ranges.mex(-bound) == -1
+    assert ranges.mex(0) == 0
+    assert ranges.mex(1) == bound
+    snapshot = ranges.intervals()
+    for left, right in [(2, 2), (3, -3)]:
+        assert ranges.add(left, right) == 0
+        assert ranges.discard(left, right) == 0
+    assert ranges.intervals() == snapshot
+    snapshot.clear()
+    assert len(ranges.intervals()) == 2
+    assert ranges.discard(-bound, bound) == 2 * bound - 2
+    assert ranges.covered_length == len(ranges) == 0
+    assert ranges.intervals() == []
+
+
+def test_article_examples_and_standalone():
+    from library_codex.tools.build_library_catalog import build_standalone_code
+
+    root = Path(__file__).resolve().parents[2]
+    article = (root / "docs/articles/ordered_set/RangeSet.md").read_text(encoding="utf-8")
+    namespace = {}
+    for code in re.findall(r"```python\n(.*?)```", article, re.S):
+        exec(code, namespace)
+    assert [namespace[key] for key in ("added_first", "added_second", "removed", "count", "pieces", "next_free")] == [4, 3, 3, 4, 2, 4]
+    assert namespace["merged"] == [(2, 9)]
+    assert namespace["remaining"] == [(2, 4), (7, 9)]
+    assert namespace["has_right_end"] is False
+    assert namespace["joined"] == [(-3, 2)]
+    assert namespace["from_negative"] == 2
+    assert namespace["empty_added"] == 0
+    source, _ = build_standalone_code(root / "ordered_set/RangeSet.py", root)
+    assert "from library_codex" not in source
+    standalone = {}
+    exec(source, standalone)
+    ranges = standalone["RangeSet"]()
+    assert ranges.add(-3, 2) == 5
+    assert ranges.discard(-1, 1) == 2
+    assert ranges.intervals() == [(-3, -1), (1, 2)]

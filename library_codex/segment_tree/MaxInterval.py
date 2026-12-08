@@ -2,8 +2,8 @@
 
 ``MaxInterval`` is the mergeable state for one interval: total sum, maximum
 and minimum subarray sums, and the corresponding prefix/suffix sums.
-``max_interval_segment_tree`` builds a SegTree so changing one value and
-reading the whole array's best contiguous sum both take logarithmic time.
+``max_interval_segment_tree`` builds a SegTree in O(N). Point replacement
+and a range query take O(log N); reading the whole-array aggregate is O(1).
 Empty subarrays are not selected for nonempty input intervals.
 """
 

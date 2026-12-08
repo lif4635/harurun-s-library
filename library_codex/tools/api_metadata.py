@@ -217,8 +217,8 @@ MODULE_CAPABILITIES = {
     ),
     "segment_tree/MaxInterval.py": (
         "数列の区間和、最大部分配列和、最小部分配列和を1つのマージ可能な値として保持できる。",
-        "max_interval_segment_treeで数列を構築すると、一点更新後の全体の最大・最小部分配列和を O(log N) で取得できる。",
-        "部分区間をSegmentTree.prodで集約し、その区間内の最大部分配列和をmaximumから取得できる。",
+        "max_interval_segment_treeでO(N)構築し、一点代入はO(log N)、全体の集約値はall_prod()でO(1)取得できる。",
+        "prod(l, r)で半開区間[l, r)をO(log N)で集約し、maximum・minimumから空でない部分配列の和の最大・最小値を取得できる。",
     ),
     "segment_tree/DynamicSegmentTree.py": (
         "巨大な整数座標区間で一点更新と半開区間集約を O(log W) で処理できる。Wは座標幅。",
@@ -361,7 +361,7 @@ PURPOSE_BY_NAME = {
     "lower_string": "英小文字からなる指定長のランダム文字列を生成する。",
     "mobius": "整数numberに対するMöbius関数の値を返す。",
     "merge_max_interval": "隣り合う2区間の集約値を結合し、結合後の区間和・最大部分配列和・最小部分配列和を返す。",
-    "max_interval_segment_tree": "数列から、各区間の最大・最小部分配列和を取得できるSegmentTreeを構築する。",
+    "max_interval_segment_tree": "数列から、各区間の最大・最小部分配列和を取得できるSegTreeを構築する。",
     "normalize": "保持中の候補を評価順に整理し、上位だけを残す。",
     "pairs": "matchingに含まれる頂点pairを列挙する。",
     "play": "次に試す候補を選び、その番号を返す。",
@@ -2087,6 +2087,24 @@ API_DETAILS_BY_SYMBOL.update({
             r"\mathrm{second}[j]\mathrm{first}[i+j]\bmod\mathrm{mod}$。"
         ),
     },
+    ("segment_tree/MaxInterval.py", None, "merge_max_interval"): {
+        "description": "firstの直後にsecondを連結し、空でない部分配列の和の最大・最小値などを集約する。",
+        "argumentDescriptions": {"first": "左側のMaxInterval。", "second": "右側のMaxInterval。順序は入れ替えない。"},
+        "returnFormat": "MaxInterval",
+        "returnDescription": "連結後のlength・sum・maximum・minimumと左右のprefix/suffix和。どちらかが空なら他方のobjectをそのまま返す。入力objectは変更しない。",
+    },
+    ("segment_tree/MaxInterval.py", None, "max_interval_segment_tree"): {
+        "description": "一点代入と区間内の最大・最小部分配列和を処理する木を構築する。",
+        "argumentDescriptions": {"values": "足し算・大小比較のできる数値列。負数を含めてよい。変更しない。"},
+        "returnFormat": "SegTree",
+        "returnDescription": "prod(l, r)とall_prod()がMaxIntervalを返す木。set(i, MaxInterval.single(x))で位置iを数値xへ置き換える。集約結果のmaximum・minimumは和であり、区間の端点ではない。",
+    },
+    ("segment_tree/MaxInterval.py", "MaxInterval", "single"): {
+        "description": "数値valueの1要素だけを表す集約値を作る。",
+        "argumentDescriptions": {"value": "その1要素の値。負数を含めてよい。"},
+        "returnFormat": "MaxInterval",
+        "returnDescription": "lengthが1、sumと最大・最小の各和がすべてvalueの新しいobject。SegTree.setへ渡せる。",
+    },
     ("ordered_set/RangeSet.py", "RangeSet", "add"): {
         "description": r"半開区間 $[\mathrm{left},\mathrm{right})$ に含まれる整数をすべて追加する。",
         "argumentDescriptions": {
@@ -2181,6 +2199,11 @@ CLASS_DETAILS_BY_SYMBOL = {
             "各点(xs[i], ys[i])にweights[i]を対応させた木を作る。updateで矩形内へ"
             "作用し、setで1点の重みを置き換え、queryで矩形内をcombineできる。"
         ),
+    },
+    ("segment_tree/MaxInterval.py", "MaxInterval"): {
+        "description": "1区間の長さ・総和・空でない部分配列の和の最大値と最小値を保持する集約値。",
+        "argumentDescriptions": {"value": "区間内で繰り返す数値。", "length": "繰り返す個数。非負整数。0ならvalueによらず空区間。"},
+        "constructorCreates": "同じvalueをlength個並べた区間を、配列を作らず保持する。sum・maximum・minimumを読み、merge_max_intervalで他の区間と連結できる。length=0ではすべての和が0。",
     },
     ("ordered_set/RangeSet.py", "RangeSet"): {
         "description": (
@@ -2339,12 +2362,18 @@ COMPLEXITY_BY_MODULE = {
     "convolution/MiddleProduct.py": {
         "middle_product": "O(N log N)、短い入力では O(M(N-M+1))",
     },
+    "segment_tree/MaxInterval.py": {
+        "MaxInterval": "O(1)時間・空間。数値演算をO(1)とする",
+        "single": "O(1)時間・空間",
+        "merge_max_interval": "O(1)時間・追加空間",
+        "max_interval_segment_tree": "O(N)時間・空間。Nは要素数",
+    },
     "ordered_set/RangeSet.py": {
         "RangeSet": "O(1)",
-        "add": "O((K+1) log I)（Kは結合する区間数、Iは保持区間数）",
-        "discard": "O((K+1) log I)（Kは交わる区間数、Iは保持区間数）",
-        "contains": "O(log I)",
-        "mex": "O(log I)",
+        "add": "期待O((K+1) log(I+2))。Kは結合する区間数、Iは操作前の保持区間数",
+        "discard": "期待O((K+1) log(I+2))。Kは交わる区間数、Iは操作前の保持区間数",
+        "contains": "期待O(log(I+2))。Iは保持区間数",
+        "mex": "期待O(log(I+2))。Iは保持区間数",
         "intervals": "O(I)",
         "__len__": "O(1)",
     },

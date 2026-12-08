@@ -5,7 +5,6 @@ import random
 from library_codex.ordered_set.BitSet import BitSet
 from library_codex.ordered_set.PersistentBinaryTrie import PersistentBinaryTrie
 from library_codex.sequence_structure.PersistentQueue import PersistentQueue
-from library_codex.ordered_set.RangeSet import RangeSet
 from library_codex.sequence_structure.SlidingWindowMinimum import sliding_window_minimum
 from library_codex.ordered_set.TopKSum import TopKSum
 from library_codex.ordered_set.TreapSet import TreapSet
@@ -76,38 +75,6 @@ def test_treap_set_random_order_statistics():
             index = rng.randrange(len(values))
             assert solver.kth(index) == values[index]
         assert list(solver) == values
-
-
-def test_range_set_random_boolean_universe():
-    rng = random.Random(731028)
-    size = 300
-    present = [False] * size
-    solver = RangeSet()
-    for _ in range(20000):
-        left = rng.randrange(size + 1)
-        right = rng.randrange(left, size + 1)
-        if rng.randrange(2):
-            expected_added = sum(not value for value in present[left:right])
-            assert solver.add(left, right) == expected_added
-            present[left:right] = [True] * (right - left)
-        else:
-            expected_removed = sum(present[left:right])
-            assert solver.discard(left, right) == expected_removed
-            present[left:right] = [False] * (right - left)
-        assert solver.covered_length == sum(present)
-        value = rng.randrange(size)
-        assert solver.contains(value) == present[value]
-        expected = value
-        while expected < size and present[expected]:
-            expected += 1
-        assert solver.mex(value) == expected
-        reconstructed = [False] * size
-        for interval_left, interval_right in solver.intervals():
-            reconstructed[interval_left:interval_right] = [True] * (
-                interval_right - interval_left
-            )
-        assert reconstructed == present
-        assert len(solver) == len(solver.intervals())
 
 
 def test_persistent_queue_branched_versions():

@@ -10,8 +10,8 @@
 ## できること
 
 - 数列の区間和、最大部分配列和、最小部分配列和を1つのマージ可能な値として保持できる。
-- max_interval_segment_treeで数列を構築すると、一点更新後の全体の最大・最小部分配列和を O(log N) で取得できる。
-- 部分区間をSegmentTree.prodで集約し、その区間内の最大部分配列和をmaximumから取得できる。
+- max_interval_segment_treeでO(N)構築し、一点代入はO(log N)、全体の集約値はall_prod()でO(1)取得できる。
+- prod(l, r)で半開区間[l, r)をO(log N)で集約し、maximum・minimumから空でない部分配列の和の最大・最小値を取得できる。
 
 ## Import
 
@@ -23,18 +23,19 @@ from library_codex.segment_tree.MaxInterval import merge_max_interval, max_inter
 
 | signature | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- |
-| [`merge_max_interval(first, second)`](../../../segment_tree/MaxInterval.py#L44) | 隣り合う2区間の集約値を結合し、結合後の区間和・最大部分配列和・最小部分配列和を返す。 | `first`: 結合する左側区間のMaxInterval<br>`second`: 結合する右側区間のMaxInterval | MaxInterval — firstの直後にsecondを連結した区間の集約値 | — |
-| [`max_interval_segment_tree(values)`](../../../segment_tree/MaxInterval.py#L77) | 数列から、各区間の最大・最小部分配列和を取得できるSegmentTreeを構築する。 | `values`: 最大・最小部分配列和を管理する数列 | SegTree — 各nodeがMaxIntervalを持つSegTree。prod(...).maximumで最大部分配列和を取得する | — |
+| [`merge_max_interval(first, second)`](../../../segment_tree/MaxInterval.py#L44) | firstの直後にsecondを連結し、空でない部分配列の和の最大・最小値などを集約する。 | `first`: 左側のMaxInterval。<br>`second`: 右側のMaxInterval。順序は入れ替えない。 | MaxInterval — 連結後のlength・sum・maximum・minimumと左右のprefix/suffix和。どちらかが空なら他方のobjectをそのまま返す。入力objectは変更しない。 | O(1)時間・追加空間 |
+| [`max_interval_segment_tree(values)`](../../../segment_tree/MaxInterval.py#L77) | 一点代入と区間内の最大・最小部分配列和を処理する木を構築する。 | `values`: 足し算・大小比較のできる数値列。負数を含めてよい。変更しない。 | SegTree — prod(l, r)とall_prod()がMaxIntervalを返す木。set(i, MaxInterval.single(x))で位置iを数値xへ置き換える。集約結果のmaximum・minimumは和であり、区間の端点ではない。 | O(N)時間・空間。Nは要素数 |
 
 ## Class `MaxInterval`
 
-一点更新しながら最大・最小部分配列和を求めるSegment Tree用monoidを扱う `MaxInterval`。
+1区間の長さ・総和・空でない部分配列の和の最大値と最小値を保持する集約値。
 
 - constructor: [`MaxInterval(value=0, length=0)`](../../../segment_tree/MaxInterval.py#L19)
-- 引数: `value`: 区間内の全要素に共通する初期値。省略時: `0`<br>`length`: 同じ初期値を持つ区間の要素数。0なら単位元。省略時: `0`
+- 引数: `value`: 区間内で繰り返す数値。省略時: `0`<br>`length`: 繰り返す個数。非負整数。0ならvalueによらず空区間。省略時: `0`
 - 返り値: `MaxInterval` instance
-- 計算量: —
+- 計算量: O(1)時間・空間。数値演算をO(1)とする
+- 作成後: 同じvalueをlength個並べた区間を、配列を作らず保持する。sum・maximum・minimumを読み、merge_max_intervalで他の区間と連結できる。length=0ではすべての和が0。
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
-| [`single(value)`](../../../segment_tree/MaxInterval.py#L40) | classmethod | 1要素だけを含む区間のMaxIntervalを作る。 | `value`: 区間内の全要素に共通する初期値 | MaxInterval — valueだけを含む長さ1の区間集約値 | — |
+| [`single(value)`](../../../segment_tree/MaxInterval.py#L40) | classmethod | 数値valueの1要素だけを表す集約値を作る。 | `value`: その1要素の値。負数を含めてよい。 | MaxInterval — lengthが1、sumと最大・最小の各和がすべてvalueの新しいobject。SegTree.setへ渡せる。 | O(1)時間・空間 |

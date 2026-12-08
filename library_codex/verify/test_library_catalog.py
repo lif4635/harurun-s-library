@@ -558,7 +558,22 @@ def test_catalog_has_precise_group_middle_product_and_half_open_range_details():
     )
     assert r"c[i]=\sum_{j=0}^{m-1}" in middle["functions"][0]["returnDescription"]
 
+    interval = module_by_path(data, "library_codex.segment_tree.MaxInterval")
+    assert "集約値の読み方" in interval["article"]["markdown"]
+    assert "tree.set(i, MaxInterval.single(x))" in interval["article"]["markdown"]
+    state = interval["classes"][0]
+    assert state["constructorComplexity"].startswith("O(1)")
+    assert "配列を作らず" in state["constructorCreates"]
+    assert state["methods"][0]["complexity"].startswith("O(1)")
+    functions = {item["name"]: item for item in interval["functions"]}
+    assert functions["merge_max_interval"]["complexity"].startswith("O(1)")
+    assert "そのまま返す" in functions["merge_max_interval"]["returnDescription"]
+    assert functions["max_interval_segment_tree"]["complexity"].startswith("O(N)")
+    assert "端点ではない" in functions["max_interval_segment_tree"]["returnDescription"]
+
     ranges = module_by_path(data, "library_codex.ordered_set.RangeSet")
+    assert "区間の本数" in ranges["article"]["markdown"]
+    assert "再利用しない" in ranges["article"]["markdown"]
     methods = {
         method["name"]: method
         for class_item in ranges["classes"]
