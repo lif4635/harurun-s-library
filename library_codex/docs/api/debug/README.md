@@ -5,4 +5,4 @@
 
 | module | 概要 | functions | classes | methods |
 | --- | --- | ---: | ---: | ---: |
-| [`DebugView`](DebugView.md) | フロー・グラフ・配列の現在値をHaru Deskの右側へ送る。 | 3 | 0 | 0 |
+| [`DebugView`](DebugView.md) | 値、フロー、グラフの現在状態をHaru Deskの右側へ送る。 | 4 | 0 | 0 |
