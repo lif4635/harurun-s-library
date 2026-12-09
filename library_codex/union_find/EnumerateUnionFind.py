@@ -18,6 +18,7 @@ class EnumerateUnionFind(UnionFind):
         return super().merge(first_root, second_root)
 
     unite = merge
+    union = merge
 
     def members(self, node):
         start = node

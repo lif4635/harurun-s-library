@@ -23,6 +23,7 @@ class ContiguousUnionFind(UnionFind):
         return root
 
     unite = merge
+    union = merge
 
     def range_merge(self, left, right):
         left = max(left, 0)

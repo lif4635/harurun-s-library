@@ -29,6 +29,7 @@ class MonoidUnionFind(UnionFind):
         return first
 
     unite = merge
+    union = merge
 
     def get(self, node):
         return self.value[self.find(node)]
