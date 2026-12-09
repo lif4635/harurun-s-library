@@ -1431,7 +1431,7 @@ def source_modules():
         category = ROOT / category_name
         if not category.is_dir():
             continue
-        for path in sorted(category.glob("*.py")):
+        for path in sorted(category.glob("*.py"), key=lambda path: path.name):
             relative = path.relative_to(ROOT).as_posix()
             if (path.name != "__init__.py" and not path.name.startswith("_")
                     and relative not in COMPATIBILITY_MODULES):

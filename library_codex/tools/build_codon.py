@@ -257,8 +257,9 @@ def validate_output(path, solution=None):
 
 
 def library_files():
-    sources = sorted(path for category in SOURCE_CATEGORIES for path in (ROOT / category).glob("*.py")
-                     if not path.name.startswith("_") and path.relative_to(ROOT).as_posix() not in COMPATIBILITY_MODULES)
+    sources = sorted((path for category in SOURCE_CATEGORIES for path in (ROOT / category).glob("*.py")
+                      if not path.name.startswith("_") and path.relative_to(ROOT).as_posix() not in COMPATIBILITY_MODULES),
+                     key=lambda path: path.relative_to(ROOT).as_posix())
     modules = []
     files = {}
     for path in sources:

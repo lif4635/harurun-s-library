@@ -207,6 +207,8 @@ moduleの追加・削除・名前変更でも、未変更moduleの情報は再�
 
 ## 10. checkpointを一度に準備する
 
+生成順はOSに依存させません。Path自体を比較するとWindowsでは大文字・小文字の扱いが変わるため、module内の一覧はfile名、複数categoryの一覧は相対POSIX pathの文字列をkeyにしてsortします。API一覧とCodon索引は同じsourceからWindows・WSLのどちらで生成しても同じ順序になります。回帰検査は`verify/test_generation_order.py`です。
+
 API referenceとcatalogの生成、変更範囲の検査、必要ならサイトへの差分同期までを一度に行えます。
 
 ```sh
