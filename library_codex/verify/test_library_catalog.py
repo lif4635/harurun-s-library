@@ -573,7 +573,8 @@ def test_catalog_has_precise_group_middle_product_and_half_open_range_details():
 
     ranges = module_by_path(data, "library_codex.ordered_set.RangeSet")
     assert "区間の本数" in ranges["article"]["markdown"]
-    assert "再利用しない" in ranges["article"]["markdown"]
+    assert "次の追加で再利用" in ranges["article"]["markdown"]
+    assert "配列を縮めない" in ranges["article"]["markdown"]
     methods = {
         method["name"]: method
         for class_item in ranges["classes"]

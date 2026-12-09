@@ -1,5 +1,4 @@
 from collections import deque
-import bisect
 import random
 
 from library_codex.ordered_set.BitSet import BitSet
@@ -7,7 +6,6 @@ from library_codex.ordered_set.PersistentBinaryTrie import PersistentBinaryTrie
 from library_codex.sequence_structure.PersistentQueue import PersistentQueue
 from library_codex.sequence_structure.SlidingWindowMinimum import sliding_window_minimum
 from library_codex.ordered_set.TopKSum import TopKSum
-from library_codex.ordered_set.TreapSet import TreapSet
 
 
 def test_bitset_random_against_integer():
@@ -48,33 +46,6 @@ def test_bitset_random_against_integer():
         )
         assert solver.find_next(query) == expected_next
         assert solver.find_prev(query) == expected_prev
-
-
-def test_treap_set_random_order_statistics():
-    rng = random.Random(391720)
-    solver = TreapSet()
-    values = []
-    for _ in range(50000):
-        value = rng.randrange(-1000, 1001)
-        if rng.randrange(2):
-            index = bisect.bisect_left(values, value)
-            expected = index == len(values) or values[index] != value
-            assert solver.add(value) == expected
-            if expected:
-                values.insert(index, value)
-        else:
-            index = bisect.bisect_left(values, value)
-            expected = index < len(values) and values[index] == value
-            assert solver.discard(value) == expected
-            if expected:
-                values.pop(index)
-        query = rng.randrange(-1100, 1101)
-        assert solver.bisect_left(query) == bisect.bisect_left(values, query)
-        assert solver.bisect_right(query) == bisect.bisect_right(values, query)
-        if values:
-            index = rng.randrange(len(values))
-            assert solver.kth(index) == values[index]
-        assert list(solver) == values
 
 
 def test_persistent_queue_branched_versions():

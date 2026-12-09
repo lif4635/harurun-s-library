@@ -1,0 +1,1509 @@
+{
+  "python": "3.11.11 (7.3.19+dfsg-1~ppa1~ubuntu24.04, Feb 26 2025, 21:45:06)\n[PyPy 7.3.19 with GCC 13.3.0]",
+  "executable": "/usr/bin/pypy3",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "cpuAffinity": "pid 3329482's current affinity list: 0-15",
+  "baseline": "7fbf447ae4ac49a712e411206045dd886de2fe9a",
+  "workingBase": "7fbf447ae4ac49a712e411206045dd886de2fe9a",
+  "command": [
+    "/usr/bin/pypy3",
+    "library_codex/benchmarks/compare_treap_storage.py",
+    "--repeat",
+    "5",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/treap-storage.json"
+  ],
+  "benchmarkSha256": "9856d1ff46b49d8303dcd2548d0ac99f167f22921b360a89af10dd2780e9eef8",
+  "timing": "Construction and operations, including JIT; excludes startup, source loading, pre-generated inputs and hashes. RSS includes inputs and is sampled before output hashing.",
+  "cases": {
+    "empty_churn": {
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.11500402702949941,
+            "peakRssKiB": 154264,
+            "allocatedNodes": 200000,
+            "liveNodes": 0,
+            "inputSha256": "0623cee994025d37c91cc00661f271c6a2a744cc69339c304e3c925ca50c2e69",
+            "outputSha256": "8ab7459a6ef5a9341e8761a9df840dc2c535b92a49b1515a6b98a94dcc33e881",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.7810174530604854
+          },
+          {
+            "seconds": 0.11385005200281739,
+            "peakRssKiB": 150896,
+            "allocatedNodes": 200000,
+            "liveNodes": 0,
+            "inputSha256": "0623cee994025d37c91cc00661f271c6a2a744cc69339c304e3c925ca50c2e69",
+            "outputSha256": "8ab7459a6ef5a9341e8761a9df840dc2c535b92a49b1515a6b98a94dcc33e881",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.7142267540330067
+          },
+          {
+            "seconds": 0.1315998008940369,
+            "peakRssKiB": 151532,
+            "allocatedNodes": 200000,
+            "liveNodes": 0,
+            "inputSha256": "0623cee994025d37c91cc00661f271c6a2a744cc69339c304e3c925ca50c2e69",
+            "outputSha256": "8ab7459a6ef5a9341e8761a9df840dc2c535b92a49b1515a6b98a94dcc33e881",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.7189878199715167
+          },
+          {
+            "seconds": 0.1071410010335967,
+            "peakRssKiB": 149156,
+            "allocatedNodes": 200000,
+            "liveNodes": 0,
+            "inputSha256": "0623cee994025d37c91cc00661f271c6a2a744cc69339c304e3c925ca50c2e69",
+            "outputSha256": "8ab7459a6ef5a9341e8761a9df840dc2c535b92a49b1515a6b98a94dcc33e881",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.67273763299454
+          },
+          {
+            "seconds": 0.10658752999734133,
+            "peakRssKiB": 147580,
+            "allocatedNodes": 200000,
+            "liveNodes": 0,
+            "inputSha256": "0623cee994025d37c91cc00661f271c6a2a744cc69339c304e3c925ca50c2e69",
+            "outputSha256": "8ab7459a6ef5a9341e8761a9df840dc2c535b92a49b1515a6b98a94dcc33e881",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.6795014219824225
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.024021491990424693,
+            "peakRssKiB": 111644,
+            "allocatedNodes": 1,
+            "liveNodes": 0,
+            "inputSha256": "0623cee994025d37c91cc00661f271c6a2a744cc69339c304e3c925ca50c2e69",
+            "outputSha256": "8ab7459a6ef5a9341e8761a9df840dc2c535b92a49b1515a6b98a94dcc33e881",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.3716785319847986
+          },
+          {
+            "seconds": 0.023960302001796663,
+            "peakRssKiB": 112820,
+            "allocatedNodes": 1,
+            "liveNodes": 0,
+            "inputSha256": "0623cee994025d37c91cc00661f271c6a2a744cc69339c304e3c925ca50c2e69",
+            "outputSha256": "8ab7459a6ef5a9341e8761a9df840dc2c535b92a49b1515a6b98a94dcc33e881",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.360421039047651
+          },
+          {
+            "seconds": 0.02425226999912411,
+            "peakRssKiB": 113260,
+            "allocatedNodes": 1,
+            "liveNodes": 0,
+            "inputSha256": "0623cee994025d37c91cc00661f271c6a2a744cc69339c304e3c925ca50c2e69",
+            "outputSha256": "8ab7459a6ef5a9341e8761a9df840dc2c535b92a49b1515a6b98a94dcc33e881",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.3918126670178026
+          },
+          {
+            "seconds": 0.023222927935421467,
+            "peakRssKiB": 113108,
+            "allocatedNodes": 1,
+            "liveNodes": 0,
+            "inputSha256": "0623cee994025d37c91cc00661f271c6a2a744cc69339c304e3c925ca50c2e69",
+            "outputSha256": "8ab7459a6ef5a9341e8761a9df840dc2c535b92a49b1515a6b98a94dcc33e881",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.3602982979500666
+          },
+          {
+            "seconds": 0.02347351098433137,
+            "peakRssKiB": 113068,
+            "allocatedNodes": 1,
+            "liveNodes": 0,
+            "inputSha256": "0623cee994025d37c91cc00661f271c6a2a744cc69339c304e3c925ca50c2e69",
+            "outputSha256": "8ab7459a6ef5a9341e8761a9df840dc2c535b92a49b1515a6b98a94dcc33e881",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.3373632859438658
+          }
+        ]
+      },
+      "executionOrder": [
+        "after",
+        "before",
+        "after",
+        "before",
+        "before",
+        "after",
+        "before",
+        "after",
+        "after",
+        "before"
+      ],
+      "medians": {
+        "before": {
+          "seconds": 0.11385005200281739,
+          "wallSeconds": 0.7142267540330067,
+          "peakRssKiB": 150896,
+          "allocatedNodes": 200000,
+          "liveNodes": 0
+        },
+        "after": {
+          "seconds": 0.023960302001796663,
+          "wallSeconds": 0.360421039047651,
+          "peakRssKiB": 113068,
+          "allocatedNodes": 1,
+          "liveNodes": 0
+        }
+      }
+    },
+    "window": {
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.3744164638919756,
+            "peakRssKiB": 133172,
+            "allocatedNodes": 200000,
+            "liveNodes": 4096,
+            "inputSha256": "ae4cf17b119f03eeffefc021705cfc18e2f2507e4dba6f70887a03ec2dcf5aee",
+            "outputSha256": "ddabf4e567e4541177519d18856aa177fcc38c78a29e088dd4431c2372c5e9e3",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.878818858996965
+          },
+          {
+            "seconds": 0.34901725105009973,
+            "peakRssKiB": 133132,
+            "allocatedNodes": 200000,
+            "liveNodes": 4096,
+            "inputSha256": "ae4cf17b119f03eeffefc021705cfc18e2f2507e4dba6f70887a03ec2dcf5aee",
+            "outputSha256": "ddabf4e567e4541177519d18856aa177fcc38c78a29e088dd4431c2372c5e9e3",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.8296080169966444
+          },
+          {
+            "seconds": 0.3521959420759231,
+            "peakRssKiB": 132120,
+            "allocatedNodes": 200000,
+            "liveNodes": 4096,
+            "inputSha256": "ae4cf17b119f03eeffefc021705cfc18e2f2507e4dba6f70887a03ec2dcf5aee",
+            "outputSha256": "ddabf4e567e4541177519d18856aa177fcc38c78a29e088dd4431c2372c5e9e3",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.8324649499263614
+          },
+          {
+            "seconds": 0.3478385719936341,
+            "peakRssKiB": 132852,
+            "allocatedNodes": 200000,
+            "liveNodes": 4096,
+            "inputSha256": "ae4cf17b119f03eeffefc021705cfc18e2f2507e4dba6f70887a03ec2dcf5aee",
+            "outputSha256": "ddabf4e567e4541177519d18856aa177fcc38c78a29e088dd4431c2372c5e9e3",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.8568069660104811
+          },
+          {
+            "seconds": 0.3537654929095879,
+            "peakRssKiB": 133392,
+            "allocatedNodes": 200000,
+            "liveNodes": 4096,
+            "inputSha256": "ae4cf17b119f03eeffefc021705cfc18e2f2507e4dba6f70887a03ec2dcf5aee",
+            "outputSha256": "ddabf4e567e4541177519d18856aa177fcc38c78a29e088dd4431c2372c5e9e3",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.8365270079812035
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.2771166560705751,
+            "peakRssKiB": 102824,
+            "allocatedNodes": 4096,
+            "liveNodes": 4096,
+            "inputSha256": "ae4cf17b119f03eeffefc021705cfc18e2f2507e4dba6f70887a03ec2dcf5aee",
+            "outputSha256": "ddabf4e567e4541177519d18856aa177fcc38c78a29e088dd4431c2372c5e9e3",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.528162015019916
+          },
+          {
+            "seconds": 0.2927118729567155,
+            "peakRssKiB": 102540,
+            "allocatedNodes": 4096,
+            "liveNodes": 4096,
+            "inputSha256": "ae4cf17b119f03eeffefc021705cfc18e2f2507e4dba6f70887a03ec2dcf5aee",
+            "outputSha256": "ddabf4e567e4541177519d18856aa177fcc38c78a29e088dd4431c2372c5e9e3",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.5286424770019948
+          },
+          {
+            "seconds": 0.2791787580354139,
+            "peakRssKiB": 102820,
+            "allocatedNodes": 4096,
+            "liveNodes": 4096,
+            "inputSha256": "ae4cf17b119f03eeffefc021705cfc18e2f2507e4dba6f70887a03ec2dcf5aee",
+            "outputSha256": "ddabf4e567e4541177519d18856aa177fcc38c78a29e088dd4431c2372c5e9e3",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.5185382340569049
+          },
+          {
+            "seconds": 0.28155338298529387,
+            "peakRssKiB": 102692,
+            "allocatedNodes": 4096,
+            "liveNodes": 4096,
+            "inputSha256": "ae4cf17b119f03eeffefc021705cfc18e2f2507e4dba6f70887a03ec2dcf5aee",
+            "outputSha256": "ddabf4e567e4541177519d18856aa177fcc38c78a29e088dd4431c2372c5e9e3",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.5313693169737235
+          },
+          {
+            "seconds": 0.2844553090399131,
+            "peakRssKiB": 102824,
+            "allocatedNodes": 4096,
+            "liveNodes": 4096,
+            "inputSha256": "ae4cf17b119f03eeffefc021705cfc18e2f2507e4dba6f70887a03ec2dcf5aee",
+            "outputSha256": "ddabf4e567e4541177519d18856aa177fcc38c78a29e088dd4431c2372c5e9e3",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.5273223019903526
+          }
+        ]
+      },
+      "executionOrder": [
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "after",
+        "before",
+        "before",
+        "after"
+      ],
+      "medians": {
+        "before": {
+          "seconds": 0.3521959420759231,
+          "wallSeconds": 0.8365270079812035,
+          "peakRssKiB": 133132,
+          "allocatedNodes": 200000,
+          "liveNodes": 4096
+        },
+        "after": {
+          "seconds": 0.28155338298529387,
+          "wallSeconds": 0.528162015019916,
+          "peakRssKiB": 102820,
+          "allocatedNodes": 4096,
+          "liveNodes": 4096
+        }
+      }
+    },
+    "insert_only": {
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.603025165037252,
+            "peakRssKiB": 142196,
+            "allocatedNodes": 200000,
+            "liveNodes": 200000,
+            "inputSha256": "dc9fc3e307424bf483771f506e7b888c5177135a1e474a8925cee466a205aded",
+            "outputSha256": "9c70aef0e797e03ae540dbfa8eb8e63c6a33db375d58ce89cf1c388532ef73ec",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.1891880750190467
+          },
+          {
+            "seconds": 0.6561738440068439,
+            "peakRssKiB": 143228,
+            "allocatedNodes": 200000,
+            "liveNodes": 200000,
+            "inputSha256": "dc9fc3e307424bf483771f506e7b888c5177135a1e474a8925cee466a205aded",
+            "outputSha256": "9c70aef0e797e03ae540dbfa8eb8e63c6a33db375d58ce89cf1c388532ef73ec",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.279532048967667
+          },
+          {
+            "seconds": 0.628536831936799,
+            "peakRssKiB": 143972,
+            "allocatedNodes": 200000,
+            "liveNodes": 200000,
+            "inputSha256": "dc9fc3e307424bf483771f506e7b888c5177135a1e474a8925cee466a205aded",
+            "outputSha256": "9c70aef0e797e03ae540dbfa8eb8e63c6a33db375d58ce89cf1c388532ef73ec",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.2263969050254673
+          },
+          {
+            "seconds": 0.8552312540123239,
+            "peakRssKiB": 144708,
+            "allocatedNodes": 200000,
+            "liveNodes": 200000,
+            "inputSha256": "dc9fc3e307424bf483771f506e7b888c5177135a1e474a8925cee466a205aded",
+            "outputSha256": "9c70aef0e797e03ae540dbfa8eb8e63c6a33db375d58ce89cf1c388532ef73ec",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.4991119570331648
+          },
+          {
+            "seconds": 0.617254329030402,
+            "peakRssKiB": 146080,
+            "allocatedNodes": 200000,
+            "liveNodes": 200000,
+            "inputSha256": "dc9fc3e307424bf483771f506e7b888c5177135a1e474a8925cee466a205aded",
+            "outputSha256": "9c70aef0e797e03ae540dbfa8eb8e63c6a33db375d58ce89cf1c388532ef73ec",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.255916633992456
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.5819505820982158,
+            "peakRssKiB": 140944,
+            "allocatedNodes": 200000,
+            "liveNodes": 200000,
+            "inputSha256": "dc9fc3e307424bf483771f506e7b888c5177135a1e474a8925cee466a205aded",
+            "outputSha256": "9c70aef0e797e03ae540dbfa8eb8e63c6a33db375d58ce89cf1c388532ef73ec",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.9244487599935383
+          },
+          {
+            "seconds": 0.5953793310327455,
+            "peakRssKiB": 143316,
+            "allocatedNodes": 200000,
+            "liveNodes": 200000,
+            "inputSha256": "dc9fc3e307424bf483771f506e7b888c5177135a1e474a8925cee466a205aded",
+            "outputSha256": "9c70aef0e797e03ae540dbfa8eb8e63c6a33db375d58ce89cf1c388532ef73ec",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.980537744006142
+          },
+          {
+            "seconds": 0.6128157050115988,
+            "peakRssKiB": 142564,
+            "allocatedNodes": 200000,
+            "liveNodes": 200000,
+            "inputSha256": "dc9fc3e307424bf483771f506e7b888c5177135a1e474a8925cee466a205aded",
+            "outputSha256": "9c70aef0e797e03ae540dbfa8eb8e63c6a33db375d58ce89cf1c388532ef73ec",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.9780274520162493
+          },
+          {
+            "seconds": 0.6196469740243629,
+            "peakRssKiB": 141212,
+            "allocatedNodes": 200000,
+            "liveNodes": 200000,
+            "inputSha256": "dc9fc3e307424bf483771f506e7b888c5177135a1e474a8925cee466a205aded",
+            "outputSha256": "9c70aef0e797e03ae540dbfa8eb8e63c6a33db375d58ce89cf1c388532ef73ec",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.0483714210567996
+          },
+          {
+            "seconds": 0.5823141100117937,
+            "peakRssKiB": 142772,
+            "allocatedNodes": 200000,
+            "liveNodes": 200000,
+            "inputSha256": "dc9fc3e307424bf483771f506e7b888c5177135a1e474a8925cee466a205aded",
+            "outputSha256": "9c70aef0e797e03ae540dbfa8eb8e63c6a33db375d58ce89cf1c388532ef73ec",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.929976908955723
+          }
+        ]
+      },
+      "executionOrder": [
+        "before",
+        "after",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "before",
+        "after"
+      ],
+      "medians": {
+        "before": {
+          "seconds": 0.628536831936799,
+          "wallSeconds": 1.255916633992456,
+          "peakRssKiB": 143972,
+          "allocatedNodes": 200000,
+          "liveNodes": 200000
+        },
+        "after": {
+          "seconds": 0.5953793310327455,
+          "wallSeconds": 0.9780274520162493,
+          "peakRssKiB": 142564,
+          "allocatedNodes": 200000,
+          "liveNodes": 200000
+        }
+      }
+    },
+    "delete_only": {
+      "runs": {
+        "before": [
+          {
+            "seconds": 1.2739187160041183,
+            "peakRssKiB": 143576,
+            "allocatedNodes": 200000,
+            "liveNodes": 0,
+            "inputSha256": "48dd8a3973265407210e07fc4a43c0567aa7d06a6b0c749efbea44417f92574d",
+            "outputSha256": "caad193338a1cf429a1431c21faa81d079ea95eac3fb07bb1b8f28126af63793",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.8444335600361228
+          },
+          {
+            "seconds": 1.2590915820328519,
+            "peakRssKiB": 143840,
+            "allocatedNodes": 200000,
+            "liveNodes": 0,
+            "inputSha256": "48dd8a3973265407210e07fc4a43c0567aa7d06a6b0c749efbea44417f92574d",
+            "outputSha256": "caad193338a1cf429a1431c21faa81d079ea95eac3fb07bb1b8f28126af63793",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.886291921022348
+          },
+          {
+            "seconds": 1.2999771710019559,
+            "peakRssKiB": 146820,
+            "allocatedNodes": 200000,
+            "liveNodes": 0,
+            "inputSha256": "48dd8a3973265407210e07fc4a43c0567aa7d06a6b0c749efbea44417f92574d",
+            "outputSha256": "caad193338a1cf429a1431c21faa81d079ea95eac3fb07bb1b8f28126af63793",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.869793778983876
+          },
+          {
+            "seconds": 1.2610158609459177,
+            "peakRssKiB": 144120,
+            "allocatedNodes": 200000,
+            "liveNodes": 0,
+            "inputSha256": "48dd8a3973265407210e07fc4a43c0567aa7d06a6b0c749efbea44417f92574d",
+            "outputSha256": "caad193338a1cf429a1431c21faa81d079ea95eac3fb07bb1b8f28126af63793",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.8537126849405468
+          },
+          {
+            "seconds": 1.2571139730280265,
+            "peakRssKiB": 144368,
+            "allocatedNodes": 200000,
+            "liveNodes": 0,
+            "inputSha256": "48dd8a3973265407210e07fc4a43c0567aa7d06a6b0c749efbea44417f92574d",
+            "outputSha256": "caad193338a1cf429a1431c21faa81d079ea95eac3fb07bb1b8f28126af63793",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.825942574068904
+          }
+        ],
+        "after": [
+          {
+            "seconds": 1.2841875270241871,
+            "peakRssKiB": 144108,
+            "allocatedNodes": 200000,
+            "liveNodes": 0,
+            "inputSha256": "48dd8a3973265407210e07fc4a43c0567aa7d06a6b0c749efbea44417f92574d",
+            "outputSha256": "caad193338a1cf429a1431c21faa81d079ea95eac3fb07bb1b8f28126af63793",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.600172437960282
+          },
+          {
+            "seconds": 1.3090110199991614,
+            "peakRssKiB": 144904,
+            "allocatedNodes": 200000,
+            "liveNodes": 0,
+            "inputSha256": "48dd8a3973265407210e07fc4a43c0567aa7d06a6b0c749efbea44417f92574d",
+            "outputSha256": "caad193338a1cf429a1431c21faa81d079ea95eac3fb07bb1b8f28126af63793",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.6320409500040114
+          },
+          {
+            "seconds": 1.3671405470231548,
+            "peakRssKiB": 147492,
+            "allocatedNodes": 200000,
+            "liveNodes": 0,
+            "inputSha256": "48dd8a3973265407210e07fc4a43c0567aa7d06a6b0c749efbea44417f92574d",
+            "outputSha256": "caad193338a1cf429a1431c21faa81d079ea95eac3fb07bb1b8f28126af63793",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.7224439140409231
+          },
+          {
+            "seconds": 1.3294364729663357,
+            "peakRssKiB": 144380,
+            "allocatedNodes": 200000,
+            "liveNodes": 0,
+            "inputSha256": "48dd8a3973265407210e07fc4a43c0567aa7d06a6b0c749efbea44417f92574d",
+            "outputSha256": "caad193338a1cf429a1431c21faa81d079ea95eac3fb07bb1b8f28126af63793",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.6515252039534971
+          },
+          {
+            "seconds": 1.4568323959829286,
+            "peakRssKiB": 144620,
+            "allocatedNodes": 200000,
+            "liveNodes": 0,
+            "inputSha256": "48dd8a3973265407210e07fc4a43c0567aa7d06a6b0c749efbea44417f92574d",
+            "outputSha256": "caad193338a1cf429a1431c21faa81d079ea95eac3fb07bb1b8f28126af63793",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.7955234680557624
+          }
+        ]
+      },
+      "executionOrder": [
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after"
+      ],
+      "medians": {
+        "before": {
+          "seconds": 1.2610158609459177,
+          "wallSeconds": 1.8537126849405468,
+          "peakRssKiB": 144120,
+          "allocatedNodes": 200000,
+          "liveNodes": 0
+        },
+        "after": {
+          "seconds": 1.3294364729663357,
+          "wallSeconds": 1.6515252039534971,
+          "peakRssKiB": 144620,
+          "allocatedNodes": 200000,
+          "liveNodes": 0
+        }
+      }
+    },
+    "mixed_sparse": {
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.4505853969603777,
+            "peakRssKiB": 115752,
+            "allocatedNodes": 27033,
+            "liveNodes": 4079,
+            "inputSha256": "d0cd34a8481ca120a63d2a50b98bc155dfac4a2d040688d0127870e22c5c8cd6",
+            "outputSha256": "3899b1c8af3158fe4ccb183fe5dfef16fffbc4933882f0e456dd04f2d99a9f33",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.0642785339150578
+          },
+          {
+            "seconds": 0.48374198703095317,
+            "peakRssKiB": 114776,
+            "allocatedNodes": 27033,
+            "liveNodes": 4079,
+            "inputSha256": "d0cd34a8481ca120a63d2a50b98bc155dfac4a2d040688d0127870e22c5c8cd6",
+            "outputSha256": "3899b1c8af3158fe4ccb183fe5dfef16fffbc4933882f0e456dd04f2d99a9f33",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.1288003330118954
+          },
+          {
+            "seconds": 0.4932953219395131,
+            "peakRssKiB": 114492,
+            "allocatedNodes": 27033,
+            "liveNodes": 4079,
+            "inputSha256": "d0cd34a8481ca120a63d2a50b98bc155dfac4a2d040688d0127870e22c5c8cd6",
+            "outputSha256": "3899b1c8af3158fe4ccb183fe5dfef16fffbc4933882f0e456dd04f2d99a9f33",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.1418910529464483
+          },
+          {
+            "seconds": 0.47874435305129737,
+            "peakRssKiB": 113756,
+            "allocatedNodes": 27033,
+            "liveNodes": 4079,
+            "inputSha256": "d0cd34a8481ca120a63d2a50b98bc155dfac4a2d040688d0127870e22c5c8cd6",
+            "outputSha256": "3899b1c8af3158fe4ccb183fe5dfef16fffbc4933882f0e456dd04f2d99a9f33",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.1220725589664653
+          },
+          {
+            "seconds": 0.46653873298782855,
+            "peakRssKiB": 115576,
+            "allocatedNodes": 27033,
+            "liveNodes": 4079,
+            "inputSha256": "d0cd34a8481ca120a63d2a50b98bc155dfac4a2d040688d0127870e22c5c8cd6",
+            "outputSha256": "3899b1c8af3158fe4ccb183fe5dfef16fffbc4933882f0e456dd04f2d99a9f33",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.0813646339811385
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.49035830597858876,
+            "peakRssKiB": 114528,
+            "allocatedNodes": 4190,
+            "liveNodes": 4079,
+            "inputSha256": "d0cd34a8481ca120a63d2a50b98bc155dfac4a2d040688d0127870e22c5c8cd6",
+            "outputSha256": "3899b1c8af3158fe4ccb183fe5dfef16fffbc4933882f0e456dd04f2d99a9f33",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.8969779019244015
+          },
+          {
+            "seconds": 0.4764731500763446,
+            "peakRssKiB": 115080,
+            "allocatedNodes": 4190,
+            "liveNodes": 4079,
+            "inputSha256": "d0cd34a8481ca120a63d2a50b98bc155dfac4a2d040688d0127870e22c5c8cd6",
+            "outputSha256": "3899b1c8af3158fe4ccb183fe5dfef16fffbc4933882f0e456dd04f2d99a9f33",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.8550526039907709
+          },
+          {
+            "seconds": 0.49523776303976774,
+            "peakRssKiB": 114756,
+            "allocatedNodes": 4190,
+            "liveNodes": 4079,
+            "inputSha256": "d0cd34a8481ca120a63d2a50b98bc155dfac4a2d040688d0127870e22c5c8cd6",
+            "outputSha256": "3899b1c8af3158fe4ccb183fe5dfef16fffbc4933882f0e456dd04f2d99a9f33",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.8662001650081947
+          },
+          {
+            "seconds": 0.4586852539796382,
+            "peakRssKiB": 115828,
+            "allocatedNodes": 4190,
+            "liveNodes": 4079,
+            "inputSha256": "d0cd34a8481ca120a63d2a50b98bc155dfac4a2d040688d0127870e22c5c8cd6",
+            "outputSha256": "3899b1c8af3158fe4ccb183fe5dfef16fffbc4933882f0e456dd04f2d99a9f33",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.8329504859866574
+          },
+          {
+            "seconds": 0.47667451307643205,
+            "peakRssKiB": 115260,
+            "allocatedNodes": 4190,
+            "liveNodes": 4079,
+            "inputSha256": "d0cd34a8481ca120a63d2a50b98bc155dfac4a2d040688d0127870e22c5c8cd6",
+            "outputSha256": "3899b1c8af3158fe4ccb183fe5dfef16fffbc4933882f0e456dd04f2d99a9f33",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.8508892429526895
+          }
+        ]
+      },
+      "executionOrder": [
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before"
+      ],
+      "medians": {
+        "before": {
+          "seconds": 0.47874435305129737,
+          "wallSeconds": 1.1220725589664653,
+          "peakRssKiB": 114776,
+          "allocatedNodes": 27033,
+          "liveNodes": 4079
+        },
+        "after": {
+          "seconds": 0.47667451307643205,
+          "wallSeconds": 0.8550526039907709,
+          "peakRssKiB": 115080,
+          "allocatedNodes": 4190,
+          "liveNodes": 4079
+        }
+      }
+    },
+    "range_repeat": {
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.13443919294513762,
+            "peakRssKiB": 128012,
+            "allocatedNodes": 200000,
+            "liveNodes": 1,
+            "inputSha256": "613306c9280c25415903e1f5e497e1eba2f2e4849096975972716940c7a97ffd",
+            "outputSha256": "e5a316d37877fb635b0005a112b4cc89897037bd8f734be1d75fadc1194604a8",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.6406912530073896
+          },
+          {
+            "seconds": 0.12091223301831633,
+            "peakRssKiB": 127952,
+            "allocatedNodes": 200000,
+            "liveNodes": 1,
+            "inputSha256": "613306c9280c25415903e1f5e497e1eba2f2e4849096975972716940c7a97ffd",
+            "outputSha256": "e5a316d37877fb635b0005a112b4cc89897037bd8f734be1d75fadc1194604a8",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.6167401269776747
+          },
+          {
+            "seconds": 0.13484348403289914,
+            "peakRssKiB": 127744,
+            "allocatedNodes": 200000,
+            "liveNodes": 1,
+            "inputSha256": "613306c9280c25415903e1f5e497e1eba2f2e4849096975972716940c7a97ffd",
+            "outputSha256": "e5a316d37877fb635b0005a112b4cc89897037bd8f734be1d75fadc1194604a8",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.6426087010186166
+          },
+          {
+            "seconds": 0.13738079101312906,
+            "peakRssKiB": 128300,
+            "allocatedNodes": 200000,
+            "liveNodes": 1,
+            "inputSha256": "613306c9280c25415903e1f5e497e1eba2f2e4849096975972716940c7a97ffd",
+            "outputSha256": "e5a316d37877fb635b0005a112b4cc89897037bd8f734be1d75fadc1194604a8",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.610969575936906
+          },
+          {
+            "seconds": 0.13452539301943034,
+            "peakRssKiB": 127880,
+            "allocatedNodes": 200000,
+            "liveNodes": 1,
+            "inputSha256": "613306c9280c25415903e1f5e497e1eba2f2e4849096975972716940c7a97ffd",
+            "outputSha256": "e5a316d37877fb635b0005a112b4cc89897037bd8f734be1d75fadc1194604a8",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.619920703000389
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.045433747000060976,
+            "peakRssKiB": 83692,
+            "allocatedNodes": 1,
+            "liveNodes": 1,
+            "inputSha256": "613306c9280c25415903e1f5e497e1eba2f2e4849096975972716940c7a97ffd",
+            "outputSha256": "e5a316d37877fb635b0005a112b4cc89897037bd8f734be1d75fadc1194604a8",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.2852183859795332
+          },
+          {
+            "seconds": 0.045816558063961565,
+            "peakRssKiB": 83720,
+            "allocatedNodes": 1,
+            "liveNodes": 1,
+            "inputSha256": "613306c9280c25415903e1f5e497e1eba2f2e4849096975972716940c7a97ffd",
+            "outputSha256": "e5a316d37877fb635b0005a112b4cc89897037bd8f734be1d75fadc1194604a8",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.2812829959439114
+          },
+          {
+            "seconds": 0.05110676109325141,
+            "peakRssKiB": 83804,
+            "allocatedNodes": 1,
+            "liveNodes": 1,
+            "inputSha256": "613306c9280c25415903e1f5e497e1eba2f2e4849096975972716940c7a97ffd",
+            "outputSha256": "e5a316d37877fb635b0005a112b4cc89897037bd8f734be1d75fadc1194604a8",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.29605477291624993
+          },
+          {
+            "seconds": 0.045929368934594095,
+            "peakRssKiB": 83792,
+            "allocatedNodes": 1,
+            "liveNodes": 1,
+            "inputSha256": "613306c9280c25415903e1f5e497e1eba2f2e4849096975972716940c7a97ffd",
+            "outputSha256": "e5a316d37877fb635b0005a112b4cc89897037bd8f734be1d75fadc1194604a8",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.2906863489188254
+          },
+          {
+            "seconds": 0.04645848006475717,
+            "peakRssKiB": 83688,
+            "allocatedNodes": 1,
+            "liveNodes": 1,
+            "inputSha256": "613306c9280c25415903e1f5e497e1eba2f2e4849096975972716940c7a97ffd",
+            "outputSha256": "e5a316d37877fb635b0005a112b4cc89897037bd8f734be1d75fadc1194604a8",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.28359535709023476
+          }
+        ]
+      },
+      "executionOrder": [
+        "before",
+        "after",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "before",
+        "after"
+      ],
+      "medians": {
+        "before": {
+          "seconds": 0.13452539301943034,
+          "wallSeconds": 0.619920703000389,
+          "peakRssKiB": 127952,
+          "allocatedNodes": 200000,
+          "liveNodes": 1
+        },
+        "after": {
+          "seconds": 0.045929368934594095,
+          "wallSeconds": 0.2852183859795332,
+          "peakRssKiB": 83720,
+          "allocatedNodes": 1,
+          "liveNodes": 1
+        }
+      }
+    },
+    "range_split": {
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.5691257959697396,
+            "peakRssKiB": 224244,
+            "allocatedNodes": 600000,
+            "liveNodes": 2,
+            "inputSha256": "9242573ab160863f9e9d23b3b58a6ec2f28499bbfdb24b2b818de5f5692631dd",
+            "outputSha256": "6302c8cf5fccf1575028c220950907dbe28ef8d26bc718deee124fe4e4a25255",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.0587970729684457
+          },
+          {
+            "seconds": 0.5563203280325979,
+            "peakRssKiB": 225444,
+            "allocatedNodes": 600000,
+            "liveNodes": 2,
+            "inputSha256": "9242573ab160863f9e9d23b3b58a6ec2f28499bbfdb24b2b818de5f5692631dd",
+            "outputSha256": "6302c8cf5fccf1575028c220950907dbe28ef8d26bc718deee124fe4e4a25255",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 1.0504264489281923
+          },
+          {
+            "seconds": 0.5088277180911973,
+            "peakRssKiB": 225360,
+            "allocatedNodes": 600000,
+            "liveNodes": 2,
+            "inputSha256": "9242573ab160863f9e9d23b3b58a6ec2f28499bbfdb24b2b818de5f5692631dd",
+            "outputSha256": "6302c8cf5fccf1575028c220950907dbe28ef8d26bc718deee124fe4e4a25255",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.9785402349662036
+          },
+          {
+            "seconds": 0.5138141029747203,
+            "peakRssKiB": 225768,
+            "allocatedNodes": 600000,
+            "liveNodes": 2,
+            "inputSha256": "9242573ab160863f9e9d23b3b58a6ec2f28499bbfdb24b2b818de5f5692631dd",
+            "outputSha256": "6302c8cf5fccf1575028c220950907dbe28ef8d26bc718deee124fe4e4a25255",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.9980613089865074
+          },
+          {
+            "seconds": 0.5108374760020524,
+            "peakRssKiB": 205644,
+            "allocatedNodes": 600000,
+            "liveNodes": 2,
+            "inputSha256": "9242573ab160863f9e9d23b3b58a6ec2f28499bbfdb24b2b818de5f5692631dd",
+            "outputSha256": "6302c8cf5fccf1575028c220950907dbe28ef8d26bc718deee124fe4e4a25255",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.9947168510407209
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.24032540305051953,
+            "peakRssKiB": 87884,
+            "allocatedNodes": 2,
+            "liveNodes": 2,
+            "inputSha256": "9242573ab160863f9e9d23b3b58a6ec2f28499bbfdb24b2b818de5f5692631dd",
+            "outputSha256": "6302c8cf5fccf1575028c220950907dbe28ef8d26bc718deee124fe4e4a25255",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.4718674720497802
+          },
+          {
+            "seconds": 0.26498289103619754,
+            "peakRssKiB": 88080,
+            "allocatedNodes": 2,
+            "liveNodes": 2,
+            "inputSha256": "9242573ab160863f9e9d23b3b58a6ec2f28499bbfdb24b2b818de5f5692631dd",
+            "outputSha256": "6302c8cf5fccf1575028c220950907dbe28ef8d26bc718deee124fe4e4a25255",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.49550455599091947
+          },
+          {
+            "seconds": 0.26514934410806745,
+            "peakRssKiB": 88012,
+            "allocatedNodes": 2,
+            "liveNodes": 2,
+            "inputSha256": "9242573ab160863f9e9d23b3b58a6ec2f28499bbfdb24b2b818de5f5692631dd",
+            "outputSha256": "6302c8cf5fccf1575028c220950907dbe28ef8d26bc718deee124fe4e4a25255",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.5001507359556854
+          },
+          {
+            "seconds": 0.2657068530097604,
+            "peakRssKiB": 87968,
+            "allocatedNodes": 2,
+            "liveNodes": 2,
+            "inputSha256": "9242573ab160863f9e9d23b3b58a6ec2f28499bbfdb24b2b818de5f5692631dd",
+            "outputSha256": "6302c8cf5fccf1575028c220950907dbe28ef8d26bc718deee124fe4e4a25255",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.5039701460627839
+          },
+          {
+            "seconds": 0.23151942889671773,
+            "peakRssKiB": 87844,
+            "allocatedNodes": 2,
+            "liveNodes": 2,
+            "inputSha256": "9242573ab160863f9e9d23b3b58a6ec2f28499bbfdb24b2b818de5f5692631dd",
+            "outputSha256": "6302c8cf5fccf1575028c220950907dbe28ef8d26bc718deee124fe4e4a25255",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.467692940030247
+          }
+        ]
+      },
+      "executionOrder": [
+        "before",
+        "after",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before"
+      ],
+      "medians": {
+        "before": {
+          "seconds": 0.5138141029747203,
+          "wallSeconds": 0.9980613089865074,
+          "peakRssKiB": 225360,
+          "allocatedNodes": 600000,
+          "liveNodes": 2
+        },
+        "after": {
+          "seconds": 0.26498289103619754,
+          "wallSeconds": 0.49550455599091947,
+          "peakRssKiB": 87968,
+          "allocatedNodes": 2,
+          "liveNodes": 2
+        }
+      }
+    },
+    "interval_map": {
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.11826125392690301,
+            "peakRssKiB": 87792,
+            "allocatedNodes": 20,
+            "liveNodes": 1,
+            "inputSha256": "3cfd21ba722b9681a95c58a36102e9b78e080f06bb68d8efb896d372ae620125",
+            "outputSha256": "5a65ac5b076841480f7d895145a5a33a717bb207e225e42de71c407063efaa1f",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.6040737469447777
+          },
+          {
+            "seconds": 0.11882320593576878,
+            "peakRssKiB": 87684,
+            "allocatedNodes": 20,
+            "liveNodes": 1,
+            "inputSha256": "3cfd21ba722b9681a95c58a36102e9b78e080f06bb68d8efb896d372ae620125",
+            "outputSha256": "5a65ac5b076841480f7d895145a5a33a717bb207e225e42de71c407063efaa1f",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.5972019410692155
+          },
+          {
+            "seconds": 0.1290057779988274,
+            "peakRssKiB": 87944,
+            "allocatedNodes": 20,
+            "liveNodes": 1,
+            "inputSha256": "3cfd21ba722b9681a95c58a36102e9b78e080f06bb68d8efb896d372ae620125",
+            "outputSha256": "5a65ac5b076841480f7d895145a5a33a717bb207e225e42de71c407063efaa1f",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.6129914789926261
+          },
+          {
+            "seconds": 0.12014537607319653,
+            "peakRssKiB": 88048,
+            "allocatedNodes": 20,
+            "liveNodes": 1,
+            "inputSha256": "3cfd21ba722b9681a95c58a36102e9b78e080f06bb68d8efb896d372ae620125",
+            "outputSha256": "5a65ac5b076841480f7d895145a5a33a717bb207e225e42de71c407063efaa1f",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.6101499639917165
+          },
+          {
+            "seconds": 0.13233617402147502,
+            "peakRssKiB": 87740,
+            "allocatedNodes": 20,
+            "liveNodes": 1,
+            "inputSha256": "3cfd21ba722b9681a95c58a36102e9b78e080f06bb68d8efb896d372ae620125",
+            "outputSha256": "5a65ac5b076841480f7d895145a5a33a717bb207e225e42de71c407063efaa1f",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "87e609afcfae79ad6a1dd9976fab4155a390c2b9ee9f8930199ba121c9d117ad",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.6190734929405153
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.10748689889442176,
+            "peakRssKiB": 84792,
+            "allocatedNodes": 1,
+            "liveNodes": 1,
+            "inputSha256": "3cfd21ba722b9681a95c58a36102e9b78e080f06bb68d8efb896d372ae620125",
+            "outputSha256": "5a65ac5b076841480f7d895145a5a33a717bb207e225e42de71c407063efaa1f",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.34310576191637665
+          },
+          {
+            "seconds": 0.10388949990738183,
+            "peakRssKiB": 85076,
+            "allocatedNodes": 1,
+            "liveNodes": 1,
+            "inputSha256": "3cfd21ba722b9681a95c58a36102e9b78e080f06bb68d8efb896d372ae620125",
+            "outputSha256": "5a65ac5b076841480f7d895145a5a33a717bb207e225e42de71c407063efaa1f",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.3384120030095801
+          },
+          {
+            "seconds": 0.10273262311238796,
+            "peakRssKiB": 84884,
+            "allocatedNodes": 1,
+            "liveNodes": 1,
+            "inputSha256": "3cfd21ba722b9681a95c58a36102e9b78e080f06bb68d8efb896d372ae620125",
+            "outputSha256": "5a65ac5b076841480f7d895145a5a33a717bb207e225e42de71c407063efaa1f",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.33863132703118026
+          },
+          {
+            "seconds": 0.10303823999129236,
+            "peakRssKiB": 85204,
+            "allocatedNodes": 1,
+            "liveNodes": 1,
+            "inputSha256": "3cfd21ba722b9681a95c58a36102e9b78e080f06bb68d8efb896d372ae620125",
+            "outputSha256": "5a65ac5b076841480f7d895145a5a33a717bb207e225e42de71c407063efaa1f",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.3377670760964975
+          },
+          {
+            "seconds": 0.10488204599823803,
+            "peakRssKiB": 85100,
+            "allocatedNodes": 1,
+            "liveNodes": 1,
+            "inputSha256": "3cfd21ba722b9681a95c58a36102e9b78e080f06bb68d8efb896d372ae620125",
+            "outputSha256": "5a65ac5b076841480f7d895145a5a33a717bb207e225e42de71c407063efaa1f",
+            "sources": {
+              "library_codex/ordered_set/TreapSet.py": "74989746e2d818c90b3236a2254c326025e5aefebdfa10ced9e414c7669a580c",
+              "library_codex/ordered_set/RangeSet.py": "01c95c70c6a1b272b85f22f645d066f24ce1605d3bd57761317974ec4816fd77",
+              "library_codex/ordered_set/IntervalMap.py": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+            },
+            "n": 200000,
+            "wallSeconds": 0.352399080991745
+          }
+        ]
+      },
+      "executionOrder": [
+        "before",
+        "after",
+        "after",
+        "before",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after"
+      ],
+      "medians": {
+        "before": {
+          "seconds": 0.12014537607319653,
+          "wallSeconds": 0.6101499639917165,
+          "peakRssKiB": 87792,
+          "allocatedNodes": 20,
+          "liveNodes": 1
+        },
+        "after": {
+          "seconds": 0.10388949990738183,
+          "wallSeconds": 0.33863132703118026,
+          "peakRssKiB": 85076,
+          "allocatedNodes": 1,
+          "liveNodes": 1
+        }
+      }
+    }
+  }
+}

@@ -64,6 +64,17 @@ def test_negative_large_endpoints_and_adjacency():
     assert ranges.intervals() == []
 
 
+def test_repeated_split_merge_reuses_storage():
+    ranges = RangeSet()
+    ranges.add(-10**30, 10**30)
+    for _ in range(10000):
+        assert ranges.discard(-1, 1) == 2
+        assert ranges.add(-1, 1) == 2
+        assert ranges.add(-2, 2) == 0
+    assert ranges.intervals() == [(-10**30, 10**30)]
+    assert len(ranges.starts.key) == 2
+
+
 def test_article_examples_and_standalone():
     from library_codex.tools.build_library_catalog import build_standalone_code
 

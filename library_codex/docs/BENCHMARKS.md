@@ -41,6 +41,7 @@
 
 ## データ構造・範囲クエリ
 
+- [TreapSetの削除領域再利用](TREAP_STORAGE_BENCHMARK.md)
 - [区間k番目の一括処理・動的y座標の点列挙](OFFLINE_SPATIAL_BENCHMARK.md)
 
 - [子孫参照マージのセグメント木・Keyboard](SEG_TREE_TRAVERSAL_BENCHMARK.md)

@@ -2,7 +2,7 @@
 from operator import add
 
 class TreapSet:
-    __slots__ = ('root', 'key', 'priority', 'left', 'right', 'parent', 'size', 'state')
+    __slots__ = ('root', 'key', 'priority', 'left', 'right', 'parent', 'size', 'state', '_free')
 
     def __init__(self, values=()):
         self.root = -1
@@ -13,6 +13,7 @@ class TreapSet:
         self.parent = []
         self.size = []
         self.state = 11400714819323198485
+        self._free = -1
         for value in values:
             self.add(value)
 
@@ -24,6 +25,14 @@ class TreapSet:
         return value
 
     def _new(self, key):
+        node = self._free
+        if node >= 0:
+            self._free = self.parent[node]
+            self.key[node] = key
+            self.priority[node] = self._random()
+            self.parent[node] = -1
+            self.size[node] = 1
+            return node
         node = len(self.key)
         self.key.append(key)
         self.priority.append(self._random())
@@ -126,6 +135,10 @@ class TreapSet:
         else:
             self.right[parent] = -1
         self._update_up(parent)
+        self.key[node] = 0
+        self.size[node] = 0
+        self.parent[node] = self._free
+        self._free = node
         return True
     erase = discard
 
@@ -225,11 +238,11 @@ import sys
 
 def main():
     read = sys.stdin.buffer.readline
-    (n, q) = map(int, read().split())
+    n, q = map(int, read().split())
     tree = TreapSet(map(int, read().split()))
     answer = []
     for _ in range(q):
-        (kind, value) = map(int, read().split())
+        kind, value = map(int, read().split())
         if kind == 0:
             tree.add(value)
         elif kind == 1:
