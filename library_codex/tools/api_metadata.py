@@ -9142,6 +9142,37 @@ API_DETAILS_BY_SYMBOL[(_mitm_module, None, "knapsack_mitm")] = {
     "returnFormat": "int", "returnDescription": "容量以下で達成できる最大価値。何も選ばない場合を含むため0以上。選んだ品物の添字は返さず、入力は変更しない。",
 }
 
+_uf_module = "union_find/UnionFind.py"
+MODULE_OVERVIEWS.pop(_uf_module, None)
+CLASS_DETAILS_BY_SYMBOL[(_uf_module, "UnionFind")] = {
+    "description": "要素のグループを併合し、連結判定・成分サイズ・全成分の列挙を行う。",
+    "argumentDescriptions": {"size": "要素数N。0以上の整数。最初は各要素が別の成分に属する。"},
+    "constructorCreates": "mergeで成分を併合し、same・sizeで問い合わせる。component_countで現在の成分数、groupsで全成分の要素を取得できる。",
+}
+COMPLEXITY_BY_MODULE[_uf_module] = {
+    "UnionFind": "O(N)時間・空間",
+    "find": "償却O(α(N))時間・O(1)追加空間",
+    "merge": "償却O(α(N))時間・O(1)追加空間",
+    "same": "償却O(α(N))時間・O(1)追加空間",
+    "size": "償却O(α(N))時間・O(1)追加空間",
+    "groups": "O(N)時間・追加空間",
+    "__str__": "O(N+S)時間・追加空間。Sは出力文字数",
+    "__repr__": "O(N+S)時間・追加空間。Sは出力文字数",
+}
+for _method, _description, _format, _returns in (
+    ("find", "要素が属する成分の代表元を取得する。", "int", "成分内の要素番号。最小の要素とは限らず、後のmergeで変わることがある。"),
+    ("merge", "2要素が属する成分を一つにまとめる。", "int", "併合後の代表元。既に同じ成分なら変更せず、その代表元を返す。異なる成分を併合するとcomponent_countが1減る。"),
+    ("same", "2要素が同じ成分に属するか調べる。", "bool", "同じ成分ならTrue、異なればFalse。"),
+    ("size", "要素が属する成分の要素数を取得する。", "int", "node自身を含む成分の要素数。"),
+    ("groups", "全ての成分を、それぞれの要素番号のlistとして列挙する。", "list[list[int]]", "外側は代表元の昇順、内側は要素番号の昇順。空の成分は含まず、N=0なら[]。内側・外側とも新しいlistで、書き換えても内部状態に影響しない。"),
+    ("__str__", "全成分の要素listを表示する。", "str", "groups()と同じ内容の文字列表現。連結状態は変更しない。"),
+    ("__repr__", "全成分の要素listを型名付きで表示する。", "str", "UnionFind([[...], ...])の形式。連結状態は変更しない。"),
+):
+    API_DETAILS_BY_SYMBOL[(_uf_module, "UnionFind", _method)] = {
+        "description": _description, "returnFormat": _format, "returnDescription": _returns,
+        "argumentDescriptions": {},
+    }
+
 _diff_module = "shortest_path/DifferenceConstraints.py"
 SEARCH_TERMS_BY_MODULE[_diff_module] = ("差分制約", "牛ゲー", "不等式", "実行可能解")
 CLASS_DETAILS_BY_SYMBOL[(_diff_module, "DifferenceConstraints")] = {

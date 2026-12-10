@@ -107,6 +107,9 @@ class CodonTransformer(ast.NodeTransformer):
         return node
 
     def visit_ClassDef(self, node):
+        if node.name == "BIT":
+            fields = {"n": "int", "data": "list[int]"}
+            node.body[:0] = [ast.AnnAssign(ast.Name(name, ast.Store()), ast.parse(value, mode="eval").body, None, 1) for name, value in fields.items()]
         if node.name == "SCC":
             initializer = next(item for item in node.body if isinstance(item, ast.FunctionDef) and item.name == "__init__")
             loops = [item for item in initializer.body if isinstance(item, ast.For) and ast.unparse(item.iter) == "reversed(order)"]

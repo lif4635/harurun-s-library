@@ -34,6 +34,14 @@ def test_unknown_module_is_rejected():
         build_codon.generate("tree/HeavyLightDecomposition")
 
 
+def test_bit_storage_type_is_explicit_in_generated_code():
+    code = build_codon.generate("fenwick_tree/BIT")
+    tree = ast.parse(code[len(build_codon.HEADER.read_text(encoding="utf-8").rstrip()):])
+    cls = next(item for item in tree.body if isinstance(item, ast.ClassDef) and item.name == "BIT")
+    fields = {item.target.id: ast.unparse(item.annotation) for item in cls.body if isinstance(item, ast.AnnAssign)}
+    assert fields == {"n": "int", "data": "list[int]"}
+
+
 def test_modular_body_stays_64bit():
     code = build_codon.generate("fps998/FPS")
     body = code[len(build_codon.HEADER.read_text(encoding="utf-8").rstrip()):]

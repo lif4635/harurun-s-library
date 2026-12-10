@@ -1,15 +1,15 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-09T18:05:50+00:00",
+  "generatedAt": "2026-12-10T10:08:06+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "2ea26d7695a38170c871a2f79c396bc0a7f00b75265f2beeeb2adfcc77d8e7b5",
-  "inputStamp": "2a8a49772402761fbcd673171849c466e8daacd0a0650ae942d8303f5077be96",
+  "sourceFingerprint": "84a135aa8e9b2fe45ceb4fcd54cdfa88e9f7f6dee07bd4e93d66ac262177d341",
+  "inputStamp": "2a3f0073c9d27017749104617ce0000a999d58c1a69287bee161920567b9df34",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 423,
-    "articles": 142,
+    "articles": 143,
     "functions": 554,
     "classes": 250,
     "methods": 1609,
@@ -18546,10 +18546,10 @@
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/union_find/ContiguousUnionFind.py",
-      "inputFingerprint": "592265621da09b16e372d706e9072314daad03f602abff6add0d4e3560720b63",
+      "inputFingerprint": "f8a921305ebf042278f25e6d47bfe065397a0ec3537df627bdd181d5c5ea6c32",
       "importCode": "from library_codex.union_find.ContiguousUnionFind import ContiguousUnionFind",
       "sourceCode": "\"\"\"隣接要素の連結区間と区間併合を管理するUnion-Find。\"\"\"\n\nfrom library_codex.union_find.UnionFind import UnionFind\n\nclass ContiguousUnionFind(UnionFind):\n    __slots__ = (\"left\", \"right\")\n\n    def __init__(self, size):\n        super().__init__(size)\n        self.left = list(range(size))\n        self.right = [index + 1 for index in range(size)]\n\n    def merge(self, first, second):\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            return first\n        left = min(self.left[first], self.left[second])\n        right = max(self.right[first], self.right[second])\n        root = super().merge(first, second)\n        self.left[root] = left\n        self.right[root] = right\n        return root\n\n    unite = merge\n    union = merge\n\n    def range_merge(self, left, right):\n        left = max(left, 0)\n        right = min(right, self.n)\n        if left >= right:\n            return\n        root = self.find(left)\n        while self.right[root] < right:\n            next_root = self.find(self.right[root])\n            root = self.merge(root, next_root)\n\n    range_unite = range_merge\n\n    def interval(self, node):\n        root = self.find(node)\n        return self.left[root], self.right[root]\n",
-      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: union_find/UnionFind.py\n\"\"\"要素の併合・連結判定・成分サイズを扱う基本Union-Find。\"\"\"\n\nclass UnionFind:\n    __slots__ = ('n', 'parent', 'component_count')\n\n    def __init__(self, size):\n        self.n = size\n        self.parent = [-1] * size\n        self.component_count = size\n\n    def find(self, node):\n        parent = self.parent\n        root = node\n        while parent[root] >= 0:\n            root = parent[root]\n        while node != root:\n            next_node = parent[node]\n            parent[node] = root\n            node = next_node\n        return root\n    leader = find\n    root = find\n\n    def merge(self, first, second):\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            return first\n        parent = self.parent\n        if parent[first] > parent[second]:\n            first, second = (second, first)\n        parent[first] += parent[second]\n        parent[second] = first\n        self.component_count -= 1\n        return first\n    unite = merge\n    union = merge\n\n    def same(self, first, second):\n        return self.find(first) == self.find(second)\n\n    def size(self, node):\n        return -self.parent[self.find(node)]\n\n    def groups(self):\n        result = [[] for _ in range(self.n)]\n        for node in range(self.n):\n            result[self.find(node)].append(node)\n        return [group for group in result if group]\n\n    def __str__(self):\n        return str(self.groups())\n\n    def __repr__(self):\n        return 'UnionFind(%r)' % self.groups()\n\n# 本体\n\"\"\"隣接要素の連結区間と区間併合を管理するUnion-Find。\"\"\"\n\nclass ContiguousUnionFind(UnionFind):\n    __slots__ = ('left', 'right')\n\n    def __init__(self, size):\n        super().__init__(size)\n        self.left = list(range(size))\n        self.right = [index + 1 for index in range(size)]\n\n    def merge(self, first, second):\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            return first\n        left = min(self.left[first], self.left[second])\n        right = max(self.right[first], self.right[second])\n        root = super().merge(first, second)\n        self.left[root] = left\n        self.right[root] = right\n        return root\n    unite = merge\n    union = merge\n\n    def range_merge(self, left, right):\n        left = max(left, 0)\n        right = min(right, self.n)\n        if left >= right:\n            return\n        root = self.find(left)\n        while self.right[root] < right:\n            next_root = self.find(self.right[root])\n            root = self.merge(root, next_root)\n    range_unite = range_merge\n\n    def interval(self, node):\n        root = self.find(node)\n        return (self.left[root], self.right[root])\n",
+      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: union_find/UnionFind.py\n\"\"\"要素の併合・連結判定・成分サイズを扱う基本Union-Find。\"\"\"\n\nclass UnionFind:\n    __slots__ = ('n', 'parent', 'component_count')\n\n    def __init__(self, size):\n        self.n = size\n        self.parent = [-1] * size\n        self.component_count = size\n\n    def find(self, node):\n        parent = self.parent\n        root = node\n        while parent[root] >= 0:\n            root = parent[root]\n        while node != root:\n            next_node = parent[node]\n            parent[node] = root\n            node = next_node\n        return root\n    leader = find\n    root = find\n\n    def merge(self, first, second):\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            return first\n        parent = self.parent\n        if parent[first] > parent[second]:\n            first, second = (second, first)\n        parent[first] += parent[second]\n        parent[second] = first\n        self.component_count -= 1\n        return first\n    unite = merge\n    union = merge\n\n    def same(self, first, second):\n        return self.find(first) == self.find(second)\n\n    def size(self, node):\n        return -self.parent[self.find(node)]\n\n    def groups(self):\n        indices = [0] * self.n\n        result = []\n        for node in range(self.n):\n            if self.parent[node] < 0:\n                indices[node] = len(result)\n                result.append([])\n        for node in range(self.n):\n            result[indices[self.find(node)]].append(node)\n        return result\n\n    def __str__(self):\n        return str(self.groups())\n\n    def __repr__(self):\n        return 'UnionFind(%r)' % self.groups()\n\n# 本体\n\"\"\"隣接要素の連結区間と区間併合を管理するUnion-Find。\"\"\"\n\nclass ContiguousUnionFind(UnionFind):\n    __slots__ = ('left', 'right')\n\n    def __init__(self, size):\n        super().__init__(size)\n        self.left = list(range(size))\n        self.right = [index + 1 for index in range(size)]\n\n    def merge(self, first, second):\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            return first\n        left = min(self.left[first], self.left[second])\n        right = max(self.right[first], self.right[second])\n        root = super().merge(first, second)\n        self.left[root] = left\n        self.right[root] = right\n        return root\n    unite = merge\n    union = merge\n\n    def range_merge(self, left, right):\n        left = max(left, 0)\n        right = min(right, self.n)\n        if left >= right:\n            return\n        root = self.find(left)\n        while self.right[root] < right:\n            next_root = self.find(self.right[root])\n            root = self.merge(root, next_root)\n    range_unite = range_merge\n\n    def interval(self, node):\n        root = self.find(node)\n        return (self.left[root], self.right[root])\n",
       "bundledDependencies": [
         "library_codex.union_find.UnionFind"
       ],
@@ -18868,10 +18868,10 @@
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/union_find/EnumerateUnionFind.py",
-      "inputFingerprint": "f15f09e0e5b3b3832fd732e98083c32d7867ce44750cd7485b3646c880d808ea",
+      "inputFingerprint": "dd83a9ac464c854ee38be0c9c302a66175ab10893aa984caa7034449ec97d9f8",
       "importCode": "from library_codex.union_find.EnumerateUnionFind import EnumerateUnionFind",
       "sourceCode": "\"\"\"各連結成分に含まれる要素を列挙できるUnion-Find。\"\"\"\n\nfrom library_codex.union_find.UnionFind import UnionFind\n\nclass EnumerateUnionFind(UnionFind):\n    __slots__ = (\"next\",)\n\n    def __init__(self, size):\n        super().__init__(size)\n        self.next = list(range(size))\n\n    def merge(self, first, second):\n        first_root = self.find(first)\n        second_root = self.find(second)\n        if first_root == second_root:\n            return first_root\n        self.next[first], self.next[second] = self.next[second], self.next[first]\n        return super().merge(first_root, second_root)\n\n    unite = merge\n    union = merge\n\n    def members(self, node):\n        start = node\n        result = [start]\n        node = self.next[start]\n        while node != start:\n            result.append(node)\n            node = self.next[node]\n        return result\n",
-      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: union_find/UnionFind.py\n\"\"\"要素の併合・連結判定・成分サイズを扱う基本Union-Find。\"\"\"\n\nclass UnionFind:\n    __slots__ = ('n', 'parent', 'component_count')\n\n    def __init__(self, size):\n        self.n = size\n        self.parent = [-1] * size\n        self.component_count = size\n\n    def find(self, node):\n        parent = self.parent\n        root = node\n        while parent[root] >= 0:\n            root = parent[root]\n        while node != root:\n            next_node = parent[node]\n            parent[node] = root\n            node = next_node\n        return root\n    leader = find\n    root = find\n\n    def merge(self, first, second):\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            return first\n        parent = self.parent\n        if parent[first] > parent[second]:\n            first, second = (second, first)\n        parent[first] += parent[second]\n        parent[second] = first\n        self.component_count -= 1\n        return first\n    unite = merge\n    union = merge\n\n    def same(self, first, second):\n        return self.find(first) == self.find(second)\n\n    def size(self, node):\n        return -self.parent[self.find(node)]\n\n    def groups(self):\n        result = [[] for _ in range(self.n)]\n        for node in range(self.n):\n            result[self.find(node)].append(node)\n        return [group for group in result if group]\n\n    def __str__(self):\n        return str(self.groups())\n\n    def __repr__(self):\n        return 'UnionFind(%r)' % self.groups()\n\n# 本体\n\"\"\"各連結成分に含まれる要素を列挙できるUnion-Find。\"\"\"\n\nclass EnumerateUnionFind(UnionFind):\n    __slots__ = ('next',)\n\n    def __init__(self, size):\n        super().__init__(size)\n        self.next = list(range(size))\n\n    def merge(self, first, second):\n        first_root = self.find(first)\n        second_root = self.find(second)\n        if first_root == second_root:\n            return first_root\n        self.next[first], self.next[second] = (self.next[second], self.next[first])\n        return super().merge(first_root, second_root)\n    unite = merge\n    union = merge\n\n    def members(self, node):\n        start = node\n        result = [start]\n        node = self.next[start]\n        while node != start:\n            result.append(node)\n            node = self.next[node]\n        return result\n",
+      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: union_find/UnionFind.py\n\"\"\"要素の併合・連結判定・成分サイズを扱う基本Union-Find。\"\"\"\n\nclass UnionFind:\n    __slots__ = ('n', 'parent', 'component_count')\n\n    def __init__(self, size):\n        self.n = size\n        self.parent = [-1] * size\n        self.component_count = size\n\n    def find(self, node):\n        parent = self.parent\n        root = node\n        while parent[root] >= 0:\n            root = parent[root]\n        while node != root:\n            next_node = parent[node]\n            parent[node] = root\n            node = next_node\n        return root\n    leader = find\n    root = find\n\n    def merge(self, first, second):\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            return first\n        parent = self.parent\n        if parent[first] > parent[second]:\n            first, second = (second, first)\n        parent[first] += parent[second]\n        parent[second] = first\n        self.component_count -= 1\n        return first\n    unite = merge\n    union = merge\n\n    def same(self, first, second):\n        return self.find(first) == self.find(second)\n\n    def size(self, node):\n        return -self.parent[self.find(node)]\n\n    def groups(self):\n        indices = [0] * self.n\n        result = []\n        for node in range(self.n):\n            if self.parent[node] < 0:\n                indices[node] = len(result)\n                result.append([])\n        for node in range(self.n):\n            result[indices[self.find(node)]].append(node)\n        return result\n\n    def __str__(self):\n        return str(self.groups())\n\n    def __repr__(self):\n        return 'UnionFind(%r)' % self.groups()\n\n# 本体\n\"\"\"各連結成分に含まれる要素を列挙できるUnion-Find。\"\"\"\n\nclass EnumerateUnionFind(UnionFind):\n    __slots__ = ('next',)\n\n    def __init__(self, size):\n        super().__init__(size)\n        self.next = list(range(size))\n\n    def merge(self, first, second):\n        first_root = self.find(first)\n        second_root = self.find(second)\n        if first_root == second_root:\n            return first_root\n        self.next[first], self.next[second] = (self.next[second], self.next[first])\n        return super().merge(first_root, second_root)\n    unite = merge\n    union = merge\n\n    def members(self, node):\n        start = node\n        result = [start]\n        node = self.next[start]\n        while node != start:\n            result.append(node)\n            node = self.next[node]\n        return result\n",
       "bundledDependencies": [
         "library_codex.union_find.UnionFind"
       ],
@@ -18982,10 +18982,10 @@
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/union_find/MonoidUnionFind.py",
-      "inputFingerprint": "ba69d02091b2649d1378972955260c6f7b7fbb5fb5dfb864acc697bfcd1cec4b",
+      "inputFingerprint": "c6f95a691063e6dab6e653ae1d40e6c361662af3097782fd6e883ba5d1a6fff8",
       "importCode": "from library_codex.union_find.MonoidUnionFind import MonoidUnionFind",
       "sourceCode": "\"\"\"連結成分ごとのmonoid集約値と辺数を保持するUnion-Find。\"\"\"\n\nfrom library_codex.union_find.UnionFind import UnionFind\n\nclass MonoidUnionFind(UnionFind):\n    __slots__ = (\"value\", \"op\", \"edge_count\")\n\n    def __init__(self, values, op):\n        values = list(values)\n        super().__init__(len(values))\n        self.value = values\n        self.op = op\n        self.edge_count = [0] * len(values)\n\n    def merge(self, first, second):\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            self.edge_count[first] += 1\n            return first\n        parent = self.parent\n        if parent[first] > parent[second]:\n            first, second = second, first\n        parent[first] += parent[second]\n        parent[second] = first\n        self.value[first] = self.op(self.value[first], self.value[second])\n        self.edge_count[first] += self.edge_count[second] + 1\n        self.component_count -= 1\n        return first\n\n    unite = merge\n    union = merge\n\n    def get(self, node):\n        return self.value[self.find(node)]\n\n    def set(self, node, value):\n        self.value[self.find(node)] = value\n\n    def edges(self, node):\n        return self.edge_count[self.find(node)]\n\n    def has_cycle(self, node):\n        root = self.find(node)\n        return self.edge_count[root] >= -self.parent[root]\n",
-      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: union_find/UnionFind.py\n\"\"\"要素の併合・連結判定・成分サイズを扱う基本Union-Find。\"\"\"\n\nclass UnionFind:\n    __slots__ = ('n', 'parent', 'component_count')\n\n    def __init__(self, size):\n        self.n = size\n        self.parent = [-1] * size\n        self.component_count = size\n\n    def find(self, node):\n        parent = self.parent\n        root = node\n        while parent[root] >= 0:\n            root = parent[root]\n        while node != root:\n            next_node = parent[node]\n            parent[node] = root\n            node = next_node\n        return root\n    leader = find\n    root = find\n\n    def merge(self, first, second):\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            return first\n        parent = self.parent\n        if parent[first] > parent[second]:\n            first, second = (second, first)\n        parent[first] += parent[second]\n        parent[second] = first\n        self.component_count -= 1\n        return first\n    unite = merge\n    union = merge\n\n    def same(self, first, second):\n        return self.find(first) == self.find(second)\n\n    def size(self, node):\n        return -self.parent[self.find(node)]\n\n    def groups(self):\n        result = [[] for _ in range(self.n)]\n        for node in range(self.n):\n            result[self.find(node)].append(node)\n        return [group for group in result if group]\n\n    def __str__(self):\n        return str(self.groups())\n\n    def __repr__(self):\n        return 'UnionFind(%r)' % self.groups()\n\n# 本体\n\"\"\"連結成分ごとのmonoid集約値と辺数を保持するUnion-Find。\"\"\"\n\nclass MonoidUnionFind(UnionFind):\n    __slots__ = ('value', 'op', 'edge_count')\n\n    def __init__(self, values, op):\n        values = list(values)\n        super().__init__(len(values))\n        self.value = values\n        self.op = op\n        self.edge_count = [0] * len(values)\n\n    def merge(self, first, second):\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            self.edge_count[first] += 1\n            return first\n        parent = self.parent\n        if parent[first] > parent[second]:\n            first, second = (second, first)\n        parent[first] += parent[second]\n        parent[second] = first\n        self.value[first] = self.op(self.value[first], self.value[second])\n        self.edge_count[first] += self.edge_count[second] + 1\n        self.component_count -= 1\n        return first\n    unite = merge\n    union = merge\n\n    def get(self, node):\n        return self.value[self.find(node)]\n\n    def set(self, node, value):\n        self.value[self.find(node)] = value\n\n    def edges(self, node):\n        return self.edge_count[self.find(node)]\n\n    def has_cycle(self, node):\n        root = self.find(node)\n        return self.edge_count[root] >= -self.parent[root]\n",
+      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: union_find/UnionFind.py\n\"\"\"要素の併合・連結判定・成分サイズを扱う基本Union-Find。\"\"\"\n\nclass UnionFind:\n    __slots__ = ('n', 'parent', 'component_count')\n\n    def __init__(self, size):\n        self.n = size\n        self.parent = [-1] * size\n        self.component_count = size\n\n    def find(self, node):\n        parent = self.parent\n        root = node\n        while parent[root] >= 0:\n            root = parent[root]\n        while node != root:\n            next_node = parent[node]\n            parent[node] = root\n            node = next_node\n        return root\n    leader = find\n    root = find\n\n    def merge(self, first, second):\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            return first\n        parent = self.parent\n        if parent[first] > parent[second]:\n            first, second = (second, first)\n        parent[first] += parent[second]\n        parent[second] = first\n        self.component_count -= 1\n        return first\n    unite = merge\n    union = merge\n\n    def same(self, first, second):\n        return self.find(first) == self.find(second)\n\n    def size(self, node):\n        return -self.parent[self.find(node)]\n\n    def groups(self):\n        indices = [0] * self.n\n        result = []\n        for node in range(self.n):\n            if self.parent[node] < 0:\n                indices[node] = len(result)\n                result.append([])\n        for node in range(self.n):\n            result[indices[self.find(node)]].append(node)\n        return result\n\n    def __str__(self):\n        return str(self.groups())\n\n    def __repr__(self):\n        return 'UnionFind(%r)' % self.groups()\n\n# 本体\n\"\"\"連結成分ごとのmonoid集約値と辺数を保持するUnion-Find。\"\"\"\n\nclass MonoidUnionFind(UnionFind):\n    __slots__ = ('value', 'op', 'edge_count')\n\n    def __init__(self, values, op):\n        values = list(values)\n        super().__init__(len(values))\n        self.value = values\n        self.op = op\n        self.edge_count = [0] * len(values)\n\n    def merge(self, first, second):\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            self.edge_count[first] += 1\n            return first\n        parent = self.parent\n        if parent[first] > parent[second]:\n            first, second = (second, first)\n        parent[first] += parent[second]\n        parent[second] = first\n        self.value[first] = self.op(self.value[first], self.value[second])\n        self.edge_count[first] += self.edge_count[second] + 1\n        self.component_count -= 1\n        return first\n    unite = merge\n    union = merge\n\n    def get(self, node):\n        return self.value[self.find(node)]\n\n    def set(self, node, value):\n        self.value[self.find(node)] = value\n\n    def edges(self, node):\n        return self.edge_count[self.find(node)]\n\n    def has_cycle(self, node):\n        root = self.find(node)\n        return self.edge_count[root] >= -self.parent[root]\n",
       "bundledDependencies": [
         "library_codex.union_find.UnionFind"
       ],
@@ -20460,12 +20460,16 @@
       "domainLabel": "Data Structures",
       "name": "UnionFind",
       "modulePath": "library_codex.union_find.UnionFind",
-      "summary": "通常Union-Findの併合・連結判定・成分size。",
+      "summary": "要素の併合・連結判定・成分サイズを扱う基本Union-Find。",
       "capabilities": [
         "要素の併合、同一連結成分判定、代表元と成分sizeの取得をほぼ定数時間で行える。",
         "連結成分数を保ちながら、辺追加だけの連結性問題を処理できる。"
       ],
-      "article": null,
+      "article": {
+        "title": "成分の併合と連結判定",
+        "markdown": "要素をいくつかのグループに分け、グループ同士の併合と「同じグループにいるか」の問い合わせを処理する。\n\n## 主な機能\n\n- `merge`で2要素の成分をまとめ、`same`で連結判定、`size`で成分の要素数を取得する。各操作は償却`O(α(N))`。\n- `component_count`は現在の成分数。`groups()`は全成分の要素を`O(N)`時間で列挙する。\n- 辺が追加される無向グラフの連結性や、Kruskal法での閉路判定に使える。\n\n## 使い方\n\n```python\nfrom library_codex.union_find.UnionFind import UnionFind\n\nuf = UnionFind(5)\nuf.merge(4, 0)\nuf.merge(3, 1)\nassert uf.same(0, 4)\nassert not uf.same(0, 1)\nassert uf.size(0) == 2\nassert uf.component_count == 3\nassert uf.groups() == [[2], [1, 3], [0, 4]]\n```\n\n`groups()`の各listが一つの成分。内側は要素番号の昇順、外側は代表元の昇順なので、各成分の最小要素の順ではない。この例の代表元は`2, 3, 4`。\n\n## 注意点\n\n- 要素番号は`0`以上`N`未満。要素・辺の削除や成分の分割には対応しない。\n- 代表元は成分内の最小要素とは限らず、併合で変わることがある。永続的な成分IDとして保存しない。\n- `groups()`は新しい2次元listを返す。返り値の変更は内部状態に影響しない。`N=0`なら空list。\n- `groups()`は全要素を走査する。連結判定だけなら`same`を使う。",
+        "sourcePath": "library_codex/docs/articles/union_find/UnionFind.md"
+      },
       "searchTerms": [
         "UnionFind",
         "Union Find",
@@ -20474,12 +20478,12 @@
         "union_find/UnionFind.py",
         "Union-Find"
       ],
-      "complexity": "ほぼ O(α(N))",
+      "complexity": "実装依存",
       "sourcePath": "library_codex/union_find/UnionFind.py",
-      "inputFingerprint": "fc046062efefca3dd075456dd54b4d6c6280e68d159c35c62127acd9ca516d9b",
+      "inputFingerprint": "30cdcd60785b41ebeea7f2505b76fbdb3b0d850d562efbe291abec9b4716dda7",
       "importCode": "from library_codex.union_find.UnionFind import UnionFind",
-      "sourceCode": "\"\"\"要素の併合・連結判定・成分サイズを扱う基本Union-Find。\"\"\"\n\nclass UnionFind:\n    __slots__ = (\"n\", \"parent\", \"component_count\")\n\n    def __init__(self, size):\n        self.n = size\n        self.parent = [-1] * size\n        self.component_count = size\n\n    def find(self, node):\n        parent = self.parent\n        root = node\n        while parent[root] >= 0:\n            root = parent[root]\n        while node != root:\n            next_node = parent[node]\n            parent[node] = root\n            node = next_node\n        return root\n\n    leader = find\n    root = find\n\n    def merge(self, first, second):\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            return first\n        parent = self.parent\n        if parent[first] > parent[second]:\n            first, second = second, first\n        parent[first] += parent[second]\n        parent[second] = first\n        self.component_count -= 1\n        return first\n\n    unite = merge\n    union = merge\n\n    def same(self, first, second):\n        return self.find(first) == self.find(second)\n\n    def size(self, node):\n        return -self.parent[self.find(node)]\n\n    def groups(self):\n        result = [[] for _ in range(self.n)]\n        for node in range(self.n):\n            result[self.find(node)].append(node)\n        return [group for group in result if group]\n\n    def __str__(self):\n        return str(self.groups())\n\n    def __repr__(self):\n        return \"UnionFind(%r)\" % self.groups()\n",
-      "standaloneCode": "\"\"\"要素の併合・連結判定・成分サイズを扱う基本Union-Find。\"\"\"\n\nclass UnionFind:\n    __slots__ = (\"n\", \"parent\", \"component_count\")\n\n    def __init__(self, size):\n        self.n = size\n        self.parent = [-1] * size\n        self.component_count = size\n\n    def find(self, node):\n        parent = self.parent\n        root = node\n        while parent[root] >= 0:\n            root = parent[root]\n        while node != root:\n            next_node = parent[node]\n            parent[node] = root\n            node = next_node\n        return root\n\n    leader = find\n    root = find\n\n    def merge(self, first, second):\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            return first\n        parent = self.parent\n        if parent[first] > parent[second]:\n            first, second = second, first\n        parent[first] += parent[second]\n        parent[second] = first\n        self.component_count -= 1\n        return first\n\n    unite = merge\n    union = merge\n\n    def same(self, first, second):\n        return self.find(first) == self.find(second)\n\n    def size(self, node):\n        return -self.parent[self.find(node)]\n\n    def groups(self):\n        result = [[] for _ in range(self.n)]\n        for node in range(self.n):\n            result[self.find(node)].append(node)\n        return [group for group in result if group]\n\n    def __str__(self):\n        return str(self.groups())\n\n    def __repr__(self):\n        return \"UnionFind(%r)\" % self.groups()\n",
+      "sourceCode": "\"\"\"要素の併合・連結判定・成分サイズを扱う基本Union-Find。\"\"\"\n\nclass UnionFind:\n    __slots__ = (\"n\", \"parent\", \"component_count\")\n\n    def __init__(self, size):\n        self.n = size\n        self.parent = [-1] * size\n        self.component_count = size\n\n    def find(self, node):\n        parent = self.parent\n        root = node\n        while parent[root] >= 0:\n            root = parent[root]\n        while node != root:\n            next_node = parent[node]\n            parent[node] = root\n            node = next_node\n        return root\n\n    leader = find\n    root = find\n\n    def merge(self, first, second):\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            return first\n        parent = self.parent\n        if parent[first] > parent[second]:\n            first, second = second, first\n        parent[first] += parent[second]\n        parent[second] = first\n        self.component_count -= 1\n        return first\n\n    unite = merge\n    union = merge\n\n    def same(self, first, second):\n        return self.find(first) == self.find(second)\n\n    def size(self, node):\n        return -self.parent[self.find(node)]\n\n    def groups(self):\n        indices = [0] * self.n\n        result = []\n        for node in range(self.n):\n            if self.parent[node] < 0:\n                indices[node] = len(result)\n                result.append([])\n        for node in range(self.n):\n            result[indices[self.find(node)]].append(node)\n        return result\n\n    def __str__(self):\n        return str(self.groups())\n\n    def __repr__(self):\n        return \"UnionFind(%r)\" % self.groups()\n",
+      "standaloneCode": "\"\"\"要素の併合・連結判定・成分サイズを扱う基本Union-Find。\"\"\"\n\nclass UnionFind:\n    __slots__ = (\"n\", \"parent\", \"component_count\")\n\n    def __init__(self, size):\n        self.n = size\n        self.parent = [-1] * size\n        self.component_count = size\n\n    def find(self, node):\n        parent = self.parent\n        root = node\n        while parent[root] >= 0:\n            root = parent[root]\n        while node != root:\n            next_node = parent[node]\n            parent[node] = root\n            node = next_node\n        return root\n\n    leader = find\n    root = find\n\n    def merge(self, first, second):\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            return first\n        parent = self.parent\n        if parent[first] > parent[second]:\n            first, second = second, first\n        parent[first] += parent[second]\n        parent[second] = first\n        self.component_count -= 1\n        return first\n\n    unite = merge\n    union = merge\n\n    def same(self, first, second):\n        return self.find(first) == self.find(second)\n\n    def size(self, node):\n        return -self.parent[self.find(node)]\n\n    def groups(self):\n        indices = [0] * self.n\n        result = []\n        for node in range(self.n):\n            if self.parent[node] < 0:\n                indices[node] = len(result)\n                result.append([])\n        for node in range(self.n):\n            result[indices[self.find(node)]].append(node)\n        return result\n\n    def __str__(self):\n        return str(self.groups())\n\n    def __repr__(self):\n        return \"UnionFind(%r)\" % self.groups()\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 0,
@@ -20490,34 +20494,34 @@
       "classes": [
         {
           "name": "UnionFind",
-          "summary": "通常Union-Findの併合・連結判定・成分sizeを行うクラス。",
-          "description": "通常Union-Findの併合・連結判定・成分sizeを行うクラス。",
+          "summary": "要素のグループを併合し、連結判定・成分サイズ・全成分の列挙を行う。",
+          "description": "要素のグループを併合し、連結判定・成分サイズ・全成分の列挙を行う。",
           "searchTerms": [
             "UnionFind",
             "Union Find",
             "UnionFind(size)"
           ],
           "constructor": "UnionFind(size)",
-          "constructorArguments": "size: 要素数・universe size",
+          "constructorArguments": "size: 要素数N。0以上の整数。最初は各要素が別の成分に属する。",
           "constructorArgumentDetails": [
             {
               "name": "size",
-              "description": "要素数・universe size"
+              "description": "要素数N。0以上の整数。最初は各要素が別の成分に属する"
             }
           ],
           "constructorReturns": "UnionFind instance",
           "constructorReturnFormat": "UnionFind",
-          "constructorReturnDescription": "通常Union-Findの併合・連結判定・成分sizeを行うクラス。",
-          "constructorCreates": "通常Union-Findの併合・連結判定・成分sizeを行うクラス。",
-          "constructorComplexity": "O(α(N))",
+          "constructorReturnDescription": "mergeで成分を併合し、same・sizeで問い合わせる。component_countで現在の成分数、groupsで全成分の要素を取得できる。",
+          "constructorCreates": "mergeで成分を併合し、same・sizeで問い合わせる。component_countで現在の成分数、groupsで全成分の要素を取得できる。",
+          "constructorComplexity": "O(N)時間・空間",
           "constructorSourceLine": 6,
           "methods": [
             {
               "name": "find",
               "kind": "method",
               "signature": "find(node)",
-              "summary": "代表元・位置・対象要素を探す。",
-              "description": "代表元・位置・対象要素を探す。",
+              "summary": "要素が属する成分の代表元を取得する。",
+              "description": "要素が属する成分の代表元を取得する。",
               "searchTerms": [
                 "find",
                 "find(node)"
@@ -20529,18 +20533,18 @@
                   "description": "頂点・内部ノード番号"
                 }
               ],
-              "returns": "int — 所属する成分の代表番号。",
+              "returns": "int — 成分内の要素番号。最小の要素とは限らず、後のmergeで変わることがある。",
               "returnFormat": "int",
-              "returnDescription": "所属する成分の代表番号。",
-              "complexity": "O(α(N))",
+              "returnDescription": "成分内の要素番号。最小の要素とは限らず、後のmergeで変わることがある。",
+              "complexity": "償却O(α(N))時間・O(1)追加空間",
               "sourceLine": 11
             },
             {
               "name": "merge",
               "kind": "method",
               "signature": "merge(first, second)",
-              "summary": "2要素・2成分・2構造を併合する。",
-              "description": "2要素・2成分・2構造を併合する。",
+              "summary": "2要素が属する成分を一つにまとめる。",
+              "description": "2要素が属する成分を一つにまとめる。",
               "searchTerms": [
                 "merge",
                 "merge(first, second)"
@@ -20556,18 +20560,18 @@
                   "description": "第2入力・右側の値"
                 }
               ],
-              "returns": "計算結果（入力型に依存） — first",
-              "returnFormat": "計算結果（入力型に依存）",
-              "returnDescription": "first",
-              "complexity": "O(α(N))",
+              "returns": "int — 併合後の代表元。既に同じ成分なら変更せず、その代表元を返す。異なる成分を併合するとcomponent_countが1減る。",
+              "returnFormat": "int",
+              "returnDescription": "併合後の代表元。既に同じ成分なら変更せず、その代表元を返す。異なる成分を併合するとcomponent_countが1減る。",
+              "complexity": "償却O(α(N))時間・O(1)追加空間",
               "sourceLine": 25
             },
             {
               "name": "same",
               "kind": "method",
               "signature": "same(first, second)",
-              "summary": "2要素が指定時点で同じ連結成分に属するか判定する。",
-              "description": "2要素が指定時点で同じ連結成分に属するか判定する。",
+              "summary": "2要素が同じ成分に属するか調べる。",
+              "description": "2要素が同じ成分に属するか調べる。",
               "searchTerms": [
                 "same",
                 "same(first, second)"
@@ -20583,18 +20587,18 @@
                   "description": "第2入力・右側の値"
                 }
               ],
-              "returns": "bool — 同じ連結成分ならTrue、異なればFalse。",
+              "returns": "bool — 同じ成分ならTrue、異なればFalse。",
               "returnFormat": "bool",
-              "returnDescription": "同じ連結成分ならTrue、異なればFalse。",
-              "complexity": "O(α(N))",
+              "returnDescription": "同じ成分ならTrue、異なればFalse。",
+              "complexity": "償却O(α(N))時間・O(1)追加空間",
               "sourceLine": 41
             },
             {
               "name": "size",
               "kind": "method",
               "signature": "size(node)",
-              "summary": "要素数または連結成分sizeを返す。",
-              "description": "要素数または連結成分sizeを返す。",
+              "summary": "要素が属する成分の要素数を取得する。",
+              "description": "要素が属する成分の要素数を取得する。",
               "searchTerms": [
                 "size",
                 "size(node)"
@@ -20606,36 +20610,36 @@
                   "description": "頂点・内部ノード番号"
                 }
               ],
-              "returns": "int — 要素数。",
+              "returns": "int — node自身を含む成分の要素数。",
               "returnFormat": "int",
-              "returnDescription": "要素数。",
-              "complexity": "O(α(N))",
+              "returnDescription": "node自身を含む成分の要素数。",
+              "complexity": "償却O(α(N))時間・O(1)追加空間",
               "sourceLine": 44
             },
             {
               "name": "groups",
               "kind": "method",
               "signature": "groups()",
-              "summary": "groupsを求める。",
-              "description": "groupsを求める。",
+              "summary": "全ての成分を、それぞれの要素番号のlistとして列挙する。",
+              "description": "全ての成分を、それぞれの要素番号のlistとして列挙する。",
               "searchTerms": [
                 "groups",
                 "groups()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "list[object] — 用途欄に示した結果を1要素ずつ並べた列",
-              "returnFormat": "list[object]",
-              "returnDescription": "用途欄に示した結果を1要素ずつ並べた列",
-              "complexity": "O(α(N))",
+              "returns": "list[list[int]] — 外側は代表元の昇順、内側は要素番号の昇順。空の成分は含まず、N=0なら[]。内側・外側とも新しいlistで、書き換えても内部状態に影響しない。",
+              "returnFormat": "list[list[int]]",
+              "returnDescription": "外側は代表元の昇順、内側は要素番号の昇順。空の成分は含まず、N=0なら[]。内側・外側とも新しいlistで、書き換えても内部状態に影響しない。",
+              "complexity": "O(N)時間・追加空間",
               "sourceLine": 47
             },
             {
               "name": "__str__",
               "kind": "method",
               "signature": "__str__()",
-              "summary": "文字列表現を返す。",
-              "description": "文字列表現を返す。",
+              "summary": "全成分の要素listを表示する。",
+              "description": "全成分の要素listを表示する。",
               "searchTerms": [
                 "__str__",
                 "str",
@@ -20643,18 +20647,18 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "str — str のインスタンス。",
+              "returns": "str — groups()と同じ内容の文字列表現。連結状態は変更しない。",
               "returnFormat": "str",
-              "returnDescription": "str のインスタンス。",
-              "complexity": "O(α(N))",
-              "sourceLine": 53
+              "returnDescription": "groups()と同じ内容の文字列表現。連結状態は変更しない。",
+              "complexity": "O(N+S)時間・追加空間。Sは出力文字数",
+              "sourceLine": 58
             },
             {
               "name": "__repr__",
               "kind": "method",
               "signature": "__repr__()",
-              "summary": "デバッグ表示用の文字列を返す。",
-              "description": "デバッグ表示用の文字列を返す。",
+              "summary": "全成分の要素listを型名付きで表示する。",
+              "description": "全成分の要素listを型名付きで表示する。",
               "searchTerms": [
                 "__repr__",
                 "repr",
@@ -20662,11 +20666,11 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "入力要素と同じ型 — デバッグ表示用の文字列。",
-              "returnFormat": "入力要素と同じ型",
-              "returnDescription": "デバッグ表示用の文字列。",
-              "complexity": "O(α(N))",
-              "sourceLine": 56
+              "returns": "str — UnionFind([[...], ...])の形式。連結状態は変更しない。",
+              "returnFormat": "str",
+              "returnDescription": "UnionFind([[...], ...])の形式。連結状態は変更しない。",
+              "complexity": "O(N+S)時間・追加空間。Sは出力文字数",
+              "sourceLine": 61
             }
           ]
         }

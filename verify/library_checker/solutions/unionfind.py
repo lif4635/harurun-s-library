@@ -28,7 +28,7 @@ class UnionFind:
             return first
         parent = self.parent
         if parent[first] > parent[second]:
-            (first, second) = (second, first)
+            first, second = (second, first)
         parent[first] += parent[second]
         parent[second] = first
         self.component_count -= 1
@@ -43,10 +43,15 @@ class UnionFind:
         return -self.parent[self.find(node)]
 
     def groups(self):
-        result = [[] for _ in range(self.n)]
+        indices = [0] * self.n
+        result = []
         for node in range(self.n):
-            result[self.find(node)].append(node)
-        return [group for group in result if group]
+            if self.parent[node] < 0:
+                indices[node] = len(result)
+                result.append([])
+        for node in range(self.n):
+            result[indices[self.find(node)]].append(node)
+        return result
 
     def __str__(self):
         return str(self.groups())
@@ -57,11 +62,11 @@ import sys
 
 def solve():
     read = sys.stdin.buffer.readline
-    (n, q) = map(int, read().split())
+    n, q = map(int, read().split())
     uf = UnionFind(n)
     answer = []
     for _ in range(q):
-        (t, u, v) = map(int, read().split())
+        t, u, v = map(int, read().split())
         if t == 0:
             uf.merge(u, v)
         else:

@@ -14,5 +14,5 @@ Union-Findと連結成分管理のAPI一覧です。
 | [`PotentialUnionFind`](PotentialUnionFind.md) | 群の要素で表した頂点間の差を保ち、矛盾する制約を拒否する。 | 0 | 1 | 9 |
 | [`RangeParallelUnionFind`](RangeParallelUnionFind.md) | 2つの同じ長さの区間をまとめて対応位置ごとに併合するUnion-Find。 | 0 | 1 | 4 |
 | [`RollbackUnionFind`](RollbackUnionFind.md) | undo・snapshot・成分和対応Union Find | 0 | 1 | 13 |
-| [`UnionFind`](UnionFind.md) | 通常Union-Findの併合・連結判定・成分size | 0 | 1 | 7 |
+| [`UnionFind`](UnionFind.md) | 要素の併合・連結判定・成分サイズを扱う基本Union-Find。 | 0 | 1 | 7 |
 | [`WeightedUnionFind`](WeightedUnionFind.md) | 要素間のpotential差を保ちながら併合する重み付きUnion-Find。 | 0 | 2 | 15 |

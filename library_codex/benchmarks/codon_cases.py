@@ -63,7 +63,7 @@ def solve(n):
         tree.add(i, i % 97)
         checksum += tree.prod(i, min(n, i + 127))
     tree.set(0, 7)
-    print(checksum, tree.all_prod(), tree.get(0), tree.tolist()[-1], tree.query(0, n))
+    print(checksum, tree.all_prod(), tree.get(0), tree.tolist()[-1], tree.prod(0, n))
     print(tree.max_right(0, lambda x: x < 100000), tree.min_left(n, lambda x: x < 100000))
     print(SegTree(lambda a, b: a + b, 0, 0).prod(0, 0))
     strings = SegTree(lambda a, b: a + b, '', ['a', 'b', 'c'])
@@ -180,16 +180,25 @@ assert solver.solve() == [True, True]
 assert solver.answer == [True, True]
 ''',
     "union_find/UnionFind": '''
+print(UnionFind(0).groups())
 for size in range(1, 19):
     uf = UnionFind(size)
+    print(uf.groups())
     for step in range(size * 5):
         a = (step * 13 + 7) % size
         b = (step * step * 11 + 3) % size
         uf.merge(a, b)
+        print(uf.groups())
         print(uf.same(a, b), uf.size(a), uf.component_count)
     print(uf.groups(), str(uf), repr(uf))
 ''',
     "fenwick_tree/BIT": '''
+for values in [[], [7], [1, 2, 3]]:
+    bit = BIT(values)
+    assert bit.tolist() == values
+    bit.build([value * 2 for value in values])
+    assert bit.tolist() == [value * 2 for value in values]
+    print(bit.tolist())
 for size in range(1, 19):
     bit = BIT(size)
     expected = [0] * size

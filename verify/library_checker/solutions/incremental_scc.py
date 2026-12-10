@@ -13,7 +13,7 @@ class ThreeEdgeConnectedComponents:
         self.n = n
         self.edges = list(edges)
         incident = [[] for _ in range(n)]
-        for (edge_id, (u, v)) in enumerate(self.edges):
+        for edge_id, (u, v) in enumerate(self.edges):
             incident[u].append(edge_id)
             if v != u:
                 incident[v].append(edge_id)
@@ -28,7 +28,7 @@ class ThreeEdgeConnectedComponents:
         dfs_id = 0
 
         def other(edge_id, vertex):
-            (u, v) = self.edges[edge_id]
+            u, v = self.edges[edge_id]
             return u ^ v ^ vertex
 
         def absorb(vertex, border_left, border_right):
@@ -108,11 +108,11 @@ class ThreeEdgeConnectedComponents:
                 else:
                     pointer[vertex] = pointer[pointer[vertex]]
             groups = [[] for _ in range(count)]
-            for (vertex, component) in enumerate(pointer):
+            for vertex, component in enumerate(pointer):
                 groups[component].append(vertex)
             return (count, groups)
-        (self.count2, self.groups2) = assign(color2)
-        (self.count, self.groups) = assign(color3)
+        self.count2, self.groups2 = assign(color2)
+        self.count, self.groups = assign(color3)
         self.component2 = color2
         self.component = color3
 
@@ -141,7 +141,7 @@ class _graph_connectivity_advanced_connectivity_DSU:
         if first == second:
             return False
         if self.parent[first] > self.parent[second]:
-            (first, second) = (second, first)
+            first, second = (second, first)
         self.parent[first] += self.parent[second]
         self.parent[second] = first
         return True
@@ -222,10 +222,10 @@ def incremental_scc_offline(n, edges):
                         low[stack[-1]] = low[vertex]
         return count
     components(n, range(m), m)
-    active = [edge_id for (edge_id, (u, v)) in enumerate(edges) if component[u] == component[v]]
+    active = [edge_id for edge_id, (u, v) in enumerate(edges) if component[u] == component[v]]
     tasks = [(n, 0, active)]
     while tasks:
-        (vertex_count, split, edge_ids) = tasks.pop()
+        vertex_count, split, edge_ids = tasks.pop()
         local_m = len(edge_ids)
         if split == local_m:
             continue
@@ -305,7 +305,7 @@ class UnionFind:
             return first
         parent = self.parent
         if parent[first] > parent[second]:
-            (first, second) = (second, first)
+            first, second = (second, first)
         parent[first] += parent[second]
         parent[second] = first
         self.component_count -= 1
@@ -320,10 +320,15 @@ class UnionFind:
         return -self.parent[self.find(node)]
 
     def groups(self):
-        result = [[] for _ in range(self.n)]
+        indices = [0] * self.n
+        result = []
         for node in range(self.n):
-            result[self.find(node)].append(node)
-        return [group for group in result if group]
+            if self.parent[node] < 0:
+                indices[node] = len(result)
+                result.append([])
+        for node in range(self.n):
+            result[indices[self.find(node)]].append(node)
+        return result
 
     def __str__(self):
         return str(self.groups())
@@ -334,7 +339,7 @@ import sys
 
 def main():
     read = sys.stdin.buffer.readline
-    (n, m) = map(int, read().split())
+    n, m = map(int, read().split())
     values = list(map(int, read().split()))
     edges = [tuple(map(int, read().split())) for _ in range(m)]
     events = incremental_scc_offline(n, edges)
@@ -344,8 +349,8 @@ def main():
     answer = []
     for event in events:
         for index in event:
-            (u, v) = edges[index]
-            (u, v) = (uf.find(u), uf.find(v))
+            u, v = edges[index]
+            u, v = (uf.find(u), uf.find(v))
             if u != v:
                 total = (total + values[u] * values[v]) % mod
                 combined = (values[u] + values[v]) % mod

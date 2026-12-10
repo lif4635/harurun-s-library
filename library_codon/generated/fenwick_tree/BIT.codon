@@ -137,6 +137,8 @@ def _codon_array(code, values):
 """一点加算・prefix和・区間和を対数時間で扱うBIT。"""
 
 class BIT:
+    n: int
+    data: list[int]
 
     def __init__(self, n):
         if isinstance(n, int):

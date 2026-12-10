@@ -6,6 +6,7 @@ import pytest
 
 
 @pytest.mark.parametrize("name,code", [
+    ("UnionFind", "u=UnionFind(4)\nu.merge(3,0)\nassert u.groups()==[[1],[2],[0,3]]\nu.groups()[0].clear()\nassert u.groups()==[[1],[2],[0,3]]\nassert UnionFind(0).groups()==[]"),
     ("EnumerateUnionFind", "u=EnumerateUnionFind(2)\nu.union(0,1)\nassert sorted(u.members(0))==[0,1]"),
     ("MonoidUnionFind", "u=MonoidUnionFind([2,3],lambda a,b:a+b)\nu.union(0,1)\nassert u.get(0)==5 and u.edges(0)==1"),
     ("ContiguousUnionFind", "u=ContiguousUnionFind(3)\nu.union(0,1)\nu.range_merge(0,3)\nassert u.interval(2)==(0,3)"),
