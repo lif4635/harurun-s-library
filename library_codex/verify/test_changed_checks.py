@@ -88,8 +88,11 @@ def test_official_benchmark_changes_select_own_tests():
 
 
 def test_library_checker_changes_select_runner_tests():
-    for path in ("verify/library_checker/drivers/aplusb.py", "library_codex/tools/check_library_checker.py"):
-        assert "verify/test_official_library_checker.py" in relative_tests(CHECK_CHANGED.plan_for([path]))
+    for path in ("verify/library_checker/drivers/aplusb.py", "library_codex/tools/check_library_checker.py",
+                 "library_codex/benchmarks/library_checker_cases.py"):
+        selected = relative_tests(CHECK_CHANGED.plan_for([path]))
+        assert "verify/test_official_library_checker.py" in selected
+        assert "verify/test_library_checker_encoding.py" in selected
 
 
 def test_selected_case_probe_changes_select_own_tests():

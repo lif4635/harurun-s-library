@@ -152,7 +152,7 @@ def standalone_source(problem):
     body = "\n".join(line for line in inspect.getsource(solve).splitlines()
                      if not line.startswith("    from library_codex.")
                      and not line.startswith("    sys.path.insert"))
-    return ("\n".join((root / name).read_text() for name in modules)
+    return ("\n".join((root / name).read_text(encoding="utf-8") for name in modules)
             + "\nimport sys\n" + body + "\nsolve(" + repr(problem) + ")\n").encode()
 
 

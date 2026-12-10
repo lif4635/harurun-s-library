@@ -105,7 +105,7 @@ def test_equivalent_export_preserves_verified_source_bytes(tmp_path, monkeypatch
 def test_associative_array_integer_keys_and_overwrite(tmp_path):
     source, _ = lc.solution("associative_array")
     path = tmp_path / "main.py"
-    path.write_text(source)
+    path.write_text(source, encoding="utf-8")
     result = subprocess.run([sys.executable, str(path)], input="7\n0 001 7\n1 1\n0 1 0\n1 001\n1 2\n0 1000000000000000000 9\n1 1000000000000000000\n", text=True, capture_output=True, check=True)
     assert result.stdout.split() == ["7", "0", "0", "9"]
 
@@ -268,7 +268,7 @@ def test_driver_input_output_contracts(tmp_path, name, data, expected):
     source, _ = lc.solution(name)
     assert "from library_codex" not in source
     path = tmp_path / "main.py"
-    path.write_text(source)
+    path.write_text(source, encoding="utf-8")
     result = subprocess.run([sys.executable, str(path)], input=data, text=True,
                             capture_output=True, check=True, cwd=tmp_path, timeout=10)
     assert result.stdout.split() == expected.split()
@@ -281,7 +281,7 @@ def test_dirichlet_driver_chunk_boundaries(tmp_path, name):
     source, _ = lc.solution(name)
     assert "from library_codex" not in source
     path = tmp_path / "main.py"
-    path.write_text(source)
+    path.write_text(source, encoding="utf-8")
     mod = 998244353
     coefficient = 123456789
     rng = random.Random(605329)
@@ -323,7 +323,7 @@ def test_affine_drivers_against_direct_simulation(tmp_path, name):
     source, _ = lc.solution(name)
     assert "from library_codex" not in source
     path = tmp_path / "main.py"
-    path.write_text(source)
+    path.write_text(source, encoding="utf-8")
     rng = random.Random(109731)
     mod = 998244353
     for n in (1, 7, 16, 31):

@@ -200,6 +200,7 @@ def plan_for(paths):
         for relative in paths
     ):
         tests.add(ROOT / "verify" / "test_official_library_checker.py")
+        tests.add(ROOT / "verify" / "test_library_checker_encoding.py")
     api_changed = source_changed or any(
         relative.startswith("library_codex/docs/api/")
         or relative in {
