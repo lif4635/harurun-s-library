@@ -6,8 +6,56 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.mark.parametrize("source, expected", [
+    ("lambda : None", "lambda: None"),
+    ("lambda: 'lambda : None'", "lambda: 'lambda : None'"),
+    ("lambda x: (x,)", "lambda x: (x,)"),
+    ("lambda *, x=1: x", "lambda *, x=1: x"),
+    ("lambda *xs, **kw: (xs, kw)", "lambda *xs, **kw: (xs, kw)"),
+    ("lambda x, /, y=2: x + y", "lambda x, /, y=2: x + y"),
+    ("lambda: lambda: ()", "lambda: lambda: ()"),
+    ("(lambda: 2)()", "(lambda: 2)()"),
+    ("[a for (a, b) in pairs]", "[a for a, b in pairs]"),
+    ("[a for (a,) in rows]", "[a for a, in rows]"),
+    ("[a for ((a, b), c) in rows]", "[a for (a, b), c in rows]"),
+    ("{a: b for (a, b) in pairs}", "{a: b for a, b in pairs}"),
+    ("{a for (a, b) in pairs}", "{a for a, b in pairs}"),
+    ("sum(a * b for (a, b) in pairs)", "sum((a * b for a, b in pairs))"),
+    ("[a for (a, *b) in rows if b]", "[a for a, *b in rows if b]"),
+    ("[a async for (a, b) in rows]", "[a async for a, b in rows]"),
+    ("()", "()"),
+    ("(a,)", "(a,)"),
+    ("[(a, b)]", "[(a, b)]"),
+    ("f((a, b))", "f((a, b))"),
+    ("items[(a, b)]", "items[a, b]"),
+    ("tuple[int, str]", "tuple[int, str]"),
+])
+def test_expression_rendering_is_stable(source, expected, monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "tools"))
+    render = runpy.run_path(str(ROOT / "tools" / "build_api_reference.py"))["render_expression"]
+    node = ast.parse(source, mode="eval").body
+    original = ast.dump(node)
+    result = render(node)
+    assert result == expected
+    assert ast.dump(node) == original
+    assert ast.dump(ast.parse(result, mode="eval").body) == original
+
+
+def test_expression_rendering_reaches_api_fields(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "tools"))
+    api = runpy.run_path(str(ROOT / "tools" / "build_api_reference.py"))
+    function = ast.parse("def f(factory=lambda: None) -> tuple[int, str]: pass").body[0]
+    assert api["render_signature"]("f", function) == "f(factory=lambda: None) -> tuple[int, str]"
+    expression = ast.parse("[a for a, b in pairs]", mode="eval").body
+    assert "for a, b in pairs" in api["component_description"](expression, {})
+    module = ast.parse("FACTORY = lambda: None")
+    assert api["public_constants"](module) == [("FACTORY", "lambda: None", 1)]
 
 
 def test_integer_multiplication_complexity_is_not_polynomial(monkeypatch):

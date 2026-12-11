@@ -211,6 +211,8 @@ sourceを読む生成処理は`encoding="utf-8"`を明示します。Windowsの�
 
 生成順はOSに依存させません。Path自体を比較するとWindowsでは大文字・小文字の扱いが変わるため、module内の一覧はfile名、複数categoryの一覧は相対POSIX pathの文字列をkeyにしてsortします。API一覧とCodon索引は同じsourceからWindows・WSLのどちらで生成しても同じ順序になります。回帰検査は`verify/test_generation_order.py`です。
 
+API説明の式は`build_api_reference.py`の`render_expression`で表示します。Python 3.10と3.12で異なる引数なしlambdaの空白とtupleの括弧を揃え、文字列の中身や式の意味は変えません。source・提出用bundleはこの表示処理で書き換えません。標準libraryの内部AST表示処理を利用するため、Python・PyPyを更新するときは`verify/test_api_reference.py`と`build_api_reference.py --check`を両方の処理系で実行してください。新しい版でも表示が一致するとは検証なしに仮定しません。
+
 API referenceとcatalogの生成、変更範囲の検査、必要ならサイトへの差分同期までを一度に行えます。
 
 ```sh

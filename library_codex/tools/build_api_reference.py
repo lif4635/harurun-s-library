@@ -1001,11 +1001,35 @@ def argument_parts(arguments, skip_first=False):
     return parts
 
 
+class APIUnparser(ast._Unparser):
+    def visit_Lambda(self, node):
+        with self.require_parens(ast._Precedence.TEST, node):
+            self.write("lambda")
+            args = node.args
+            if args.posonlyargs or args.args or args.vararg or args.kwonlyargs or args.kwarg:
+                self.write(" ")
+                self.traverse(args)
+            self.write(": ")
+            self.set_precedence(ast._Precedence.TEST, node.body)
+            self.traverse(node.body)
+
+    def visit_Tuple(self, node):
+        if not node.elts:
+            self.write("()")
+            return
+        with self.require_parens(ast._Precedence.TUPLE, node):
+            self.items_view(self.traverse, node.elts)
+
+
+def render_expression(node):
+    return APIUnparser().visit(node)
+
+
 def render_default(node):
     if node is None:
         return None
     try:
-        text = ast.unparse(node)
+        text = render_expression(node)
     except Exception:
         text = "..."
     return text if len(text) <= 80 else text[:77] + "..."
@@ -1015,7 +1039,7 @@ def render_annotation(node):
     if node is None:
         return ""
     try:
-        return ": " + ast.unparse(node)
+        return ": " + render_expression(node)
     except Exception:
         return ""
 
@@ -1036,7 +1060,7 @@ def render_signature(name, node, skip_first=False, property_mode=False):
     result = "%s(%s)" % (name, ", ".join(parts))
     if node.returns is not None:
         try:
-            result += " -> " + ast.unparse(node.returns)
+            result += " -> " + render_expression(node.returns)
         except Exception:
             pass
     return result
@@ -1184,7 +1208,7 @@ def component_description(node, assignments):
     if isinstance(node, ast.Constant):
         return code(repr(node.value))
     try:
-        text = ast.unparse(node)
+        text = render_expression(node)
     except Exception:
         text = "式"
     if len(text) > 65:
@@ -1231,7 +1255,7 @@ def return_description(
 ):
     if function.returns is not None:
         try:
-            annotation = ast.unparse(function.returns)
+            annotation = render_expression(function.returns)
         except Exception:
             annotation = None
     else:
@@ -1410,7 +1434,7 @@ def public_constants(module):
             if not isinstance(target, ast.Name) or not target.id.isupper() or target.id.startswith("_"):
                 continue
             try:
-                rendered = ast.unparse(value)
+                rendered = render_expression(value)
             except Exception:
                 rendered = "..."
             if len(rendered) > 100:
@@ -1680,7 +1704,7 @@ def render_module(path, overview, complexity):
             base_names = []
             for base in class_node.bases:
                 try:
-                    base_names.append(ast.unparse(base))
+                    base_names.append(render_expression(base))
                 except Exception:
                     pass
             if base_names:
