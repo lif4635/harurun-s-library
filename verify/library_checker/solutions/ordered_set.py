@@ -186,20 +186,48 @@ class TreapSet:
                 node = self.right[node]
 
     def ge(self, key, default=None):
-        index = self.bisect_left(key)
-        return self.kth(index) if index < len(self) else default
+        node = self.root
+        while node >= 0:
+            current = self.key[node]
+            if current < key:
+                node = self.right[node]
+            else:
+                default = current
+                node = self.left[node]
+        return default
 
     def gt(self, key, default=None):
-        index = self.bisect_right(key)
-        return self.kth(index) if index < len(self) else default
+        node = self.root
+        while node >= 0:
+            current = self.key[node]
+            if current <= key:
+                node = self.right[node]
+            else:
+                default = current
+                node = self.left[node]
+        return default
 
     def le(self, key, default=None):
-        index = self.bisect_right(key) - 1
-        return self.kth(index) if index >= 0 else default
+        node = self.root
+        while node >= 0:
+            current = self.key[node]
+            if current <= key:
+                default = current
+                node = self.right[node]
+            else:
+                node = self.left[node]
+        return default
 
     def lt(self, key, default=None):
-        index = self.bisect_left(key) - 1
-        return self.kth(index) if index >= 0 else default
+        node = self.root
+        while node >= 0:
+            current = self.key[node]
+            if current < key:
+                default = current
+                node = self.right[node]
+            else:
+                node = self.left[node]
+        return default
 
     def min(self):
         return self.kth(0)

@@ -194,6 +194,26 @@ def test_list_is_shallow_and_debug_does_not_change_state():
     assert tree.kth(0) is second
 
 
+def test_neighbors_do_not_modify_tree_or_need_rank_queries():
+    class DirectTreap(TreapSet):
+        def bisect_left(self, key):
+            raise AssertionError("rank search is unnecessary")
+
+        def bisect_right(self, key):
+            raise AssertionError("rank search is unnecessary")
+
+        def kth(self, index):
+            raise AssertionError("rank lookup is unnecessary")
+
+    tree = DirectTreap([(-3, 1), (0, 2), (4, 3)])
+    before = tuple(getattr(tree, name)[:] for name in ("key", "left", "right", "parent", "size", "priority"))
+    assert tree.ge((0, 2)) == (0, 2)
+    assert tree.gt((0, 2)) == (4, 3)
+    assert tree.le((0, 2)) == (0, 2)
+    assert tree.lt((0, 2)) == (-3, 1)
+    assert before == tuple(getattr(tree, name) for name in ("key", "left", "right", "parent", "size", "priority"))
+
+
 def test_article_example_and_isolated_bundle(tmp_path):
     from library_codex.tools.build_library_catalog import build_standalone_code
 

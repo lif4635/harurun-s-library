@@ -59,7 +59,9 @@ exp・冪の平方分割は次数の3乗に依存する。圧縮後の有効次�
 - module追加・削除・名前変更時のcatalog差分生成を修正した。完成品の厳密検査を維持し、未変更moduleを再利用する。PyPyの追加1件比較では426件の再解析が1件になり、27.62秒から8.38秒へ短縮した。全体の検査・fingerprint走査は残る。[条件と回帰検査](CATALOG_INCREMENTAL_BENCHMARK.md)を参照。
 - 2026-12-09にRangeSetとMaxIntervalを記事へ移行した。半開区間、追加・削除で変化した個数、区間数と整数の個数の違い、空でない部分配列、各集約属性、更新方法を実行例で説明した。MaxIntervalのconstructor・single・mergeはO(1)、木の構築O(N)、全体取得O(1)とAPI説明を修正した。実行処理と公開signatureは変更せず、性能の再測定は行っていない。専用testへ既存testを移し、全列挙・境界・記事例・standaloneを追加した。RangeSetの内部Treapは削除済みノードの領域を再利用せず、長期の追加・削除で配列が増える点を確認し記事へ明記。領域再利用はPyPyの時間・RSS比較を伴う次の調査候補で、今回未変更。
 - 2026-12-09に上記のTreapSet削除領域の再利用を採用した。空きnodeのparent欄を連結し、別配列を増やさない。公開APIと乱数消費順は維持。新旧各5回・計80試行では、RangeSetの結合・分割が0.514 → 0.265秒、RSS220.1 → 85.9 MiB。保持数4096の更新・k番目は約20%短縮。一括全削除は約5.4%遅く、一度確保した配列は縮まない。詳細・不利な入力・再実行方法は[比較記録](TREAP_STORAGE_BENCHMARK.md)。RangeSetの巨大化後の縮小、削除のみの定数倍改善は今後の候補で、IntervalMapの既存再構築は残した。
+- 2026-12-11にTreapSetのge・gt・le・ltを1回の下降に変更した。順位計算後のk番目取得を省き、同一PyPy・新旧各5回の比較で空集合以外は約40〜49%短縮した。RangeSetなどの利用先も約9〜20%短縮。一部の検索条件ではRSSが約2〜3MiB増えた。API・比較演算の向き・木の状態は維持し、全110試行を[比較記録](TREAP_NEIGHBOR_BENCHMARK.md)へ保存した。一度増えた領域の縮小、削除だけの定数倍改善は引き続き候補。
 - CodonとユーザーのWSL内コピーの同期は後回しという指定を維持する。
+- PyPy 7.3.16 / Python 3.10とWindows CPython 3.12の`ast.unparse`が異なり、PyPyのAPI同期検査でOrderedMapの`lambda: None`の空白、DimensionExpandedGraph・InclusionTreeの内包表記の括弧が差分になることを確認した。実装の意味の違いではない。生成器の処理系間の正規化は次回の優先残件。今回の同期検査は既存生成物と同じCPython、アルゴリズムと公式ケースはPyPyで確認する。
 
 2026-12-11にTreapSetを記事へ移行した。初期値は整数sizeではなくiterable、重複は除去されることを明記し、順位の個数と前後の値を区別した。境界の包含関係、検索失敗時のdefault、空集合・負の添字の例外、浅いlistコピー、内部領域の保持も専用testと説明へ追加した。全公開methodとconstructorに計算量を付けた。実装とAPIは変更せず、速度・メモリは再測定していない。残る旧moduleの記事整備は引き続き未完。
 
