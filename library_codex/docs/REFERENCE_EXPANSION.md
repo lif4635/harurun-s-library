@@ -61,6 +61,6 @@ exp・冪の平方分割は次数の3乗に依存する。圧縮後の有効次�
 - 2026-12-09に上記のTreapSet削除領域の再利用を採用した。空きnodeのparent欄を連結し、別配列を増やさない。公開APIと乱数消費順は維持。新旧各5回・計80試行では、RangeSetの結合・分割が0.514 → 0.265秒、RSS220.1 → 85.9 MiB。保持数4096の更新・k番目は約20%短縮。一括全削除は約5.4%遅く、一度確保した配列は縮まない。詳細・不利な入力・再実行方法は[比較記録](TREAP_STORAGE_BENCHMARK.md)。RangeSetの巨大化後の縮小、削除のみの定数倍改善は今後の候補で、IntervalMapの既存再構築は残した。
 - CodonとユーザーのWSL内コピーの同期は後回しという指定を維持する。
 
-TreapSet自身の旧API説明には、constructorの計算量が空欄、`values`に整数sizeの可能性を示す汎用説明、`ge`・`gt`・`le`・`lt`を名前だけで説明する箇所が残る。領域再利用では公開APIを変えていないが、次の記事整備でこれらを入力のiterable・重複除去・境界の包含関係・検索失敗時のdefaultまで具体化する。
+2026-12-11にTreapSetを記事へ移行した。初期値は整数sizeではなくiterable、重複は除去されることを明記し、順位の個数と前後の値を区別した。境界の包含関係、検索失敗時のdefault、空集合・負の添字の例外、浅いlistコピー、内部領域の保持も専用testと説明へ追加した。全公開methodとconstructorに計算量を付けた。実装とAPIは変更せず、速度・メモリは再測定していない。残る旧moduleの記事整備は引き続き未完。
 
 検証結果と速度・RSSは [編集距離・疎FPS](REFERENCE_EXPANSION_BENCHMARK.md)、[区間map・暗黙最短路・畳み込み](REFERENCE_ALGORITHMS_BENCHMARK.md)、[点列挙・一括k番目](OFFLINE_SPATIAL_BENCHMARK.md)、[永続構造・遡及キュー・遠い係数](PERSISTENT_RETROACTIVE_COEFFICIENT_BENCHMARK.md) に記録する。新しい候補を見つけたことと、実装・検証・公開の完了を分けて管理する。

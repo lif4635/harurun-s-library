@@ -2644,13 +2644,17 @@ COMPLEXITY_BY_MODULE.update({
         "add": "期待 O(log N)", "discard": "期待 O(log N)", "sum": "O(1)",
     },
     "ordered_set/TreapSet.py": {
-        "add": "期待 O(log N)", "discard": "期待 O(log N)",
-        "bisect_left": "期待 O(log N)", "bisect_right": "期待 O(log N)",
-        "kth": "期待 O(log N)", "ge": "期待 O(log N)",
-        "gt": "期待 O(log N)", "le": "期待 O(log N)",
-        "lt": "期待 O(log N)", "min": "期待 O(log N)",
-        "max": "期待 O(log N)", "__contains__": "期待 O(log N)",
-        "__str__": "O(N)", "__repr__": "O(N)",
+        "TreapSet": "期待O(M log(N+2))時間・O(N)空間。Mは入力の個数、Nは重複除去後の個数",
+        "add": "期待O(log(N+2))", "discard": "期待O(log(N+2))",
+        "bisect_left": "期待O(log(N+2))", "bisect_right": "期待O(log(N+2))",
+        "kth": "期待O(log(N+2))", "ge": "期待O(log(N+2))",
+        "gt": "期待O(log(N+2))", "le": "期待O(log(N+2))",
+        "lt": "期待O(log(N+2))", "min": "期待O(log(N+2))",
+        "max": "期待O(log(N+2))", "__contains__": "期待O(log(N+2))",
+        "__len__": "O(1)", "__iter__": "全要素でO(N)時間・期待O(log(N+2))追加空間",
+        "tolist": "O(N)時間・追加空間",
+        "__str__": "O(N+S)時間・追加空間。Sは出力文字数",
+        "__repr__": "O(N+S)時間・追加空間。Sは出力文字数",
     },
 })
 
@@ -9171,6 +9175,36 @@ for _method, _description, _format, _returns in (
     API_DETAILS_BY_SYMBOL[(_uf_module, "UnionFind", _method)] = {
         "description": _description, "returnFormat": _format, "returnDescription": _returns,
         "argumentDescriptions": {},
+    }
+
+_treap_module = "ordered_set/TreapSet.py"
+MODULE_OVERVIEWS[_treap_module] = ("重複しない値を昇順に管理し、追加・削除、k番目、指定値の前後を検索する集合。", "更新・検索は期待O(log(N+2))、列挙O(N)")
+CLASS_DETAILS_BY_SYMBOL[(_treap_module, "TreapSet")] = {
+    "description": "比較可能な値を重複なしで保持し、順位と前後の値を問い合わせる。",
+    "argumentDescriptions": {"values": "初期要素のiterable。未整列でもよく、同じ値は1個にまとめる。整数sizeではない。要素同士の==・<・<=が一貫した全順序を定めること。"},
+    "constructorCreates": "add・discardで集合を変更し、kthで昇順の要素、ge・gt・le・ltで指定値の前後を取得する。bisect_left・bisect_rightは値ではなく個数を返す。",
+}
+for _method, _description, _format, _returns, _arguments in (
+    ("add", "未登録の値を集合へ追加する。", "bool", "新たに追加したらTrue。既に同じ値があれば何も変えずFalse。", {}),
+    ("discard", "指定した値を集合から削除する。", "bool", "削除したらTrue。存在しなければ何も変えずFalse。", {}),
+    ("bisect_left", "keyより小さい要素の個数を数える。", "int", "昇順でkey以上の値が初めて現れる位置。全要素がkey未満ならlen(self)、空なら0。値そのものではない。", {}),
+    ("bisect_right", "key以下の要素の個数を数える。", "int", "昇順でkeyより大きい値が初めて現れる位置。全要素がkey以下ならlen(self)、空なら0。値そのものではない。", {}),
+    ("kth", "昇順でindex番目にある値を取得する。", "object", "登録されている値そのもの。indexが範囲外ならIndexError。", {"index": "0 <= index < len(self)。負の添字は使えない。"}),
+    ("ge", "key以上の値のうち最小のものを取得する。", "object", "条件を満たす登録値。なければdefaultをそのまま返す。", {"default": "該当する値がないときの返り値。省略するとNone。"}),
+    ("gt", "keyより大きい値のうち最小のものを取得する。", "object", "条件を満たす登録値。keyと等しい値は含めない。なければdefaultをそのまま返す。", {"default": "該当する値がないときの返り値。省略するとNone。"}),
+    ("le", "key以下の値のうち最大のものを取得する。", "object", "条件を満たす登録値。なければdefaultをそのまま返す。", {"default": "該当する値がないときの返り値。省略するとNone。"}),
+    ("lt", "keyより小さい値のうち最大のものを取得する。", "object", "条件を満たす登録値。keyと等しい値は含めない。なければdefaultをそのまま返す。", {"default": "該当する値がないときの返り値。省略するとNone。"}),
+    ("min", "集合の最小値を取得する。", "object", "最小の登録値。空の集合ではIndexError。", {}),
+    ("max", "集合の最大値を取得する。", "object", "最大の登録値。空の集合ではIndexError。", {}),
+    ("__contains__", "keyが登録されているかをkey in selfで調べる。", "bool", "存在すればTrue、なければFalse。", {}),
+    ("__len__", "現在の要素数を取得する。", "int", "重複を数えない登録値の個数。空なら0。", {}),
+    ("__iter__", "登録値を昇順に一つずつ列挙する。", "iterator[object]", "各登録値を1回ずつyieldする。空なら何もyieldしない。列挙中は集合を更新しない。", {}),
+    ("tolist", "登録値を昇順listにまとめる。", "list[object]", "長さlen(self)の新しいlist。result[i]はkth(i)と同じ値。list自体を変更しても集合は変わらないが、要素はコピーしない。", {}),
+    ("__str__", "昇順の登録値listを文字列にする。", "str", "tolist()と同じ内容の文字列表現。集合は変更しない。", {}),
+    ("__repr__", "昇順の登録値listを型名付きで表示する。", "str", "TreapSet([...])の形式。集合は変更しない。", {}),
+):
+    API_DETAILS_BY_SYMBOL[(_treap_module, "TreapSet", _method)] = {
+        "description": _description, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": _arguments,
     }
 
 _diff_module = "shortest_path/DifferenceConstraints.py"

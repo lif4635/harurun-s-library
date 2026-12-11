@@ -1,15 +1,15 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-10T10:08:06+00:00",
+  "generatedAt": "2026-12-11T02:02:42+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "84a135aa8e9b2fe45ceb4fcd54cdfa88e9f7f6dee07bd4e93d66ac262177d341",
-  "inputStamp": "2a3f0073c9d27017749104617ce0000a999d58c1a69287bee161920567b9df34",
+  "sourceFingerprint": "e8130ffb37b50d34cc7c389fd566d9de7f1c797dac8e19fc59f24df1cfda7d73",
+  "inputStamp": "f08b1f2af04686d9d5f6f16210cf71037aa84d3d379857e7b243555679d3d017",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 423,
-    "articles": 143,
+    "articles": 144,
     "functions": 554,
     "classes": 250,
     "methods": 1609,
@@ -24956,11 +24956,15 @@
       "domainLabel": "Data Structures",
       "name": "TreapSet",
       "modulePath": "library_codex.ordered_set.TreapSet",
-      "summary": "順序・k番目・前後要素を対数時間で扱う乱択平衡二分探索木。",
+      "summary": "重複しない値を昇順に管理し、追加・削除、k番目、指定値の前後を検索する集合。",
       "capabilities": [
-        "TreapSet: 順序・k番目・前後要素を対数時間で扱う乱択平衡二分探索木を行うクラス。"
+        "TreapSet: 比較可能な値を重複なしで保持し、順位と前後の値を問い合わせる。"
       ],
-      "article": null,
+      "article": {
+        "title": "値の追加・削除と、順位・前後の検索",
+        "markdown": "## 主な機能\n\n`TreapSet`は、重複しない値を昇順に管理するclass。通常の`set`のように追加・削除しながら、「小さい方から何番目か」「指定値のすぐ前・すぐ後は何か」を問い合わせられる。文字列やtupleも、要素同士を比較できれば使える。\n\n現在の要素数をNとすると、追加・削除・包含判定・順位・前後の検索は期待O(log(N+2))。要素数の取得はO(1)、全要素の列挙はO(N)。初期化は入力の個数をM、異なる値の個数をNとして期待O(M log(N+2))で、整列済みの入力でも順に挿入する。\n\n## 使い方\n\n```python\nfrom library_codex.ordered_set.TreapSet import TreapSet\n\nvalues = TreapSet([7, 2, 7, 5])\nordered = values.tolist()\nsecond = values.kth(1)\nbefore = values.bisect_left(5)\nthrough = values.bisect_right(5)\nat_least = values.ge(5)\nafter = values.gt(5)\nat_most = values.le(5)\nprevious = values.lt(5)\nmissing = values.gt(7, default=\"なし\")\nadded = values.add(4)\nduplicate = values.add(5)\nremoved = values.discard(7)\nremaining = values.tolist()\n```\n\n- `ordered`は`[2, 5, 7]`。入力の順序によらず昇順で、7は1個だけ。\n- `second`は5。`kth`は位置を受け取り、値を返す。\n- `before`は1、`through`は2。`bisect_left`は5未満、`bisect_right`は5以下の**個数**を返す。\n- `at_least`と`at_most`は5。`ge`・`le`は指定値と等しいものを含む。\n- `after`は7、`previous`は2。`gt`・`lt`は指定値と等しいものを含まない。\n- `missing`は`\"なし\"`。条件を満たす値がなければ`default`を返す。省略時は`None`。\n- `added`と`removed`はTrue、`duplicate`はFalse。追加・削除は集合が変わったかを返す。\n- `remaining`は`[2, 4, 5]`。\n\n## 注意点\n\n- 初期値はiterableを渡す。`TreapSet(10)`で10要素を作ることはできない。`TreapSet(range(10))`なら0から9を登録する。\n- 同じ値を複数個保持する多重集合ではない。追加回数を数えたい場合は別途個数を管理する。\n- `kth`は負の添字を受け付けず、範囲外なら`IndexError`。空の集合への`min()`・`max()`も`IndexError`になる。空の場合も値を返したければ`ge`などの`default`を使う。\n- 要素同士の`==`・`<`・`<=`が一貫した全順序を定めること。整数と文字列の混在やNaNは対象外。登録後に要素の比較結果を変えない。\n- 計算量は要素の比較をO(1)とし、乱択による木の平衡を仮定した期待値。木が偏ると1回の検索・更新はO(N)になる。文字列や独自classでは比較自体のコストもかかる。\n- `tolist()`は新しいlistだが、格納した要素自体はコピーしない。`for value in values`で列挙中に追加・削除しない。\n- 削除した内部ノードは後の追加で再利用する。一度確保した配列は縮めないため、領域は現在の要素数ではなく、同時に保持した要素数の過去最大値に比例する。",
+        "sourcePath": "library_codex/docs/articles/ordered_set/TreapSet.md"
+      },
       "searchTerms": [
         "TreapSet",
         "Treap Set",
@@ -24969,9 +24973,9 @@
         "ordered_set/TreapSet.py",
         "順序集合・rank"
       ],
-      "complexity": "実装依存",
+      "complexity": "更新・検索は期待O(log(N+2))、列挙O(N)",
       "sourcePath": "library_codex/ordered_set/TreapSet.py",
-      "inputFingerprint": "2efb54ff5e0bf40638dbe42247158adadc1cfd6554e04d712774bf1ea49d09b5",
+      "inputFingerprint": "677feffaf3468824a93dc5c840ead13981ca9bcd15cf7a62e24ffb5860d81324",
       "importCode": "from library_codex.ordered_set.TreapSet import TreapSet",
       "sourceCode": "\"\"\"順序・k番目・前後要素を対数時間で扱う乱択平衡二分探索木。\"\"\"\n\nfrom operator import add\n\nclass TreapSet:\n    __slots__ = (\n        \"root\", \"key\", \"priority\", \"left\", \"right\", \"parent\", \"size\", \"state\", \"_free\"\n    )\n\n    def __init__(self, values=()):\n        self.root = -1\n        self.key = []\n        self.priority = []\n        self.left = []\n        self.right = []\n        self.parent = []\n        self.size = []\n        self.state = 0x9E3779B97F4A7C15\n        self._free = -1\n        for value in values:\n            self.add(value)\n\n    def _random(self):\n        value = self.state\n        value ^= value << 7 & ((1 << 64) - 1)\n        value ^= value >> 9\n        self.state = value\n        return value\n\n    def _new(self, key):\n        node = self._free\n        if node >= 0:\n            self._free = self.parent[node]\n            self.key[node] = key\n            self.priority[node] = self._random()\n            self.parent[node] = -1\n            self.size[node] = 1\n            return node\n        node = len(self.key)\n        self.key.append(key)\n        self.priority.append(self._random())\n        self.left.append(-1)\n        self.right.append(-1)\n        self.parent.append(-1)\n        self.size.append(1)\n        return node\n\n    def _update(self, node):\n        left = self.left[node]\n        right = self.right[node]\n        self.size[node] = 1 + (\n            self.size[left] if left >= 0 else 0\n        ) + (self.size[right] if right >= 0 else 0)\n\n    def _update_up(self, node):\n        while node >= 0:\n            self._update(node)\n            node = self.parent[node]\n\n    def _rotate(self, node):\n        parent = self.parent[node]\n        grandparent = self.parent[parent]\n        if self.left[parent] == node:\n            middle = self.right[node]\n            self.right[node] = parent\n            self.left[parent] = middle\n        else:\n            middle = self.left[node]\n            self.left[node] = parent\n            self.right[parent] = middle\n        if middle >= 0:\n            self.parent[middle] = parent\n        self.parent[parent] = node\n        self.parent[node] = grandparent\n        if grandparent < 0:\n            self.root = node\n        elif self.left[grandparent] == parent:\n            self.left[grandparent] = node\n        else:\n            self.right[grandparent] = node\n        self._update(parent)\n        self._update(node)\n\n    def _find(self, key):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if key == current:\n                return node\n            node = self.left[node] if key < current else self.right[node]\n        return -1\n\n    def add(self, key):\n        if self.root < 0:\n            self.root = self._new(key)\n            return True\n        node = self.root\n        while True:\n            current = self.key[node]\n            if key == current:\n                return False\n            if key < current:\n                child = self.left[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.left[node] = child\n                    self.parent[child] = node\n                    break\n            else:\n                child = self.right[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.right[node] = child\n                    self.parent[child] = node\n                    break\n            node = child\n        self._update_up(node)\n        while self.parent[child] >= 0 and self.priority[child] < self.priority[self.parent[child]]:\n            self._rotate(child)\n        self._update_up(self.parent[child])\n        return True\n\n    insert = add\n\n    def discard(self, key):\n        node = self._find(key)\n        if node < 0:\n            return False\n        while self.left[node] >= 0 or self.right[node] >= 0:\n            left = self.left[node]\n            right = self.right[node]\n            if right < 0 or (\n                left >= 0 and self.priority[left] < self.priority[right]\n            ):\n                self._rotate(left)\n            else:\n                self._rotate(right)\n        parent = self.parent[node]\n        if parent < 0:\n            self.root = -1\n        elif self.left[parent] == node:\n            self.left[parent] = -1\n        else:\n            self.right[parent] = -1\n        self._update_up(parent)\n        self.key[node] = 0\n        self.size[node] = 0\n        self.parent[node] = self._free\n        self._free = node\n        return True\n\n    erase = discard\n\n    def bisect_left(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] < key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n\n    lower_bound = bisect_left\n\n    def bisect_right(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] <= key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n\n    upper_bound = bisect_right\n\n    def kth(self, index):\n        if index < 0 or index >= len(self):\n            raise IndexError(\"kth index out of range\")\n        node = self.root\n        while True:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if index < left_size:\n                node = left\n            elif index == left_size:\n                return self.key[node]\n            else:\n                index -= left_size + 1\n                node = self.right[node]\n\n    def ge(self, key, default=None):\n        index = self.bisect_left(key)\n        return self.kth(index) if index < len(self) else default\n\n    def gt(self, key, default=None):\n        index = self.bisect_right(key)\n        return self.kth(index) if index < len(self) else default\n\n    def le(self, key, default=None):\n        index = self.bisect_right(key) - 1\n        return self.kth(index) if index >= 0 else default\n\n    def lt(self, key, default=None):\n        index = self.bisect_left(key) - 1\n        return self.kth(index) if index >= 0 else default\n\n    def min(self):\n        return self.kth(0)\n\n    def max(self):\n        return self.kth(len(self) - 1)\n\n    def __contains__(self, key):\n        return self._find(key) >= 0\n\n    def __len__(self):\n        root = self.root\n        return self.size[root] if root >= 0 else 0\n\n    def __iter__(self):\n        stack = []\n        node = self.root\n        while stack or node >= 0:\n            while node >= 0:\n                stack.append(node)\n                node = self.left[node]\n            node = stack.pop()\n            yield self.key[node]\n            node = self.right[node]\n\n    def tolist(self):\n        \"\"\"保持するkeyを昇順listで返す。O(N)。\"\"\"\n        return list(self)\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"TreapSet(%r)\" % self.tolist()\n",
       "standaloneCode": "\"\"\"順序・k番目・前後要素を対数時間で扱う乱択平衡二分探索木。\"\"\"\n\nfrom operator import add\n\nclass TreapSet:\n    __slots__ = (\n        \"root\", \"key\", \"priority\", \"left\", \"right\", \"parent\", \"size\", \"state\", \"_free\"\n    )\n\n    def __init__(self, values=()):\n        self.root = -1\n        self.key = []\n        self.priority = []\n        self.left = []\n        self.right = []\n        self.parent = []\n        self.size = []\n        self.state = 0x9E3779B97F4A7C15\n        self._free = -1\n        for value in values:\n            self.add(value)\n\n    def _random(self):\n        value = self.state\n        value ^= value << 7 & ((1 << 64) - 1)\n        value ^= value >> 9\n        self.state = value\n        return value\n\n    def _new(self, key):\n        node = self._free\n        if node >= 0:\n            self._free = self.parent[node]\n            self.key[node] = key\n            self.priority[node] = self._random()\n            self.parent[node] = -1\n            self.size[node] = 1\n            return node\n        node = len(self.key)\n        self.key.append(key)\n        self.priority.append(self._random())\n        self.left.append(-1)\n        self.right.append(-1)\n        self.parent.append(-1)\n        self.size.append(1)\n        return node\n\n    def _update(self, node):\n        left = self.left[node]\n        right = self.right[node]\n        self.size[node] = 1 + (\n            self.size[left] if left >= 0 else 0\n        ) + (self.size[right] if right >= 0 else 0)\n\n    def _update_up(self, node):\n        while node >= 0:\n            self._update(node)\n            node = self.parent[node]\n\n    def _rotate(self, node):\n        parent = self.parent[node]\n        grandparent = self.parent[parent]\n        if self.left[parent] == node:\n            middle = self.right[node]\n            self.right[node] = parent\n            self.left[parent] = middle\n        else:\n            middle = self.left[node]\n            self.left[node] = parent\n            self.right[parent] = middle\n        if middle >= 0:\n            self.parent[middle] = parent\n        self.parent[parent] = node\n        self.parent[node] = grandparent\n        if grandparent < 0:\n            self.root = node\n        elif self.left[grandparent] == parent:\n            self.left[grandparent] = node\n        else:\n            self.right[grandparent] = node\n        self._update(parent)\n        self._update(node)\n\n    def _find(self, key):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if key == current:\n                return node\n            node = self.left[node] if key < current else self.right[node]\n        return -1\n\n    def add(self, key):\n        if self.root < 0:\n            self.root = self._new(key)\n            return True\n        node = self.root\n        while True:\n            current = self.key[node]\n            if key == current:\n                return False\n            if key < current:\n                child = self.left[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.left[node] = child\n                    self.parent[child] = node\n                    break\n            else:\n                child = self.right[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.right[node] = child\n                    self.parent[child] = node\n                    break\n            node = child\n        self._update_up(node)\n        while self.parent[child] >= 0 and self.priority[child] < self.priority[self.parent[child]]:\n            self._rotate(child)\n        self._update_up(self.parent[child])\n        return True\n\n    insert = add\n\n    def discard(self, key):\n        node = self._find(key)\n        if node < 0:\n            return False\n        while self.left[node] >= 0 or self.right[node] >= 0:\n            left = self.left[node]\n            right = self.right[node]\n            if right < 0 or (\n                left >= 0 and self.priority[left] < self.priority[right]\n            ):\n                self._rotate(left)\n            else:\n                self._rotate(right)\n        parent = self.parent[node]\n        if parent < 0:\n            self.root = -1\n        elif self.left[parent] == node:\n            self.left[parent] = -1\n        else:\n            self.right[parent] = -1\n        self._update_up(parent)\n        self.key[node] = 0\n        self.size[node] = 0\n        self.parent[node] = self._free\n        self._free = node\n        return True\n\n    erase = discard\n\n    def bisect_left(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] < key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n\n    lower_bound = bisect_left\n\n    def bisect_right(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] <= key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n\n    upper_bound = bisect_right\n\n    def kth(self, index):\n        if index < 0 or index >= len(self):\n            raise IndexError(\"kth index out of range\")\n        node = self.root\n        while True:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if index < left_size:\n                node = left\n            elif index == left_size:\n                return self.key[node]\n            else:\n                index -= left_size + 1\n                node = self.right[node]\n\n    def ge(self, key, default=None):\n        index = self.bisect_left(key)\n        return self.kth(index) if index < len(self) else default\n\n    def gt(self, key, default=None):\n        index = self.bisect_right(key)\n        return self.kth(index) if index < len(self) else default\n\n    def le(self, key, default=None):\n        index = self.bisect_right(key) - 1\n        return self.kth(index) if index >= 0 else default\n\n    def lt(self, key, default=None):\n        index = self.bisect_left(key) - 1\n        return self.kth(index) if index >= 0 else default\n\n    def min(self):\n        return self.kth(0)\n\n    def max(self):\n        return self.kth(len(self) - 1)\n\n    def __contains__(self, key):\n        return self._find(key) >= 0\n\n    def __len__(self):\n        root = self.root\n        return self.size[root] if root >= 0 else 0\n\n    def __iter__(self):\n        stack = []\n        node = self.root\n        while stack or node >= 0:\n            while node >= 0:\n                stack.append(node)\n                node = self.left[node]\n            node = stack.pop()\n            yield self.key[node]\n            node = self.right[node]\n\n    def tolist(self):\n        \"\"\"保持するkeyを昇順listで返す。O(N)。\"\"\"\n        return list(self)\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"TreapSet(%r)\" % self.tolist()\n",
@@ -24985,34 +24989,34 @@
       "classes": [
         {
           "name": "TreapSet",
-          "summary": "順序・k番目・前後要素を対数時間で扱う乱択平衡二分探索木を行うクラス。",
-          "description": "順序・k番目・前後要素を対数時間で扱う乱択平衡二分探索木を行うクラス。",
+          "summary": "比較可能な値を重複なしで保持し、順位と前後の値を問い合わせる。",
+          "description": "比較可能な値を重複なしで保持し、順位と前後の値を問い合わせる。",
           "searchTerms": [
             "TreapSet",
             "Treap Set",
             "TreapSet(values=())"
           ],
           "constructor": "TreapSet(values=())",
-          "constructorArguments": "values: 初期値のiterable。整数ならsizeを表す場合がある。省略時: ()",
+          "constructorArguments": "values: 初期要素のiterable。未整列でもよく、同じ値は1個にまとめる。整数sizeではない。要素同士の==・<・<=が一貫した全順序を定めること。省略時: ()",
           "constructorArgumentDetails": [
             {
               "name": "values",
-              "description": "初期値の反復可能オブジェクト。整数ならsizeを表す場合がある。省略時は ()"
+              "description": "初期要素の反復可能オブジェクト。未整列でもよく、同じ値は1個にまとめる。整数sizeではない。要素同士の==・<・<=が一貫した全順序を定めること。省略時は ()"
             }
           ],
           "constructorReturns": "TreapSet instance",
           "constructorReturnFormat": "TreapSet",
-          "constructorReturnDescription": "順序・k番目・前後要素を対数時間で扱う乱択平衡二分探索木を行うクラス。",
-          "constructorCreates": "順序・k番目・前後要素を対数時間で扱う乱択平衡二分探索木を行うクラス。",
-          "constructorComplexity": "実装依存",
+          "constructorReturnDescription": "add・discardで集合を変更し、kthで昇順の要素、ge・gt・le・ltで指定値の前後を取得する。bisect_left・bisect_rightは値ではなく個数を返す。",
+          "constructorCreates": "add・discardで集合を変更し、kthで昇順の要素、ge・gt・le・ltで指定値の前後を取得する。bisect_left・bisect_rightは値ではなく個数を返す。",
+          "constructorComplexity": "期待O(M log(N+2))時間・O(N)空間。Mは入力の個数、Nは重複除去後の個数",
           "constructorSourceLine": 10,
           "methods": [
             {
               "name": "add",
               "kind": "method",
               "signature": "add(key)",
-              "summary": "引数で指定した要素・辺・区間へ値を追加する。",
-              "description": "引数で指定した要素・辺・区間へ値を追加する。",
+              "summary": "未登録の値を集合へ追加する。",
+              "description": "未登録の値を集合へ追加する。",
               "searchTerms": [
                 "add",
                 "add(key)"
@@ -25024,18 +25028,18 @@
                   "description": "比較・格納に使うkey"
                 }
               ],
-              "returns": "bool — bool",
+              "returns": "bool — 新たに追加したらTrue。既に同じ値があれば何も変えずFalse。",
               "returnFormat": "bool",
-              "returnDescription": "bool",
-              "complexity": "期待 O(log N)",
+              "returnDescription": "新たに追加したらTrue。既に同じ値があれば何も変えずFalse。",
+              "complexity": "期待O(log(N+2))",
               "sourceLine": 93
             },
             {
               "name": "discard",
               "kind": "method",
               "signature": "discard(key)",
-              "summary": "要素があれば削除する。",
-              "description": "要素があれば削除する。",
+              "summary": "指定した値を集合から削除する。",
+              "description": "指定した値を集合から削除する。",
               "searchTerms": [
                 "discard",
                 "discard(key)"
@@ -25047,18 +25051,18 @@
                   "description": "比較・格納に使うkey"
                 }
               ],
-              "returns": "bool — bool",
+              "returns": "bool — 削除したらTrue。存在しなければ何も変えずFalse。",
               "returnFormat": "bool",
-              "returnDescription": "bool",
-              "complexity": "期待 O(log N)",
+              "returnDescription": "削除したらTrue。存在しなければ何も変えずFalse。",
+              "complexity": "期待O(log(N+2))",
               "sourceLine": 125
             },
             {
               "name": "bisect_left",
               "kind": "method",
               "signature": "bisect_left(key)",
-              "summary": "条件を満たす最初の位置を二分探索する。",
-              "description": "条件を満たす最初の位置を二分探索する。",
+              "summary": "keyより小さい要素の個数を数える。",
+              "description": "keyより小さい要素の個数を数える。",
               "searchTerms": [
                 "bisect_left",
                 "bisect left",
@@ -25071,18 +25075,18 @@
                   "description": "比較・格納に使うkey"
                 }
               ],
-              "returns": "int — 条件を満たす最初の位置。見つからない場合はデータ構造の末尾（要素数）。",
+              "returns": "int — 昇順でkey以上の値が初めて現れる位置。全要素がkey未満ならlen(self)、空なら0。値そのものではない。",
               "returnFormat": "int",
-              "returnDescription": "条件を満たす最初の位置。見つからない場合はデータ構造の末尾（要素数）。",
-              "complexity": "期待 O(log N)",
+              "returnDescription": "昇順でkey以上の値が初めて現れる位置。全要素がkey未満ならlen(self)、空なら0。値そのものではない。",
+              "complexity": "期待O(log(N+2))",
               "sourceLine": 154
             },
             {
               "name": "bisect_right",
               "kind": "method",
               "signature": "bisect_right(key)",
-              "summary": "条件を満たす境界の直後を二分探索する。",
-              "description": "条件を満たす境界の直後を二分探索する。",
+              "summary": "key以下の要素の個数を数える。",
+              "description": "key以下の要素の個数を数える。",
               "searchTerms": [
                 "bisect_right",
                 "bisect right",
@@ -25095,46 +25099,46 @@
                   "description": "比較・格納に使うkey"
                 }
               ],
-              "returns": "int — 条件を満たす最初の位置。見つからない場合はデータ構造の末尾（要素数）。",
+              "returns": "int — 昇順でkeyより大きい値が初めて現れる位置。全要素がkey以下ならlen(self)、空なら0。値そのものではない。",
               "returnFormat": "int",
-              "returnDescription": "条件を満たす最初の位置。見つからない場合はデータ構造の末尾（要素数）。",
-              "complexity": "期待 O(log N)",
+              "returnDescription": "昇順でkeyより大きい値が初めて現れる位置。全要素がkey以下ならlen(self)、空なら0。値そのものではない。",
+              "complexity": "期待O(log(N+2))",
               "sourceLine": 169
             },
             {
               "name": "kth",
               "kind": "method",
               "signature": "kth(index)",
-              "summary": "0始まりでk番目の要素を取得する。",
-              "description": "0始まりでk番目の要素を取得する。",
+              "summary": "昇順でindex番目にある値を取得する。",
+              "description": "昇順でindex番目にある値を取得する。",
               "searchTerms": [
                 "kth",
                 "kth(index)"
               ],
-              "arguments": "index: 位置",
+              "arguments": "index: 0 <= index < len(self)。負の添字は使えない。",
               "argumentDetails": [
                 {
                   "name": "index",
-                  "description": "位置"
+                  "description": "0 <= index < len(self)。負の添字は使えない。"
                 }
               ],
-              "returns": "int — k番目の値",
-              "returnFormat": "int",
-              "returnDescription": "k番目の値",
-              "complexity": "期待 O(log N)",
+              "returns": "object — 登録されている値そのもの。indexが範囲外ならIndexError。",
+              "returnFormat": "object",
+              "returnDescription": "登録されている値そのもの。indexが範囲外ならIndexError。",
+              "complexity": "期待O(log(N+2))",
               "sourceLine": 184
             },
             {
               "name": "ge",
               "kind": "method",
               "signature": "ge(key, default=None)",
-              "summary": "geを求める。",
-              "description": "geを求める。",
+              "summary": "key以上の値のうち最小のものを取得する。",
+              "description": "key以上の値のうち最小のものを取得する。",
               "searchTerms": [
                 "ge",
                 "ge(key, default=None)"
               ],
-              "arguments": "key: 比較・格納に使うkey · default: 省略時に使う値。省略時: None",
+              "arguments": "key: 比較・格納に使うkey · default: 該当する値がないときの返り値。省略するとNone。",
               "argumentDetails": [
                 {
                   "name": "key",
@@ -25142,26 +25146,26 @@
                 },
                 {
                   "name": "default",
-                  "description": "省略時に使う値。省略時は None"
+                  "description": "該当する値がないときの返り値。省略するとNone。"
                 }
               ],
-              "returns": "計算結果（入力型に依存） — 求めたge。",
-              "returnFormat": "計算結果（入力型に依存）",
-              "returnDescription": "求めたge。",
-              "complexity": "期待 O(log N)",
+              "returns": "object — 条件を満たす登録値。なければdefaultをそのまま返す。",
+              "returnFormat": "object",
+              "returnDescription": "条件を満たす登録値。なければdefaultをそのまま返す。",
+              "complexity": "期待O(log(N+2))",
               "sourceLine": 199
             },
             {
               "name": "gt",
               "kind": "method",
               "signature": "gt(key, default=None)",
-              "summary": "gtを求める。",
-              "description": "gtを求める。",
+              "summary": "keyより大きい値のうち最小のものを取得する。",
+              "description": "keyより大きい値のうち最小のものを取得する。",
               "searchTerms": [
                 "gt",
                 "gt(key, default=None)"
               ],
-              "arguments": "key: 比較・格納に使うkey · default: 省略時に使う値。省略時: None",
+              "arguments": "key: 比較・格納に使うkey · default: 該当する値がないときの返り値。省略するとNone。",
               "argumentDetails": [
                 {
                   "name": "key",
@@ -25169,26 +25173,26 @@
                 },
                 {
                   "name": "default",
-                  "description": "省略時に使う値。省略時は None"
+                  "description": "該当する値がないときの返り値。省略するとNone。"
                 }
               ],
-              "returns": "計算結果（入力型に依存） — 求めたgt。",
-              "returnFormat": "計算結果（入力型に依存）",
-              "returnDescription": "求めたgt。",
-              "complexity": "期待 O(log N)",
+              "returns": "object — 条件を満たす登録値。keyと等しい値は含めない。なければdefaultをそのまま返す。",
+              "returnFormat": "object",
+              "returnDescription": "条件を満たす登録値。keyと等しい値は含めない。なければdefaultをそのまま返す。",
+              "complexity": "期待O(log(N+2))",
               "sourceLine": 203
             },
             {
               "name": "le",
               "kind": "method",
               "signature": "le(key, default=None)",
-              "summary": "leを求める。",
-              "description": "leを求める。",
+              "summary": "key以下の値のうち最大のものを取得する。",
+              "description": "key以下の値のうち最大のものを取得する。",
               "searchTerms": [
                 "le",
                 "le(key, default=None)"
               ],
-              "arguments": "key: 比較・格納に使うkey · default: 省略時に使う値。省略時: None",
+              "arguments": "key: 比較・格納に使うkey · default: 該当する値がないときの返り値。省略するとNone。",
               "argumentDetails": [
                 {
                   "name": "key",
@@ -25196,26 +25200,26 @@
                 },
                 {
                   "name": "default",
-                  "description": "省略時に使う値。省略時は None"
+                  "description": "該当する値がないときの返り値。省略するとNone。"
                 }
               ],
-              "returns": "計算結果（入力型に依存） — 求めたle。",
-              "returnFormat": "計算結果（入力型に依存）",
-              "returnDescription": "求めたle。",
-              "complexity": "期待 O(log N)",
+              "returns": "object — 条件を満たす登録値。なければdefaultをそのまま返す。",
+              "returnFormat": "object",
+              "returnDescription": "条件を満たす登録値。なければdefaultをそのまま返す。",
+              "complexity": "期待O(log(N+2))",
               "sourceLine": 207
             },
             {
               "name": "lt",
               "kind": "method",
               "signature": "lt(key, default=None)",
-              "summary": "ltを求める。",
-              "description": "ltを求める。",
+              "summary": "keyより小さい値のうち最大のものを取得する。",
+              "description": "keyより小さい値のうち最大のものを取得する。",
               "searchTerms": [
                 "lt",
                 "lt(key, default=None)"
               ],
-              "arguments": "key: 比較・格納に使うkey · default: 省略時に使う値。省略時: None",
+              "arguments": "key: 比較・格納に使うkey · default: 該当する値がないときの返り値。省略するとNone。",
               "argumentDetails": [
                 {
                   "name": "key",
@@ -25223,57 +25227,57 @@
                 },
                 {
                   "name": "default",
-                  "description": "省略時に使う値。省略時は None"
+                  "description": "該当する値がないときの返り値。省略するとNone。"
                 }
               ],
-              "returns": "計算結果（入力型に依存） — 求めたlt。",
-              "returnFormat": "計算結果（入力型に依存）",
-              "returnDescription": "求めたlt。",
-              "complexity": "期待 O(log N)",
+              "returns": "object — 条件を満たす登録値。keyと等しい値は含めない。なければdefaultをそのまま返す。",
+              "returnFormat": "object",
+              "returnDescription": "条件を満たす登録値。keyと等しい値は含めない。なければdefaultをそのまま返す。",
+              "complexity": "期待O(log(N+2))",
               "sourceLine": 211
             },
             {
               "name": "min",
               "kind": "method",
               "signature": "min()",
-              "summary": "最小を求める。",
-              "description": "最小を求める。",
+              "summary": "集合の最小値を取得する。",
+              "description": "集合の最小値を取得する。",
               "searchTerms": [
                 "min",
                 "min()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "格納値と同じ型 — 求めた最小。",
-              "returnFormat": "格納値と同じ型",
-              "returnDescription": "求めた最小。",
-              "complexity": "期待 O(log N)",
+              "returns": "object — 最小の登録値。空の集合ではIndexError。",
+              "returnFormat": "object",
+              "returnDescription": "最小の登録値。空の集合ではIndexError。",
+              "complexity": "期待O(log(N+2))",
               "sourceLine": 215
             },
             {
               "name": "max",
               "kind": "method",
               "signature": "max()",
-              "summary": "最大を求める。",
-              "description": "最大を求める。",
+              "summary": "集合の最大値を取得する。",
+              "description": "集合の最大値を取得する。",
               "searchTerms": [
                 "max",
                 "max()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "格納値と同じ型 — 求めた最大。",
-              "returnFormat": "格納値と同じ型",
-              "returnDescription": "求めた最大。",
-              "complexity": "期待 O(log N)",
+              "returns": "object — 最大の登録値。空の集合ではIndexError。",
+              "returnFormat": "object",
+              "returnDescription": "最大の登録値。空の集合ではIndexError。",
+              "complexity": "期待O(log(N+2))",
               "sourceLine": 218
             },
             {
               "name": "__contains__",
               "kind": "method",
               "signature": "__contains__(key)",
-              "summary": "指定した値が含まれるか判定する。",
-              "description": "指定した値が含まれるか判定する。",
+              "summary": "keyが登録されているかをkey in selfで調べる。",
+              "description": "keyが登録されているかをkey in selfで調べる。",
               "searchTerms": [
                 "__contains__",
                 "contains",
@@ -25286,18 +25290,18 @@
                   "description": "比較・格納に使うkey"
                 }
               ],
-              "returns": "bool — bool",
+              "returns": "bool — 存在すればTrue、なければFalse。",
               "returnFormat": "bool",
-              "returnDescription": "bool",
-              "complexity": "期待 O(log N)",
+              "returnDescription": "存在すればTrue、なければFalse。",
+              "complexity": "期待O(log(N+2))",
               "sourceLine": 221
             },
             {
               "name": "__len__",
               "kind": "method",
               "signature": "__len__()",
-              "summary": "要素数を返す。",
-              "description": "要素数を返す。",
+              "summary": "現在の要素数を取得する。",
+              "description": "現在の要素数を取得する。",
               "searchTerms": [
                 "__len__",
                 "len",
@@ -25305,9 +25309,9 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "int — 要素数。",
+              "returns": "int — 重複を数えない登録値の個数。空なら0。",
               "returnFormat": "int",
-              "returnDescription": "要素数。",
+              "returnDescription": "重複を数えない登録値の個数。空なら0。",
               "complexity": "O(1)",
               "sourceLine": 224
             },
@@ -25315,8 +25319,8 @@
               "name": "__iter__",
               "kind": "method",
               "signature": "__iter__()",
-              "summary": "要素を順に走査するイテレータを返す。",
-              "description": "要素を順に走査するイテレータを返す。",
+              "summary": "登録値を昇順に一つずつ列挙する。",
+              "description": "登録値を昇順に一つずつ列挙する。",
               "searchTerms": [
                 "__iter__",
                 "iter",
@@ -25324,36 +25328,36 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "iterator[object] — 用途欄に示した要素を1つずつyieldする",
+              "returns": "iterator[object] — 各登録値を1回ずつyieldする。空なら何もyieldしない。列挙中は集合を更新しない。",
               "returnFormat": "iterator[object]",
-              "returnDescription": "用途欄に示した要素を1つずつyieldする",
-              "complexity": "O(N) または出力サイズに線形",
+              "returnDescription": "各登録値を1回ずつyieldする。空なら何もyieldしない。列挙中は集合を更新しない。",
+              "complexity": "全要素でO(N)時間・期待O(log(N+2))追加空間",
               "sourceLine": 228
             },
             {
               "name": "tolist",
               "kind": "method",
               "signature": "tolist()",
-              "summary": "保持するkeyを昇順listで返す。O(N)。",
-              "description": "保持するkeyを昇順listで返す。O(N)。",
+              "summary": "登録値を昇順listにまとめる。",
+              "description": "登録値を昇順listにまとめる。",
               "searchTerms": [
                 "tolist",
                 "tolist()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "list[object] — 保持するkeyを昇順に並べた列",
+              "returns": "list[object] — 長さlen(self)の新しいlist。result[i]はkth(i)と同じ値。list自体を変更しても集合は変わらないが、要素はコピーしない。",
               "returnFormat": "list[object]",
-              "returnDescription": "保持するkeyを昇順に並べた列",
-              "complexity": "O(N)",
+              "returnDescription": "長さlen(self)の新しいlist。result[i]はkth(i)と同じ値。list自体を変更しても集合は変わらないが、要素はコピーしない。",
+              "complexity": "O(N)時間・追加空間",
               "sourceLine": 239
             },
             {
               "name": "__str__",
               "kind": "method",
               "signature": "__str__()",
-              "summary": "文字列表現を返す。",
-              "description": "文字列表現を返す。",
+              "summary": "昇順の登録値listを文字列にする。",
+              "description": "昇順の登録値listを文字列にする。",
               "searchTerms": [
                 "__str__",
                 "str",
@@ -25361,18 +25365,18 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "str — str のインスタンス。",
+              "returns": "str — tolist()と同じ内容の文字列表現。集合は変更しない。",
               "returnFormat": "str",
-              "returnDescription": "str のインスタンス。",
-              "complexity": "O(N)",
+              "returnDescription": "tolist()と同じ内容の文字列表現。集合は変更しない。",
+              "complexity": "O(N+S)時間・追加空間。Sは出力文字数",
               "sourceLine": 243
             },
             {
               "name": "__repr__",
               "kind": "method",
               "signature": "__repr__()",
-              "summary": "デバッグ表示用の文字列を返す。",
-              "description": "デバッグ表示用の文字列を返す。",
+              "summary": "昇順の登録値listを型名付きで表示する。",
+              "description": "昇順の登録値listを型名付きで表示する。",
               "searchTerms": [
                 "__repr__",
                 "repr",
@@ -25380,10 +25384,10 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "set / list / 入力要素と同じ型 — デバッグ表示用の文字列。",
-              "returnFormat": "set / list / 入力要素と同じ型",
-              "returnDescription": "デバッグ表示用の文字列。",
-              "complexity": "O(N)",
+              "returns": "str — TreapSet([...])の形式。集合は変更しない。",
+              "returnFormat": "str",
+              "returnDescription": "TreapSet([...])の形式。集合は変更しない。",
+              "complexity": "O(N+S)時間・追加空間。Sは出力文字数",
               "sourceLine": 246
             }
           ]

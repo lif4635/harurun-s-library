@@ -1,6 +1,7 @@
 import bisect
 import gc
 import random
+import re
 import weakref
 from pathlib import Path
 import subprocess
@@ -152,3 +153,86 @@ def test_ordered_map_uses_recycled_nodes():
         assert tree.erase(key)
     assert len(tree.keys.key) == 1
     assert list(tree.items()) == []
+
+
+def test_boundaries_defaults_and_generator_input():
+    sentinel = object()
+    tree = TreapSet(value for value in [7, 2, 7, 5])
+    assert tree.tolist() == [2, 5, 7]
+    for key in range(0, 10):
+        lower = [value for value in tree if value < key]
+        upper = [value for value in tree if value > key]
+        assert tree.lt(key, sentinel) == (lower[-1] if lower else sentinel)
+        assert tree.gt(key, sentinel) == (upper[0] if upper else sentinel)
+        assert tree.le(key, sentinel) == (key if key in tree else tree.lt(key, sentinel))
+        assert tree.ge(key, sentinel) == (key if key in tree else tree.gt(key, sentinel))
+        assert tree.bisect_left(key) == len(lower)
+        assert tree.bisect_right(key) == len(tree) - len(upper)
+    for index in (-1, len(tree)):
+        with pytest.raises(IndexError):
+            tree.kth(index)
+    with pytest.raises(TypeError):
+        TreapSet(10)
+    empty = TreapSet()
+    for method in (empty.ge, empty.gt, empty.le, empty.lt):
+        assert method(0) is None
+        assert method(0, sentinel) is sentinel
+    assert empty.bisect_left(0) == empty.bisect_right(0) == 0
+
+
+def test_list_is_shallow_and_debug_does_not_change_state():
+    first, second = [1], [2]
+    tree = TreapSet([second, first, first])
+    result = tree.tolist()
+    assert result == [first, second]
+    assert result[0] is first and result[1] is second
+    result.clear()
+    assert str(tree) == "[[1], [2]]"
+    assert repr(tree) == "TreapSet([[1], [2]])"
+    assert list(tree) == [first, second]
+    assert tree.discard(first)
+    assert tree.kth(0) is second
+
+
+def test_article_example_and_isolated_bundle(tmp_path):
+    from library_codex.tools.build_library_catalog import build_standalone_code
+
+    root = Path(__file__).resolve().parents[2]
+    article = (root / "docs/articles/ordered_set/TreapSet.md").read_text(encoding="utf-8")
+    examples = "\n".join(re.findall(r"```python\n(.*?)```", article, re.S))
+    namespace = {}
+    exec(examples, namespace)
+    expected = {
+        "ordered": [2, 5, 7], "second": 5, "before": 1, "through": 2,
+        "at_least": 5, "after": 7, "at_most": 5, "previous": 2,
+        "missing": "なし", "added": True, "duplicate": False,
+        "removed": True, "remaining": [2, 4, 5],
+    }
+    for key, value in expected.items():
+        assert namespace[key] == value
+    source, _ = build_standalone_code(root / "ordered_set/TreapSet.py", root)
+    examples = "\n".join(line for line in examples.splitlines() if not line.startswith("from library_codex"))
+    script = tmp_path / "example.py"
+    script.write_text(source + "\n" + examples + "\nassert remaining == [2, 4, 5]\nassert missing == 'なし'\n", encoding="utf-8")
+    subprocess.run([sys.executable, "-I", str(script)], cwd=tmp_path, check=True, timeout=30)
+
+
+def test_catalog_explains_ordered_set_contract():
+    import json
+
+    root = Path(__file__).resolve().parents[2]
+    catalog = json.loads((root / "library-catalog.json").read_text(encoding="utf-8"))
+    module = next(item for item in catalog["modules"] if item["modulePath"] == "library_codex.ordered_set.TreapSet")
+    cls = module["classes"][0]
+    assert "M log(N+2)" in cls["constructorComplexity"]
+    assert "整数sizeではない" in cls["constructorArguments"]
+    methods = {item["name"]: item for item in cls["methods"]}
+    assert all(item["complexity"] and item["complexity"] != "—" for item in methods.values())
+    assert methods["__len__"]["complexity"] == "O(1)"
+    assert "小さい要素の個数" in methods["bisect_left"]["description"]
+    assert "以下の要素の個数" in methods["bisect_right"]["description"]
+    for name in ("ge", "gt", "le", "lt"):
+        assert "default" in methods[name]["returnDescription"]
+    for name in ("kth", "min", "max"):
+        assert "IndexError" in methods[name]["returnDescription"]
+    assert methods["__repr__"]["returnFormat"] == "str"
