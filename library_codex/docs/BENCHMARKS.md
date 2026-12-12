@@ -7,6 +7,7 @@
 - [差分検査の対象選択](CHECK_PLANNING_BENCHMARK.md)
 - [module追加・削除時のcatalog生成](CATALOG_INCREMENTAL_BENCHMARK.md)
 - [整数入力の時間とメモリ](INTEGER_INPUT_BENCHMARK.md)
+- [OrderedMapの初期値生成と例外時の状態](ORDERED_MAP_BENCHMARK.md)
 - [置換群の生成元走査・逆置換の再利用・固定点の省略](PERMUTATION_GROUP_BENCHMARK.md)
 - [Stirling固定k列の前計算削減](STIRLING_COLUMN_BENCHMARK.md)
 

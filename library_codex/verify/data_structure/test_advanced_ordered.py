@@ -1,35 +1,7 @@
 import bisect
 import random
 
-from library_codex.ordered_set.OrderedMap import OrderedMap
 from library_codex.ordered_set.PersistentRBSTSet import PersistentRBSTSet
-
-
-def test_ordered_map_against_dict_and_sorted_keys():
-    rng = random.Random(111)
-    ordered = OrderedMap(default_factory=int)
-    expected = {}
-    for _ in range(20000):
-        key = rng.randrange(1000)
-        operation = rng.randrange(4)
-        if operation == 0:
-            value = rng.randrange(100000)
-            ordered[key] = value
-            expected[key] = value
-        elif operation == 1:
-            assert ordered.erase(key) == (expected.pop(key, None) is not None)
-        elif operation == 2:
-            ordered[key] += 1
-            expected[key] = expected.get(key, 0) + 1
-        else:
-            assert ordered.get(key) == expected.get(key)
-        keys = sorted(expected)
-        assert len(ordered) == len(keys)
-        assert ordered.lower_bound(key) == bisect.bisect_left(keys, key)
-        assert ordered.upper_bound(key) == bisect.bisect_right(keys, key)
-        if keys:
-            index = rng.randrange(len(keys))
-            assert ordered.kth_element(index) == (keys[index], expected[keys[index]])
 
 
 def test_persistent_rbst_set_branching_versions():

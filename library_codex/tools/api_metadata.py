@@ -9236,3 +9236,52 @@ for _method, _description, _format, _returns, _arguments in (
     API_DETAILS_BY_SYMBOL[(_diff_module, "DifferenceConstraints", _method)] = {
         "description": _description, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": _arguments,
     }
+
+_map_module = "ordered_set/OrderedMap.py"
+MODULE_OVERVIEWS[_map_module] = ("keyと値を対応付け、key順の列挙・順位・k番目の組を取得する辞書。", "更新・順位検索は期待O(log(N+2))、登録済みの値取得は期待O(1)、列挙O(N)")
+CLASS_DETAILS_BY_SYMBOL[(_map_module, "OrderedMap")] = {
+    "description": "keyを昇順に管理する辞書。obj[key]では未登録keyの初期値を生成し、get・findでは登録せずに問い合わせる。",
+    "argumentDescriptions": {
+        "items": "(key, value)の組のiterable。同じkeyは最後の値を保持する。dictならitems()を渡す。keyはhash可能で大小比較できること。",
+        "default_factory": "未登録keyへのobj[key]で引数なしで呼ぶ関数。返った値を登録する。既定ではNoneを返す。生成中に同じmapを変更しない。",
+    },
+    "constructorCreates": "obj[key]への代入で値を更新し、lower_bound・upper_boundでkeyの順位、kth_elementで順位に対応する(key, value)、itemsで昇順の全組を取得できる。",
+}
+COMPLEXITY_BY_MODULE[_map_module] = {
+    "OrderedMap": "期待O(M log(N+2))時間・O(N)空間。Mは入力の組数、Nは異なるkeyの個数",
+    "__setitem__": "期待O(log(N+2))",
+    "__getitem__": "登録済みは期待O(1)、未登録は期待O(log(N+2))+T。Tはdefault_factoryの実行時間",
+    "get": "期待O(1)", "find": "期待O(1)", "erase": "期待O(log(N+2))",
+    "lower_bound": "期待O(log(N+2))", "upper_bound": "期待O(log(N+2))",
+    "kth_element": "期待O(log(N+2))", "count": "期待O(1)",
+    "__contains__": "期待O(1)", "__len__": "O(1)",
+    "__iter__": "iterator作成O(1)、全列挙O(N)時間・O(H)追加空間。Hは木の高さ",
+    "items": "iterator作成O(1)、全列挙は期待O(N)時間・O(H)追加空間。Hは木の高さ",
+    "__str__": "期待O(N+S)時間・O(N+S)追加空間。Sはkey・valueの文字列化の総コストと出力長",
+    "__repr__": "期待O(N+S)時間・O(N+S)追加空間。Sはkey・valueの文字列化の総コストと出力長",
+}
+for _method, _description, _format, _returns, _arguments in (
+    ("__setitem__", "obj[key] = valueで値を登録・上書きする。", "None", "値を返さない。同じkeyの古い値は置き換わり、個数は増えない。", {}),
+    ("__getitem__", "keyに対応する値を返し、未登録なら初期値を生成して登録する。", "object", "登録済みの値、または新しく登録したdefault_factory()の結果。初期値生成が例外になれば、この読み取りによる追加は行わない。", {}),
+    ("get", "mapを変更せず、keyに対応する値を取得する。", "object", "登録済みならその値、未登録ならdefaultをそのまま返す。default_factoryは呼ばない。", {"default": "未登録keyへの返り値。"}),
+    ("find", "mapを変更せず、keyと値の組を取得する。", "tuple[object, object] | None", "登録済みなら(key, value)、未登録ならNone。値がNoneでも登録済みなら(key, None)を返す。", {}),
+    ("erase", "keyと対応する値を削除する。", "bool", "削除したらTrue、未登録なら何も変えずFalse。", {}),
+    ("lower_bound", "指定keyより小さいkeyの個数を返す。", "int", "昇順で指定key以上のkeyが初めて現れる順位。なければlen(self)、空なら0。key自体は返さない。", {}),
+    ("upper_bound", "指定key以下のkeyの個数を返す。", "int", "昇順で指定keyより大きいkeyが初めて現れる順位。なければlen(self)、空なら0。key自体は返さない。", {}),
+    ("kth_element", "keyの昇順でindex番目の組を取得する。", "tuple[object, object]", "(key, value)の組。範囲外ならIndexError。key・value自体はコピーしない。", {"index": "0 <= index < len(self)。負の添字は使えない。"}),
+    ("count", "keyが登録されているかを0か1で返す。", "int", "登録済みなら1、未登録なら0。同じkeyへの代入回数ではない。", {}),
+    ("__contains__", "key in selfで登録の有無を調べる。", "bool", "keyが登録済みならTrue。valueがNoneでもTrueになる。", {}),
+    ("__len__", "異なるkeyの個数を取得する。", "int", "現在登録されているkeyの個数。空なら0。", {}),
+    ("__iter__", "keyを昇順に一つずつ列挙する。", "iterator[object]", "各keyを1回ずつyieldする。valueは返さない。列挙中は追加・削除しない。", {}),
+    ("items", "keyと値の組をkeyの昇順に列挙する。", "iterator[tuple[object, object]]", "各要素は(key, value)。空なら何もyieldしない。valueはコピーせず、listが必要ならlist(self.items())とする。", {}),
+    ("__str__", "key順に並べた辞書の内容を表示する。", "str", "{key: value, ...}の形式。登録内容や順序は変更しない。", {}),
+    ("__repr__", "辞書の内容を型名付きで表示する。", "str", "OrderedMap({key: value, ...})の形式。keyは昇順。", {}),
+):
+    API_DETAILS_BY_SYMBOL[(_map_module, "OrderedMap", _method)] = {
+        "description": _description, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": _arguments,
+    }
+for _method in ("find", "kth_element"):
+    API_DETAILS_BY_SYMBOL[(_map_module, "OrderedMap", _method)]["returnParts"] = (
+        {"name": "key", "format": "object", "description": "取得したkey。"},
+        {"name": "value", "format": "object", "description": "そのkeyに対応する値。Noneも格納できる。"},
+    )

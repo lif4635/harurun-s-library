@@ -61,6 +61,7 @@ exp・冪の平方分割は次数の3乗に依存する。圧縮後の有効次�
 - 2026-12-09に上記のTreapSet削除領域の再利用を採用した。空きnodeのparent欄を連結し、別配列を増やさない。公開APIと乱数消費順は維持。新旧各5回・計80試行では、RangeSetの結合・分割が0.514 → 0.265秒、RSS220.1 → 85.9 MiB。保持数4096の更新・k番目は約20%短縮。一括全削除は約5.4%遅く、一度確保した配列は縮まない。詳細・不利な入力・再実行方法は[比較記録](TREAP_STORAGE_BENCHMARK.md)。RangeSetの巨大化後の縮小、削除のみの定数倍改善は今後の候補で、IntervalMapの既存再構築は残した。
 - 2026-12-11にTreapSetのge・gt・le・ltを1回の下降に変更した。順位計算後のk番目取得を省き、同一PyPy・新旧各5回の比較で空集合以外は約40〜49%短縮した。RangeSetなどの利用先も約9〜20%短縮。一部の検索条件ではRSSが約2〜3MiB増えた。API・比較演算の向き・木の状態は維持し、全110試行を[比較記録](TREAP_NEIGHBOR_BENCHMARK.md)へ保存した。一度増えた領域の縮小、削除だけの定数倍改善は引き続き候補。
 - CodonとユーザーのWSL内コピーの同期は後回しという指定を維持する。
+- 2026-12-12にOrderedMapを記事へ移行し、findの返り値が整数ではなく(key, value)またはNoneであること、境界検索が順位を返すこと、obj[key]だけが初期値を登録すること、全methodの計算量を明記した。factoryが例外を出したとき木だけにkeyが残る不具合を修正し、専用testへ既存の2万回照合と境界・例外・記事・standalone検査をまとめた。PyPyで関連24件通過。新旧30試行では中央値の悪化は見られなかったが、ばらつきと約520KiBのRSS増があり、高速化とは扱わない。[比較記録](ORDERED_MAP_BENCHMARK.md)を参照。残る旧moduleの記事整備、Codonの表記差、Treapの巨大化後の領域縮小は未完。
 - 2026-12-12にPyPy 7.3.16 / Python 3.10とWindows CPython 3.12のAPI表示差を、引数なしlambdaとtupleの表示を生成側で揃えて解消した。OrderedMap・DimensionExpandedGraph・InclusionTreeを含む423 modulesのAPI文書は既存の内容を維持し、source・bundle・公開APIは変更していない。式のAST一致、文字列内の空白保持、入れ子のtuple・lambda・内包表記を専用testへ追加し、両処理系で29件通過。Windowsの`check_changed.py`は161件と同期検査が通過した。全件test・性能比較は未実施。今後の処理系更新時も[保守手順](CONTRIBUTING.md)の両処理系検査を行う。
 - PyPyの通常検査はAPI同期の先へ進んだが、Codon用SCC・2-SATの提出コード生成でも同じtuple括弧差が発生し同期検査が止まる。for文・代入・内包表記のtupleに括弧が付く差分で、既存生成物を上書きしていない。Codon後回しの指定に従い別件として残す。将来Codon生成の表示も揃える場合は、Python ASTの一致だけでなくCodon実機で検証する。
 

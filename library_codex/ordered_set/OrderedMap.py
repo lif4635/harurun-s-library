@@ -20,8 +20,9 @@ class OrderedMap:
 
     def __getitem__(self, key):
         if key not in self.values:
+            value = self.default_factory()
             self.keys.add(key)
-            self.values[key] = self.default_factory()
+            self.values[key] = value
         return self.values[key]
 
     def get(self, key, default=None):
