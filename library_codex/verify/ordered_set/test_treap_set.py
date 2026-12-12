@@ -1,5 +1,6 @@
 import bisect
 import gc
+import itertools
 import random
 import re
 import weakref
@@ -98,6 +99,45 @@ def test_empty_reuse_and_duplicate_keys():
     for method in (tree.min, tree.max):
         with pytest.raises(IndexError):
             method()
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+@pytest.mark.parametrize("index", [0, 3, 7])
+def test_discard_single_child_without_rotation(reverse, index):
+    class ChainTreap(TreapSet):
+        def _random(self):
+            self.state += 1
+            return self.state
+
+        def _rotate(self, node):
+            raise AssertionError("a single child needs no rotation")
+
+    keys = list(range(8))
+    if reverse:
+        keys.reverse()
+    tree = ChainTreap(keys)
+    removed = tree._find(keys[index])
+    assert tree.discard(keys[index])
+    assert tree.tolist() == sorted(set(keys) - {keys[index]})
+    check_storage(tree)
+    assert tree.add(20)
+    assert tree._find(20) == removed
+    check_storage(tree)
+
+
+def test_discard_all_small_orders():
+    for insertion in itertools.permutations(range(5)):
+        for deletion in itertools.permutations(range(5)):
+            tree = TreapSet(insertion)
+            expected = set(insertion)
+            state = tree.state
+            for key in deletion:
+                assert tree.discard(key)
+                assert not tree.discard(key)
+                expected.remove(key)
+                assert tree.tolist() == sorted(expected)
+                assert tree.state == state
+                check_storage(tree)
 
 
 def test_grow_shrink_and_comparable_keys():

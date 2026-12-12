@@ -15,7 +15,7 @@ import types
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = "library_codex/ordered_set/TreapSet.py"
-CASES = ("empty_churn", "window", "insert_only", "delete_only", "mixed_sparse", "range_repeat", "range_split", "interval_map")
+CASES = ("empty_churn", "window", "insert_only", "delete_only", "mixed_sparse", "range_repeat", "range_split", "interval_map", "delete_random", "delete_min", "delete_max", "delete_root")
 
 
 def read_source(path, revision):
@@ -36,7 +36,7 @@ def worker(args):
     cls = sys.modules["library_codex.ordered_set.TreapSet"].TreapSet
     rng = random.Random(120911)
     n = 200000
-    keys = list(range(n)) if args.case in ("empty_churn", "insert_only", "delete_only") else []
+    keys = list(range(n)) if args.case in ("empty_churn", "insert_only") or args.case.startswith("delete_") else []
     rng.shuffle(keys)
     operations = [(rng.randrange(4), rng.randrange(8192) * 1000000007 - 10**13) for _ in range(n)] if args.case == "mixed_sparse" else []
     digest = hashlib.sha256(repr((args.case, n)).encode())
@@ -64,6 +64,16 @@ def worker(args):
         tree = cls(keys)
         for key in keys:
             checksum += tree.discard(key)
+    elif args.case in ("delete_random", "delete_min", "delete_max", "delete_root"):
+        tree = cls(keys)
+        deletion = sorted(keys, reverse=args.case == "delete_max") if args.case in ("delete_min", "delete_max") else keys
+        started = time.perf_counter()
+        if args.case == "delete_root":
+            for _ in deletion:
+                checksum += tree.discard(tree.key[tree.root])
+        else:
+            for key in deletion:
+                checksum += tree.discard(key)
     elif args.case == "mixed_sparse":
         for kind, key in operations:
             if kind == 0:
@@ -120,7 +130,7 @@ def main():
         "workingBase": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
         "command": [sys.executable, *sys.argv],
         "benchmarkSha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-        "timing": "Construction and operations, including JIT; excludes startup, source loading, pre-generated inputs and hashes. RSS includes inputs and is sampled before output hashing.",
+        "timing": "Construction and operations, including JIT; excludes startup, source loading, pre-generated inputs and hashes. delete_random/min/max/root time only deletion after construction in the same process; their RSS still includes construction. RSS includes inputs and is sampled before output hashing.",
         "cases": {},
     }
     rng = random.Random(71209)

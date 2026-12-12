@@ -126,23 +126,25 @@ class TreapSet:
         node = self._find(key)
         if node < 0:
             return False
-        while self.left[node] >= 0 or self.right[node] >= 0:
+        while self.left[node] >= 0 and self.right[node] >= 0:
             left = self.left[node]
             right = self.right[node]
-            if right < 0 or (
-                left >= 0 and self.priority[left] < self.priority[right]
-            ):
+            if self.priority[left] < self.priority[right]:
                 self._rotate(left)
             else:
                 self._rotate(right)
         parent = self.parent[node]
+        child = self.left[node] if self.left[node] >= 0 else self.right[node]
+        if child >= 0:
+            self.parent[child] = parent
         if parent < 0:
-            self.root = -1
+            self.root = child
         elif self.left[parent] == node:
-            self.left[parent] = -1
+            self.left[parent] = child
         else:
-            self.right[parent] = -1
+            self.right[parent] = child
         self._update_up(parent)
+        self.left[node] = self.right[node] = -1
         self.key[node] = 0
         self.size[node] = 0
         self.parent[node] = self._free
