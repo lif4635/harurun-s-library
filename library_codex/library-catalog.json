@@ -1,15 +1,15 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-13T10:13:13+00:00",
+  "generatedAt": "2026-12-13T18:03:00+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "8a420869a1dc1b5844d9f7b1a2cd835791e69b6d8f112286e0c0c8e4d57973b5",
-  "inputStamp": "406837dae262e0dba5f37f6ef6f8db59bc96aa93a62a953acc5803a85a5ecd73",
+  "sourceFingerprint": "9484902b7f34c98c28e1f1f33e12c77f119e26b4764be7e18dd9fcce7779f0e9",
+  "inputStamp": "218f59da8f9476f1f5ecf6b413350be6433c7fe663ae176c339a007c0b69a75b",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 423,
-    "articles": 147,
+    "articles": 148,
     "functions": 554,
     "classes": 250,
     "methods": 1613,
@@ -28135,9 +28135,13 @@
       "modulePath": "library_codex.sequence_structure.SWAGQueue",
       "summary": "キュー全体のモノイド積をpush・popと同じ償却計算量で保つSWAG。",
       "capabilities": [
-        "SWAGQueue: キュー全体のモノイド積をpush・popと同じ償却計算量で保つSWAGを行うクラス。"
+        "SWAGQueue: 末尾へ追加・先頭から削除する列の全体を、順序を保って集約する。"
       ],
-      "article": null,
+      "article": {
+        "title": "先頭を削りながら列全体を集約する",
+        "markdown": "## 主な機能\n\n末尾へ値を追加し、先頭から値を取り除く列の全体を集約する。たとえば、長さKの窓を右へ動かしながらmin・gcd・行列積・関数合成を求めたいときに使う。削除する値の逆演算は不要。\n\n`SWAGQueue(op, identity)`で空のキューを作り、`append`で末尾に追加、`popleft`で先頭から削除する。`fold()`は現在の全体を先頭から末尾の順でまとめた値を返す。途中の要素の書き換えや、任意の区間の取得は扱わない。\n\n`op`1回の時間をTとすると、追加・削除は償却O(1+T)、全体の取得はO(1+T)。ただし削除1回だけを見ると最悪O(N(1+T))かかる。構築はO(1)、保持中の領域は要素と集約値がO(1)サイズならO(N)。Nは現在の要素数。\n\n## 使い方\n\n長さ3の各連続部分列の最小値を求める例。\n\n```python\nfrom library_codex.sequence_structure.SWAGQueue import SWAGQueue\n\nqueue = SWAGQueue(min, float(\"inf\"))\nminimums = []\nfor value in [3, 1, 4, 2, 5]:\n    queue.append(value)\n    if len(queue) > 3:\n        queue.popleft()\n    if len(queue) == 3:\n        minimums.append(queue.fold())\nremaining = queue.tolist()\n```\n\n- `minimums`は`[1, 1, 2]`。窓`[3, 1, 4]`、`[1, 4, 2]`、`[4, 2, 5]`の最小値。\n- `remaining`は`[4, 2, 5]`。残っている要素の順序で、集約値の履歴ではない。\n- `append`は値を返さない。`popleft`は削除した1要素を返す。\n- 空の`fold`は渡した`identity`、空の`popleft`は`IndexError`。\n\nminだけなら`SlidingWindowMinimum`の専用実装も使える。SWAGQueueは、結合則を満たす別の演算にも同じ操作を使える。\n\n## 関数合成の順序\n\n一次関数を係数の組`(a, b)`で表し、先頭の関数から順に適用する。`op(left, right)`は左の関数を適用した後で右の関数を適用するように定義する。\n\n$$\nf(x)=a_f x+b_f,\\quad g(x)=a_g x+b_g,\n\\qquad (g\\circ f)(x)=a_g a_f x+a_g b_f+b_g\n$$\n\n```python\ndef compose(left, right):\n    a, b = left\n    c, d = right\n    return c * a, c * b + d\n\nfunctions = SWAGQueue(compose, (1, 0))\nfunctions.append((2, 1))\nfunctions.append((3, 4))\ncombined = functions.fold()\nat_five = combined[0] * 5 + combined[1]\nremoved = functions.popleft()\nfunctions.append((5, 6))\nnext_combined = functions.fold()\n```\n\n- `combined`は`(6, 7)`、`at_five`は37。`2x+1`の後に`3x+4`を適用する。\n- `removed`は`(2, 1)`。削除した関数の係数。\n- `next_combined`は`(15, 26)`。残った`3x+4`の後に、新しく加えた`5x+6`を適用する。\n\n## 計算量の意味\n\n末尾側と先頭側の2本のstackに集約値を保持する。先頭側が空のときだけ末尾側の要素を移す。各要素の移動は高々1回なので、追加・削除を通した合計は操作数に比例する回数の`op`で済む。`fold`の`op`は高々1回で、全要素を走査しない。\n\nこれは`op`が何をしても定数時間という意味ではない。大きな行列の積、長くなる文字列の連結、巨大整数の計算では、その時間と集約値の大きさが別にかかる。\n\n## 注意点\n\n- `op`は結合則を満たす必要がある。交換則は不要で、列の順序は保たれる。括弧の付き方は内部で変わるので、減算などには使わない。\n- `identity`は左右どちらから結合しても値を変えない単位元。集約に利用する値の型に合わせて渡す。\n- `op`は引数を書き換えないこと。追加した要素や、`fold`が返した可変objectを後から書き換えない。内部の集約値と共有される場合がある。\n- `tolist`のlist自体は新しいが、要素は深いコピーではない。`str`・`repr`も現在の列を表示し、状態は変えない。\n- 浮動小数点数の演算は、括弧の付き方による丸め誤差がある。",
+        "sourcePath": "library_codex/docs/articles/sequence_structure/SWAGQueue.md"
+      },
       "searchTerms": [
         "SWAGQueue",
         "library_codex.sequence_structure.SWAGQueue",
@@ -28147,7 +28151,7 @@
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/sequence_structure/SWAGQueue.py",
-      "inputFingerprint": "f8ec6a4c81e071332932212740bdd3972fdcdb49fe562b2fa71e861ac0323887",
+      "inputFingerprint": "b6ed94de5a5a5f98c59abc197accc77ebae264366507f886262691f824da841b",
       "importCode": "from library_codex.sequence_structure.SWAGQueue import SWAGQueue",
       "sourceCode": "\"\"\"queue全体のmonoid積をpush・popと同じ償却計算量で保つSWAG。\"\"\"\n\nclass SWAGQueue:\n    __slots__ = (\"op\", \"identity\", \"front\", \"back\")\n\n    def __init__(self, op, identity):\n        self.op = op\n        self.identity = identity\n        self.front = []\n        self.back = []\n\n    def append(self, value):\n        aggregate = value if not self.back else self.op(self.back[-1][1], value)\n        self.back.append((value, aggregate))\n\n    push = append\n\n    def popleft(self):\n        if not self.front:\n            while self.back:\n                value = self.back.pop()[0]\n                aggregate = value if not self.front else self.op(value, self.front[-1][1])\n                self.front.append((value, aggregate))\n        if not self.front:\n            raise IndexError(\"pop from empty SWAGQueue\")\n        return self.front.pop()[0]\n\n    pop = popleft\n\n    def fold(self):\n        if not self.front:\n            return self.back[-1][1] if self.back else self.identity\n        if not self.back:\n            return self.front[-1][1]\n        return self.op(self.front[-1][1], self.back[-1][1])\n\n    prod = fold\n    query = fold\n\n    def __len__(self):\n        return len(self.front) + len(self.back)\n\n    def tolist(self):\n        \"\"\"queueの先頭から順に要素を並べたlistを返す。O(N)。\"\"\"\n        return [item[0] for item in reversed(self.front)] + [\n            item[0] for item in self.back\n        ]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"SWAGQueue(%r)\" % self.tolist()\n",
       "standaloneCode": "\"\"\"queue全体のmonoid積をpush・popと同じ償却計算量で保つSWAG。\"\"\"\n\nclass SWAGQueue:\n    __slots__ = (\"op\", \"identity\", \"front\", \"back\")\n\n    def __init__(self, op, identity):\n        self.op = op\n        self.identity = identity\n        self.front = []\n        self.back = []\n\n    def append(self, value):\n        aggregate = value if not self.back else self.op(self.back[-1][1], value)\n        self.back.append((value, aggregate))\n\n    push = append\n\n    def popleft(self):\n        if not self.front:\n            while self.back:\n                value = self.back.pop()[0]\n                aggregate = value if not self.front else self.op(value, self.front[-1][1])\n                self.front.append((value, aggregate))\n        if not self.front:\n            raise IndexError(\"pop from empty SWAGQueue\")\n        return self.front.pop()[0]\n\n    pop = popleft\n\n    def fold(self):\n        if not self.front:\n            return self.back[-1][1] if self.back else self.identity\n        if not self.back:\n            return self.front[-1][1]\n        return self.op(self.front[-1][1], self.back[-1][1])\n\n    prod = fold\n    query = fold\n\n    def __len__(self):\n        return len(self.front) + len(self.back)\n\n    def tolist(self):\n        \"\"\"queueの先頭から順に要素を並べたlistを返す。O(N)。\"\"\"\n        return [item[0] for item in reversed(self.front)] + [\n            item[0] for item in self.back\n        ]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"SWAGQueue(%r)\" % self.tolist()\n",
@@ -28161,96 +28165,96 @@
       "classes": [
         {
           "name": "SWAGQueue",
-          "summary": "キュー全体のモノイド積をpush・popと同じ償却計算量で保つSWAGを行うクラス。",
-          "description": "キュー全体のモノイド積をpush・popと同じ償却計算量で保つSWAGを行うクラス。",
+          "summary": "末尾へ追加・先頭から削除する列の全体を、順序を保って集約する。",
+          "description": "末尾へ追加・先頭から削除する列の全体を、順序を保って集約する。",
           "searchTerms": [
             "SWAGQueue",
             "SWAGQueue(op, identity)"
           ],
           "constructor": "SWAGQueue(op, identity)",
-          "constructorArguments": "op: 結合的な二項演算 op(left, right) · identity: 演算 op の単位元",
+          "constructorArguments": "op: op(left, right)で左側の列の集約値と右側の列の集約値を結合する。結合則を満たし、引数を書き換えないこと。交換則や逆演算は不要。 · identity: op(identity, x)=op(x, identity)=xとなる単位元。空のfoldがそのまま返す値。",
           "constructorArgumentDetails": [
             {
               "name": "op",
-              "description": "結合的な二項演算 op(left, right)"
+              "description": "op(left, right)で左側の列の集約値と右側の列の集約値を結合する。結合則を満たし、引数を書き換えないこと。交換則や逆演算は不要"
             },
             {
               "name": "identity",
-              "description": "演算 op の単位元"
+              "description": "op(identity, x)=op(x, identity)=xとなる単位元。空のfoldがそのまま返す値"
             }
           ],
           "constructorReturns": "SWAGQueue instance",
           "constructorReturnFormat": "SWAGQueue",
-          "constructorReturnDescription": "キュー全体のモノイド積をpush・popと同じ償却計算量で保つSWAGを行うクラス。",
-          "constructorCreates": "キュー全体のモノイド積をpush・popと同じ償却計算量で保つSWAGを行うクラス。",
-          "constructorComplexity": "実装依存",
+          "constructorReturnDescription": "空のキューを作る。appendで末尾に追加、popleftで先頭を削除し、foldで現在の全要素を集約できる。固定長の窓なら、追加後に長さを超えた分を先頭から取り除く。",
+          "constructorCreates": "空のキューを作る。appendで末尾に追加、popleftで先頭を削除し、foldで現在の全要素を集約できる。固定長の窓なら、追加後に長さを超えた分を先頭から取り除く。",
+          "constructorComplexity": "O(1)時間・空間。保持中の領域はO(N)。要素・集約値をO(1)サイズとする",
           "constructorSourceLine": 6,
           "methods": [
             {
               "name": "append",
               "kind": "method",
               "signature": "append(value)",
-              "summary": "要素を追加する。",
-              "description": "要素を追加する。",
+              "summary": "列の末尾へvalueを1個追加する。",
+              "description": "列の末尾へvalueを1個追加する。",
               "searchTerms": [
                 "append",
                 "append(value)"
               ],
-              "arguments": "value: 追加・設定・問い合わせる値",
+              "arguments": "value: opで集約できる要素。追加後は内容を書き換えない。",
               "argumentDetails": [
                 {
                   "name": "value",
-                  "description": "追加・設定・問い合わせる値"
+                  "description": "opで集約できる要素。追加後は内容を書き換えない。"
                 }
               ],
-              "returns": "None — 値は返さない。対象を直接更新する。",
+              "returns": "None — 値は返さない。既存の要素の順序は変えず、長さを1増やす。",
               "returnFormat": "None",
-              "returnDescription": "値は返さない。対象を直接更新する。",
-              "complexity": "償却 O(1) 回のop呼び出し",
+              "returnDescription": "値は返さない。既存の要素の順序は変えず、長さを1増やす。",
+              "complexity": "償却O(1+T)時間。opは高々1回。Tはopの時間",
               "sourceLine": 12
             },
             {
               "name": "popleft",
               "kind": "method",
               "signature": "popleft()",
-              "summary": "popleftを求める。",
-              "description": "popleftを求める。",
+              "summary": "列の先頭の1要素を取り除く。",
+              "description": "列の先頭の1要素を取り除く。",
               "searchTerms": [
                 "popleft",
                 "popleft()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "計算結果（入力型に依存） — 求めたpopleft。",
-              "returnFormat": "計算結果（入力型に依存）",
-              "returnDescription": "求めたpopleft。",
-              "complexity": "償却 O(1) 回のop呼び出し",
+              "returns": "object — 取り除いた要素そのもの。全体の集約値ではない。空ならIndexError。",
+              "returnFormat": "object",
+              "returnDescription": "取り除いた要素そのもの。全体の集約値ではない。空ならIndexError。",
+              "complexity": "償却O(1+T)時間、1回の最悪O(N(1+T))時間。Nは現在の要素数、Tはopの時間",
               "sourceLine": 18
             },
             {
               "name": "fold",
               "kind": "method",
               "signature": "fold()",
-              "summary": "queue全体を先頭から末尾へopで畳み込む。",
-              "description": "queue全体を先頭から末尾へopで畳み込む。",
+              "summary": "現在の全要素を先頭から末尾の順に集約する。",
+              "description": "現在の全要素を先頭から末尾の順に集約する。",
               "searchTerms": [
                 "fold",
                 "fold()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "object — op(...op(a[0], a[1]), ... , a[-1])。空ならidentity。",
+              "returns": "object — 現在の列をaとするとop(...op(a[0], a[1]), ..., a[-1])に等しい値。空ならidentity、1要素ならその要素。列を削除・変更しない。",
               "returnFormat": "object",
-              "returnDescription": "op(...op(a[0], a[1]), ... , a[-1])。空ならidentity。",
-              "complexity": "O(1) 回のop呼び出し",
+              "returnDescription": "現在の列をaとするとop(...op(a[0], a[1]), ..., a[-1])に等しい値。空ならidentity、1要素ならその要素。列を削除・変更しない。",
+              "complexity": "O(1+T)時間。opは高々1回。Tはopの時間",
               "sourceLine": 30
             },
             {
               "name": "__len__",
               "kind": "method",
               "signature": "__len__()",
-              "summary": "要素数を返す。",
-              "description": "要素数を返す。",
+              "summary": "現在の列の要素数を返す。",
+              "description": "現在の列の要素数を返す。",
               "searchTerms": [
                 "__len__",
                 "len",
@@ -28258,36 +28262,36 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "int — 要素数。",
+              "returns": "int — 追加済みで、まだ取り除いていない要素の個数。",
               "returnFormat": "int",
-              "returnDescription": "要素数。",
-              "complexity": "O(1)",
+              "returnDescription": "追加済みで、まだ取り除いていない要素の個数。",
+              "complexity": "O(1)時間",
               "sourceLine": 40
             },
             {
               "name": "tolist",
               "kind": "method",
               "signature": "tolist()",
-              "summary": "キューの先頭から順に要素を並べたlistを返す。O(N)。",
-              "description": "キューの先頭から順に要素を並べたlistを返す。O(N)。",
+              "summary": "現在の要素を先頭から末尾の順に取り出す。",
+              "description": "現在の要素を先頭から末尾の順に取り出す。",
               "searchTerms": [
                 "tolist",
                 "tolist()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "list[object] — キューの先頭から末尾までの要素列",
+              "returns": "list[object] — 長さlen(self)の新しいlist。result[0]が次のpopleftで取り除く要素。listは浅いコピーで、要素自体は共有する。",
               "returnFormat": "list[object]",
-              "returnDescription": "キューの先頭から末尾までの要素列",
-              "complexity": "O(N)",
+              "returnDescription": "長さlen(self)の新しいlist。result[0]が次のpopleftで取り除く要素。listは浅いコピーで、要素自体は共有する。",
+              "complexity": "O(N)時間・追加空間",
               "sourceLine": 43
             },
             {
               "name": "__str__",
               "kind": "method",
               "signature": "__str__()",
-              "summary": "文字列表現を返す。",
-              "description": "文字列表現を返す。",
+              "summary": "現在の列を文字列で表示する。",
+              "description": "現在の列を文字列で表示する。",
               "searchTerms": [
                 "__str__",
                 "str",
@@ -28295,18 +28299,18 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "str — str のインスタンス。",
+              "returns": "str — tolist()と同じ要素列の文字列表現。集約値や内部stackは表示しない。",
               "returnFormat": "str",
-              "returnDescription": "str のインスタンス。",
-              "complexity": "O(N)",
+              "returnDescription": "tolist()と同じ要素列の文字列表現。集約値や内部stackは表示しない。",
+              "complexity": "O(N+S)時間・追加空間。要素の文字列化が出力長に比例するとき。Sは出力文字数",
               "sourceLine": 49
             },
             {
               "name": "__repr__",
               "kind": "method",
               "signature": "__repr__()",
-              "summary": "デバッグ表示用の文字列を返す。",
-              "description": "デバッグ表示用の文字列を返す。",
+              "summary": "現在の列を型名付きで表示する。",
+              "description": "現在の列を型名付きで表示する。",
               "searchTerms": [
                 "__repr__",
                 "repr",
@@ -28314,10 +28318,10 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "list / 入力要素と同じ型 — デバッグ表示用の文字列。",
-              "returnFormat": "list / 入力要素と同じ型",
-              "returnDescription": "デバッグ表示用の文字列。",
-              "complexity": "O(N)",
+              "returns": "str — SWAGQueue([...])の形式。表示後も追加・削除・集約を続けられる。",
+              "returnFormat": "str",
+              "returnDescription": "SWAGQueue([...])の形式。表示後も追加・削除・集約を続けられる。",
+              "complexity": "O(N+S)時間・追加空間。要素の文字列化が出力長に比例するとき。Sは出力文字数",
               "sourceLine": 52
             }
           ]

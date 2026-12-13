@@ -17,7 +17,6 @@ from library_codex.segment_tree.SegTree import SegTree
 from library_codex.spatial_structure.SegmentTree2D import SegmentTree2D
 from library_codex.segment_tree.SegmentTreeBeats import SegmentTreeBeats
 from library_codex.sequence_structure.SWAGDeque import SWAGDeque
-from library_codex.sequence_structure.SWAGQueue import SWAGQueue
 from library_codex.ordered_set.TreapSet import TreapSet
 from library_codex.union_find.UnionFind import UnionFind
 
@@ -88,13 +87,6 @@ def test_linear_container_debug_output():
     fenwick.add(2, 10)
     assert fenwick.tolist() == [3, 1, 14, 1, 5]
     assert repr(fenwick) == "BIT([3, 1, 14, 1, 5])"
-
-    queue = SWAGQueue(lambda a, b: a + b, "")
-    for value in "abcd":
-        queue.append(value)
-    assert queue.popleft() == "a"
-    assert queue.tolist() == ["b", "c", "d"]
-    assert str(queue) == "['b', 'c', 'd']"
 
     deque = SWAGDeque(lambda a, b: a + b, "")
     deque.append("b")

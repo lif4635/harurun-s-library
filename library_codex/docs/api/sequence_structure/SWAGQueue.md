@@ -8,7 +8,7 @@ queue全体のmonoid積をpush・popと同じ償却計算量で保つSWAG。
 
 ## できること
 
-- `SWAGQueue`: queue全体のmonoid積をpush・popと同じ償却計算量で保つSWAGを扱う `SWAGQueue`。
+- `SWAGQueue`: 末尾へ追加・先頭から削除する列の全体を、順序を保って集約する。
 
 ## Import
 
@@ -18,19 +18,20 @@ from library_codex.sequence_structure.SWAGQueue import SWAGQueue
 
 ## Class `SWAGQueue`
 
-queue全体のmonoid積をpush・popと同じ償却計算量で保つSWAGを扱う `SWAGQueue`。
+末尾へ追加・先頭から削除する列の全体を、順序を保って集約する。
 
 - constructor: [`SWAGQueue(op, identity)`](../../../sequence_structure/SWAGQueue.py#L6)
-- 引数: `op`: 結合的な二項演算 `op(left, right)`<br>`identity`: 演算 `op` の単位元
+- 引数: `op`: op(left, right)で左側の列の集約値と右側の列の集約値を結合する。結合則を満たし、引数を書き換えないこと。交換則や逆演算は不要。<br>`identity`: op(identity, x)=op(x, identity)=xとなる単位元。空のfoldがそのまま返す値。
 - 返り値: `SWAGQueue` instance
-- 計算量: —
+- 計算量: O(1)時間・空間。保持中の領域はO(N)。要素・集約値をO(1)サイズとする
+- 作成後: 空のキューを作る。appendで末尾に追加、popleftで先頭を削除し、foldで現在の全要素を集約できる。固定長の窓なら、追加後に長さを超えた分を先頭から取り除く。
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
-| [`append(value)`](../../../sequence_structure/SWAGQueue.py#L12) | method | 要素を追加する。 | `value`: 追加・設定・問い合わせる値 | `None` | 償却 O(1) 回のop呼び出し |
-| [`popleft()`](../../../sequence_structure/SWAGQueue.py#L18) | method | popleftを求める。 | なし | `self.front.pop()[0]` | 償却 O(1) 回のop呼び出し |
-| [`fold()`](../../../sequence_structure/SWAGQueue.py#L30) | method | queue全体を先頭から末尾へopで畳み込む。 | なし | object — op(...op(a[0], a[1]), ... , a[-1])。空ならidentity。 | O(1) 回のop呼び出し |
-| [`__len__()`](../../../sequence_structure/SWAGQueue.py#L40) | method | len(obj)。 | なし | 要素数（int） | — |
-| [`tolist()`](../../../sequence_structure/SWAGQueue.py#L43) | method | queueの先頭から順に要素を並べたlistを返す。O(N)。 | なし | list[object] — queueの先頭から末尾までの要素列 | O(N) |
-| [`__str__()`](../../../sequence_structure/SWAGQueue.py#L49) | method | str(obj)・print(obj)で論理内容を表示する。 | なし | str instance | O(N) |
-| [`__repr__()`](../../../sequence_structure/SWAGQueue.py#L52) | method | 対話環境・debugger向けに型名付きで表示する。 | なし | 数値または入力要素型 `'SWAGQueue(%r)' % self.tolist()` | O(N) |
+| [`append(value)`](../../../sequence_structure/SWAGQueue.py#L12) | method | 列の末尾へvalueを1個追加する。 | `value`: opで集約できる要素。追加後は内容を書き換えない。 | None — 値は返さない。既存の要素の順序は変えず、長さを1増やす。 | 償却O(1+T)時間。opは高々1回。Tはopの時間 |
+| [`popleft()`](../../../sequence_structure/SWAGQueue.py#L18) | method | 列の先頭の1要素を取り除く。 | なし | object — 取り除いた要素そのもの。全体の集約値ではない。空ならIndexError。 | 償却O(1+T)時間、1回の最悪O(N(1+T))時間。Nは現在の要素数、Tはopの時間 |
+| [`fold()`](../../../sequence_structure/SWAGQueue.py#L30) | method | 現在の全要素を先頭から末尾の順に集約する。 | なし | object — 現在の列をaとするとop(...op(a[0], a[1]), ..., a[-1])に等しい値。空ならidentity、1要素ならその要素。列を削除・変更しない。 | O(1+T)時間。opは高々1回。Tはopの時間 |
+| [`__len__()`](../../../sequence_structure/SWAGQueue.py#L40) | method | 現在の列の要素数を返す。 | なし | int — 追加済みで、まだ取り除いていない要素の個数。 | O(1)時間 |
+| [`tolist()`](../../../sequence_structure/SWAGQueue.py#L43) | method | 現在の要素を先頭から末尾の順に取り出す。 | なし | list[object] — 長さlen(self)の新しいlist。result[0]が次のpopleftで取り除く要素。listは浅いコピーで、要素自体は共有する。 | O(N)時間・追加空間 |
+| [`__str__()`](../../../sequence_structure/SWAGQueue.py#L49) | method | 現在の列を文字列で表示する。 | なし | str — tolist()と同じ要素列の文字列表現。集約値や内部stackは表示しない。 | O(N+S)時間・追加空間。要素の文字列化が出力長に比例するとき。Sは出力文字数 |
+| [`__repr__()`](../../../sequence_structure/SWAGQueue.py#L52) | method | 現在の列を型名付きで表示する。 | なし | str — SWAGQueue([...])の形式。表示後も追加・削除・集約を続けられる。 | O(N+S)時間・追加空間。要素の文字列化が出力長に比例するとき。Sは出力文字数 |

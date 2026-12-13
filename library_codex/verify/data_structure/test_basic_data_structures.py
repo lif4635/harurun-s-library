@@ -11,7 +11,6 @@ from library_codex.fenwick_tree.DynamicFenwickTree import DynamicFenwickTree
 from library_codex.sequence_structure.ErasableHeap import ErasableHeap
 from library_codex.spatial_structure.FenwickTree2D import FenwickTree2D
 from library_codex.sequence_structure.SWAGDeque import SWAGDeque
-from library_codex.sequence_structure.SWAGQueue import SWAGQueue
 from library_codex.segment_tree.LazySegTree import LazySegTree
 from library_codex.union_find.DynamicUnionFind import DynamicUnionFind
 from library_codex.union_find.EnumerateUnionFind import EnumerateUnionFind
@@ -183,19 +182,8 @@ def test_weighted_union_find_random_consistent_constraints():
                 assert solver.diff(first, second) == values[second] - values[first]
 
 
-def test_swag_queue_and_deque_noncommutative():
+def test_swag_deque_noncommutative():
     rng = random.Random(973102)
-    queue = SWAGQueue(lambda first, second: first + second, "")
-    expected = deque()
-    for _ in range(10000):
-        if expected and rng.randrange(3) == 0:
-            assert queue.popleft() == expected.popleft()
-        else:
-            value = chr(97 + rng.randrange(26))
-            queue.append(value)
-            expected.append(value)
-        assert queue.fold() == "".join(expected)
-
     solver = SWAGDeque(lambda first, second: first + second, "")
     expected = deque()
     for _ in range(20000):

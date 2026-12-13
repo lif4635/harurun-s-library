@@ -4255,10 +4255,14 @@ COMPLEXITY_BY_MODULE.update({
         "__str__": "O(N)", "__repr__": "O(N)",
     },
     "sequence_structure/SWAGQueue.py": {
-        "append": "償却 O(1) 回のop呼び出し",
-        "popleft": "償却 O(1) 回のop呼び出し",
-        "fold": "O(1) 回のop呼び出し",
-        "__str__": "O(N)", "__repr__": "O(N)",
+        "SWAGQueue": "O(1)時間・空間。保持中の領域はO(N)。要素・集約値をO(1)サイズとする",
+        "append": "償却O(1+T)時間。opは高々1回。Tはopの時間",
+        "popleft": "償却O(1+T)時間、1回の最悪O(N(1+T))時間。Nは現在の要素数、Tはopの時間",
+        "fold": "O(1+T)時間。opは高々1回。Tはopの時間",
+        "__len__": "O(1)時間",
+        "tolist": "O(N)時間・追加空間",
+        "__str__": "O(N+S)時間・追加空間。要素の文字列化が出力長に比例するとき。Sは出力文字数",
+        "__repr__": "O(N+S)時間・追加空間。要素の文字列化が出力長に比例するとき。Sは出力文字数",
     },
     "sequence_structure/SkewHeap.py": {
         "new_node": "O(1)", "meld": "償却 O(log N)",
@@ -9317,6 +9321,28 @@ API_DETAILS_BY_SYMBOL[(_doubling_module, "Doubling", "jump_with_sum")] = {
         {"name": "total", "format": "number", "description": "steps回の移動で出発した頂点の値を、再訪分も含めて加えた合計。自動でmodは取らない。"},
     ),
 }
+
+_swag_module = "sequence_structure/SWAGQueue.py"
+CLASS_DETAILS_BY_SYMBOL[(_swag_module, "SWAGQueue")] = {
+    "description": "末尾へ追加・先頭から削除する列の全体を、順序を保って集約する。",
+    "argumentDescriptions": {
+        "op": "op(left, right)で左側の列の集約値と右側の列の集約値を結合する。結合則を満たし、引数を書き換えないこと。交換則や逆演算は不要。",
+        "identity": "op(identity, x)=op(x, identity)=xとなる単位元。空のfoldがそのまま返す値。",
+    },
+    "constructorCreates": "空のキューを作る。appendで末尾に追加、popleftで先頭を削除し、foldで現在の全要素を集約できる。固定長の窓なら、追加後に長さを超えた分を先頭から取り除く。",
+}
+for _method, _description, _format, _returns, _arguments in (
+    ("append", "列の末尾へvalueを1個追加する。", "None", "値は返さない。既存の要素の順序は変えず、長さを1増やす。", {"value": "opで集約できる要素。追加後は内容を書き換えない。"}),
+    ("popleft", "列の先頭の1要素を取り除く。", "object", "取り除いた要素そのもの。全体の集約値ではない。空ならIndexError。", {}),
+    ("fold", "現在の全要素を先頭から末尾の順に集約する。", "object", "現在の列をaとするとop(...op(a[0], a[1]), ..., a[-1])に等しい値。空ならidentity、1要素ならその要素。列を削除・変更しない。", {}),
+    ("__len__", "現在の列の要素数を返す。", "int", "追加済みで、まだ取り除いていない要素の個数。", {}),
+    ("tolist", "現在の要素を先頭から末尾の順に取り出す。", "list[object]", "長さlen(self)の新しいlist。result[0]が次のpopleftで取り除く要素。listは浅いコピーで、要素自体は共有する。", {}),
+    ("__str__", "現在の列を文字列で表示する。", "str", "tolist()と同じ要素列の文字列表現。集約値や内部stackは表示しない。", {}),
+    ("__repr__", "現在の列を型名付きで表示する。", "str", "SWAGQueue([...])の形式。表示後も追加・削除・集約を続けられる。", {}),
+):
+    API_DETAILS_BY_SYMBOL[(_swag_module, "SWAGQueue", _method)] = {
+        "description": _description, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": _arguments,
+    }
 
 _range_sum_module = "fenwick_tree/RangeAddRangeSum.py"
 CLASS_DETAILS_BY_SYMBOL[(_range_sum_module, "RangeAddRangeSum")] = {
