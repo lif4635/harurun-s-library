@@ -4,11 +4,11 @@
 区間加算と区間和を2本のFenwick Treeで処理する構造。
 
 - source: [`fenwick_tree/RangeAddRangeSum.py`](../../../fenwick_tree/RangeAddRangeSum.py)
-- 公開API: function 0、class 1、method/property 4（Python protocol 0を含む）
+- 公開API: function 0、class 1、method/property 8（Python protocol 3を含む）
 
 ## できること
 
-- `RangeAddRangeSum`: 区間加算と区間和を2本のFenwick Treeで処理する構造を扱う `RangeAddRangeSum`。
+- `RangeAddRangeSum`: 固定長の数値列に対する区間加算と区間和を管理する。
 
 ## Import
 
@@ -18,16 +18,21 @@ from library_codex.fenwick_tree.RangeAddRangeSum import RangeAddRangeSum
 
 ## Class `RangeAddRangeSum`
 
-区間加算と区間和を2本のFenwick Treeで処理する構造を扱う `RangeAddRangeSum`。
+固定長の数値列に対する区間加算と区間和を管理する。
 
 - constructor: [`RangeAddRangeSum(values)`](../../../fenwick_tree/RangeAddRangeSum.py#L8)
-- 引数: `values`: 初期値のiterable。整数ならsizeを表す場合がある
+- 引数: `values`: 整数Nなら長さNのゼロ列、iterableならその数値列で初期化する。Nは0以上。加減算と整数倍ができる数値を使う。
 - 返り値: `RangeAddRangeSum` instance
-- 計算量: —
+- 計算量: O(N)時間・空間。Nは要素数
+- 作成後: addで区間へ同じ値を加算し、sumで区間和、prefix_sumで先頭からの和、getで現在の1要素を取得できる。tolistで全要素を確認できる。長さは固定。
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
-| [`add(left, right, value)`](../../../fenwick_tree/RangeAddRangeSum.py#L26) | method | 半開区間 [left, right) の各要素へvalueを加える。 | `left`: 半開区間の左端（含む）<br>`right`: 半開区間の右端（含まない）<br>`value`: 追加・設定・問い合わせる値 | `None` | O(log N) |
-| [`prefix_sum(right)`](../../../fenwick_tree/RangeAddRangeSum.py#L36) | method | 半開区間 [0, right) の総和を返す。 | `right`: 半開区間の右端（含まない） | prefixの和（入力要素型） | O(log N) |
-| [`sum(left, right)`](../../../fenwick_tree/RangeAddRangeSum.py#L42) | method | 半開区間 [left, right) の値を集約して返す。 | `left`: 半開区間の左端（含む）<br>`right`: 半開区間の右端（含まない） | 区間・集合の和（入力要素型） | O(log N) |
-| [`get(index)`](../../../fenwick_tree/RangeAddRangeSum.py#L47) | method | index番目に格納されている値を返す。 | `index`: 位置 | 指定対象に格納された値・edge object | O(log N) |
+| [`add(left, right, value)`](../../../fenwick_tree/RangeAddRangeSum.py#L33) | method | 半開区間[left, right)の各要素へvalueを加える。 | `left`: 含む左端。0 <= left <= right <= len(self)。<br>`right`: 含まない右端。<br>`value`: 区間内の各要素への加算量。負数なら減算。 | None — 値は返さない。区間内だけを更新する。left=rightなら何もしない。 | O(log(N+2))時間・O(1)追加空間 |
+| [`prefix_sum(right)`](../../../fenwick_tree/RangeAddRangeSum.py#L43) | method | 現在の列の先頭からright未満までを合計する。 | `right`: 0 <= right <= len(self)。右端は含まない。 | number — 半開区間[0, right)の要素の合計。right=0なら0、right=len(self)なら全体の和。 | O(log(N+2))時間・O(1)追加空間 |
+| [`sum(left, right)`](../../../fenwick_tree/RangeAddRangeSum.py#L49) | method | 現在の列の半開区間[left, right)を合計する。 | `left`: 含む左端。0 <= left <= right <= len(self)。<br>`right`: 含まない右端。 | number — 左端を含み、右端を含まない区間の要素の合計。left=rightなら0。 | O(log(N+2))時間・O(1)追加空間 |
+| [`get(index)`](../../../fenwick_tree/RangeAddRangeSum.py#L54) | method | 区間加算を反映したindex番目の値を取得する。 | `index`: 0 <= index < len(self)。 | number — 現在の配列の1要素。sum(index, index+1)と同じ。 | O(log(N+2))時間・O(1)追加空間 |
+| [`__len__()`](../../../fenwick_tree/RangeAddRangeSum.py#L57) | method | 列の要素数を取得する。 | なし | int — 構築時の長さN。更新しても変わらない。 | O(1) |
+| [`tolist()`](../../../fenwick_tree/RangeAddRangeSum.py#L60) | method | 区間加算を反映した全要素を添字順で取得する。 | なし | list[number] — 長さNの新しいlist。result[i]はget(i)と同じ現在値。返したlistの要素を置き換えても元の列は変わらない。 | O(N)時間・追加空間 |
+| [`__str__()`](../../../fenwick_tree/RangeAddRangeSum.py#L69) | method | 現在の配列を文字列で表示する。 | なし | str — tolist()と同じ配列の文字列表現。内部の差分配列ではない。状態を変更しない。 | O(N+S)時間・追加空間。Sは出力文字数 |
+| [`__repr__()`](../../../fenwick_tree/RangeAddRangeSum.py#L72) | method | 現在の配列を型名付きで表示する。 | なし | str — RangeAddRangeSum([...])の形式。状態を変更しない。 | O(N+S)時間・追加空間。Sは出力文字数 |

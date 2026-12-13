@@ -16,12 +16,19 @@ class RangeAddRangeSum:
         self.first = BIT(n + 1)
         self.second = BIT(n + 1)
         if values is not None:
+            first = self.first.data
+            second = self.second.data
             previous = 0
-            for index, value in enumerate(values):
+            for index, value in enumerate(values, 1):
                 delta = value - previous
-                self.first.add(index, delta)
-                self.second.add(index, delta * index)
+                first[index] = delta
+                second[index] = delta * (index - 1)
                 previous = value
+            for index in range(1, n + 2):
+                parent = index + (index & -index)
+                if parent <= n + 1:
+                    first[parent] += first[index]
+                    second[parent] += second[index]
 
     def add(self, left, right, value):
         if left >= right:
@@ -46,3 +53,21 @@ class RangeAddRangeSum:
 
     def get(self, index):
         return self.sum(index, index + 1)
+
+    def __len__(self):
+        return self.n
+
+    def tolist(self):
+        values = self.first.tolist()
+        values.pop()
+        total = 0
+        for index, delta in enumerate(values):
+            total += delta
+            values[index] = total
+        return values
+
+    def __str__(self):
+        return str(self.tolist())
+
+    def __repr__(self):
+        return "RangeAddRangeSum(%r)" % self.tolist()

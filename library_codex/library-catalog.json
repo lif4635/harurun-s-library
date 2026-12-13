@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-13T02:09:44+00:00",
+  "generatedAt": "2026-12-13T10:13:13+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "b13500e376c536a8591368b66979ad786318f00dc947e7cada8c794cfee57fc5",
-  "inputStamp": "324261852515a21fe7470f5010348dfa70ce2a267d41092c2b26688f3d95a1d2",
+  "sourceFingerprint": "8a420869a1dc1b5844d9f7b1a2cd835791e69b6d8f112286e0c0c8e4d57973b5",
+  "inputStamp": "406837dae262e0dba5f37f6ef6f8db59bc96aa93a62a953acc5803a85a5ecd73",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 423,
-    "articles": 146,
+    "articles": 147,
     "functions": 554,
     "classes": 250,
-    "methods": 1609,
+    "methods": 1613,
     "tests": 1475
   },
   "categories": [
@@ -124,7 +124,7 @@
       "modules": 3,
       "functions": 0,
       "classes": 3,
-      "methods": 19
+      "methods": 23
     },
     {
       "slug": "union_find",
@@ -18380,9 +18380,13 @@
       "modulePath": "library_codex.fenwick_tree.RangeAddRangeSum",
       "summary": "区間加算と区間和を2本のFenwick Treeで処理する構造。",
       "capabilities": [
-        "RangeAddRangeSum: 区間加算と区間和を2本のFenwick Treeで処理する構造を行うクラス。"
+        "RangeAddRangeSum: 固定長の数値列に対する区間加算と区間和を管理する。"
       ],
-      "article": null,
+      "article": {
+        "title": "区間に同じ値を加え、区間の合計を求める",
+        "markdown": "## 主な機能\n\n固定長の数値列に対して、半開区間の全要素へ同じ値を加える操作と、区間の合計を求める操作を扱う。1点ずつしか加算しない場合は`BIT`で足りるが、連続する範囲をまとめて増減したい場合に使える。\n\n`RangeAddRangeSum(values)`へ初期配列を渡す。整数Nなら長さNのゼロ列を作る。構築はO(N)時間・空間。区間加算・区間和・1点取得はそれぞれO(log(N+2))時間。加減算と整数倍をO(1)とした計算量。\n\n## 使い方\n\n```python\nfrom library_codex.fenwick_tree.RangeAddRangeSum import RangeAddRangeSum\n\nvalues = RangeAddRangeSum([2, -1, 4, 5])\nvalues.add(1, 3, 4)\ncurrent = values.tolist()\nmiddle = values.sum(1, 3)\nprefix = values.prefix_sum(3)\nlast = values.get(3)\nempty = values.sum(2, 2)\n```\n\n- `current`は`[2, 3, 8, 5]`。添字1・2に4を加え、右端の添字3は変えない。\n- `middle`は11。半開区間`[1, 3)`の合計`3 + 8`。\n- `prefix`は13。半開区間`[0, 3)`の合計`2 + 3 + 8`。\n- `last`は5。`get`は現在の1要素の値を返す。\n- `empty`は0。空区間の合計。\n\n`add`は値を返さず、保持する列を更新する。`len(values)`は列の長さ。`tolist()`は更新済みの全要素をO(N)で返し、`str`・`repr`でも同じ配列を確認できる。\n\n## 仕組み\n\n隣り合う要素の差と、その差に添字を掛けた値を2本のBITで保持する。先頭r個の和は次の式で得られる。\n\n$$\nd_0=a_0,\\qquad d_i=a_i-a_{i-1},\\qquad\n\\sum_{i=0}^{r-1}a_i\n=r\\sum_{i=0}^{r-1}d_i-\\sum_{i=0}^{r-1}i\\,d_i\n$$\n\n区間加算は両端の差分を更新する。初期化では差分を先に並べ、BITの親へまとめて集約するため、全要素に1回ずつ加算するO(N log N)の構築は行わない。\n\n## 注意点\n\n- 範囲は`0 <= left <= right <= len(values)`。右端は含まない。負の添字や範囲外は使わない。\n- `get`には存在する要素の添字を渡す。長さ0なら取得できる要素はない。\n- 区間への代入、区間min/max、列の長さの変更は扱わない。\n- 負の値も加算できる。自動でmodは取らない。巨大な整数では加減算・乗算自体のコストもかかる。\n- 浮動小数点数では集約順による丸め誤差がある。整数や有理数のような厳密な数値とは区別する。\n- 初期配列を書き換えても構造内の値は変わらない。`tolist()`が返したlistの要素を置き換えても、構造内の値は変わらない。\n- `first`・`second`は内部の差分を保持するBIT。通常の配列の値として直接読み書きしない。",
+        "sourcePath": "library_codex/docs/articles/fenwick_tree/RangeAddRangeSum.md"
+      },
       "searchTerms": [
         "RangeAddRangeSum",
         "Range Add Range Sum",
@@ -18393,148 +18397,223 @@
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/fenwick_tree/RangeAddRangeSum.py",
-      "inputFingerprint": "2c0b11bd80c03907cc5bc745eef07e6fb46c416e1cf0eb2c4b9519bfd2fa1201",
+      "inputFingerprint": "fca2ba3e056f864dfa974790bc64c8c6f9e34e16600616e7b729713f9a6a8200",
       "importCode": "from library_codex.fenwick_tree.RangeAddRangeSum import RangeAddRangeSum",
-      "sourceCode": "\"\"\"区間加算と区間和を2本のFenwick Treeで処理する構造。\"\"\"\n\nfrom library_codex.fenwick_tree.BIT import BIT\n\nclass RangeAddRangeSum:\n    __slots__ = (\"n\", \"first\", \"second\")\n\n    def __init__(self, values):\n        if isinstance(values, int):\n            n = values\n            values = None\n        else:\n            values = list(values)\n            n = len(values)\n        self.n = n\n        self.first = BIT(n + 1)\n        self.second = BIT(n + 1)\n        if values is not None:\n            previous = 0\n            for index, value in enumerate(values):\n                delta = value - previous\n                self.first.add(index, delta)\n                self.second.add(index, delta * index)\n                previous = value\n\n    def add(self, left, right, value):\n        if left >= right:\n            return\n        self.first.add(left, value)\n        self.first.add(right, -value)\n        self.second.add(left, value * left)\n        self.second.add(right, -value * right)\n\n    range_add = add\n\n    def prefix_sum(self, right):\n        return (\n            self.first.sum0(right) * right\n            - self.second.sum0(right)\n        )\n\n    def sum(self, left, right):\n        return self.prefix_sum(right) - self.prefix_sum(left)\n\n    prod = sum\n\n    def get(self, index):\n        return self.sum(index, index + 1)\n",
-      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: fenwick_tree/BIT.py\n\"\"\"一点加算・prefix和・区間和を対数時間で扱うBIT。\"\"\"\n\nclass BIT:\n    __slots__ = ('n', 'data')\n\n    def __init__(self, n):\n        if isinstance(n, int):\n            if n < 0:\n                raise ValueError('size must be nonnegative')\n            self.n = n\n            self.data = [0] * (n + 1)\n        else:\n            values = list(n)\n            self.n = len(values)\n            self.build(values)\n\n    def build(self, arr):\n        \"\"\"長さnのarrで全要素を置き換える。O(n)。\"\"\"\n        data = [0]\n        data.extend(arr)\n        n = self.n\n        if len(data) != n + 1:\n            raise ValueError('arr must have length n')\n        for i in range(1, n + 1):\n            parent = i + (i & -i)\n            if parent <= n:\n                data[parent] += data[i]\n        self.data = data\n\n    def add(self, p, x):\n        \"\"\"a[p]へxを加える。\"\"\"\n        p += 1\n        data = self.data\n        while p <= self.n:\n            data[p] += x\n            p += p & -p\n\n    def sum0(self, r):\n        \"\"\"半開区間[0, r)の和を返す。\"\"\"\n        result = 0\n        data = self.data\n        while r:\n            result += data[r]\n            r &= r - 1\n        return result\n\n    def sum(self, l, r):\n        \"\"\"半開区間[l, r)の和を返す。\"\"\"\n        return self.sum0(r) - self.sum0(l)\n\n    def get(self, p):\n        \"\"\"a[p]を返す。\"\"\"\n        return self.sum(p, p + 1)\n\n    def set(self, index, value):\n        \"\"\"a[index]をvalueへ置き換える。\"\"\"\n        self.add(index, value - self.get(index))\n\n    def bisect_left(self, w):\n        \"\"\"sum0(r) >= wとなる最小のr。なければn+1。要素は非負。\"\"\"\n        if w <= 0:\n            return 0\n        index = 0\n        step = 1 << self.n.bit_length() - 1 if self.n else 0\n        bit = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and bit[next_index] < w:\n                w -= bit[next_index]\n                index = next_index\n            step >>= 1\n        return index + 1\n\n    def bisect_right(self, w):\n        \"\"\"sum0(r) <= wとなる最大のrを返す。wと要素は非負。\"\"\"\n        if w < 0:\n            raise ValueError('w must be nonnegative')\n        index = 0\n        step = 1 << self.n.bit_length() - 1 if self.n else 0\n        data = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and data[next_index] <= w:\n                w -= data[next_index]\n                index = next_index\n            step >>= 1\n        return index\n\n    def __len__(self):\n        return self.n\n\n    def tolist(self):\n        \"\"\"現在の要素列をlistで返す。O(N)。\"\"\"\n        values = self.data[1:]\n        for index in range(self.n, 0, -1):\n            parent = index + (index & -index)\n            if parent <= self.n:\n                values[parent - 1] -= values[index - 1]\n        return values\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'BIT(%r)' % self.tolist()\n\n# 本体\n\"\"\"区間加算と区間和を2本のFenwick Treeで処理する構造。\"\"\"\n\nclass RangeAddRangeSum:\n    __slots__ = ('n', 'first', 'second')\n\n    def __init__(self, values):\n        if isinstance(values, int):\n            n = values\n            values = None\n        else:\n            values = list(values)\n            n = len(values)\n        self.n = n\n        self.first = BIT(n + 1)\n        self.second = BIT(n + 1)\n        if values is not None:\n            previous = 0\n            for index, value in enumerate(values):\n                delta = value - previous\n                self.first.add(index, delta)\n                self.second.add(index, delta * index)\n                previous = value\n\n    def add(self, left, right, value):\n        if left >= right:\n            return\n        self.first.add(left, value)\n        self.first.add(right, -value)\n        self.second.add(left, value * left)\n        self.second.add(right, -value * right)\n    range_add = add\n\n    def prefix_sum(self, right):\n        return self.first.sum0(right) * right - self.second.sum0(right)\n\n    def sum(self, left, right):\n        return self.prefix_sum(right) - self.prefix_sum(left)\n    prod = sum\n\n    def get(self, index):\n        return self.sum(index, index + 1)\n",
+      "sourceCode": "\"\"\"区間加算と区間和を2本のFenwick Treeで処理する構造。\"\"\"\n\nfrom library_codex.fenwick_tree.BIT import BIT\n\nclass RangeAddRangeSum:\n    __slots__ = (\"n\", \"first\", \"second\")\n\n    def __init__(self, values):\n        if isinstance(values, int):\n            n = values\n            values = None\n        else:\n            values = list(values)\n            n = len(values)\n        self.n = n\n        self.first = BIT(n + 1)\n        self.second = BIT(n + 1)\n        if values is not None:\n            first = self.first.data\n            second = self.second.data\n            previous = 0\n            for index, value in enumerate(values, 1):\n                delta = value - previous\n                first[index] = delta\n                second[index] = delta * (index - 1)\n                previous = value\n            for index in range(1, n + 2):\n                parent = index + (index & -index)\n                if parent <= n + 1:\n                    first[parent] += first[index]\n                    second[parent] += second[index]\n\n    def add(self, left, right, value):\n        if left >= right:\n            return\n        self.first.add(left, value)\n        self.first.add(right, -value)\n        self.second.add(left, value * left)\n        self.second.add(right, -value * right)\n\n    range_add = add\n\n    def prefix_sum(self, right):\n        return (\n            self.first.sum0(right) * right\n            - self.second.sum0(right)\n        )\n\n    def sum(self, left, right):\n        return self.prefix_sum(right) - self.prefix_sum(left)\n\n    prod = sum\n\n    def get(self, index):\n        return self.sum(index, index + 1)\n\n    def __len__(self):\n        return self.n\n\n    def tolist(self):\n        values = self.first.tolist()\n        values.pop()\n        total = 0\n        for index, delta in enumerate(values):\n            total += delta\n            values[index] = total\n        return values\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"RangeAddRangeSum(%r)\" % self.tolist()\n",
+      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: fenwick_tree/BIT.py\n\"\"\"一点加算・prefix和・区間和を対数時間で扱うBIT。\"\"\"\n\nclass BIT:\n    __slots__ = ('n', 'data')\n\n    def __init__(self, n):\n        if isinstance(n, int):\n            if n < 0:\n                raise ValueError('size must be nonnegative')\n            self.n = n\n            self.data = [0] * (n + 1)\n        else:\n            values = list(n)\n            self.n = len(values)\n            self.build(values)\n\n    def build(self, arr):\n        \"\"\"長さnのarrで全要素を置き換える。O(n)。\"\"\"\n        data = [0]\n        data.extend(arr)\n        n = self.n\n        if len(data) != n + 1:\n            raise ValueError('arr must have length n')\n        for i in range(1, n + 1):\n            parent = i + (i & -i)\n            if parent <= n:\n                data[parent] += data[i]\n        self.data = data\n\n    def add(self, p, x):\n        \"\"\"a[p]へxを加える。\"\"\"\n        p += 1\n        data = self.data\n        while p <= self.n:\n            data[p] += x\n            p += p & -p\n\n    def sum0(self, r):\n        \"\"\"半開区間[0, r)の和を返す。\"\"\"\n        result = 0\n        data = self.data\n        while r:\n            result += data[r]\n            r &= r - 1\n        return result\n\n    def sum(self, l, r):\n        \"\"\"半開区間[l, r)の和を返す。\"\"\"\n        return self.sum0(r) - self.sum0(l)\n\n    def get(self, p):\n        \"\"\"a[p]を返す。\"\"\"\n        return self.sum(p, p + 1)\n\n    def set(self, index, value):\n        \"\"\"a[index]をvalueへ置き換える。\"\"\"\n        self.add(index, value - self.get(index))\n\n    def bisect_left(self, w):\n        \"\"\"sum0(r) >= wとなる最小のr。なければn+1。要素は非負。\"\"\"\n        if w <= 0:\n            return 0\n        index = 0\n        step = 1 << self.n.bit_length() - 1 if self.n else 0\n        bit = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and bit[next_index] < w:\n                w -= bit[next_index]\n                index = next_index\n            step >>= 1\n        return index + 1\n\n    def bisect_right(self, w):\n        \"\"\"sum0(r) <= wとなる最大のrを返す。wと要素は非負。\"\"\"\n        if w < 0:\n            raise ValueError('w must be nonnegative')\n        index = 0\n        step = 1 << self.n.bit_length() - 1 if self.n else 0\n        data = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and data[next_index] <= w:\n                w -= data[next_index]\n                index = next_index\n            step >>= 1\n        return index\n\n    def __len__(self):\n        return self.n\n\n    def tolist(self):\n        \"\"\"現在の要素列をlistで返す。O(N)。\"\"\"\n        values = self.data[1:]\n        for index in range(self.n, 0, -1):\n            parent = index + (index & -index)\n            if parent <= self.n:\n                values[parent - 1] -= values[index - 1]\n        return values\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'BIT(%r)' % self.tolist()\n\n# 本体\n\"\"\"区間加算と区間和を2本のFenwick Treeで処理する構造。\"\"\"\n\nclass RangeAddRangeSum:\n    __slots__ = ('n', 'first', 'second')\n\n    def __init__(self, values):\n        if isinstance(values, int):\n            n = values\n            values = None\n        else:\n            values = list(values)\n            n = len(values)\n        self.n = n\n        self.first = BIT(n + 1)\n        self.second = BIT(n + 1)\n        if values is not None:\n            first = self.first.data\n            second = self.second.data\n            previous = 0\n            for index, value in enumerate(values, 1):\n                delta = value - previous\n                first[index] = delta\n                second[index] = delta * (index - 1)\n                previous = value\n            for index in range(1, n + 2):\n                parent = index + (index & -index)\n                if parent <= n + 1:\n                    first[parent] += first[index]\n                    second[parent] += second[index]\n\n    def add(self, left, right, value):\n        if left >= right:\n            return\n        self.first.add(left, value)\n        self.first.add(right, -value)\n        self.second.add(left, value * left)\n        self.second.add(right, -value * right)\n    range_add = add\n\n    def prefix_sum(self, right):\n        return self.first.sum0(right) * right - self.second.sum0(right)\n\n    def sum(self, left, right):\n        return self.prefix_sum(right) - self.prefix_sum(left)\n    prod = sum\n\n    def get(self, index):\n        return self.sum(index, index + 1)\n\n    def __len__(self):\n        return self.n\n\n    def tolist(self):\n        values = self.first.tolist()\n        values.pop()\n        total = 0\n        for index, delta in enumerate(values):\n            total += delta\n            values[index] = total\n        return values\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'RangeAddRangeSum(%r)' % self.tolist()\n",
       "bundledDependencies": [
         "library_codex.fenwick_tree.BIT"
       ],
       "counts": {
         "functions": 0,
         "classes": 1,
-        "methods": 4
+        "methods": 8
       },
       "functions": [],
       "classes": [
         {
           "name": "RangeAddRangeSum",
-          "summary": "区間加算と区間和を2本のFenwick Treeで処理する構造を行うクラス。",
-          "description": "区間加算と区間和を2本のFenwick Treeで処理する構造を行うクラス。",
+          "summary": "固定長の数値列に対する区間加算と区間和を管理する。",
+          "description": "固定長の数値列に対する区間加算と区間和を管理する。",
           "searchTerms": [
             "RangeAddRangeSum",
             "Range Add Range Sum",
             "RangeAddRangeSum(values)"
           ],
           "constructor": "RangeAddRangeSum(values)",
-          "constructorArguments": "values: 初期値のiterable。整数ならsizeを表す場合がある",
+          "constructorArguments": "values: 整数Nなら長さNのゼロ列、iterableならその数値列で初期化する。Nは0以上。加減算と整数倍ができる数値を使う。",
           "constructorArgumentDetails": [
             {
               "name": "values",
-              "description": "初期値の反復可能オブジェクト。整数ならsizeを表す場合がある"
+              "description": "整数Nなら長さNのゼロ列、反復可能オブジェクトならその数値列で初期化する。Nは0以上。加減算と整数倍ができる数値を使う"
             }
           ],
           "constructorReturns": "RangeAddRangeSum instance",
           "constructorReturnFormat": "RangeAddRangeSum",
-          "constructorReturnDescription": "区間加算と区間和を2本のFenwick Treeで処理する構造を行うクラス。",
-          "constructorCreates": "区間加算と区間和を2本のFenwick Treeで処理する構造を行うクラス。",
-          "constructorComplexity": "実装依存",
+          "constructorReturnDescription": "addで区間へ同じ値を加算し、sumで区間和、prefix_sumで先頭からの和、getで現在の1要素を取得できる。tolistで全要素を確認できる。長さは固定。",
+          "constructorCreates": "addで区間へ同じ値を加算し、sumで区間和、prefix_sumで先頭からの和、getで現在の1要素を取得できる。tolistで全要素を確認できる。長さは固定。",
+          "constructorComplexity": "O(N)時間・空間。Nは要素数",
           "constructorSourceLine": 8,
           "methods": [
             {
               "name": "add",
               "kind": "method",
               "signature": "add(left, right, value)",
-              "summary": "半開区間 $[\\mathrm{left},\\mathrm{right})$ の各要素にvalueを加える。",
-              "description": "半開区間 $[\\mathrm{left},\\mathrm{right})$ の各要素にvalueを加える。",
+              "summary": "半開区間[left, right)の各要素へvalueを加える。",
+              "description": "半開区間[left, right)の各要素へvalueを加える。",
               "searchTerms": [
                 "add",
                 "add(left, right, value)"
               ],
-              "arguments": "left: 半開区間の左端（含む） · right: 半開区間の右端（含まない） · value: 追加・設定・問い合わせる値",
+              "arguments": "left: 含む左端。0 <= left <= right <= len(self)。 · right: 含まない右端。 · value: 区間内の各要素への加算量。負数なら減算。",
               "argumentDetails": [
                 {
                   "name": "left",
-                  "description": "半開区間の左端（含む）"
+                  "description": "含む左端。0 <= left <= right <= len(self)。"
                 },
                 {
                   "name": "right",
-                  "description": "半開区間の右端（含まない）"
+                  "description": "含まない右端。"
                 },
                 {
                   "name": "value",
-                  "description": "追加・設定・問い合わせる値"
+                  "description": "区間内の各要素への加算量。負数なら減算。"
                 }
               ],
-              "returns": "None — 値は返さない。対象を直接更新する。",
+              "returns": "None — 値は返さない。区間内だけを更新する。left=rightなら何もしない。",
               "returnFormat": "None",
-              "returnDescription": "値は返さない。対象を直接更新する。",
-              "complexity": "O(log N)",
-              "sourceLine": 26
+              "returnDescription": "値は返さない。区間内だけを更新する。left=rightなら何もしない。",
+              "complexity": "O(log(N+2))時間・O(1)追加空間",
+              "sourceLine": 33
             },
             {
               "name": "prefix_sum",
               "kind": "method",
               "signature": "prefix_sum(right)",
-              "summary": "接頭区間 $[0,\\mathrm{right})$ の和 $\\sum_{i=0}^{\\mathrm{right}-1}a_i$ を返す。",
-              "description": "接頭区間 $[0,\\mathrm{right})$ の和 $\\sum_{i=0}^{\\mathrm{right}-1}a_i$ を返す。",
+              "summary": "現在の列の先頭からright未満までを合計する。",
+              "description": "現在の列の先頭からright未満までを合計する。",
               "searchTerms": [
                 "prefix_sum",
                 "prefix sum",
                 "prefix_sum(right)"
               ],
-              "arguments": "right: 半開区間の右端（含まない）",
+              "arguments": "right: 0 <= right <= len(self)。右端は含まない。",
               "argumentDetails": [
                 {
                   "name": "right",
-                  "description": "半開区間の右端（含まない）"
+                  "description": "0 <= right <= len(self)。右端は含まない。"
                 }
               ],
-              "returns": "int / float — $\\sum_{i=0}^{\\mathrm{right}-1}a_i$。",
-              "returnFormat": "int / float",
-              "returnDescription": "$\\sum_{i=0}^{\\mathrm{right}-1}a_i$。",
-              "complexity": "O(log N)",
-              "sourceLine": 36
+              "returns": "number — 半開区間[0, right)の要素の合計。right=0なら0、right=len(self)なら全体の和。",
+              "returnFormat": "number",
+              "returnDescription": "半開区間[0, right)の要素の合計。right=0なら0、right=len(self)なら全体の和。",
+              "complexity": "O(log(N+2))時間・O(1)追加空間",
+              "sourceLine": 43
             },
             {
               "name": "sum",
               "kind": "method",
               "signature": "sum(left, right)",
-              "summary": "半開区間 $[\\mathrm{left},\\mathrm{right})$ の和 $\\sum_{i=\\mathrm{left}}^{\\mathrm{right}-1}a_i$ を返す。",
-              "description": "半開区間 $[\\mathrm{left},\\mathrm{right})$ の和 $\\sum_{i=\\mathrm{left}}^{\\mathrm{right}-1}a_i$ を返す。",
+              "summary": "現在の列の半開区間[left, right)を合計する。",
+              "description": "現在の列の半開区間[left, right)を合計する。",
               "searchTerms": [
                 "sum",
                 "sum(left, right)"
               ],
-              "arguments": "left: 半開区間の左端（含む） · right: 半開区間の右端（含まない）",
+              "arguments": "left: 含む左端。0 <= left <= right <= len(self)。 · right: 含まない右端。",
               "argumentDetails": [
                 {
                   "name": "left",
-                  "description": "半開区間の左端（含む）"
+                  "description": "含む左端。0 <= left <= right <= len(self)。"
                 },
                 {
                   "name": "right",
-                  "description": "半開区間の右端（含まない）"
+                  "description": "含まない右端。"
                 }
               ],
-              "returns": "int / float — $\\sum_{i=\\mathrm{left}}^{\\mathrm{right}-1}a_i$。",
-              "returnFormat": "int / float",
-              "returnDescription": "$\\sum_{i=\\mathrm{left}}^{\\mathrm{right}-1}a_i$。",
-              "complexity": "O(log N)",
-              "sourceLine": 42
+              "returns": "number — 左端を含み、右端を含まない区間の要素の合計。left=rightなら0。",
+              "returnFormat": "number",
+              "returnDescription": "左端を含み、右端を含まない区間の要素の合計。left=rightなら0。",
+              "complexity": "O(log(N+2))時間・O(1)追加空間",
+              "sourceLine": 49
             },
             {
               "name": "get",
               "kind": "method",
               "signature": "get(index)",
-              "summary": "位置indexにある値 $a_{\\mathrm{index}}$ を返す。",
-              "description": "位置indexにある値 $a_{\\mathrm{index}}$ を返す。",
+              "summary": "区間加算を反映したindex番目の値を取得する。",
+              "description": "区間加算を反映したindex番目の値を取得する。",
               "searchTerms": [
                 "get",
                 "get(index)"
               ],
-              "arguments": "index: 位置",
+              "arguments": "index: 0 <= index < len(self)。",
               "argumentDetails": [
                 {
                   "name": "index",
-                  "description": "位置"
+                  "description": "0 <= index < len(self)。"
                 }
               ],
-              "returns": "int / float — 位置indexにある値 $a_{\\mathrm{index}}$。",
-              "returnFormat": "int / float",
-              "returnDescription": "位置indexにある値 $a_{\\mathrm{index}}$。",
-              "complexity": "O(log N)",
-              "sourceLine": 47
+              "returns": "number — 現在の配列の1要素。sum(index, index+1)と同じ。",
+              "returnFormat": "number",
+              "returnDescription": "現在の配列の1要素。sum(index, index+1)と同じ。",
+              "complexity": "O(log(N+2))時間・O(1)追加空間",
+              "sourceLine": 54
+            },
+            {
+              "name": "__len__",
+              "kind": "method",
+              "signature": "__len__()",
+              "summary": "列の要素数を取得する。",
+              "description": "列の要素数を取得する。",
+              "searchTerms": [
+                "__len__",
+                "len",
+                "__len__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "int — 構築時の長さN。更新しても変わらない。",
+              "returnFormat": "int",
+              "returnDescription": "構築時の長さN。更新しても変わらない。",
+              "complexity": "O(1)",
+              "sourceLine": 57
+            },
+            {
+              "name": "tolist",
+              "kind": "method",
+              "signature": "tolist()",
+              "summary": "区間加算を反映した全要素を添字順で取得する。",
+              "description": "区間加算を反映した全要素を添字順で取得する。",
+              "searchTerms": [
+                "tolist",
+                "tolist()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "list[number] — 長さNの新しいlist。result[i]はget(i)と同じ現在値。返したlistの要素を置き換えても元の列は変わらない。",
+              "returnFormat": "list[number]",
+              "returnDescription": "長さNの新しいlist。result[i]はget(i)と同じ現在値。返したlistの要素を置き換えても元の列は変わらない。",
+              "complexity": "O(N)時間・追加空間",
+              "sourceLine": 60
+            },
+            {
+              "name": "__str__",
+              "kind": "method",
+              "signature": "__str__()",
+              "summary": "現在の配列を文字列で表示する。",
+              "description": "現在の配列を文字列で表示する。",
+              "searchTerms": [
+                "__str__",
+                "str",
+                "__str__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — tolist()と同じ配列の文字列表現。内部の差分配列ではない。状態を変更しない。",
+              "returnFormat": "str",
+              "returnDescription": "tolist()と同じ配列の文字列表現。内部の差分配列ではない。状態を変更しない。",
+              "complexity": "O(N+S)時間・追加空間。Sは出力文字数",
+              "sourceLine": 69
+            },
+            {
+              "name": "__repr__",
+              "kind": "method",
+              "signature": "__repr__()",
+              "summary": "現在の配列を型名付きで表示する。",
+              "description": "現在の配列を型名付きで表示する。",
+              "searchTerms": [
+                "__repr__",
+                "repr",
+                "__repr__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — RangeAddRangeSum([...])の形式。状態を変更しない。",
+              "returnFormat": "str",
+              "returnDescription": "RangeAddRangeSum([...])の形式。状態を変更しない。",
+              "complexity": "O(N+S)時間・追加空間。Sは出力文字数",
+              "sourceLine": 72
             }
           ]
         }

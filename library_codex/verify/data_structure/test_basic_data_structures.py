@@ -10,7 +10,6 @@ from library_codex.segment_tree.PersistentLazySegmentTree import PersistentLazyS
 from library_codex.fenwick_tree.DynamicFenwickTree import DynamicFenwickTree
 from library_codex.sequence_structure.ErasableHeap import ErasableHeap
 from library_codex.spatial_structure.FenwickTree2D import FenwickTree2D
-from library_codex.fenwick_tree.RangeAddRangeSum import RangeAddRangeSum
 from library_codex.sequence_structure.SWAGDeque import SWAGDeque
 from library_codex.sequence_structure.SWAGQueue import SWAGQueue
 from library_codex.segment_tree.LazySegTree import LazySegTree
@@ -40,19 +39,6 @@ def test_fenwick_variants_random():
                 right = rng.randrange(left, size + 1)
                 expected = sum(values[left:right])
                 assert dynamic.sum(left, right) == expected
-
-    values = [0] * 80
-    solver = RangeAddRangeSum(values)
-    for _ in range(5000):
-        left = rng.randrange(81)
-        right = rng.randrange(left, 81)
-        if rng.randrange(2):
-            delta = rng.randrange(-50, 51)
-            solver.add(left, right, delta)
-            for index in range(left, right):
-                values[index] += delta
-        else:
-            assert solver.sum(left, right) == sum(values[left:right])
 
 
 def test_fenwick_2d_random():

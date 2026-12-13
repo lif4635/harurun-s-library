@@ -2554,10 +2554,15 @@ COMPLEXITY_BY_MODULE.update({
         "sum": "O(log N) expected dictionary operations",
     },
     "fenwick_tree/RangeAddRangeSum.py": {
-        "add": "O(log N)",
-        "prefix_sum": "O(log N)",
-        "sum": "O(log N)",
-        "get": "O(log N)",
+        "RangeAddRangeSum": "O(N)時間・空間。Nは要素数",
+        "add": "O(log(N+2))時間・O(1)追加空間",
+        "prefix_sum": "O(log(N+2))時間・O(1)追加空間",
+        "sum": "O(log(N+2))時間・O(1)追加空間",
+        "get": "O(log(N+2))時間・O(1)追加空間",
+        "__len__": "O(1)",
+        "tolist": "O(N)時間・追加空間",
+        "__str__": "O(N+S)時間・追加空間。Sは出力文字数",
+        "__repr__": "O(N+S)時間・追加空間。Sは出力文字数",
     },
     "union_find/ContiguousUnionFind.py": {
         "merge": "償却 O(alpha(N))",
@@ -9312,3 +9317,23 @@ API_DETAILS_BY_SYMBOL[(_doubling_module, "Doubling", "jump_with_sum")] = {
         {"name": "total", "format": "number", "description": "steps回の移動で出発した頂点の値を、再訪分も含めて加えた合計。自動でmodは取らない。"},
     ),
 }
+
+_range_sum_module = "fenwick_tree/RangeAddRangeSum.py"
+CLASS_DETAILS_BY_SYMBOL[(_range_sum_module, "RangeAddRangeSum")] = {
+    "description": "固定長の数値列に対する区間加算と区間和を管理する。",
+    "argumentDescriptions": {"values": "整数Nなら長さNのゼロ列、iterableならその数値列で初期化する。Nは0以上。加減算と整数倍ができる数値を使う。"},
+    "constructorCreates": "addで区間へ同じ値を加算し、sumで区間和、prefix_sumで先頭からの和、getで現在の1要素を取得できる。tolistで全要素を確認できる。長さは固定。",
+}
+for _method, _description, _format, _returns, _arguments in (
+    ("add", "半開区間[left, right)の各要素へvalueを加える。", "None", "値は返さない。区間内だけを更新する。left=rightなら何もしない。", {"left": "含む左端。0 <= left <= right <= len(self)。", "right": "含まない右端。", "value": "区間内の各要素への加算量。負数なら減算。"}),
+    ("prefix_sum", "現在の列の先頭からright未満までを合計する。", "number", "半開区間[0, right)の要素の合計。right=0なら0、right=len(self)なら全体の和。", {"right": "0 <= right <= len(self)。右端は含まない。"}),
+    ("sum", "現在の列の半開区間[left, right)を合計する。", "number", "左端を含み、右端を含まない区間の要素の合計。left=rightなら0。", {"left": "含む左端。0 <= left <= right <= len(self)。", "right": "含まない右端。"}),
+    ("get", "区間加算を反映したindex番目の値を取得する。", "number", "現在の配列の1要素。sum(index, index+1)と同じ。", {"index": "0 <= index < len(self)。"}),
+    ("__len__", "列の要素数を取得する。", "int", "構築時の長さN。更新しても変わらない。", {}),
+    ("tolist", "区間加算を反映した全要素を添字順で取得する。", "list[number]", "長さNの新しいlist。result[i]はget(i)と同じ現在値。返したlistの要素を置き換えても元の列は変わらない。", {}),
+    ("__str__", "現在の配列を文字列で表示する。", "str", "tolist()と同じ配列の文字列表現。内部の差分配列ではない。状態を変更しない。", {}),
+    ("__repr__", "現在の配列を型名付きで表示する。", "str", "RangeAddRangeSum([...])の形式。状態を変更しない。", {}),
+):
+    API_DETAILS_BY_SYMBOL[(_range_sum_module, "RangeAddRangeSum", _method)] = {
+        "description": _description, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": _arguments,
+    }
