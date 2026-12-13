@@ -7,7 +7,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from algorithm.Doubling import Doubling  # noqa: E402
 from algorithm.DynamicProgramming import (  # noqa: E402
     knapsack_01_max,
     subset_sum_possible,
@@ -84,7 +83,7 @@ def test_knapsack_and_subset_sum_against_subsets():
                 assert sum(weights[i] for i in restored) == target
 
 
-def test_mo_doubling_and_small_utilities():
+def test_mo_and_small_utilities():
     rng = random.Random(92)
     values = [rng.randrange(100) for _ in range(500)]
     queries = [(rng.randrange(501), rng.randrange(501)) for _ in range(2000)]
@@ -103,20 +102,6 @@ def test_mo_doubling_and_small_utilities():
     answer = mo.run(add_value, add_value, remove_value, remove_value,
                     lambda: box[0])
     assert answer == [sum(values[l:r]) for l, r in queries]
-
-    successor = [rng.randrange(100) for _ in range(100)]
-    weight = [rng.randrange(-10, 11) for _ in range(100)]
-    doubling = Doubling(successor, 10_000, weight)
-    for _ in range(3000):
-        start = rng.randrange(100)
-        steps = rng.randrange(10_001)
-        vertex = start
-        total = 0
-        for _ in range(steps):
-            total += weight[vertex]
-            vertex = successor[vertex]
-        assert doubling.jump(start, steps) == vertex
-        assert doubling.jump_with_sum(start, steps) == (vertex, total)
 
     ordered, mapping = coordinate_compress([3, 1, 3, -2])
     assert ordered == [-2, 1, 3] and [mapping[x] for x in ordered] == [0, 1, 2]

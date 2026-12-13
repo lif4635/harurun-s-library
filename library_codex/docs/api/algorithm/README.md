@@ -8,7 +8,7 @@
 | [`AllButOne`](AllButOne.md) | 列の各位置について、その要素だけを除いた積をまとめて求める。 | 1 | 0 | 0 |
 | [`Base64Integers`](Base64Integers.md) | 符号付き整数列のBase64可変長符号化・復号 | 2 | 0 | 0 |
 | [`BitAlgorithms`](BitAlgorithms.md) | set bit・部分mask・上位maskの列挙 | 6 | 0 | 0 |
-| [`Doubling`](Doubling.md) | functional graphのbinary liftingと加算集約 | 0 | 1 | 2 |
+| [`Doubling`](Doubling.md) | 各頂点の次の行き先を固定し、大きな回数の移動先と、移動中に得る値の合計を求める。 | 0 | 1 | 2 |
 | [`DynamicProgramming`](DynamicProgramming.md) | 0/1 knapsack・bitset subset sum・解復元 | 4 | 0 | 0 |
 | [`Fibonacci`](Fibonacci.md) | 高速doublingによるFibonacci数 | 1 | 0 | 0 |
 | [`IntegerInput`](IntegerInput.md) | 空白区切りの符号付き整数を、入力全体を保持せずlistまたは整数arrayへ読む。 | 1 | 0 | 0 |

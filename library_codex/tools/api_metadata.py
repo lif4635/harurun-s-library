@@ -2347,9 +2347,9 @@ COMPLEXITY_BY_MODULE = {
         "run": "O((N+Q) sqrt(N)) 回程度のcallback",
     },
     "algorithm/Doubling.py": {
-        "Doubling": "O(N log K)",
-        "jump": "O(log K)",
-        "jump_with_sum": "O(log K)",
+        "Doubling": "O(N log(K+2))時間・空間。Nは頂点数、Kはmax_steps。加算をO(1)とする",
+        "jump": "O(log(steps+2))時間・O(1)追加空間",
+        "jump_with_sum": "O(log(steps+2))回の加算・表参照、O(1)個の作業変数。数値加算をO(1)とすればO(log(steps+2))時間",
     },
     "algorithm/Search.py": {
         "binary_search_int": "O(log |true_value-false_value|)",
@@ -7798,7 +7798,7 @@ MODULE_OVERVIEWS = {
     "linear_algebra/Adjugate.py": ("素数法の正方行列の余因子行列を、特異な場合も含めて求める。", "O(N³ + N log mod)時間、O(N²)領域"),
     "algebra/SATSolver.py": ("watched literal型の反復SAT solver", "問題依存"),
     "algorithm/BitAlgorithms.py": ("set bit・部分mask・上位maskの列挙", "set bit数または出力数に線形"),
-    "algorithm/Doubling.py": ("functional graphのbinary liftingと加算集約", "構築 $O(N\\log K)$、query $O(\\log K)$"),
+    "algorithm/Doubling.py": ("各頂点の次の行き先を固定し、大きな回数の移動先と、移動中に得る値の合計を求める。", "構築O(N log(K+2))、1回の問い合わせO(log(steps+2))。Nは頂点数、Kはmax_steps"),
     "algorithm/DynamicProgramming.py": ("0/1 knapsack・bitset subset sum・解復元", "$O(NC)$ またはbitset演算依存"),
     "algorithm/Fibonacci.py": ("高速doublingによるFibonacci数", "$O(\\log N)$"),
     "algorithm/IntegerUtilities.py": ("非負整数の整数n乗根", "degree固定で $O(\\log B)$ 回の多倍長整数演算（$B$ はbit長）"),
@@ -9285,3 +9285,30 @@ for _method in ("find", "kth_element"):
         {"name": "key", "format": "object", "description": "取得したkey。"},
         {"name": "value", "format": "object", "description": "そのkeyに対応する値。Noneも格納できる。"},
     )
+
+_doubling_module = "algorithm/Doubling.py"
+CLASS_DETAILS_BY_SYMBOL[(_doubling_module, "Doubling")] = {
+    "description": "各頂点から次に移る頂点を前計算し、指定回数後の移動先と出発ごとの値の合計を求める。",
+    "argumentDescriptions": {
+        "successor": "長さNの整数iterable。successor[v]は頂点vの次の行き先で、0以上N未満。自己ループ・閉路も可。-1を終端として渡さない。",
+        "max_steps": "問い合わせる移動回数の上限K。0以上の整数。将来必要な最大値を構築時に渡す。",
+        "values": "長さNの数値iterable。values[v]は頂点vを出発するたびに加える値。Noneなら移動先だけを前計算する。整数sizeではない。",
+    },
+    "constructorCreates": "jumpで移動先を取得できる。valuesを渡した場合はjump_with_sumで(移動先, 合計)も取得できる。行き先や値の変更には再構築が必要。",
+}
+API_DETAILS_BY_SYMBOL[(_doubling_module, "Doubling", "jump")] = {
+    "description": "vertexからsuccessorをsteps回たどった移動先を返す。",
+    "argumentDescriptions": {"steps": "0 <= steps <= max_stepsを満たす整数。0なら移動しない。"},
+    "returnFormat": "int",
+    "returnDescription": "移動後の頂点番号。steps=0ならvertex自身。呼び出しで開始位置や表の状態は変わらない。",
+}
+API_DETAILS_BY_SYMBOL[(_doubling_module, "Doubling", "jump_with_sum")] = {
+    "description": "移動先と、各移動の出発頂点にある値の合計を返す。",
+    "argumentDescriptions": {"steps": "0 <= steps <= max_stepsを満たす整数。valuesを渡して構築した場合だけ使用できる。"},
+    "returnFormat": "tuple[int, number]",
+    "returnDescription": "(vertex_after, total)の組。最後の到着時点では値を加えない。同じ頂点を再訪したら出発するたびに加える。steps=0なら(vertex, 0)。valuesを省略して構築した場合は0回でもValueError。",
+    "returnParts": (
+        {"name": "vertex_after", "format": "int", "description": "jump(vertex, steps)と同じ移動先の頂点番号。"},
+        {"name": "total", "format": "number", "description": "steps回の移動で出発した頂点の値を、再訪分も含めて加えた合計。自動でmodは取らない。"},
+    ),
+}
