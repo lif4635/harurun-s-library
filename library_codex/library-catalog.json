@@ -1,15 +1,15 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-14T02:08:48+00:00",
+  "generatedAt": "2026-12-14T18:04:28+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "ca96011082416f16570453cb42c6d93488daf34eab6893d2c0ffa889a3243a0f",
-  "inputStamp": "63ea37d4aa817541c52af32994b627c59e596da1b1b06901d5f7cbbc6bcb92d2",
+  "sourceFingerprint": "ddd076f9c676adfc50eef67ff18613b35f4f515a3424144ef1038065fcbcd712",
+  "inputStamp": "9119b449e6f32931a4a133a21c84a2c7a46aa2dfefe640bf9d7d5f0e7d7b1bc7",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 423,
-    "articles": 149,
+    "articles": 150,
     "functions": 554,
     "classes": 250,
     "methods": 1613,
@@ -27900,9 +27900,13 @@
       "modulePath": "library_codex.sequence_structure.SWAGDeque",
       "summary": "deque両端の追加・削除をしながら全体のモノイド積を保つSWAG。",
       "capabilities": [
-        "SWAGDeque: deque両端の追加・削除をしながら全体のモノイド積を保つSWAGを行うクラス。"
+        "SWAGDeque: 両端から追加・削除できる列の全体を、左から右の順序で集約する。"
       ],
-      "article": null,
+      "article": {
+        "title": "両端を更新できる列の集約",
+        "markdown": "列の左端・右端から要素を追加・削除しながら、全体の最小値や関数合成などを求める。\n\n## 主な機能\n\n- `SWAGDeque(op, identity)` — 空の列を作る。`op(left, right)` は左側の列と右側の列の集約値を結合する演算、`identity` は空の列の集約値。\n- `appendleft`・`append` で左端・右端へ追加し、`popleft`・`pop` で左端・右端を取り除く。削除は取り除いた要素を返す。\n- `fold()` は現在の列を左から右へ集約する。演算の順序を保つため、行列積や関数合成にも使える。\n\n`op` が O(1) なら追加・削除は償却 O(1)、全体の集約は O(1)。途中の要素の更新や、一部分だけの区間集約は扱わない。末尾追加・先頭削除だけなら `SWAGQueue` で足りる。\n\n## 使い方\n\n### 両端を変えながら最小値を求める\n\n```python\nfrom library_codex.sequence_structure.SWAGDeque import SWAGDeque\n\nqueue = SWAGDeque(min, float(\"inf\"))\nqueue.append(5)\nqueue.append(2)\nqueue.appendleft(7)\nvalues = queue.tolist()\nminimum = queue.fold()\nright = queue.pop()\nafter_pop = queue.fold()\nleft = queue.popleft()\nremaining = queue.tolist()\n```\n\n- `values` は `[7, 5, 2]`。左端から右端の順に並ぶ。\n- `minimum` は `2`。`fold()` は要素を取り除かない。\n- `right` は右端から取り除いた `2`、`after_pop` は残った `[7, 5]` の最小値 `5`。\n- `left` は左端から取り除いた `7`、`remaining` は `[5]`。\n\n### 一次関数を左から順に適用する\n\n要素 `(a, b)` を一次関数として保持する。\n\n$$\nf(x)=ax+b \\pmod{998244353}\n$$\n\n左の関数を適用してから右の関数を適用するよう、`op` を定義する。\n\n```python\nmod = 998244353\n\ndef compose(left, right):\n    a, b = left\n    c, d = right\n    return c * a % mod, (c * b + d) % mod\n\nfunctions = SWAGDeque(compose, (1, 0))\nfunctions.append((2, 1))\nfunctions.append((3, 4))\nfunctions.appendleft((5, 6))\ncombined = functions.fold()\na, b = combined\nat_two = (a * 2 + b) % mod\nremoved_right = functions.pop()\nwithout_right = functions.fold()\nremoved_left = functions.popleft()\nlast_function = functions.fold()\n```\n\n- `combined` は `(30, 43)`。列 `[(5, 6), (2, 1), (3, 4)]` を左から順に適用した関数の係数。\n- `at_two` は `103`。入力 `2` は順に `16`、`33`、`103` になる。\n- `removed_right` は `(3, 4)`、`without_right` は残った2関数の合成 `(10, 13)`。\n- `removed_left` は `(5, 6)`、`last_function` は残った1要素 `(2, 1)`。\n\n## 仕組み\n\n列を左右2つのstackに分け、それぞれに集約値を保持する。削除する側が空になったときだけ、反対側の要素をおよそ半分ずつに分け直す。\n\nこの再構築があるため、削除1回の最悪時間は O(N(1+T))、追加作業領域は O(N)。N は現在の要素数、T は `op` 1回の時間。空から始めた一連の追加・削除では償却 O(1+T) になる。`fold()` の `op` 呼び出しは高々1回。\n\n## 注意点\n\n- `op` は結合則を満たし、引数を書き換えないこと。交換則や逆演算は不要。\n- 空の `fold()` は渡した `identity` を返す。空からの `popleft()`・`pop()` は `IndexError`。\n- 要素が1個なら `fold()` はその要素をそのまま返す。追加済みの要素や、返された集約値の内容を書き換えない。\n- `tolist()` は新しいlistを返すが、要素自体は共有する。表示・列挙は列の状態を変更しない。\n- O(N) の保持領域は要素・集約値が O(1) サイズの場合。長い文字列の連結など、集約値自体が伸びる演算では時間とメモリが増える。",
+        "sourcePath": "library_codex/docs/articles/sequence_structure/SWAGDeque.md"
+      },
       "searchTerms": [
         "SWAGDeque",
         "library_codex.sequence_structure.SWAGDeque",
@@ -27912,7 +27916,7 @@
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/sequence_structure/SWAGDeque.py",
-      "inputFingerprint": "1c244ae3a81471c1370d89eaf24177c67837d27751a26d9ab3a93f8f47b9b42d",
+      "inputFingerprint": "12665aab987e483e403426661da55250494d549edcf529d815ce753653cb96b7",
       "importCode": "from library_codex.sequence_structure.SWAGDeque import SWAGDeque",
       "sourceCode": "\"\"\"deque両端の追加・削除をしながら全体のmonoid積を保つSWAG。\"\"\"\n\nclass SWAGDeque:\n    __slots__ = (\"op\", \"identity\", \"front\", \"back\")\n\n    def __init__(self, op, identity):\n        self.op = op\n        self.identity = identity\n        self.front = []\n        self.back = []\n\n    def appendleft(self, value):\n        aggregate = value if not self.front else self.op(value, self.front[-1][1])\n        self.front.append((value, aggregate))\n\n    def append(self, value):\n        aggregate = value if not self.back else self.op(self.back[-1][1], value)\n        self.back.append((value, aggregate))\n\n    push_front = appendleft\n    push_back = append\n\n    def _rebuild_front(self):\n        values = [item[0] for item in self.back]\n        split = (len(values) + 1) >> 1\n        self.front = []\n        for value in reversed(values[:split]):\n            aggregate = value if not self.front else self.op(value, self.front[-1][1])\n            self.front.append((value, aggregate))\n        self.back = []\n        for value in values[split:]:\n            aggregate = value if not self.back else self.op(self.back[-1][1], value)\n            self.back.append((value, aggregate))\n\n    def _rebuild_back(self):\n        values = [item[0] for item in reversed(self.front)]\n        split = len(values) >> 1\n        self.front = []\n        for value in reversed(values[:split]):\n            aggregate = value if not self.front else self.op(value, self.front[-1][1])\n            self.front.append((value, aggregate))\n        self.back = []\n        for value in values[split:]:\n            aggregate = value if not self.back else self.op(self.back[-1][1], value)\n            self.back.append((value, aggregate))\n\n    def popleft(self):\n        if not self.front:\n            if not self.back:\n                raise IndexError(\"pop from empty SWAGDeque\")\n            self._rebuild_front()\n        return self.front.pop()[0]\n\n    def pop(self):\n        if not self.back:\n            if not self.front:\n                raise IndexError(\"pop from empty SWAGDeque\")\n            self._rebuild_back()\n        return self.back.pop()[0]\n\n    pop_front = popleft\n    pop_back = pop\n\n    def fold(self):\n        if not self.front:\n            return self.back[-1][1] if self.back else self.identity\n        if not self.back:\n            return self.front[-1][1]\n        return self.op(self.front[-1][1], self.back[-1][1])\n\n    prod = fold\n    query = fold\n\n    def __len__(self):\n        return len(self.front) + len(self.back)\n\n    def tolist(self):\n        \"\"\"dequeの左端から順に要素を並べたlistを返す。O(N)。\"\"\"\n        return [item[0] for item in reversed(self.front)] + [\n            item[0] for item in self.back\n        ]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"SWAGDeque(%r)\" % self.tolist()\n",
       "standaloneCode": "\"\"\"deque両端の追加・削除をしながら全体のmonoid積を保つSWAG。\"\"\"\n\nclass SWAGDeque:\n    __slots__ = (\"op\", \"identity\", \"front\", \"back\")\n\n    def __init__(self, op, identity):\n        self.op = op\n        self.identity = identity\n        self.front = []\n        self.back = []\n\n    def appendleft(self, value):\n        aggregate = value if not self.front else self.op(value, self.front[-1][1])\n        self.front.append((value, aggregate))\n\n    def append(self, value):\n        aggregate = value if not self.back else self.op(self.back[-1][1], value)\n        self.back.append((value, aggregate))\n\n    push_front = appendleft\n    push_back = append\n\n    def _rebuild_front(self):\n        values = [item[0] for item in self.back]\n        split = (len(values) + 1) >> 1\n        self.front = []\n        for value in reversed(values[:split]):\n            aggregate = value if not self.front else self.op(value, self.front[-1][1])\n            self.front.append((value, aggregate))\n        self.back = []\n        for value in values[split:]:\n            aggregate = value if not self.back else self.op(self.back[-1][1], value)\n            self.back.append((value, aggregate))\n\n    def _rebuild_back(self):\n        values = [item[0] for item in reversed(self.front)]\n        split = len(values) >> 1\n        self.front = []\n        for value in reversed(values[:split]):\n            aggregate = value if not self.front else self.op(value, self.front[-1][1])\n            self.front.append((value, aggregate))\n        self.back = []\n        for value in values[split:]:\n            aggregate = value if not self.back else self.op(self.back[-1][1], value)\n            self.back.append((value, aggregate))\n\n    def popleft(self):\n        if not self.front:\n            if not self.back:\n                raise IndexError(\"pop from empty SWAGDeque\")\n            self._rebuild_front()\n        return self.front.pop()[0]\n\n    def pop(self):\n        if not self.back:\n            if not self.front:\n                raise IndexError(\"pop from empty SWAGDeque\")\n            self._rebuild_back()\n        return self.back.pop()[0]\n\n    pop_front = popleft\n    pop_back = pop\n\n    def fold(self):\n        if not self.front:\n            return self.back[-1][1] if self.back else self.identity\n        if not self.back:\n            return self.front[-1][1]\n        return self.op(self.front[-1][1], self.back[-1][1])\n\n    prod = fold\n    query = fold\n\n    def __len__(self):\n        return len(self.front) + len(self.back)\n\n    def tolist(self):\n        \"\"\"dequeの左端から順に要素を並べたlistを返す。O(N)。\"\"\"\n        return [item[0] for item in reversed(self.front)] + [\n            item[0] for item in self.back\n        ]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"SWAGDeque(%r)\" % self.tolist()\n",
@@ -27926,137 +27930,137 @@
       "classes": [
         {
           "name": "SWAGDeque",
-          "summary": "deque両端の追加・削除をしながら全体のモノイド積を保つSWAGを行うクラス。",
-          "description": "deque両端の追加・削除をしながら全体のモノイド積を保つSWAGを行うクラス。",
+          "summary": "両端から追加・削除できる列の全体を、左から右の順序で集約する。",
+          "description": "両端から追加・削除できる列の全体を、左から右の順序で集約する。",
           "searchTerms": [
             "SWAGDeque",
             "SWAGDeque(op, identity)"
           ],
           "constructor": "SWAGDeque(op, identity)",
-          "constructorArguments": "op: 結合的な二項演算 op(left, right) · identity: 演算 op の単位元",
+          "constructorArguments": "op: op(left, right)で左側の列の集約値と右側の列の集約値を結合する。結合則を満たし、引数を書き換えないこと。交換則や逆演算は不要。 · identity: op(identity, x)=op(x, identity)=xとなる単位元。空のfoldがそのまま返す値。",
           "constructorArgumentDetails": [
             {
               "name": "op",
-              "description": "結合的な二項演算 op(left, right)"
+              "description": "op(left, right)で左側の列の集約値と右側の列の集約値を結合する。結合則を満たし、引数を書き換えないこと。交換則や逆演算は不要"
             },
             {
               "name": "identity",
-              "description": "演算 op の単位元"
+              "description": "op(identity, x)=op(x, identity)=xとなる単位元。空のfoldがそのまま返す値"
             }
           ],
           "constructorReturns": "SWAGDeque instance",
           "constructorReturnFormat": "SWAGDeque",
-          "constructorReturnDescription": "deque両端の追加・削除をしながら全体のモノイド積を保つSWAGを行うクラス。",
-          "constructorCreates": "deque両端の追加・削除をしながら全体のモノイド積を保つSWAGを行うクラス。",
-          "constructorComplexity": "実装依存",
+          "constructorReturnDescription": "空の列を作る。appendleft・appendで左端・右端へ追加し、popleft・popで左端・右端を削除する。foldで現在の全要素の集約値を取得できる。",
+          "constructorCreates": "空の列を作る。appendleft・appendで左端・右端へ追加し、popleft・popで左端・右端を削除する。foldで現在の全要素の集約値を取得できる。",
+          "constructorComplexity": "O(1)時間・空間。保持中の領域はO(N)。要素・集約値をO(1)サイズとする",
           "constructorSourceLine": 6,
           "methods": [
             {
               "name": "appendleft",
               "kind": "method",
               "signature": "appendleft(value)",
-              "summary": "appendleftを求める。",
-              "description": "appendleftを求める。",
+              "summary": "列の左端へvalueを1個追加する。",
+              "description": "列の左端へvalueを1個追加する。",
               "searchTerms": [
                 "appendleft",
                 "appendleft(value)"
               ],
-              "arguments": "value: 追加・設定・問い合わせる値",
+              "arguments": "value: opで集約できる要素。追加後は内容を書き換えない。",
               "argumentDetails": [
                 {
                   "name": "value",
-                  "description": "追加・設定・問い合わせる値"
+                  "description": "opで集約できる要素。追加後は内容を書き換えない。"
                 }
               ],
-              "returns": "None — 値は返さない。対象を直接更新する。",
+              "returns": "None — 値は返さない。追加した要素が新しい先頭になり、長さを1増やす。",
               "returnFormat": "None",
-              "returnDescription": "値は返さない。対象を直接更新する。",
-              "complexity": "償却 O(1) 回のop呼び出し",
+              "returnDescription": "値は返さない。追加した要素が新しい先頭になり、長さを1増やす。",
+              "complexity": "償却O(1+T)時間。opは高々1回。Tはopの時間",
               "sourceLine": 12
             },
             {
               "name": "append",
               "kind": "method",
               "signature": "append(value)",
-              "summary": "要素を追加する。",
-              "description": "要素を追加する。",
+              "summary": "列の右端へvalueを1個追加する。",
+              "description": "列の右端へvalueを1個追加する。",
               "searchTerms": [
                 "append",
                 "append(value)"
               ],
-              "arguments": "value: 追加・設定・問い合わせる値",
+              "arguments": "value: opで集約できる要素。追加後は内容を書き換えない。",
               "argumentDetails": [
                 {
                   "name": "value",
-                  "description": "追加・設定・問い合わせる値"
+                  "description": "opで集約できる要素。追加後は内容を書き換えない。"
                 }
               ],
-              "returns": "None — 値は返さない。対象を直接更新する。",
+              "returns": "None — 値は返さない。追加した要素が新しい末尾になり、長さを1増やす。",
               "returnFormat": "None",
-              "returnDescription": "値は返さない。対象を直接更新する。",
-              "complexity": "償却 O(1) 回のop呼び出し",
+              "returnDescription": "値は返さない。追加した要素が新しい末尾になり、長さを1増やす。",
+              "complexity": "償却O(1+T)時間。opは高々1回。Tはopの時間",
               "sourceLine": 16
             },
             {
               "name": "popleft",
               "kind": "method",
               "signature": "popleft()",
-              "summary": "popleftを求める。",
-              "description": "popleftを求める。",
+              "summary": "列の左端の1要素を取り除く。",
+              "description": "列の左端の1要素を取り除く。",
               "searchTerms": [
                 "popleft",
                 "popleft()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "計算結果（入力型に依存） — 求めたpopleft。",
-              "returnFormat": "計算結果（入力型に依存）",
-              "returnDescription": "求めたpopleft。",
-              "complexity": "償却 O(1) 回のop呼び出し",
+              "returns": "object — 取り除いた要素そのもの。全体の集約値ではない。空ならIndexError。",
+              "returnFormat": "object",
+              "returnDescription": "取り除いた要素そのもの。全体の集約値ではない。空ならIndexError。",
+              "complexity": "償却O(1+T)時間、1回の最悪O(N(1+T))時間・O(N)追加空間。Nは現在の要素数、Tはopの時間",
               "sourceLine": 47
             },
             {
               "name": "pop",
               "kind": "method",
               "signature": "pop()",
-              "summary": "要素を1つ取り除いて返す。",
-              "description": "要素を1つ取り除いて返す。",
+              "summary": "列の右端の1要素を取り除く。",
+              "description": "列の右端の1要素を取り除く。",
               "searchTerms": [
                 "pop",
                 "pop()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "object — deque右端から削除した要素。",
+              "returns": "object — 取り除いた要素そのもの。全体の集約値ではない。空ならIndexError。",
               "returnFormat": "object",
-              "returnDescription": "deque右端から削除した要素。",
-              "complexity": "償却 O(1) 回のop呼び出し",
+              "returnDescription": "取り除いた要素そのもの。全体の集約値ではない。空ならIndexError。",
+              "complexity": "償却O(1+T)時間、1回の最悪O(N(1+T))時間・O(N)追加空間。Nは現在の要素数、Tはopの時間",
               "sourceLine": 54
             },
             {
               "name": "fold",
               "kind": "method",
               "signature": "fold()",
-              "summary": "deque全体を左端から右端へopで畳み込む。",
-              "description": "deque全体を左端から右端へopで畳み込む。",
+              "summary": "現在の全要素を左端から右端の順に集約する。",
+              "description": "現在の全要素を左端から右端の順に集約する。",
               "searchTerms": [
                 "fold",
                 "fold()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "object — op(...op(a[0], a[1]), ... , a[-1])。空ならidentity。",
+              "returns": "object — 現在の列をaとするとop(...op(a[0], a[1]), ..., a[-1])に等しい値。空ならidentity、1要素ならその要素。列を削除・変更しない。",
               "returnFormat": "object",
-              "returnDescription": "op(...op(a[0], a[1]), ... , a[-1])。空ならidentity。",
-              "complexity": "O(1) 回のop呼び出し",
+              "returnDescription": "現在の列をaとするとop(...op(a[0], a[1]), ..., a[-1])に等しい値。空ならidentity、1要素ならその要素。列を削除・変更しない。",
+              "complexity": "O(1+T)時間。opは高々1回。Tはopの時間",
               "sourceLine": 64
             },
             {
               "name": "__len__",
               "kind": "method",
               "signature": "__len__()",
-              "summary": "要素数を返す。",
-              "description": "要素数を返す。",
+              "summary": "現在の列の要素数を返す。",
+              "description": "現在の列の要素数を返す。",
               "searchTerms": [
                 "__len__",
                 "len",
@@ -28064,36 +28068,36 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "int — 要素数。",
+              "returns": "int — 追加済みで、まだ取り除いていない要素の個数。",
               "returnFormat": "int",
-              "returnDescription": "要素数。",
-              "complexity": "O(1)",
+              "returnDescription": "追加済みで、まだ取り除いていない要素の個数。",
+              "complexity": "O(1)時間",
               "sourceLine": 74
             },
             {
               "name": "tolist",
               "kind": "method",
               "signature": "tolist()",
-              "summary": "dequeの左端から順に要素を並べたlistを返す。O(N)。",
-              "description": "dequeの左端から順に要素を並べたlistを返す。O(N)。",
+              "summary": "現在の要素を左端から右端の順に取り出す。",
+              "description": "現在の要素を左端から右端の順に取り出す。",
               "searchTerms": [
                 "tolist",
                 "tolist()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "list[object] — dequeの左端から右端までの要素列",
+              "returns": "list[object] — 長さlen(self)の新しいlist。result[0]が次のpopleft、result[-1]が次のpopで取り除く要素。listは浅いコピーで、要素自体は共有する。",
               "returnFormat": "list[object]",
-              "returnDescription": "dequeの左端から右端までの要素列",
-              "complexity": "O(N)",
+              "returnDescription": "長さlen(self)の新しいlist。result[0]が次のpopleft、result[-1]が次のpopで取り除く要素。listは浅いコピーで、要素自体は共有する。",
+              "complexity": "O(N)時間・追加空間",
               "sourceLine": 77
             },
             {
               "name": "__str__",
               "kind": "method",
               "signature": "__str__()",
-              "summary": "文字列表現を返す。",
-              "description": "文字列表現を返す。",
+              "summary": "現在の列を文字列で表示する。",
+              "description": "現在の列を文字列で表示する。",
               "searchTerms": [
                 "__str__",
                 "str",
@@ -28101,18 +28105,18 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "str — str のインスタンス。",
+              "returns": "str — tolist()と同じ要素列の文字列表現。集約値や内部stackは表示しない。",
               "returnFormat": "str",
-              "returnDescription": "str のインスタンス。",
-              "complexity": "O(N)",
+              "returnDescription": "tolist()と同じ要素列の文字列表現。集約値や内部stackは表示しない。",
+              "complexity": "O(N+S)時間・追加空間。要素の文字列化が出力長に比例するとき。Sは出力文字数",
               "sourceLine": 83
             },
             {
               "name": "__repr__",
               "kind": "method",
               "signature": "__repr__()",
-              "summary": "デバッグ表示用の文字列を返す。",
-              "description": "デバッグ表示用の文字列を返す。",
+              "summary": "現在の列を型名付きで表示する。",
+              "description": "現在の列を型名付きで表示する。",
               "searchTerms": [
                 "__repr__",
                 "repr",
@@ -28120,10 +28124,10 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "list / 入力要素と同じ型 — デバッグ表示用の文字列。",
-              "returnFormat": "list / 入力要素と同じ型",
-              "returnDescription": "デバッグ表示用の文字列。",
-              "complexity": "O(N)",
+              "returns": "str — SWAGDeque([...])の形式。表示後も両端の追加・削除・集約を続けられる。",
+              "returnFormat": "str",
+              "returnDescription": "SWAGDeque([...])の形式。表示後も両端の追加・削除・集約を続けられる。",
+              "complexity": "O(N+S)時間・追加空間。要素の文字列化が出力長に比例するとき。Sは出力文字数",
               "sourceLine": 86
             }
           ]

@@ -8,7 +8,7 @@ deque両端の追加・削除をしながら全体のmonoid積を保つSWAG。
 
 ## できること
 
-- `SWAGDeque`: deque両端の追加・削除をしながら全体のmonoid積を保つSWAGを扱う `SWAGDeque`。
+- `SWAGDeque`: 両端から追加・削除できる列の全体を、左から右の順序で集約する。
 
 ## Import
 
@@ -18,21 +18,22 @@ from library_codex.sequence_structure.SWAGDeque import SWAGDeque
 
 ## Class `SWAGDeque`
 
-deque両端の追加・削除をしながら全体のmonoid積を保つSWAGを扱う `SWAGDeque`。
+両端から追加・削除できる列の全体を、左から右の順序で集約する。
 
 - constructor: [`SWAGDeque(op, identity)`](../../../sequence_structure/SWAGDeque.py#L6)
-- 引数: `op`: 結合的な二項演算 `op(left, right)`<br>`identity`: 演算 `op` の単位元
+- 引数: `op`: op(left, right)で左側の列の集約値と右側の列の集約値を結合する。結合則を満たし、引数を書き換えないこと。交換則や逆演算は不要。<br>`identity`: op(identity, x)=op(x, identity)=xとなる単位元。空のfoldがそのまま返す値。
 - 返り値: `SWAGDeque` instance
-- 計算量: —
+- 計算量: O(1)時間・空間。保持中の領域はO(N)。要素・集約値をO(1)サイズとする
+- 作成後: 空の列を作る。appendleft・appendで左端・右端へ追加し、popleft・popで左端・右端を削除する。foldで現在の全要素の集約値を取得できる。
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
-| [`appendleft(value)`](../../../sequence_structure/SWAGDeque.py#L12) | method | appendleftを求める。 | `value`: 追加・設定・問い合わせる値 | `None` | 償却 O(1) 回のop呼び出し |
-| [`append(value)`](../../../sequence_structure/SWAGDeque.py#L16) | method | 要素を追加する。 | `value`: 追加・設定・問い合わせる値 | `None` | 償却 O(1) 回のop呼び出し |
-| [`popleft()`](../../../sequence_structure/SWAGDeque.py#L47) | method | popleftを求める。 | なし | `self.front.pop()[0]` | 償却 O(1) 回のop呼び出し |
-| [`pop()`](../../../sequence_structure/SWAGDeque.py#L54) | method | 要素を1つ取り除いて返す。 | なし | object — deque右端から削除した要素。 | 償却 O(1) 回のop呼び出し |
-| [`fold()`](../../../sequence_structure/SWAGDeque.py#L64) | method | deque全体を左端から右端へopで畳み込む。 | なし | object — op(...op(a[0], a[1]), ... , a[-1])。空ならidentity。 | O(1) 回のop呼び出し |
-| [`__len__()`](../../../sequence_structure/SWAGDeque.py#L74) | method | len(obj)。 | なし | 要素数（int） | — |
-| [`tolist()`](../../../sequence_structure/SWAGDeque.py#L77) | method | dequeの左端から順に要素を並べたlistを返す。O(N)。 | なし | list[object] — dequeの左端から右端までの要素列 | O(N) |
-| [`__str__()`](../../../sequence_structure/SWAGDeque.py#L83) | method | str(obj)・print(obj)で論理内容を表示する。 | なし | str instance | O(N) |
-| [`__repr__()`](../../../sequence_structure/SWAGDeque.py#L86) | method | 対話環境・debugger向けに型名付きで表示する。 | なし | 数値または入力要素型 `'SWAGDeque(%r)' % self.tolist()` | O(N) |
+| [`appendleft(value)`](../../../sequence_structure/SWAGDeque.py#L12) | method | 列の左端へvalueを1個追加する。 | `value`: opで集約できる要素。追加後は内容を書き換えない。 | None — 値は返さない。追加した要素が新しい先頭になり、長さを1増やす。 | 償却O(1+T)時間。opは高々1回。Tはopの時間 |
+| [`append(value)`](../../../sequence_structure/SWAGDeque.py#L16) | method | 列の右端へvalueを1個追加する。 | `value`: opで集約できる要素。追加後は内容を書き換えない。 | None — 値は返さない。追加した要素が新しい末尾になり、長さを1増やす。 | 償却O(1+T)時間。opは高々1回。Tはopの時間 |
+| [`popleft()`](../../../sequence_structure/SWAGDeque.py#L47) | method | 列の左端の1要素を取り除く。 | なし | object — 取り除いた要素そのもの。全体の集約値ではない。空ならIndexError。 | 償却O(1+T)時間、1回の最悪O(N(1+T))時間・O(N)追加空間。Nは現在の要素数、Tはopの時間 |
+| [`pop()`](../../../sequence_structure/SWAGDeque.py#L54) | method | 列の右端の1要素を取り除く。 | なし | object — 取り除いた要素そのもの。全体の集約値ではない。空ならIndexError。 | 償却O(1+T)時間、1回の最悪O(N(1+T))時間・O(N)追加空間。Nは現在の要素数、Tはopの時間 |
+| [`fold()`](../../../sequence_structure/SWAGDeque.py#L64) | method | 現在の全要素を左端から右端の順に集約する。 | なし | object — 現在の列をaとするとop(...op(a[0], a[1]), ..., a[-1])に等しい値。空ならidentity、1要素ならその要素。列を削除・変更しない。 | O(1+T)時間。opは高々1回。Tはopの時間 |
+| [`__len__()`](../../../sequence_structure/SWAGDeque.py#L74) | method | 現在の列の要素数を返す。 | なし | int — 追加済みで、まだ取り除いていない要素の個数。 | O(1)時間 |
+| [`tolist()`](../../../sequence_structure/SWAGDeque.py#L77) | method | 現在の要素を左端から右端の順に取り出す。 | なし | list[object] — 長さlen(self)の新しいlist。result[0]が次のpopleft、result[-1]が次のpopで取り除く要素。listは浅いコピーで、要素自体は共有する。 | O(N)時間・追加空間 |
+| [`__str__()`](../../../sequence_structure/SWAGDeque.py#L83) | method | 現在の列を文字列で表示する。 | なし | str — tolist()と同じ要素列の文字列表現。集約値や内部stackは表示しない。 | O(N+S)時間・追加空間。要素の文字列化が出力長に比例するとき。Sは出力文字数 |
+| [`__repr__()`](../../../sequence_structure/SWAGDeque.py#L86) | method | 現在の列を型名付きで表示する。 | なし | str — SWAGDeque([...])の形式。表示後も両端の追加・削除・集約を続けられる。 | O(N+S)時間・追加空間。要素の文字列化が出力長に比例するとき。Sは出力文字数 |

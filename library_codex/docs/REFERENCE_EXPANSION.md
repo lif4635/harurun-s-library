@@ -47,6 +47,10 @@ exp・冪の平方分割は次数の3乗に依存する。圧縮後の有効次�
 
 ## 前からの残件
 
+SWAGDequeの2026-12-15の説明整備では、Windows CPython 3.12の`check_changed.py`も同期検査と関連162件が成功した。全件test・公式ケース・性能比較は実装未変更のため繰り返していない。
+
+- 2026-12-15にSWAGDequeを記事へ移行した。両端更新での最小値と一次関数合成を例に、pop・popleftが削除した要素を返すこと、空ならIndexError、foldの左から右の順序、浅いコピーを明記。構築・各methodの計算量を分離し、opの時間Tと削除の償却O(1+T)・単発最悪O(N(1+T))・再構築の追加領域O(N)を記載した。既存の2万回の非可換照合と表示testを専用fileへ移し、両向きの再構築、奇数・偶数、独立した関数の順次適用、op回数、記事例・単独bundle・catalogの検査を追加。PyPy 7.3.16でSWAGQueueとの関連17件が成功した。実装・公開API・bundleは未変更で、速度・RSS比較や公式ケースの再実行は行っていない。参照は同じUnlicenseリポジトリの現行sourceと旧library/data_structure/SWAG.py。旧APIの改名・alias追加はしていない。残る旧記事、ErasableHeapの削除予約の圧縮、Treapの領域縮小、Codon生成表記差は未完。普段使うWSLコピーは今回更新しない。
+
 - 2026-12-14にErasableHeapの先頭eraseを直接削除へ変更し、topの重複した清掃呼び出しを省いた。公開APIは維持。新旧各5回・計80試行で先頭削除は約19〜20%、重複は約28%短縮、先頭以外の削除はほぼ同等。RSSはランダム削除で約1MiB増えた。記事・返り値・各methodの計算量を整備し、存在しない値をeraseしない前提、最大値優先でもtolistは昇順、削除予約による領域増加を明記。PyPy専用11件、公式double_ended_priority_queue全18ケースが成功、遅い3ケース各5回の最大中央値0.531秒。条件・全試行・不利な点は[比較記録](ERASABLE_HEAP_BENCHMARK.md)。自動圧縮、TopKSumを含む長期利用時のメモリ、残る旧module記事、Codon表記差は未完。普段使うWSLコピーは更新しない。
 
 SWAGQueueの2026-12-14の説明整備では、Windows CPython 3.12の`check_changed.py`も同期検査と関連161件が成功した。全件test・公式ケース・性能比較は実装未変更のため繰り返していない。

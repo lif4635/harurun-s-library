@@ -1,4 +1,3 @@
-from collections import deque
 import bisect
 import heapq
 import random
@@ -9,7 +8,6 @@ from library_codex.segment_tree.DynamicSegmentTree import DynamicSegmentTree
 from library_codex.segment_tree.PersistentLazySegmentTree import PersistentLazySegmentTree
 from library_codex.fenwick_tree.DynamicFenwickTree import DynamicFenwickTree
 from library_codex.spatial_structure.FenwickTree2D import FenwickTree2D
-from library_codex.sequence_structure.SWAGDeque import SWAGDeque
 from library_codex.segment_tree.LazySegTree import LazySegTree
 from library_codex.union_find.DynamicUnionFind import DynamicUnionFind
 from library_codex.union_find.EnumerateUnionFind import EnumerateUnionFind
@@ -179,26 +177,6 @@ def test_weighted_union_find_random_consistent_constraints():
         for second in range(size):
             if solver.same(first, second):
                 assert solver.diff(first, second) == values[second] - values[first]
-
-
-def test_swag_deque_noncommutative():
-    rng = random.Random(973102)
-    solver = SWAGDeque(lambda first, second: first + second, "")
-    expected = deque()
-    for _ in range(20000):
-        kind = rng.randrange(4) if expected else rng.randrange(2)
-        value = chr(97 + rng.randrange(26))
-        if kind == 0:
-            solver.appendleft(value)
-            expected.appendleft(value)
-        elif kind == 1:
-            solver.append(value)
-            expected.append(value)
-        elif kind == 2:
-            assert solver.popleft() == expected.popleft()
-        else:
-            assert solver.pop() == expected.pop()
-        assert solver.fold() == "".join(expected)
 
 
 def test_fast_set_random_next_prev():
