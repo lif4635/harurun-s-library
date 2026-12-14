@@ -23,13 +23,16 @@ class ErasableHeap:
         self.size += 1
 
     def erase(self, value):
-        heapq.heappush(self.erased, self.sign * value)
+        value = self.sign * value
+        if self.heap and self.heap[0] == value:
+            heapq.heappop(self.heap)
+            self._clean()
+        else:
+            heapq.heappush(self.erased, value)
         self.size -= 1
-        self._clean()
     remove = erase
 
     def top(self):
-        self._clean()
         if not self.heap:
             raise IndexError('top from empty ErasableHeap')
         return self.sign * self.heap[0]
@@ -71,7 +74,7 @@ import sys
 
 def main():
     read = sys.stdin.buffer.readline
-    (n, q) = map(int, read().split())
+    n, q = map(int, read().split())
     values = list(map(int, read().split()))
     lower = ErasableHeap(values)
     upper = ErasableHeap(values, maximize=True)

@@ -51,7 +51,7 @@
 | [division_of_big_integers](division_of_big_integers.json) | 3 / 26 | 5 | 5.852 | 110.4 | 一致 |
 | [division_of_hex_big_integers](division_of_hex_big_integers.json) | 3 / 27 | 5 | 1.095 | 97.6 | 一致 |
 | [division_of_polynomials](division_of_polynomials.json) | 3 / 35 | 5 | 1.429 | 149.5 | 一致 |
-| [double_ended_priority_queue](double_ended_priority_queue.json) | 3 / 18 | 5 | 0.619 | 130.1 | 一致 |
+| [double_ended_priority_queue](double_ended_priority_queue.json) | 3 / 18 | 5 | 0.531 | 130.0 | 一致 |
 | [dynamic_graph_vertex_add_component_sum](dynamic_graph_vertex_add_component_sum.json) | 3 / 19 | 5 | 0.528 | 125.9 | 一致 |
 | [dynamic_point_set_rectangle_affine_rectangle_sum](dynamic_point_set_rectangle_affine_rectangle_sum.json) | 3 / 25 | 5 | 7.890 | 138.2 | 一致 |
 | [dynamic_sequence_range_affine_range_sum](dynamic_sequence_range_affine_range_sum.json) | 3 / 33 | 5 | 7.624 | 180.2 | 一致 |

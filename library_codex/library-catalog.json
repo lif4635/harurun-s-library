@@ -1,15 +1,15 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-13T18:03:00+00:00",
+  "generatedAt": "2026-12-14T02:08:48+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "9484902b7f34c98c28e1f1f33e12c77f119e26b4764be7e18dd9fcce7779f0e9",
-  "inputStamp": "218f59da8f9476f1f5ecf6b413350be6433c7fe663ae176c339a007c0b69a75b",
+  "sourceFingerprint": "ca96011082416f16570453cb42c6d93488daf34eab6893d2c0ffa889a3243a0f",
+  "inputStamp": "63ea37d4aa817541c52af32994b627c59e596da1b1b06901d5f7cbbc6bcb92d2",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 423,
-    "articles": 148,
+    "articles": 149,
     "functions": 554,
     "classes": 250,
     "methods": 1613,
@@ -24962,10 +24962,10 @@
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/ordered_set/TopKSum.py",
-      "inputFingerprint": "640ed276e3085bb0837b94e25fa264807bf5c7bb135f5051f75959149b7fe920",
+      "inputFingerprint": "3574558a86ca8aa18ed224f0d39248950d35132d304b183eae871186d3e7af14",
       "importCode": "from library_codex.ordered_set.TopKSum import TopKSum",
       "sourceCode": "\"\"\"要素の追加・削除をしながら大きい方または小さい方k個の和を保つ構造。\"\"\"\n\nfrom library_codex.sequence_structure.ErasableHeap import ErasableHeap\n\nclass TopKSum:\n    __slots__ = (\"k\", \"largest\", \"selected\", \"rest\", \"selected_count\", \"total\")\n\n    def __init__(self, k, largest=True):\n        self.k = k\n        self.largest = largest\n        self.selected = ErasableHeap(maximize=not largest)\n        self.rest = ErasableHeap(maximize=largest)\n        self.selected_count = {}\n        self.total = 0\n\n    def _selected_add(self, value):\n        self.selected.push(value)\n        self.selected_count[value] = self.selected_count.get(value, 0) + 1\n        self.total += value\n\n    def _selected_remove(self, value):\n        self.selected.erase(value)\n        count = self.selected_count[value] - 1\n        if count:\n            self.selected_count[value] = count\n        else:\n            del self.selected_count[value]\n        self.total -= value\n\n    def _rebalance(self):\n        while len(self.selected) > self.k:\n            value = self.selected.pop()\n            count = self.selected_count[value] - 1\n            if count:\n                self.selected_count[value] = count\n            else:\n                del self.selected_count[value]\n            self.total -= value\n            self.rest.push(value)\n        while len(self.selected) < self.k and len(self.rest):\n            value = self.rest.pop()\n            self._selected_add(value)\n        if len(self.selected) and len(self.rest):\n            selected_worst = self.selected.top()\n            rest_best = self.rest.top()\n            wrong = rest_best > selected_worst if self.largest else rest_best < selected_worst\n            while wrong:\n                self._selected_remove(selected_worst)\n                self.rest.erase(rest_best)\n                self._selected_add(rest_best)\n                self.rest.push(selected_worst)\n                if not len(self.selected) or not len(self.rest):\n                    break\n                selected_worst = self.selected.top()\n                rest_best = self.rest.top()\n                wrong = rest_best > selected_worst if self.largest else rest_best < selected_worst\n\n    def add(self, value):\n        if len(self.selected) < self.k:\n            self._selected_add(value)\n        else:\n            self.rest.push(value)\n        self._rebalance()\n\n    def discard(self, value):\n        if self.selected_count.get(value, 0):\n            self._selected_remove(value)\n        else:\n            self.rest.erase(value)\n        self._rebalance()\n\n    def sum(self):\n        return self.total\n",
-      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: sequence_structure/ErasableHeap.py\n\"\"\"heapから任意の既存値を遅延削除できるpriority queue。\"\"\"\nimport heapq\n\nclass ErasableHeap:\n    __slots__ = ('heap', 'erased', 'sign', 'size')\n\n    def __init__(self, values=(), maximize=False):\n        self.sign = -1 if maximize else 1\n        self.heap = [self.sign * value for value in values]\n        heapq.heapify(self.heap)\n        self.erased = []\n        self.size = len(self.heap)\n\n    def _clean(self):\n        heap = self.heap\n        erased = self.erased\n        while erased and heap and (erased[0] == heap[0]):\n            heapq.heappop(erased)\n            heapq.heappop(heap)\n\n    def push(self, value):\n        heapq.heappush(self.heap, self.sign * value)\n        self.size += 1\n\n    def erase(self, value):\n        heapq.heappush(self.erased, self.sign * value)\n        self.size -= 1\n        self._clean()\n    remove = erase\n\n    def top(self):\n        self._clean()\n        if not self.heap:\n            raise IndexError('top from empty ErasableHeap')\n        return self.sign * self.heap[0]\n\n    def pop(self):\n        value = self.top()\n        heapq.heappop(self.heap)\n        self.size -= 1\n        self._clean()\n        return value\n\n    def __len__(self):\n        return self.size\n\n    def tolist(self):\n        \"\"\"削除予約を除いた現在の値を昇順listで返す。O(N log N)。\"\"\"\n        erased = {}\n        for value in self.erased:\n            erased[value] = erased.get(value, 0) + 1\n        result = []\n        for value in self.heap:\n            count = erased.get(value, 0)\n            if count:\n                if count == 1:\n                    del erased[value]\n                else:\n                    erased[value] = count - 1\n            else:\n                result.append(self.sign * value)\n        result.sort()\n        return result\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'ErasableHeap(%r)' % self.tolist()\n\n# 本体\n\"\"\"要素の追加・削除をしながら大きい方または小さい方k個の和を保つ構造。\"\"\"\n\nclass TopKSum:\n    __slots__ = ('k', 'largest', 'selected', 'rest', 'selected_count', 'total')\n\n    def __init__(self, k, largest=True):\n        self.k = k\n        self.largest = largest\n        self.selected = ErasableHeap(maximize=not largest)\n        self.rest = ErasableHeap(maximize=largest)\n        self.selected_count = {}\n        self.total = 0\n\n    def _selected_add(self, value):\n        self.selected.push(value)\n        self.selected_count[value] = self.selected_count.get(value, 0) + 1\n        self.total += value\n\n    def _selected_remove(self, value):\n        self.selected.erase(value)\n        count = self.selected_count[value] - 1\n        if count:\n            self.selected_count[value] = count\n        else:\n            del self.selected_count[value]\n        self.total -= value\n\n    def _rebalance(self):\n        while len(self.selected) > self.k:\n            value = self.selected.pop()\n            count = self.selected_count[value] - 1\n            if count:\n                self.selected_count[value] = count\n            else:\n                del self.selected_count[value]\n            self.total -= value\n            self.rest.push(value)\n        while len(self.selected) < self.k and len(self.rest):\n            value = self.rest.pop()\n            self._selected_add(value)\n        if len(self.selected) and len(self.rest):\n            selected_worst = self.selected.top()\n            rest_best = self.rest.top()\n            wrong = rest_best > selected_worst if self.largest else rest_best < selected_worst\n            while wrong:\n                self._selected_remove(selected_worst)\n                self.rest.erase(rest_best)\n                self._selected_add(rest_best)\n                self.rest.push(selected_worst)\n                if not len(self.selected) or not len(self.rest):\n                    break\n                selected_worst = self.selected.top()\n                rest_best = self.rest.top()\n                wrong = rest_best > selected_worst if self.largest else rest_best < selected_worst\n\n    def add(self, value):\n        if len(self.selected) < self.k:\n            self._selected_add(value)\n        else:\n            self.rest.push(value)\n        self._rebalance()\n\n    def discard(self, value):\n        if self.selected_count.get(value, 0):\n            self._selected_remove(value)\n        else:\n            self.rest.erase(value)\n        self._rebalance()\n\n    def sum(self):\n        return self.total\n",
+      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: sequence_structure/ErasableHeap.py\n\"\"\"heapから任意の既存値を遅延削除できるpriority queue。\"\"\"\nimport heapq\n\nclass ErasableHeap:\n    __slots__ = ('heap', 'erased', 'sign', 'size')\n\n    def __init__(self, values=(), maximize=False):\n        self.sign = -1 if maximize else 1\n        self.heap = [self.sign * value for value in values]\n        heapq.heapify(self.heap)\n        self.erased = []\n        self.size = len(self.heap)\n\n    def _clean(self):\n        heap = self.heap\n        erased = self.erased\n        while erased and heap and (erased[0] == heap[0]):\n            heapq.heappop(erased)\n            heapq.heappop(heap)\n\n    def push(self, value):\n        heapq.heappush(self.heap, self.sign * value)\n        self.size += 1\n\n    def erase(self, value):\n        value = self.sign * value\n        if self.heap and self.heap[0] == value:\n            heapq.heappop(self.heap)\n            self._clean()\n        else:\n            heapq.heappush(self.erased, value)\n        self.size -= 1\n    remove = erase\n\n    def top(self):\n        if not self.heap:\n            raise IndexError('top from empty ErasableHeap')\n        return self.sign * self.heap[0]\n\n    def pop(self):\n        value = self.top()\n        heapq.heappop(self.heap)\n        self.size -= 1\n        self._clean()\n        return value\n\n    def __len__(self):\n        return self.size\n\n    def tolist(self):\n        \"\"\"削除予約を除いた現在の値を昇順listで返す。O(N log N)。\"\"\"\n        erased = {}\n        for value in self.erased:\n            erased[value] = erased.get(value, 0) + 1\n        result = []\n        for value in self.heap:\n            count = erased.get(value, 0)\n            if count:\n                if count == 1:\n                    del erased[value]\n                else:\n                    erased[value] = count - 1\n            else:\n                result.append(self.sign * value)\n        result.sort()\n        return result\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'ErasableHeap(%r)' % self.tolist()\n\n# 本体\n\"\"\"要素の追加・削除をしながら大きい方または小さい方k個の和を保つ構造。\"\"\"\n\nclass TopKSum:\n    __slots__ = ('k', 'largest', 'selected', 'rest', 'selected_count', 'total')\n\n    def __init__(self, k, largest=True):\n        self.k = k\n        self.largest = largest\n        self.selected = ErasableHeap(maximize=not largest)\n        self.rest = ErasableHeap(maximize=largest)\n        self.selected_count = {}\n        self.total = 0\n\n    def _selected_add(self, value):\n        self.selected.push(value)\n        self.selected_count[value] = self.selected_count.get(value, 0) + 1\n        self.total += value\n\n    def _selected_remove(self, value):\n        self.selected.erase(value)\n        count = self.selected_count[value] - 1\n        if count:\n            self.selected_count[value] = count\n        else:\n            del self.selected_count[value]\n        self.total -= value\n\n    def _rebalance(self):\n        while len(self.selected) > self.k:\n            value = self.selected.pop()\n            count = self.selected_count[value] - 1\n            if count:\n                self.selected_count[value] = count\n            else:\n                del self.selected_count[value]\n            self.total -= value\n            self.rest.push(value)\n        while len(self.selected) < self.k and len(self.rest):\n            value = self.rest.pop()\n            self._selected_add(value)\n        if len(self.selected) and len(self.rest):\n            selected_worst = self.selected.top()\n            rest_best = self.rest.top()\n            wrong = rest_best > selected_worst if self.largest else rest_best < selected_worst\n            while wrong:\n                self._selected_remove(selected_worst)\n                self.rest.erase(rest_best)\n                self._selected_add(rest_best)\n                self.rest.push(selected_worst)\n                if not len(self.selected) or not len(self.rest):\n                    break\n                selected_worst = self.selected.top()\n                rest_best = self.rest.top()\n                wrong = rest_best > selected_worst if self.largest else rest_best < selected_worst\n\n    def add(self, value):\n        if len(self.selected) < self.k:\n            self._selected_add(value)\n        else:\n            self.rest.push(value)\n        self._rebalance()\n\n    def discard(self, value):\n        if self.selected_count.get(value, 0):\n            self._selected_remove(value)\n        else:\n            self.rest.erase(value)\n        self._rebalance()\n\n    def sum(self):\n        return self.total\n",
       "bundledDependencies": [
         "library_codex.sequence_structure.ErasableHeap"
       ],
@@ -25899,9 +25899,13 @@
       "modulePath": "library_codex.sequence_structure.ErasableHeap",
       "summary": "ヒープから任意の既存値を遅延削除できる優先度付きキュー。",
       "capabilities": [
-        "ErasableHeap: ヒープから任意の既存値を遅延削除できる優先度付きキューを行うクラス。"
+        "ErasableHeap: 数値を重複込みで保持し、最小値または最大値の取得と、指定した値1個の削除を行う。"
       ],
-      "article": null,
+      "article": {
+        "title": "最小値・最大値を取り出し、指定した値も削除する",
+        "markdown": "## 主な機能\n\n同じ数値を複数個保持できる優先度付きキュー。最小値を取り出すだけでなく、途中の既存値を指定して1個削除できる。候補を追加しながら、期限切れなどの理由で任意の候補を外したいときに使う。\n\n`ErasableHeap(values)`は最小値を優先し、`maximize=True`なら最大値を優先する。`values`は初期値のiterableで、整数の要素数ではない。構築はO(N)、先頭取得`top`はO(1)。追加・削除は償却O(log(H+2))で、Hは削除予約を含めて内部に残っている要素数。\n\n## 使い方\n\n```python\nfrom library_codex.sequence_structure.ErasableHeap import ErasableHeap\n\nheap = ErasableHeap([4, 1, 1, 3])\nheap.erase(1)\nfirst = heap.top()\nremoved = heap.pop()\nheap.push(2)\nheap.erase(3)\nremaining = heap.tolist()\n\nmaximum = ErasableHeap([1, 4, 2], maximize=True)\nmaximum.erase(2)\nlargest = maximum.top()\nascending = maximum.tolist()\n```\n\n- `first`は1。最初にあった2個の1のうち、1個だけ削除した。\n- `removed`も1。`top`と異なり、`pop`は返した値を取り除く。\n- `remaining`は`[2, 4]`。削除済みの3は含まれない。\n- `largest`は4。最大値を優先する設定でも、`ascending`は昇順の`[1, 4]`。\n- `push`・`erase`は値を返さない。空の`top`・`pop`は`IndexError`。\n\n## 削除予約とメモリ\n\n先頭の値はすぐに取り除く。それ以外は別のヒープへ削除予約を入れ、先頭に来たときに実際に取り除く。`len(heap)`と`tolist()`は、予約済みの値を除いた現在の内容を返す。\n\nたとえば0を残したまま、大きい値を追加してすぐ削除し続けると、論理的には1個でも内部のヒープは増えていく。内部の要素数Hと、現在残る個数Nは区別する必要がある。保持領域はO(H)で、自動の圧縮・再構築はしない。\n\n削除予約をK個まとめて清掃する`erase`・`pop`の1回はO((K+1)log(H+2))かかる。ただし各予約を清掃するのは高々1回なので、操作列全体では償却対数時間になる。`top`の時点では先頭は清掃済みで、清掃をやり直さない。\n\n必要なら`ErasableHeap(heap.tolist(), maximize=...)`で現在値から作り直せるが、列挙・sortを伴うため毎回は行わない。`tolist`は期待O(H+N log(N+2))時間・O(H)追加空間。これは数値の比較・hash・符号反転をO(1)とした計算量。\n\n## 注意点\n\n- `erase(value)`には、現在存在する値だけを渡す。存在確認はしないため、不在の値を渡すと個数と削除予約が壊れる。重複は呼び出し1回につき1個減る。\n- 整数や有理数、通常の実数など、比較と符号反転ができる数値を使う。NaNは使わない。巨大整数では数値演算自体のコストもかかる。\n- `tolist`・`str`・`repr`は値のhashを使う。昇順の表示であり、内部配列や最大値優先時の取り出し順ではない。\n- `heap`・`erased`・`size`など内部属性を直接変更しない。削除予約と先頭が整っていることを前提に操作する。\n- `repr`にはmaximizeの設定を含めない。文字列から同じ設定の構造を復元する用途には使わない。",
+        "sourcePath": "library_codex/docs/articles/sequence_structure/ErasableHeap.md"
+      },
       "searchTerms": [
         "ErasableHeap",
         "Erasable Heap",
@@ -25912,10 +25916,10 @@
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/sequence_structure/ErasableHeap.py",
-      "inputFingerprint": "a20b01e5de825e323e79796175b58edd014bf15772a5bbb1e4b5e19301f3dbea",
+      "inputFingerprint": "a6536ba826689b6afd811180290695cc985702cabbc9bb64be1088b4443e64df",
       "importCode": "from library_codex.sequence_structure.ErasableHeap import ErasableHeap",
-      "sourceCode": "\"\"\"heapから任意の既存値を遅延削除できるpriority queue。\"\"\"\n\nimport heapq\n\nclass ErasableHeap:\n    __slots__ = (\"heap\", \"erased\", \"sign\", \"size\")\n\n    def __init__(self, values=(), maximize=False):\n        self.sign = -1 if maximize else 1\n        self.heap = [self.sign * value for value in values]\n        heapq.heapify(self.heap)\n        self.erased = []\n        self.size = len(self.heap)\n\n    def _clean(self):\n        heap = self.heap\n        erased = self.erased\n        while erased and heap and erased[0] == heap[0]:\n            heapq.heappop(erased)\n            heapq.heappop(heap)\n\n    def push(self, value):\n        heapq.heappush(self.heap, self.sign * value)\n        self.size += 1\n\n    def erase(self, value):\n        heapq.heappush(self.erased, self.sign * value)\n        self.size -= 1\n        self._clean()\n\n    remove = erase\n\n    def top(self):\n        self._clean()\n        if not self.heap:\n            raise IndexError(\"top from empty ErasableHeap\")\n        return self.sign * self.heap[0]\n\n    def pop(self):\n        value = self.top()\n        heapq.heappop(self.heap)\n        self.size -= 1\n        self._clean()\n        return value\n\n    def __len__(self):\n        return self.size\n\n    def tolist(self):\n        \"\"\"削除予約を除いた現在の値を昇順listで返す。O(N log N)。\"\"\"\n        erased = {}\n        for value in self.erased:\n            erased[value] = erased.get(value, 0) + 1\n        result = []\n        for value in self.heap:\n            count = erased.get(value, 0)\n            if count:\n                if count == 1:\n                    del erased[value]\n                else:\n                    erased[value] = count - 1\n            else:\n                result.append(self.sign * value)\n        result.sort()\n        return result\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"ErasableHeap(%r)\" % self.tolist()\n",
-      "standaloneCode": "\"\"\"heapから任意の既存値を遅延削除できるpriority queue。\"\"\"\n\nimport heapq\n\nclass ErasableHeap:\n    __slots__ = (\"heap\", \"erased\", \"sign\", \"size\")\n\n    def __init__(self, values=(), maximize=False):\n        self.sign = -1 if maximize else 1\n        self.heap = [self.sign * value for value in values]\n        heapq.heapify(self.heap)\n        self.erased = []\n        self.size = len(self.heap)\n\n    def _clean(self):\n        heap = self.heap\n        erased = self.erased\n        while erased and heap and erased[0] == heap[0]:\n            heapq.heappop(erased)\n            heapq.heappop(heap)\n\n    def push(self, value):\n        heapq.heappush(self.heap, self.sign * value)\n        self.size += 1\n\n    def erase(self, value):\n        heapq.heappush(self.erased, self.sign * value)\n        self.size -= 1\n        self._clean()\n\n    remove = erase\n\n    def top(self):\n        self._clean()\n        if not self.heap:\n            raise IndexError(\"top from empty ErasableHeap\")\n        return self.sign * self.heap[0]\n\n    def pop(self):\n        value = self.top()\n        heapq.heappop(self.heap)\n        self.size -= 1\n        self._clean()\n        return value\n\n    def __len__(self):\n        return self.size\n\n    def tolist(self):\n        \"\"\"削除予約を除いた現在の値を昇順listで返す。O(N log N)。\"\"\"\n        erased = {}\n        for value in self.erased:\n            erased[value] = erased.get(value, 0) + 1\n        result = []\n        for value in self.heap:\n            count = erased.get(value, 0)\n            if count:\n                if count == 1:\n                    del erased[value]\n                else:\n                    erased[value] = count - 1\n            else:\n                result.append(self.sign * value)\n        result.sort()\n        return result\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"ErasableHeap(%r)\" % self.tolist()\n",
+      "sourceCode": "\"\"\"heapから任意の既存値を遅延削除できるpriority queue。\"\"\"\n\nimport heapq\n\nclass ErasableHeap:\n    __slots__ = (\"heap\", \"erased\", \"sign\", \"size\")\n\n    def __init__(self, values=(), maximize=False):\n        self.sign = -1 if maximize else 1\n        self.heap = [self.sign * value for value in values]\n        heapq.heapify(self.heap)\n        self.erased = []\n        self.size = len(self.heap)\n\n    def _clean(self):\n        heap = self.heap\n        erased = self.erased\n        while erased and heap and erased[0] == heap[0]:\n            heapq.heappop(erased)\n            heapq.heappop(heap)\n\n    def push(self, value):\n        heapq.heappush(self.heap, self.sign * value)\n        self.size += 1\n\n    def erase(self, value):\n        value = self.sign * value\n        if self.heap and self.heap[0] == value:\n            heapq.heappop(self.heap)\n            self._clean()\n        else:\n            heapq.heappush(self.erased, value)\n        self.size -= 1\n\n    remove = erase\n\n    def top(self):\n        if not self.heap:\n            raise IndexError(\"top from empty ErasableHeap\")\n        return self.sign * self.heap[0]\n\n    def pop(self):\n        value = self.top()\n        heapq.heappop(self.heap)\n        self.size -= 1\n        self._clean()\n        return value\n\n    def __len__(self):\n        return self.size\n\n    def tolist(self):\n        \"\"\"削除予約を除いた現在の値を昇順listで返す。O(N log N)。\"\"\"\n        erased = {}\n        for value in self.erased:\n            erased[value] = erased.get(value, 0) + 1\n        result = []\n        for value in self.heap:\n            count = erased.get(value, 0)\n            if count:\n                if count == 1:\n                    del erased[value]\n                else:\n                    erased[value] = count - 1\n            else:\n                result.append(self.sign * value)\n        result.sort()\n        return result\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"ErasableHeap(%r)\" % self.tolist()\n",
+      "standaloneCode": "\"\"\"heapから任意の既存値を遅延削除できるpriority queue。\"\"\"\n\nimport heapq\n\nclass ErasableHeap:\n    __slots__ = (\"heap\", \"erased\", \"sign\", \"size\")\n\n    def __init__(self, values=(), maximize=False):\n        self.sign = -1 if maximize else 1\n        self.heap = [self.sign * value for value in values]\n        heapq.heapify(self.heap)\n        self.erased = []\n        self.size = len(self.heap)\n\n    def _clean(self):\n        heap = self.heap\n        erased = self.erased\n        while erased and heap and erased[0] == heap[0]:\n            heapq.heappop(erased)\n            heapq.heappop(heap)\n\n    def push(self, value):\n        heapq.heappush(self.heap, self.sign * value)\n        self.size += 1\n\n    def erase(self, value):\n        value = self.sign * value\n        if self.heap and self.heap[0] == value:\n            heapq.heappop(self.heap)\n            self._clean()\n        else:\n            heapq.heappush(self.erased, value)\n        self.size -= 1\n\n    remove = erase\n\n    def top(self):\n        if not self.heap:\n            raise IndexError(\"top from empty ErasableHeap\")\n        return self.sign * self.heap[0]\n\n    def pop(self):\n        value = self.top()\n        heapq.heappop(self.heap)\n        self.size -= 1\n        self._clean()\n        return value\n\n    def __len__(self):\n        return self.size\n\n    def tolist(self):\n        \"\"\"削除予約を除いた現在の値を昇順listで返す。O(N log N)。\"\"\"\n        erased = {}\n        for value in self.erased:\n            erased[value] = erased.get(value, 0) + 1\n        result = []\n        for value in self.heap:\n            count = erased.get(value, 0)\n            if count:\n                if count == 1:\n                    del erased[value]\n                else:\n                    erased[value] = count - 1\n            else:\n                result.append(self.sign * value)\n        result.sort()\n        return result\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"ErasableHeap(%r)\" % self.tolist()\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 0,
@@ -25926,120 +25930,120 @@
       "classes": [
         {
           "name": "ErasableHeap",
-          "summary": "ヒープから任意の既存値を遅延削除できる優先度付きキューを行うクラス。",
-          "description": "ヒープから任意の既存値を遅延削除できる優先度付きキューを行うクラス。",
+          "summary": "数値を重複込みで保持し、最小値または最大値の取得と、指定した値1個の削除を行う。",
+          "description": "数値を重複込みで保持し、最小値または最大値の取得と、指定した値1個の削除を行う。",
           "searchTerms": [
             "ErasableHeap",
             "Erasable Heap",
             "ErasableHeap(values=(), maximize=False)"
           ],
           "constructor": "ErasableHeap(values=(), maximize=False)",
-          "constructorArguments": "values: 初期値のiterable。整数ならsizeを表す場合がある。省略時: () · maximize: maximizeとして使う入力。省略時: False",
+          "constructorArguments": "values: 初期値のiterable。整数sizeではない。同じ値は複数個保持できる。比較と符号反転ができる数値を使い、NaNは渡さない。省略時: () · maximize: Falseなら最小値、Trueなら最大値をtop・popで取得する。tolistはどちらでも昇順。省略時: False",
           "constructorArgumentDetails": [
             {
               "name": "values",
-              "description": "初期値の反復可能オブジェクト。整数ならsizeを表す場合がある。省略時は ()"
+              "description": "初期値の反復可能オブジェクト。整数sizeではない。同じ値は複数個保持できる。比較と符号反転ができる数値を使い、NaNは渡さない。省略時は ()"
             },
             {
               "name": "maximize",
-              "description": "maximizeとして使う入力。省略時は False"
+              "description": "Falseなら最小値、Trueなら最大値をtop・popで取得する。tolistはどちらでも昇順。省略時は False"
             }
           ],
           "constructorReturns": "ErasableHeap instance",
           "constructorReturnFormat": "ErasableHeap",
-          "constructorReturnDescription": "ヒープから任意の既存値を遅延削除できる優先度付きキューを行うクラス。",
-          "constructorCreates": "ヒープから任意の既存値を遅延削除できる優先度付きキューを行うクラス。",
-          "constructorComplexity": "実装依存",
+          "constructorReturnDescription": "pushで追加し、eraseで指定した既存値を1個削除できる。topは先頭の値を残して返し、popは取り除いて返す。lenは削除済みを除いた個数。",
+          "constructorCreates": "pushで追加し、eraseで指定した既存値を1個削除できる。topは先頭の値を残して返し、popは取り除いて返す。lenは削除済みを除いた個数。",
+          "constructorComplexity": "O(N)時間・空間。Nは初期要素数。構築後の領域は削除予約を含む内部要素数Hに対しO(H)",
           "constructorSourceLine": 8,
           "methods": [
             {
               "name": "push",
               "kind": "method",
               "signature": "push(value)",
-              "summary": "要素を追加する。",
-              "description": "要素を追加する。",
+              "summary": "valueを1個追加する。",
+              "description": "valueを1個追加する。",
               "searchTerms": [
                 "push",
                 "push(value)"
               ],
-              "arguments": "value: 追加・設定・問い合わせる値",
+              "arguments": "value: 保持する数値。",
               "argumentDetails": [
                 {
                   "name": "value",
-                  "description": "追加・設定・問い合わせる値"
+                  "description": "保持する数値。"
                 }
               ],
-              "returns": "None — 値は返さない。対象を直接更新する。",
+              "returns": "None — 値は返さない。同じ値が既にあっても追加し、個数を1増やす。",
               "returnFormat": "None",
-              "returnDescription": "値は返さない。対象を直接更新する。",
-              "complexity": "O(log N)",
+              "returnDescription": "値は返さない。同じ値が既にあっても追加し、個数を1増やす。",
+              "complexity": "償却O(log(H+2))時間。Hは削除予約を含む内部要素数",
               "sourceLine": 22
             },
             {
               "name": "erase",
               "kind": "method",
               "signature": "erase(value)",
-              "summary": "指定要素を削除する。",
-              "description": "指定要素を削除する。",
+              "summary": "指定した既存値を1個削除する。",
+              "description": "指定した既存値を1個削除する。",
               "searchTerms": [
                 "erase",
                 "erase(value)"
               ],
-              "arguments": "value: 追加・設定・問い合わせる値",
+              "arguments": "value: 現在存在する値。存在確認は行わないため、既に全個数を削除した値や未登録の値を渡さない。",
               "argumentDetails": [
                 {
                   "name": "value",
-                  "description": "追加・設定・問い合わせる値"
+                  "description": "現在存在する値。存在確認は行わないため、既に全個数を削除した値や未登録の値を渡さない。"
                 }
               ],
-              "returns": "None — 値は返さない。対象を直接更新する。",
+              "returns": "None — 値は返さない。重複している場合は1個だけ減らす。先頭以外の値は内部に削除予約として残る場合がある。",
               "returnFormat": "None",
-              "returnDescription": "値は返さない。対象を直接更新する。",
-              "complexity": "償却 O(log N)",
+              "returnDescription": "値は返さない。重複している場合は1個だけ減らす。先頭以外の値は内部に削除予約として残る場合がある。",
+              "complexity": "償却O(log(H+2))時間。削除予約をK個清掃する1回はO((K+1)log(H+2))時間",
               "sourceLine": 26
             },
             {
               "name": "top",
               "kind": "method",
               "signature": "top()",
-              "summary": "次に取り出される要素を削除せず返す。",
-              "description": "次に取り出される要素を削除せず返す。",
+              "summary": "先頭の値を削除せず取得する。",
+              "description": "先頭の値を削除せず取得する。",
               "searchTerms": [
                 "top",
                 "top()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "int / float — 次に取り出される要素",
-              "returnFormat": "int / float",
-              "returnDescription": "次に取り出される要素",
-              "complexity": "償却 O(log N)",
-              "sourceLine": 33
+              "returns": "number — maximize=Falseなら最小値、Trueなら最大値。空ならIndexError。",
+              "returnFormat": "number",
+              "returnDescription": "maximize=Falseなら最小値、Trueなら最大値。空ならIndexError。",
+              "complexity": "O(1)時間",
+              "sourceLine": 37
             },
             {
               "name": "pop",
               "kind": "method",
               "signature": "pop()",
-              "summary": "要素を1つ取り除いて返す。",
-              "description": "要素を1つ取り除いて返す。",
+              "summary": "先頭の値を1個取り除いて返す。",
+              "description": "先頭の値を1個取り除いて返す。",
               "searchTerms": [
                 "pop",
                 "pop()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "number — 削除したheap先頭の値。",
+              "returns": "number — 削除した最小値、maximize=Trueなら最大値。空ならIndexError。",
               "returnFormat": "number",
-              "returnDescription": "削除したheap先頭の値。",
-              "complexity": "償却 O(log N)",
-              "sourceLine": 39
+              "returnDescription": "削除した最小値、maximize=Trueなら最大値。空ならIndexError。",
+              "complexity": "償却O(log(H+2))時間。削除予約をK個清掃する1回はO((K+1)log(H+2))時間",
+              "sourceLine": 42
             },
             {
               "name": "__len__",
               "kind": "method",
               "signature": "__len__()",
-              "summary": "要素数を返す。",
-              "description": "要素数を返す。",
+              "summary": "現在残っている値の個数を返す。",
+              "description": "現在残っている値の個数を返す。",
               "searchTerms": [
                 "__len__",
                 "len",
@@ -26047,36 +26051,36 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "int — 要素数。",
+              "returns": "int — 重複を数え、削除予約済みの値は数えない個数。内部配列の長さではない。",
               "returnFormat": "int",
-              "returnDescription": "要素数。",
-              "complexity": "O(1)",
-              "sourceLine": 46
+              "returnDescription": "重複を数え、削除予約済みの値は数えない個数。内部配列の長さではない。",
+              "complexity": "O(1)時間",
+              "sourceLine": 49
             },
             {
               "name": "tolist",
               "kind": "method",
               "signature": "tolist()",
-              "summary": "削除予約を除いた現在の値を昇順listで返す。O(N log N)。",
-              "description": "削除予約を除いた現在の値を昇順listで返す。O(N log N)。",
+              "summary": "削除済みの値を除き、昇順で列挙する。",
+              "description": "削除済みの値を除き、昇順で列挙する。",
               "searchTerms": [
                 "tolist",
                 "tolist()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "list[number] — 削除予約を除いた値を重複込みで昇順に並べた列",
+              "returns": "list[number] — 長さlen(self)の新しいlist。重複を残した昇順で、maximize=Trueでも昇順。状態を変更しない。値のhashが計算できる必要がある。",
               "returnFormat": "list[number]",
-              "returnDescription": "削除予約を除いた値を重複込みで昇順に並べた列",
-              "complexity": "O(N log N)",
-              "sourceLine": 49
+              "returnDescription": "長さlen(self)の新しいlist。重複を残した昇順で、maximize=Trueでも昇順。状態を変更しない。値のhashが計算できる必要がある。",
+              "complexity": "期待O(H+N log(N+2))時間・O(H)追加空間。Nは残る個数、Hは削除予約を含む内部要素数",
+              "sourceLine": 52
             },
             {
               "name": "__str__",
               "kind": "method",
               "signature": "__str__()",
-              "summary": "文字列表現を返す。",
-              "description": "文字列表現を返す。",
+              "summary": "現在の値を昇順のlist形式で表示する。",
+              "description": "現在の値を昇順のlist形式で表示する。",
               "searchTerms": [
                 "__str__",
                 "str",
@@ -26084,18 +26088,18 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "str — str のインスタンス。",
+              "returns": "str — tolist()と同じ値の列。削除予約は表示しない。",
               "returnFormat": "str",
-              "returnDescription": "str のインスタンス。",
-              "complexity": "O(N log N)",
-              "sourceLine": 67
+              "returnDescription": "tolist()と同じ値の列。削除予約は表示しない。",
+              "complexity": "期待O(H+N log(N+2)+S)時間・O(H+S)追加空間。Sは出力文字数、要素の文字列化が出力長に比例するとき",
+              "sourceLine": 70
             },
             {
               "name": "__repr__",
               "kind": "method",
               "signature": "__repr__()",
-              "summary": "デバッグ表示用の文字列を返す。",
-              "description": "デバッグ表示用の文字列を返す。",
+              "summary": "現在の値を型名付きで表示する。",
+              "description": "現在の値を型名付きで表示する。",
               "searchTerms": [
                 "__repr__",
                 "repr",
@@ -26103,11 +26107,11 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "list / 入力要素と同じ型 — デバッグ表示用の文字列。",
-              "returnFormat": "list / 入力要素と同じ型",
-              "returnDescription": "デバッグ表示用の文字列。",
-              "complexity": "O(N log N)",
-              "sourceLine": 70
+              "returns": "str — ErasableHeap([...])の形式。値は昇順で、maximizeの設定はこの表記には含まない。",
+              "returnFormat": "str",
+              "returnDescription": "ErasableHeap([...])の形式。値は昇順で、maximizeの設定はこの表記には含まない。",
+              "complexity": "期待O(H+N log(N+2)+S)時間・O(H+S)追加空間。Sは出力文字数、要素の文字列化が出力長に比例するとき",
+              "sourceLine": 73
             }
           ]
         }

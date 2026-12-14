@@ -4239,9 +4239,15 @@ COMPLEXITY_BY_MODULE.update({
         "cartesian_tree": "O(N)", "cartesian_tree_graph": "O(N)",
     },
     "sequence_structure/ErasableHeap.py": {
-        "push": "O(log N)", "erase": "償却 O(log N)",
-        "top": "償却 O(log N)", "pop": "償却 O(log N)",
-        "__str__": "O(N log N)", "__repr__": "O(N log N)",
+        "ErasableHeap": "O(N)時間・空間。Nは初期要素数。構築後の領域は削除予約を含む内部要素数Hに対しO(H)",
+        "push": "償却O(log(H+2))時間。Hは削除予約を含む内部要素数",
+        "erase": "償却O(log(H+2))時間。削除予約をK個清掃する1回はO((K+1)log(H+2))時間",
+        "top": "O(1)時間",
+        "pop": "償却O(log(H+2))時間。削除予約をK個清掃する1回はO((K+1)log(H+2))時間",
+        "__len__": "O(1)時間",
+        "tolist": "期待O(H+N log(N+2))時間・O(H)追加空間。Nは残る個数、Hは削除予約を含む内部要素数",
+        "__str__": "期待O(H+N log(N+2)+S)時間・O(H+S)追加空間。Sは出力文字数、要素の文字列化が出力長に比例するとき",
+        "__repr__": "期待O(H+N log(N+2)+S)時間・O(H+S)追加空間。Sは出力文字数、要素の文字列化が出力長に比例するとき",
     },
     "sequence_structure/PersistentQueue.py": {
         "append": "O(1)", "popleft": "O(1)", "front": "O(1)",
@@ -9321,6 +9327,29 @@ API_DETAILS_BY_SYMBOL[(_doubling_module, "Doubling", "jump_with_sum")] = {
         {"name": "total", "format": "number", "description": "steps回の移動で出発した頂点の値を、再訪分も含めて加えた合計。自動でmodは取らない。"},
     ),
 }
+
+_erasable_module = "sequence_structure/ErasableHeap.py"
+CLASS_DETAILS_BY_SYMBOL[(_erasable_module, "ErasableHeap")] = {
+    "description": "数値を重複込みで保持し、最小値または最大値の取得と、指定した値1個の削除を行う。",
+    "argumentDescriptions": {
+        "values": "初期値のiterable。整数sizeではない。同じ値は複数個保持できる。比較と符号反転ができる数値を使い、NaNは渡さない。",
+        "maximize": "Falseなら最小値、Trueなら最大値をtop・popで取得する。tolistはどちらでも昇順。",
+    },
+    "constructorCreates": "pushで追加し、eraseで指定した既存値を1個削除できる。topは先頭の値を残して返し、popは取り除いて返す。lenは削除済みを除いた個数。",
+}
+for _method, _description, _format, _returns, _arguments in (
+    ("push", "valueを1個追加する。", "None", "値は返さない。同じ値が既にあっても追加し、個数を1増やす。", {"value": "保持する数値。"}),
+    ("erase", "指定した既存値を1個削除する。", "None", "値は返さない。重複している場合は1個だけ減らす。先頭以外の値は内部に削除予約として残る場合がある。", {"value": "現在存在する値。存在確認は行わないため、既に全個数を削除した値や未登録の値を渡さない。"}),
+    ("top", "先頭の値を削除せず取得する。", "number", "maximize=Falseなら最小値、Trueなら最大値。空ならIndexError。", {}),
+    ("pop", "先頭の値を1個取り除いて返す。", "number", "削除した最小値、maximize=Trueなら最大値。空ならIndexError。", {}),
+    ("__len__", "現在残っている値の個数を返す。", "int", "重複を数え、削除予約済みの値は数えない個数。内部配列の長さではない。", {}),
+    ("tolist", "削除済みの値を除き、昇順で列挙する。", "list[number]", "長さlen(self)の新しいlist。重複を残した昇順で、maximize=Trueでも昇順。状態を変更しない。値のhashが計算できる必要がある。", {}),
+    ("__str__", "現在の値を昇順のlist形式で表示する。", "str", "tolist()と同じ値の列。削除予約は表示しない。", {}),
+    ("__repr__", "現在の値を型名付きで表示する。", "str", "ErasableHeap([...])の形式。値は昇順で、maximizeの設定はこの表記には含まない。", {}),
+):
+    API_DETAILS_BY_SYMBOL[(_erasable_module, "ErasableHeap", _method)] = {
+        "description": _description, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": _arguments,
+    }
 
 _swag_module = "sequence_structure/SWAGQueue.py"
 CLASS_DETAILS_BY_SYMBOL[(_swag_module, "SWAGQueue")] = {

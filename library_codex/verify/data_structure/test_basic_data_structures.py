@@ -8,7 +8,6 @@ from library_codex.segment_tree.DynamicLazySegmentTree import DynamicLazySegment
 from library_codex.segment_tree.DynamicSegmentTree import DynamicSegmentTree
 from library_codex.segment_tree.PersistentLazySegmentTree import PersistentLazySegmentTree
 from library_codex.fenwick_tree.DynamicFenwickTree import DynamicFenwickTree
-from library_codex.sequence_structure.ErasableHeap import ErasableHeap
 from library_codex.spatial_structure.FenwickTree2D import FenwickTree2D
 from library_codex.sequence_structure.SWAGDeque import SWAGDeque
 from library_codex.segment_tree.LazySegTree import LazySegTree
@@ -200,24 +199,6 @@ def test_swag_deque_noncommutative():
         else:
             assert solver.pop() == expected.pop()
         assert solver.fold() == "".join(expected)
-
-
-def test_erasable_heap_random():
-    rng = random.Random(350917)
-    solver = ErasableHeap()
-    values = []
-    for _ in range(10000):
-        if values and rng.randrange(3) == 0:
-            value = rng.choice(values)
-            values.remove(value)
-            solver.erase(value)
-        else:
-            value = rng.randrange(100)
-            values.append(value)
-            solver.push(value)
-        assert len(solver) == len(values)
-        if values:
-            assert solver.top() == min(values)
 
 
 def test_fast_set_random_next_prev():

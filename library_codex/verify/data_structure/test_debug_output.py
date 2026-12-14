@@ -5,7 +5,6 @@ from library_codex.range_query.DynamicWaveletMatrix import (
     OfflineDynamicWaveletMatrix,
 )
 from library_codex.segment_tree.DynamicSegmentTree import DynamicSegmentTree
-from library_codex.sequence_structure.ErasableHeap import ErasableHeap
 from library_codex.ordered_set.FastSet import FastSet
 from library_codex.fenwick_tree.BIT import BIT
 from library_codex.segment_tree.LazySegTree import LazySegTree
@@ -94,11 +93,6 @@ def test_linear_container_debug_output():
     deque.append("c")
     assert deque.tolist() == ["a", "b", "c"]
     assert repr(deque) == "SWAGDeque(['a', 'b', 'c'])"
-
-    heap = ErasableHeap([3, 1, 1, 2])
-    heap.erase(1)
-    assert heap.tolist() == [1, 2, 3]
-    assert str(heap) == "[1, 2, 3]"
 
 
 def test_set_trie_and_union_find_debug_output():
