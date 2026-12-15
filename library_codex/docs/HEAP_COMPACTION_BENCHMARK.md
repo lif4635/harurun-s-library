@@ -88,7 +88,7 @@ Windows CPython 3.12の通常差分検査は、同期・説明・再帰検査と
 測定後、Windowsで候補の正しさを検査できるよう、比較scriptのresource importだけを計測worker内へ移した。記録のscript hashは移動前の版で、比較source・入力・計測区間は変えていない。メモリ計測自体は引き続きLinux用。
 
 ```sh
-pypy3 -m pytest -q library_codex/verify/sequence_structure/test_erasable_heap.py library_codex/verify/data_structure/test_collections.py -k 'erasable or top'
+pypy3 -m pytest -q library_codex/verify/sequence_structure/test_erasable_heap.py library_codex/verify/ordered_set/test_top_k_sum.py
 pypy3 library_codex/benchmarks/compare_heap_compaction.py --repeat 5 --output verify/library_checker/benchmarks/comparisons/heap-compaction.json
 pypy3 library_codex/benchmarks/compare_heap_compaction.py --variants before sorted8 --repeat 5 --output verify/library_checker/benchmarks/comparisons/heap-compaction-threshold.json
 pypy3 library_codex/benchmarks/compare_heap_compaction_official.py --official /home/harurun/.cache/harurun-library-checker/problems --repeat 5 --output verify/library_checker/benchmarks/comparisons/heap-compaction-official.json

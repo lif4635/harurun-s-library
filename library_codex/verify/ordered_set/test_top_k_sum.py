@@ -104,3 +104,36 @@ def test_catalog_contracts():
     assert "負数も含める" in methods["sum"]["returnDescription"]
     assert all(method["complexity"] for method in methods.values())
     assert "最悪" in methods["add"]["complexity"]
+
+
+@pytest.mark.parametrize("variant", ["clear", "compact"])
+@pytest.mark.parametrize("largest", [False, True])
+def test_dictionary_compaction_candidates(variant, largest):
+    from library_codex.benchmarks.compare_topk_compaction import SOURCE, HEAP, load_source, source_for
+
+    root = Path(__file__).resolve().parents[3]
+    source = (root / SOURCE).read_text(encoding="utf-8")
+    heap = (root / HEAP).read_text(encoding="utf-8")
+    cls = load_source(source_for(source, variant), heap)
+    solver = cls(128, largest)
+    values = list(range(512))
+    for value in values:
+        solver.add(value)
+    check(solver, values)
+    rng = random.Random(121603)
+    rng.shuffle(values)
+    while values:
+        solver.discard(values.pop())
+        check(solver, values)
+        if variant == "compact":
+            assert solver._deleted <= len(solver.selected_count) + 64
+    for step in range(3000):
+        if values and (len(values) > 300 or rng.randrange(2)):
+            value = rng.choice(values)
+            solver.discard(value)
+            values.remove(value)
+        else:
+            value = rng.randrange(-50, 51)
+            solver.add(value)
+            values.append(value)
+        check(solver, values)
