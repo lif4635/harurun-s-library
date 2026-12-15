@@ -17,6 +17,7 @@ def check(heap, values):
     assert str(heap) == str(sorted(values))
     assert repr(heap) == "ErasableHeap(%r)" % sorted(values)
     assert len(heap.heap) - len(heap.erased) == len(values)
+    assert len(heap.erased) <= 8 * len(values) + 64
     assert not heap.erased or heap.heap[0] < heap.erased[0]
     if values:
         assert heap.top() == (max(values) if heap.sign < 0 else min(values))
@@ -158,3 +159,89 @@ def test_catalog_contracts():
     assert "存在する" in methods["erase"]["argumentDetails"][0]["description"]
     assert "O(1)" in methods["top"]["complexity"]
     assert methods["__repr__"]["returnFormat"] == "str"
+    assert "自動再構築" in methods["erase"]["complexity"]
+
+
+@pytest.mark.parametrize("maximize", [False, True])
+def test_compaction_preserves_duplicates_and_bounds_storage(maximize):
+    sign = -1 if maximize else 1
+    heap = ErasableHeap([0], maximize=maximize)
+    for i in range(1, 20000):
+        value = sign * (i % 19 + 1)
+        heap.push(value)
+        heap.erase(value)
+        assert heap.top() == 0
+        assert len(heap.heap) <= 9 * len(heap) + 64
+    check(heap, [0])
+    heap = ErasableHeap([sign * i for i in range(1000)], maximize=maximize)
+    for i in range(1, 900):
+        heap.erase(sign * i)
+    check(heap, [0] + [sign * i for i in range(900, 1000)])
+    assert heap.pop() == 0
+    assert [heap.pop() for _ in range(100)] == [sign * i for i in range(900, 1000)]
+    check(heap, [])
+
+
+def test_compaction_does_not_require_hashing():
+    class Number:
+        __hash__ = None
+
+        def __init__(self, value):
+            self.value = value
+
+        def __rmul__(self, sign):
+            return Number(sign * self.value)
+
+        def __lt__(self, other):
+            return self.value < other.value
+
+        def __eq__(self, other):
+            return self.value == other.value
+
+    heap = ErasableHeap([Number(0)])
+    for i in range(1, 500):
+        heap.push(Number(i))
+        heap.erase(Number(i))
+    assert heap.top().value == 0
+    assert len(heap.heap) <= 73
+    assert heap.pop().value == 0
+
+
+@pytest.mark.parametrize("variant", ["sorted", "hashed", "sorted8"])
+@pytest.mark.parametrize("maximize", [False, True])
+def test_compaction_candidates_against_list(variant, maximize):
+    from library_codex.benchmarks.compare_heap_compaction import SOURCE, SORTED, load_source, source_for
+
+    root = Path(__file__).resolve().parents[3]
+    base = (root / SOURCE).read_text(encoding="utf-8").removesuffix(SORTED)
+    base = re.sub(r"        if len\(self.erased\) > (?:8 \* )?self.size \+ 64:\n            self._compact\(\)\n", "", base)
+    cls = load_source(source_for(base, variant))
+    factor = 8 if variant == "sorted8" else 1
+    sign = -1 if maximize else 1
+    heap = cls([0], maximize=maximize)
+    for i in range(1, 5000):
+        value = sign * (i % 17 + 1)
+        heap.push(value)
+        heap.erase(value)
+        assert heap.top() == 0
+        assert len(heap.erased) <= factor * len(heap) + 64
+    check(heap, [0])
+    rng = random.Random(121511)
+    values = [sign * x for x in range(400)]
+    heap = cls(values, maximize=maximize)
+    for step in range(6000):
+        if values and rng.randrange(2):
+            value = rng.choice(values)
+            heap.erase(value)
+            values.remove(value)
+        else:
+            value = rng.randrange(-100, 101)
+            heap.push(value)
+            values.append(value)
+        assert len(heap.erased) <= factor * len(heap) + 64
+        if step % 61 == 0:
+            check(heap, values)
+    check(heap, values)
+    expected = sorted(values, reverse=maximize)
+    assert [heap.pop() for _ in values] == expected
+    check(heap, [])

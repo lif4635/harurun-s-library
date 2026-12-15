@@ -23,16 +23,16 @@ from library_codex.sequence_structure.ErasableHeap import ErasableHeap
 - constructor: [`ErasableHeap(values=(), maximize=False)`](../../../sequence_structure/ErasableHeap.py#L8)
 - 引数: `values`: 初期値のiterable。整数sizeではない。同じ値は複数個保持できる。比較と符号反転ができる数値を使い、NaNは渡さない。省略時: `()`<br>`maximize`: Falseなら最小値、Trueなら最大値をtop・popで取得する。tolistはどちらでも昇順。省略時: `False`
 - 返り値: `ErasableHeap` instance
-- 計算量: O(N)時間・空間。Nは初期要素数。構築後の領域は削除予約を含む内部要素数Hに対しO(H)
+- 計算量: O(N)時間・空間。Nは初期要素数。構築後は現在の個数Mに対しO(M+64)領域に自動再構築する
 - 作成後: pushで追加し、eraseで指定した既存値を1個削除できる。topは先頭の値を残して返し、popは取り除いて返す。lenは削除済みを除いた個数。
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
 | [`push(value)`](../../../sequence_structure/ErasableHeap.py#L22) | method | valueを1個追加する。 | `value`: 保持する数値。 | None — 値は返さない。同じ値が既にあっても追加し、個数を1増やす。 | 償却O(log(H+2))時間。Hは削除予約を含む内部要素数 |
-| [`erase(value)`](../../../sequence_structure/ErasableHeap.py#L26) | method | 指定した既存値を1個削除する。 | `value`: 現在存在する値。存在確認は行わないため、既に全個数を削除した値や未登録の値を渡さない。 | None — 値は返さない。重複している場合は1個だけ減らす。先頭以外の値は内部に削除予約として残る場合がある。 | 償却O(log(H+2))時間。削除予約をK個清掃する1回はO((K+1)log(H+2))時間 |
-| [`top()`](../../../sequence_structure/ErasableHeap.py#L37) | method | 先頭の値を削除せず取得する。 | なし | number — maximize=Falseなら最小値、Trueなら最大値。空ならIndexError。 | O(1)時間 |
-| [`pop()`](../../../sequence_structure/ErasableHeap.py#L42) | method | 先頭の値を1個取り除いて返す。 | なし | number — 削除した最小値、maximize=Trueなら最大値。空ならIndexError。 | 償却O(log(H+2))時間。削除予約をK個清掃する1回はO((K+1)log(H+2))時間 |
-| [`__len__()`](../../../sequence_structure/ErasableHeap.py#L49) | method | 現在残っている値の個数を返す。 | なし | int — 重複を数え、削除予約済みの値は数えない個数。内部配列の長さではない。 | O(1)時間 |
-| [`tolist()`](../../../sequence_structure/ErasableHeap.py#L52) | method | 削除済みの値を除き、昇順で列挙する。 | なし | list[number] — 長さlen(self)の新しいlist。重複を残した昇順で、maximize=Trueでも昇順。状態を変更しない。値のhashが計算できる必要がある。 | 期待O(H+N log(N+2))時間・O(H)追加空間。Nは残る個数、Hは削除予約を含む内部要素数 |
-| [`__str__()`](../../../sequence_structure/ErasableHeap.py#L70) | method | 現在の値を昇順のlist形式で表示する。 | なし | str — tolist()と同じ値の列。削除予約は表示しない。 | 期待O(H+N log(N+2)+S)時間・O(H+S)追加空間。Sは出力文字数、要素の文字列化が出力長に比例するとき |
-| [`__repr__()`](../../../sequence_structure/ErasableHeap.py#L73) | method | 現在の値を型名付きで表示する。 | なし | str — ErasableHeap([...])の形式。値は昇順で、maximizeの設定はこの表記には含まない。 | 期待O(H+N log(N+2)+S)時間・O(H+S)追加空間。Sは出力文字数、要素の文字列化が出力長に比例するとき |
+| [`erase(value)`](../../../sequence_structure/ErasableHeap.py#L26) | method | 指定した既存値を1個削除する。 | `value`: 現在存在する値。存在確認は行わないため、既に全個数を削除した値や未登録の値を渡さない。 | None — 値は返さない。重複している場合は1個だけ減らす。先頭以外の値は内部に削除予約として残る場合がある。 | 償却O(log(H+2))時間。自動再構築を伴う1回はO(H log(H+2))時間・O(H)追加空間。Hは削除予約を含む内部要素数 |
+| [`top()`](../../../sequence_structure/ErasableHeap.py#L39) | method | 先頭の値を削除せず取得する。 | なし | number — maximize=Falseなら最小値、Trueなら最大値。空ならIndexError。 | O(1)時間 |
+| [`pop()`](../../../sequence_structure/ErasableHeap.py#L44) | method | 先頭の値を1個取り除いて返す。 | なし | number — 削除した最小値、maximize=Trueなら最大値。空ならIndexError。 | 償却O(log(H+2))時間。自動再構築を伴う1回はO(H log(H+2))時間・O(H)追加空間。Hは削除予約を含む内部要素数 |
+| [`__len__()`](../../../sequence_structure/ErasableHeap.py#L53) | method | 現在残っている値の個数を返す。 | なし | int — 重複を数え、削除予約済みの値は数えない個数。内部配列の長さではない。 | O(1)時間 |
+| [`tolist()`](../../../sequence_structure/ErasableHeap.py#L56) | method | 削除済みの値を除き、昇順で列挙する。 | なし | list[number] — 長さlen(self)の新しいlist。重複を残した昇順で、maximize=Trueでも昇順。状態を変更しない。値のhashが計算できる必要がある。 | 期待O(H+N log(N+2))時間・O(H)追加空間。Nは残る個数、Hは削除予約を含む内部要素数 |
+| [`__str__()`](../../../sequence_structure/ErasableHeap.py#L74) | method | 現在の値を昇順のlist形式で表示する。 | なし | str — tolist()と同じ値の列。削除予約は表示しない。 | 期待O(H+N log(N+2)+S)時間・O(H+S)追加空間。Sは出力文字数、要素の文字列化が出力長に比例するとき |
+| [`__repr__()`](../../../sequence_structure/ErasableHeap.py#L77) | method | 現在の値を型名付きで表示する。 | なし | str — ErasableHeap([...])の形式。値は昇順で、maximizeの設定はこの表記には含まない。 | 期待O(H+N log(N+2)+S)時間・O(H+S)追加空間。Sは出力文字数、要素の文字列化が出力長に比例するとき |

@@ -9,6 +9,7 @@
 - [整数入力の時間とメモリ](INTEGER_INPUT_BENCHMARK.md)
 - [RangeAddRangeSumの線形初期化](RANGE_ADD_BUILD_BENCHMARK.md)
 - [ErasableHeapの先頭削除](ERASABLE_HEAP_BENCHMARK.md)
+- [ErasableHeapの削除予約と自動再構築](HEAP_COMPACTION_BENCHMARK.md)
 - [OrderedMapの初期値生成と例外時の状態](ORDERED_MAP_BENCHMARK.md)
 - [置換群の生成元走査・逆置換の再利用・固定点の省略](PERMUTATION_GROUP_BENCHMARK.md)
 - [Stirling固定k列の前計算削減](STIRLING_COLUMN_BENCHMARK.md)

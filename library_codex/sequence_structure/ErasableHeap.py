@@ -31,6 +31,8 @@ class ErasableHeap:
         else:
             heapq.heappush(self.erased, value)
         self.size -= 1
+        if len(self.erased) > 8 * self.size + 64:
+            self._compact()
 
     remove = erase
 
@@ -43,6 +45,8 @@ class ErasableHeap:
         value = self.top()
         heapq.heappop(self.heap)
         self.size -= 1
+        if len(self.erased) > 8 * self.size + 64:
+            self._compact()
         self._clean()
         return value
 
@@ -72,3 +76,18 @@ class ErasableHeap:
 
     def __repr__(self):
         return "ErasableHeap(%r)" % self.tolist()
+
+    def _compact(self):
+        pending = sorted(self.erased)
+        values = sorted(self.heap)
+        count = len(pending)
+        i = j = 0
+        for value in values:
+            if i < count and value == pending[i]:
+                i += 1
+            else:
+                values[j] = value
+                j += 1
+        del values[j:]
+        self.heap = values
+        self.erased = []
