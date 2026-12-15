@@ -2646,7 +2646,10 @@ COMPLEXITY_BY_MODULE.update({
         "tolist": "O(N)", "__str__": "O(N)", "__repr__": "O(N)",
     },
     "ordered_set/TopKSum.py": {
-        "add": "期待 O(log N)", "discard": "期待 O(log N)", "sum": "O(1)",
+        "TopKSum": "O(1)時間・空間。更新後の領域は過去の最大個数Pに対しO(P+64)。ヒープは現在の個数Nに対しO(N+64)だが、個数辞書の確保領域は縮むとは限らない",
+        "add": "期待償却O(log(N+2))時間。ヒープの清掃・再構築を伴う1回は最悪O((N+64)log(N+2))時間・O(N+64)追加空間",
+        "discard": "期待償却O(log(N+2))時間。ヒープの清掃・再構築を伴う1回は最悪O((N+64)log(N+2))時間・O(N+64)追加空間",
+        "sum": "O(1)時間・追加空間。更新時に保持した合計を返す",
     },
     "ordered_set/TreapSet.py": {
         "TreapSet": "期待O(M log(N+2))時間・O(N)空間。Mは入力の個数、Nは重複除去後の個数",
@@ -9398,6 +9401,24 @@ for _method, _description, _format, _returns, _arguments in (
     ("__repr__", "現在の列を型名付きで表示する。", "str", "SWAGQueue([...])の形式。表示後も追加・削除・集約を続けられる。", {}),
 ):
     API_DETAILS_BY_SYMBOL[(_swag_module, "SWAGQueue", _method)] = {
+        "description": _description, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": _arguments,
+    }
+
+_topk_module = "ordered_set/TopKSum.py"
+CLASS_DETAILS_BY_SYMBOL[(_topk_module, "TopKSum")] = {
+    "description": "追加・削除される数値のうち、大きい方または小さい方k個の和を保持する。",
+    "argumentDescriptions": {
+        "k": "選ぶ個数を表す0以上の整数。順位ではない。現在の個数より大きければ全要素を選ぶ。構築後は変更しない。",
+        "largest": "Trueなら大きい順、Falseなら小さい順に選ぶ。負数も選択対象。",
+    },
+    "constructorCreates": "空のmultisetを作る。addで1個追加、discardで存在する値を1個削除し、sumで選んだ値の合計を取得できる。最初のsumは0。",
+}
+for _method, _description, _format, _returns, _arguments in (
+    ("add", "valueを1個追加し、選ぶk個とその和を更新する。", "None", "値は返さない。同じ値も別の1個として保持し、sumへ反映する。", {"value": "比較・加減算・符号反転・hashができる数値。NaNは渡さない。"}),
+    ("discard", "現在存在するvalueを1個削除し、選ぶk個とその和を更新する。", "None", "値は返さない。重複は1個だけ削除する。値が存在することが前提で、不在の場合は何もしない動作を保証しない。", {"value": "現在存在する値。選択中のk個以外からも削除できる。存在確認は行わない。"}),
+    ("sum", "現在の上位または下位k個の合計を返す。", "number", "largest=Trueなら大きい順、Falseなら小さい順にmin(k, N)個を選んだ和。Nは現在の全要素数。重複を数え、負数も含める。空またはk=0なら整数0。列や選んだ値のlistは返さない。", {}),
+):
+    API_DETAILS_BY_SYMBOL[(_topk_module, "TopKSum", _method)] = {
         "description": _description, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": _arguments,
     }
 

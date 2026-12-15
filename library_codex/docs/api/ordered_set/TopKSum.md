@@ -8,7 +8,7 @@
 
 ## できること
 
-- `TopKSum`: 要素の追加・削除をしながら大きい方または小さい方k個の和を保つ構造を扱う `TopKSum`。
+- `TopKSum`: 追加・削除される数値のうち、大きい方または小さい方k個の和を保持する。
 
 ## Import
 
@@ -18,15 +18,16 @@ from library_codex.ordered_set.TopKSum import TopKSum
 
 ## Class `TopKSum`
 
-要素の追加・削除をしながら大きい方または小さい方k個の和を保つ構造を扱う `TopKSum`。
+追加・削除される数値のうち、大きい方または小さい方k個の和を保持する。
 
 - constructor: [`TopKSum(k, largest=True)`](../../../ordered_set/TopKSum.py#L8)
-- 引数: `k`: 選ぶ個数または0-indexedの順位<br>`largest`: 最大として使う入力。省略時: `True`
+- 引数: `k`: 選ぶ個数を表す0以上の整数。順位ではない。現在の個数より大きければ全要素を選ぶ。構築後は変更しない。<br>`largest`: Trueなら大きい順、Falseなら小さい順に選ぶ。負数も選択対象。省略時: `True`
 - 返り値: `TopKSum` instance
-- 計算量: —
+- 計算量: O(1)時間・空間。更新後の領域は過去の最大個数Pに対しO(P+64)。ヒープは現在の個数Nに対しO(N+64)だが、個数辞書の確保領域は縮むとは限らない
+- 作成後: 空のmultisetを作る。addで1個追加、discardで存在する値を1個削除し、sumで選んだ値の合計を取得できる。最初のsumは0。
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
-| [`add(value)`](../../../ordered_set/TopKSum.py#L58) | method | 引数で指定した要素・辺・区間へ値を追加する。 | `value`: 追加・設定・問い合わせる値 | `None` | 期待 O(log N) |
-| [`discard(value)`](../../../ordered_set/TopKSum.py#L65) | method | 要素があれば削除する。 | `value`: 追加・設定・問い合わせる値 | `None` | 期待 O(log N) |
-| [`sum()`](../../../ordered_set/TopKSum.py#L72) | method | 現在のmultisetから選ばれる上位または下位k個の合計を返す。 | なし | number — largest=Trueなら大きい方、Falseなら小さい方から最大k個の和。要素数がk未満なら全要素の和。 | O(1) |
+| [`add(value)`](../../../ordered_set/TopKSum.py#L58) | method | valueを1個追加し、選ぶk個とその和を更新する。 | `value`: 比較・加減算・符号反転・hashができる数値。NaNは渡さない。 | None — 値は返さない。同じ値も別の1個として保持し、sumへ反映する。 | 期待償却O(log(N+2))時間。ヒープの清掃・再構築を伴う1回は最悪O((N+64)log(N+2))時間・O(N+64)追加空間 |
+| [`discard(value)`](../../../ordered_set/TopKSum.py#L65) | method | 現在存在するvalueを1個削除し、選ぶk個とその和を更新する。 | `value`: 現在存在する値。選択中のk個以外からも削除できる。存在確認は行わない。 | None — 値は返さない。重複は1個だけ削除する。値が存在することが前提で、不在の場合は何もしない動作を保証しない。 | 期待償却O(log(N+2))時間。ヒープの清掃・再構築を伴う1回は最悪O((N+64)log(N+2))時間・O(N+64)追加空間 |
+| [`sum()`](../../../ordered_set/TopKSum.py#L72) | method | 現在の上位または下位k個の合計を返す。 | なし | number — largest=Trueなら大きい順、Falseなら小さい順にmin(k, N)個を選んだ和。Nは現在の全要素数。重複を数え、負数も含める。空またはk=0なら整数0。列や選んだ値のlistは返さない。 | O(1)時間・追加空間。更新時に保持した合計を返す |

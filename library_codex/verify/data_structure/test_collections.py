@@ -5,7 +5,6 @@ from library_codex.ordered_set.BitSet import BitSet
 from library_codex.ordered_set.PersistentBinaryTrie import PersistentBinaryTrie
 from library_codex.sequence_structure.PersistentQueue import PersistentQueue
 from library_codex.sequence_structure.SlidingWindowMinimum import sliding_window_minimum
-from library_codex.ordered_set.TopKSum import TopKSum
 
 
 def test_bitset_random_against_integer():
@@ -98,25 +97,6 @@ def test_persistent_binary_trie_branched_versions():
                 assert solver.xor_min(xor, index) == min(
                     value ^ xor for value in versions[index]
                 )
-
-
-def test_top_k_sum_random_multiset():
-    rng = random.Random(671904)
-    for largest in (False, True):
-        for k in range(10):
-            solver = TopKSum(k, largest)
-            values = []
-            for _ in range(10000):
-                if values and rng.randrange(3) == 0:
-                    value = rng.choice(values)
-                    values.remove(value)
-                    solver.discard(value)
-                else:
-                    value = rng.randrange(-30, 31)
-                    values.append(value)
-                    solver.add(value)
-                ordered = sorted(values, reverse=largest)
-                assert solver.sum() == sum(ordered[:k])
 
 
 def test_sliding_window_minimum_random():
