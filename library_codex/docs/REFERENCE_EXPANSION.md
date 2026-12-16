@@ -47,6 +47,10 @@ exp・冪の平方分割は次数の3乗に依存する。圧縮後の有効次�
 
 ## 前からの残件
 
+WeightedUnionFindの説明整備は、概要の計算量欄の空値を通常testで検出して補正した後、Windows CPython 3.12の差分検査190件と各同期・説明検査も成功した。catalogで変更されたのは対象1moduleだけで、sourceCode・standaloneCodeは変更前と同一。全件test・性能比較は繰り返していない。
+
+- 2026-12-16にWeightedUnionFindを記事へ移行した。RollbackWeightedUnionFind.findの返り値を誤って整数とする説明を(root, offset)へ訂正。差の向き、mergeのTrueは新規併合ではなく整合性、矛盾の制約は不採用、weightは代表基準で変わることを明記した。rollbackは成功・重複・矛盾を含むmerge呼出しを数え、snapshotは永続版IDではないことを実行例で示す。同名methodのmetadata衝突で通常版までO(log N)になっていたため、class別に通常版の償却O(alpha(N))・巻き戻し版のO(log(N+1))を設定し、保守規約へ区別方法を追加。既存2testを専用fileへ移し、独立した差分グラフとのランダム照合・根の交換・自己制約・巨大整数・有理数・履歴・記事例・独立bundle・catalogを検査してPyPy 13件成功。実装・API・bundleは維持し、速度/RSS比較・公式ケース再実行は行わない。同じUnlicenseリポジトリの現行sourceと旧library/UnionFind/WeightedUnionFind.pyを参照した。旧版のdiffがboolと値の組を返すなどの既存差は今回変更しない。残る旧記事、Treap・TopKSumの領域縮小、Codon表記差は未完。普段使うWSLコピーは更新しない。
+
 TopKSum個数dictの比較では、PyPy専用17件とWindowsの通常差分検査137件・同期検査が成功した。両候補を不採用とし、現行実装・catalogは維持して比較用のscript・test・記録を追加した。
 
 - 2026-12-16にTopKSum個数dictの空時clear・定期再構築をPyPyで105試行比較し、両方不採用とした。定期再構築は少数まで削除で約23%、空にして再利用で約42%、小さい窓で約9%遅い。再利用後のRSSは約12MiB減るがピークは約7MiB増え、少数まで削除では終了時RSSも約13MiB増えた。clearも再利用で約29%遅く、RSSの利点がなかった。候補source・全試行・再実行scriptと正しさtestを[比較記録](TOPK_COMPACTION_BENCHMARK.md)へ残した。公開実装・API・catalog・bundleは変更しない。dictの縮小は未解決だが、この2案は検証済みとして同じ試行を繰り返さず、内部割当の計測や別の発動条件を先に検討する。Treapの領域縮小、旧記事、Codon生成表記差も残件。

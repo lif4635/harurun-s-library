@@ -1,15 +1,15 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-15T10:03:26+00:00",
+  "generatedAt": "2026-12-16T02:11:29+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "b263219a6d5514ba3378097205a39ef89fe8684bd97a5398599c02418140b07b",
-  "inputStamp": "8b63134559570e0182fbdce89edbec2b355aae2a9e11ed8b2ff0f4a6aaa6af47",
+  "sourceFingerprint": "af2350ca454b4fe2dfc268e3fbd591141064ece1119e945b02f6672665ab38de",
+  "inputStamp": "87ddcc5e56c57f15c1661171a8170b4be2bad20f307c694053a0d54ba784e08f",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 423,
-    "articles": 151,
+    "articles": 152,
     "functions": 554,
     "classes": 250,
     "methods": 1613,
@@ -20778,12 +20778,16 @@
       "domainLabel": "Data Structures",
       "name": "WeightedUnionFind",
       "modulePath": "library_codex.union_find.WeightedUnionFind",
-      "summary": "要素間のpotential差を保ちながら併合する重み付きUnion-Find。",
+      "summary": "頂点間の値の差を制約として追加し、未指定の2頂点間の差や、新しい制約の矛盾を調べる。",
       "capabilities": [
-        "WeightedUnionFind: 要素間のpotential差を保ちながら併合する重み付きUnion-Findを行うクラス。",
-        "RollbackWeightedUnionFind: 差分制約 $w_b-w_a=d$ を併合し、過去の snapshot まで状態を巻き戻せる重み付き Union-Find。"
+        "WeightedUnionFind: 値の差を制約として保持し、2頂点間の差と制約の整合性を調べる。経路圧縮を使い、追加した制約は巻き戻さない。",
+        "RollbackWeightedUnionFind: 値の差を制約として保持し、2頂点間の差と制約の整合性を調べる。snapshot・ロールバックで制約の追加を巻き戻せる。"
       ],
-      "article": null,
+      "article": {
+        "title": "値の差を管理するUnion-Find",
+        "markdown": "## 主な機能\n\n「頂点1の値は頂点0より5大きい」のような制約を追加し、ほかの2頂点間の差や、新しい制約が矛盾するかを調べる。\n\n`merge(a, b, d)`が追加するのは、次の等式。\n\n$$\nw_b-w_a=d\n$$\n\n- `WeightedUnionFind`: 追加と問い合わせを償却O(alpha(N))で行う。追加済みの制約は取り消さない。\n- `RollbackWeightedUnionFind`: 追加と問い合わせをO(log(N+1))で行い、過去の位置まで制約の追加を取り消せる。\n\nNは頂点数、alphaは逆Ackermann関数。数値の加減算・比較をO(1)とする。どちらも構築はO(N)。辺の重みの合計や、頂点の絶対値を管理する構造ではない。\n\n## 使い方\n\n```python\nfrom library_codex.union_find.WeightedUnionFind import WeightedUnionFind\n\nuf = WeightedUnionFind(4)\nfirst = uf.merge(0, 1, 5)\nsecond = uf.merge(1, 2, -2)\nforward = uf.diff(0, 2)\nbackward = uf.diff(2, 0)\nunknown = uf.diff(0, 3)\nagain = uf.merge(0, 2, 3)\nconflict = uf.merge(0, 2, 4)\nafter = uf.diff(0, 2)\n```\n\n- `first`, `second`, `again`: すべて`True`。既に同じ差が定まっていても、矛盾しなければ`True`。\n- `forward`, `backward`: `3`, `-3`。`diff(a, b)`はbの値からaの値を引く。\n- `unknown`: `None`。頂点3とはまだ制約でつながっていない。\n- `conflict`: `False`。差3が定まっているところへ差4は追加できない。\n- `after`: `3`。矛盾した制約は採用しない。矛盾があった成分を恒久的に無効化する動作ではない。\n\n## 代表頂点と値の基準\n\n`find(v)`は代表頂点の番号、`weight(v)`はその代表から見た値の差。代表の値を0と置いたときの相対値なので、別成分と併合して代表が変われば`weight(v)`も変わる。2頂点間の差が欲しい場合は`diff(a, b)`を使う。\n\n巻き戻し版の`find(v)`は、番号だけでなく次の組を返す。\n\n- `root`: 代表頂点の番号。番号だけなら`leader(v)`でも取得できる。\n- `offset`: `weight(v)`と同じ、vの値からrootの値を引いた差。\n\nどちらも`size(v)`はvと同じ成分の頂点数、`component_count`は現在の成分数を表す。\n\n## 制約を一時的に追加する\n\n```python\nfrom library_codex.union_find.WeightedUnionFind import RollbackWeightedUnionFind\n\nuf = RollbackWeightedUnionFind(4)\nuf.merge(0, 1, 5)\nsaved = uf.snapshot()\nuf.merge(1, 2, -2)\njoined = uf.diff(0, 2)\nroot, offset = uf.find(2)\nrejected = uf.merge(0, 2, 4)\nuf.rollback()\nstill_joined = uf.diff(0, 2)\nuf.rollback(saved)\nseparated = uf.diff(0, 2)\nkept = uf.diff(0, 1)\n```\n\n- `saved`: `1`。巻き戻し位置は、まだ取り消していない`merge`の呼出し件数。\n- `joined`, `still_joined`: ともに`3`。最初の`rollback()`は、`False`になった最後の`merge`だけを取り消す。\n- `root`, `offset`: この例では`0`, `3`。代表頂点は一般には最小番号とは限らない。\n- `separated`: `None`。`rollback(saved)`で頂点2との制約を取り消した。\n- `kept`: `5`。保存前の制約は残る。\n\n## 注意点\n\n- `merge`の返り値は「成分を新しく併合したか」ではなく「制約が矛盾しないか」。矛盾が一度でもあったことを保持したい場合は、呼出し側で`False`を記録する。\n- 巻き戻し版は、矛盾した追加や同じ制約の再確認も1回の履歴として保持する。問い合わせは履歴を増やさない。\n- `snapshot`は状態のコピーや永続版のIDではない。現在の履歴に残る位置にだけ戻せる。一度取り消した分岐の古い位置を、新しい分岐で再利用しない。\n- 履歴が空の`rollback()`は`IndexError`。`rollback(0)`は空でも使える。\n- 整数や`Fraction`など正確に加減算できる値を使う。浮動小数点の誤差を許す比較は行わず、自動でmodも取らない。\n- 通常版の領域はO(N)。巻き戻し版は残している`merge`履歴H件を含めてO(N+H)。",
+        "sourcePath": "library_codex/docs/articles/union_find/WeightedUnionFind.md"
+      },
       "searchTerms": [
         "WeightedUnionFind",
         "Weighted Union Find",
@@ -20792,9 +20796,9 @@
         "union_find/WeightedUnionFind.py",
         "Union-Find"
       ],
-      "complexity": "実装依存",
+      "complexity": "構築O(N)。通常版の更新・問い合わせは償却O(alpha(N))、巻き戻し版はO(log(N+1))",
       "sourcePath": "library_codex/union_find/WeightedUnionFind.py",
-      "inputFingerprint": "36f6d201d2d08172ea92fce461e5d0634dcb952510794317bf36ddc76658175c",
+      "inputFingerprint": "c6f9b27e796dd5750e375a66f38b0d325176c8046ba904b27a4ce051c4efd17b",
       "importCode": "from library_codex.union_find.WeightedUnionFind import WeightedUnionFind, RollbackWeightedUnionFind",
       "sourceCode": "\"\"\"要素間のpotential差を保ちながら併合する重み付きUnion-Find。\"\"\"\n\nclass WeightedUnionFind:\n    __slots__ = (\"n\", \"parent\", \"potential\", \"component_count\")\n\n    def __init__(self, size):\n        self.n = size\n        self.parent = [-1] * size\n        self.potential = [0] * size\n        self.component_count = size\n\n    def find(self, node):\n        parent = self.parent\n        potential = self.potential\n        root = node\n        total = 0\n        while parent[root] >= 0:\n            total += potential[root]\n            root = parent[root]\n        prefix = 0\n        while node != root:\n            next_node = parent[node]\n            weight = potential[node]\n            parent[node] = root\n            potential[node] = total - prefix\n            prefix += weight\n            node = next_node\n        return root\n\n    leader = find\n\n    def weight(self, node):\n        self.find(node)\n        return self.potential[node]\n\n    def merge(self, first, second, difference):\n        difference += self.weight(first) - self.weight(second)\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            return difference == 0\n        parent = self.parent\n        if parent[first] > parent[second]:\n            first, second = second, first\n            difference = -difference\n        parent[first] += parent[second]\n        parent[second] = first\n        self.potential[second] = difference\n        self.component_count -= 1\n        return True\n\n    unite = merge\n\n    def same(self, first, second):\n        return self.find(first) == self.find(second)\n\n    def diff(self, first, second):\n        if self.find(first) != self.find(second):\n            return None\n        return self.weight(second) - self.weight(first)\n\n    difference = diff\n\n    def size(self, node):\n        return -self.parent[self.find(node)]\n\n\nclass RollbackWeightedUnionFind:\n    \"\"\"Weighted Union-Find supporting snapshots and rollback.\n\n    ``merge(a, b, d)`` adds the constraint ``weight(b)-weight(a)=d``.\n    Path compression is intentionally omitted so every operation can be undone.\n    \"\"\"\n\n    __slots__ = (\"n\", \"parent\", \"potential\", \"history\", \"component_count\")\n\n    def __init__(self, size):\n        self.n = size\n        self.parent = [-1] * size\n        self.potential = [0] * size\n        self.history = []\n        self.component_count = size\n\n    def find(self, node):\n        parent = self.parent\n        total = 0\n        while parent[node] >= 0:\n            total += self.potential[node]\n            node = parent[node]\n        return node, total\n\n    def leader(self, node):\n        return self.find(node)[0]\n\n    def weight(self, node):\n        return self.find(node)[1]\n\n    def merge(self, first, second, difference):\n        root_first, weight_first = self.find(first)\n        root_second, weight_second = self.find(second)\n        difference += weight_first - weight_second\n        if root_first == root_second:\n            self.history.append(None)\n            return difference == 0\n        parent = self.parent\n        if parent[root_first] > parent[root_second]:\n            root_first, root_second = root_second, root_first\n            difference = -difference\n        self.history.append((root_first, root_second, parent[root_second]))\n        parent[root_first] += parent[root_second]\n        parent[root_second] = root_first\n        self.potential[root_second] = difference\n        self.component_count -= 1\n        return True\n\n    def same(self, first, second):\n        return self.leader(first) == self.leader(second)\n\n    def diff(self, first, second):\n        root_first, weight_first = self.find(first)\n        root_second, weight_second = self.find(second)\n        if root_first != root_second:\n            return None\n        return weight_second - weight_first\n\n    def size(self, node):\n        return -self.parent[self.leader(node)]\n\n    def snapshot(self):\n        return len(self.history)\n\n    def rollback(self, snapshot=None):\n        if snapshot is None:\n            snapshot = len(self.history) - 1\n        if not 0 <= snapshot <= len(self.history):\n            raise IndexError(\"invalid snapshot\")\n        while len(self.history) > snapshot:\n            entry = self.history.pop()\n            if entry is None:\n                continue\n            first, second, second_size = entry\n            self.parent[first] -= second_size\n            self.parent[second] = second_size\n            self.potential[second] = 0\n            self.component_count += 1\n",
       "standaloneCode": "\"\"\"要素間のpotential差を保ちながら併合する重み付きUnion-Find。\"\"\"\n\nclass WeightedUnionFind:\n    __slots__ = (\"n\", \"parent\", \"potential\", \"component_count\")\n\n    def __init__(self, size):\n        self.n = size\n        self.parent = [-1] * size\n        self.potential = [0] * size\n        self.component_count = size\n\n    def find(self, node):\n        parent = self.parent\n        potential = self.potential\n        root = node\n        total = 0\n        while parent[root] >= 0:\n            total += potential[root]\n            root = parent[root]\n        prefix = 0\n        while node != root:\n            next_node = parent[node]\n            weight = potential[node]\n            parent[node] = root\n            potential[node] = total - prefix\n            prefix += weight\n            node = next_node\n        return root\n\n    leader = find\n\n    def weight(self, node):\n        self.find(node)\n        return self.potential[node]\n\n    def merge(self, first, second, difference):\n        difference += self.weight(first) - self.weight(second)\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            return difference == 0\n        parent = self.parent\n        if parent[first] > parent[second]:\n            first, second = second, first\n            difference = -difference\n        parent[first] += parent[second]\n        parent[second] = first\n        self.potential[second] = difference\n        self.component_count -= 1\n        return True\n\n    unite = merge\n\n    def same(self, first, second):\n        return self.find(first) == self.find(second)\n\n    def diff(self, first, second):\n        if self.find(first) != self.find(second):\n            return None\n        return self.weight(second) - self.weight(first)\n\n    difference = diff\n\n    def size(self, node):\n        return -self.parent[self.find(node)]\n\n\nclass RollbackWeightedUnionFind:\n    \"\"\"Weighted Union-Find supporting snapshots and rollback.\n\n    ``merge(a, b, d)`` adds the constraint ``weight(b)-weight(a)=d``.\n    Path compression is intentionally omitted so every operation can be undone.\n    \"\"\"\n\n    __slots__ = (\"n\", \"parent\", \"potential\", \"history\", \"component_count\")\n\n    def __init__(self, size):\n        self.n = size\n        self.parent = [-1] * size\n        self.potential = [0] * size\n        self.history = []\n        self.component_count = size\n\n    def find(self, node):\n        parent = self.parent\n        total = 0\n        while parent[node] >= 0:\n            total += self.potential[node]\n            node = parent[node]\n        return node, total\n\n    def leader(self, node):\n        return self.find(node)[0]\n\n    def weight(self, node):\n        return self.find(node)[1]\n\n    def merge(self, first, second, difference):\n        root_first, weight_first = self.find(first)\n        root_second, weight_second = self.find(second)\n        difference += weight_first - weight_second\n        if root_first == root_second:\n            self.history.append(None)\n            return difference == 0\n        parent = self.parent\n        if parent[root_first] > parent[root_second]:\n            root_first, root_second = root_second, root_first\n            difference = -difference\n        self.history.append((root_first, root_second, parent[root_second]))\n        parent[root_first] += parent[root_second]\n        parent[root_second] = root_first\n        self.potential[root_second] = difference\n        self.component_count -= 1\n        return True\n\n    def same(self, first, second):\n        return self.leader(first) == self.leader(second)\n\n    def diff(self, first, second):\n        root_first, weight_first = self.find(first)\n        root_second, weight_second = self.find(second)\n        if root_first != root_second:\n            return None\n        return weight_second - weight_first\n\n    def size(self, node):\n        return -self.parent[self.leader(node)]\n\n    def snapshot(self):\n        return len(self.history)\n\n    def rollback(self, snapshot=None):\n        if snapshot is None:\n            snapshot = len(self.history) - 1\n        if not 0 <= snapshot <= len(self.history):\n            raise IndexError(\"invalid snapshot\")\n        while len(self.history) > snapshot:\n            entry = self.history.pop()\n            if entry is None:\n                continue\n            first, second, second_size = entry\n            self.parent[first] -= second_size\n            self.parent[second] = second_size\n            self.potential[second] = 0\n            self.component_count += 1\n",
@@ -20808,34 +20812,34 @@
       "classes": [
         {
           "name": "WeightedUnionFind",
-          "summary": "要素間のpotential差を保ちながら併合する重み付きUnion-Findを行うクラス。",
-          "description": "要素間のpotential差を保ちながら併合する重み付きUnion-Findを行うクラス。",
+          "summary": "値の差を制約として保持し、2頂点間の差と制約の整合性を調べる。経路圧縮を使い、追加した制約は巻き戻さない。",
+          "description": "値の差を制約として保持し、2頂点間の差と制約の整合性を調べる。経路圧縮を使い、追加した制約は巻き戻さない。",
           "searchTerms": [
             "WeightedUnionFind",
             "Weighted Union Find",
             "WeightedUnionFind(size)"
           ],
           "constructor": "WeightedUnionFind(size)",
-          "constructorArguments": "size: 要素数・universe size",
+          "constructorArguments": "size: 管理する頂点数を表す0以上の整数。",
           "constructorArgumentDetails": [
             {
               "name": "size",
-              "description": "要素数・universe size"
+              "description": "管理する頂点数を表す0以上の整数"
             }
           ],
           "constructorReturns": "WeightedUnionFind instance",
           "constructorReturnFormat": "WeightedUnionFind",
-          "constructorReturnDescription": "要素間のpotential差を保ちながら併合する重み付きUnion-Findを行うクラス。",
-          "constructorCreates": "要素間のpotential差を保ちながら併合する重み付きUnion-Findを行うクラス。",
-          "constructorComplexity": "実装依存",
+          "constructorReturnDescription": "各頂点が独立した状態を作る。mergeで差の制約を追加し、diffで既存の制約から定まる差を取得する。component_countは現在の連結成分数。頂点ごとの絶対値を指定するものではない。",
+          "constructorCreates": "各頂点が独立した状態を作る。mergeで差の制約を追加し、diffで既存の制約から定まる差を取得する。component_countは現在の連結成分数。頂点ごとの絶対値を指定するものではない。",
+          "constructorComplexity": "O(N)時間・領域。Nはsize",
           "constructorSourceLine": 6,
           "methods": [
             {
               "name": "find",
               "kind": "method",
               "signature": "find(node)",
-              "summary": "代表元・位置・対象要素を探す。",
-              "description": "代表元・位置・対象要素を探す。",
+              "summary": "nodeの連結成分の代表頂点を返し、経路を圧縮する。",
+              "description": "nodeの連結成分の代表頂点を返し、経路を圧縮する。",
               "searchTerms": [
                 "find",
                 "find(node)"
@@ -20847,18 +20851,18 @@
                   "description": "頂点・内部ノード番号"
                 }
               ],
-              "returns": "int — 所属する成分の代表番号。",
+              "returns": "int — 代表頂点の番号。最小の頂点番号とは限らず、別成分との併合で変わる場合がある。値の差は返さない。",
               "returnFormat": "int",
-              "returnDescription": "所属する成分の代表番号。",
-              "complexity": "O(log N)",
+              "returnDescription": "代表頂点の番号。最小の頂点番号とは限らず、別成分との併合で変わる場合がある。値の差は返さない。",
+              "complexity": "償却O(alpha(N))、単発最悪O(log(N+1))。数値の加減算・比較をO(1)とする（alphaは逆Ackermann関数）",
               "sourceLine": 12
             },
             {
               "name": "weight",
               "kind": "method",
               "signature": "weight(node)",
-              "summary": "weightを求める。",
-              "description": "weightを求める。",
+              "summary": "現在の代表頂点を基準とする値の差を返す。",
+              "description": "現在の代表頂点を基準とする値の差を返す。",
               "searchTerms": [
                 "weight",
                 "weight(node)"
@@ -20870,49 +20874,49 @@
                   "description": "頂点・内部ノード番号"
                 }
               ],
-              "returns": "計算結果（入力型に依存） — 求めたweight。",
-              "returnFormat": "計算結果（入力型に依存）",
-              "returnDescription": "求めたweight。",
-              "complexity": "O(log N)",
+              "returns": "number — w[node] - w[root]。rootは現在の代表頂点で、そのweightは0。併合で代表が変わればweightも変わるため、2頂点間の差にはdiffを使う。",
+              "returnFormat": "number",
+              "returnDescription": "w[node] - w[root]。rootは現在の代表頂点で、そのweightは0。併合で代表が変わればweightも変わるため、2頂点間の差にはdiffを使う。",
+              "complexity": "償却O(alpha(N))、単発最悪O(log(N+1))。数値の加減算・比較をO(1)とする（alphaは逆Ackermann関数）",
               "sourceLine": 32
             },
             {
               "name": "merge",
               "kind": "method",
               "signature": "merge(first, second, difference)",
-              "summary": "2要素・2成分・2構造を併合する。",
-              "description": "2要素・2成分・2構造を併合する。",
+              "summary": "w[second] - w[first] = differenceという制約を追加する。",
+              "description": "w[second] - w[first] = differenceという制約を追加する。",
               "searchTerms": [
                 "merge",
                 "merge(first, second, difference)"
               ],
-              "arguments": "first: 第1入力・左側の値 · second: 第2入力・右側の値 · difference: 差として使う入力",
+              "arguments": "first: 差の基準となる頂点。値を引く側。 · second: 基準からの差を指定・取得する頂点。 · difference: secondの値からfirstの値を引いた差。整数やFractionなど、加減算と0との等値判定ができる正確な数値。自動でmodは取らない。",
               "argumentDetails": [
                 {
                   "name": "first",
-                  "description": "第1入力・左側の値"
+                  "description": "差の基準となる頂点。値を引く側。"
                 },
                 {
                   "name": "second",
-                  "description": "第2入力・右側の値"
+                  "description": "基準からの差を指定・取得する頂点。"
                 },
                 {
                   "name": "difference",
-                  "description": "差として使う入力"
+                  "description": "secondの値からfirstの値を引いた差。整数やFractionなど、加減算と0との等値判定ができる正確な数値。自動でmodは取らない。"
                 }
               ],
-              "returns": "bool — bool",
+              "returns": "bool — 既存の制約と両立すればTrue。既に同じ差が定まっている場合もTrueで、成分を併合したかどうかではない。矛盾すればFalseで、その制約は採用しない。矛盾の履歴を以後のdiffへ反映することはない。",
               "returnFormat": "bool",
-              "returnDescription": "bool",
-              "complexity": "O(log N)",
+              "returnDescription": "既存の制約と両立すればTrue。既に同じ差が定まっている場合もTrueで、成分を併合したかどうかではない。矛盾すればFalseで、その制約は採用しない。矛盾の履歴を以後のdiffへ反映することはない。",
+              "complexity": "償却O(alpha(N))、単発最悪O(log(N+1))。数値の加減算・比較をO(1)とする（alphaは逆Ackermann関数）",
               "sourceLine": 36
             },
             {
               "name": "same",
               "kind": "method",
               "signature": "same(first, second)",
-              "summary": "2要素が指定時点で同じ連結成分に属するか判定する。",
-              "description": "2要素が指定時点で同じ連結成分に属するか判定する。",
+              "summary": "2頂点間の差が既存の制約から定まるか調べる。",
+              "description": "2頂点間の差が既存の制約から定まるか調べる。",
               "searchTerms": [
                 "same",
                 "same(first, second)"
@@ -20928,45 +20932,45 @@
                   "description": "第2入力・右側の値"
                 }
               ],
-              "returns": "bool — 同じ連結成分ならTrue、異なればFalse。",
+              "returns": "bool — 同じ連結成分ならTrue、異なればFalse。firstとsecondが同じ頂点ならTrue。",
               "returnFormat": "bool",
-              "returnDescription": "同じ連結成分ならTrue、異なればFalse。",
-              "complexity": "O(log N)",
+              "returnDescription": "同じ連結成分ならTrue、異なればFalse。firstとsecondが同じ頂点ならTrue。",
+              "complexity": "償却O(alpha(N))、単発最悪O(log(N+1))。数値の加減算・比較をO(1)とする（alphaは逆Ackermann関数）",
               "sourceLine": 54
             },
             {
               "name": "diff",
               "kind": "method",
               "signature": "diff(first, second)",
-              "summary": "diffを求める。",
-              "description": "diffを求める。",
+              "summary": "既存の制約から定まる2頂点間の差を返す。",
+              "description": "既存の制約から定まる2頂点間の差を返す。",
               "searchTerms": [
                 "diff",
                 "diff(first, second)"
               ],
-              "arguments": "first: 第1入力・左側の値 · second: 第2入力・右側の値",
+              "arguments": "first: 差の基準となる頂点。値を引く側。 · second: 基準からの差を指定・取得する頂点。",
               "argumentDetails": [
                 {
                   "name": "first",
-                  "description": "第1入力・左側の値"
+                  "description": "差の基準となる頂点。値を引く側。"
                 },
                 {
                   "name": "second",
-                  "description": "第2入力・右側の値"
+                  "description": "基準からの差を指定・取得する頂点。"
                 }
               ],
-              "returns": "None / 入力要素と同じ型 — 求めたdiff。",
-              "returnFormat": "None / 入力要素と同じ型",
-              "returnDescription": "求めたdiff。",
-              "complexity": "O(log N)",
+              "returns": "number | None — 同じ連結成分ならw[second] - w[first]、別成分ならNone。同じ頂点なら0。Falseになったmergeの制約は含めない。",
+              "returnFormat": "number | None",
+              "returnDescription": "同じ連結成分ならw[second] - w[first]、別成分ならNone。同じ頂点なら0。Falseになったmergeの制約は含めない。",
+              "complexity": "償却O(alpha(N))、単発最悪O(log(N+1))。数値の加減算・比較をO(1)とする（alphaは逆Ackermann関数）",
               "sourceLine": 57
             },
             {
               "name": "size",
               "kind": "method",
               "signature": "size(node)",
-              "summary": "要素数または連結成分sizeを返す。",
-              "description": "要素数または連結成分sizeを返す。",
+              "summary": "nodeと同じ連結成分にある頂点数を返す。",
+              "description": "nodeと同じ連結成分にある頂点数を返す。",
               "searchTerms": [
                 "size",
                 "size(node)"
@@ -20978,18 +20982,18 @@
                   "description": "頂点・内部ノード番号"
                 }
               ],
-              "returns": "int — 要素数。",
+              "returns": "int — node自身を含む頂点数。制約がない頂点なら1。",
               "returnFormat": "int",
-              "returnDescription": "要素数。",
-              "complexity": "O(log N)",
+              "returnDescription": "node自身を含む頂点数。制約がない頂点なら1。",
+              "complexity": "償却O(alpha(N))、単発最悪O(log(N+1))。数値の加減算・比較をO(1)とする（alphaは逆Ackermann関数）",
               "sourceLine": 64
             }
           ]
         },
         {
           "name": "RollbackWeightedUnionFind",
-          "summary": "差分制約 $w_b-w_a=d$ を併合し、過去の snapshot まで状態を巻き戻せる重み付き Union-Find。",
-          "description": "差分制約 $w_b-w_a=d$ を併合し、過去の snapshot まで状態を巻き戻せる重み付き Union-Find。",
+          "summary": "値の差を制約として保持し、2頂点間の差と制約の整合性を調べる。snapshot・rollbackで制約の追加を巻き戻せる。",
+          "description": "値の差を制約として保持し、2頂点間の差と制約の整合性を調べる。snapshot・rollbackで制約の追加を巻き戻せる。",
           "searchTerms": [
             "RollbackWeightedUnionFind",
             "Rollback Weighted Union Find",
@@ -20998,26 +21002,26 @@
             "potential rollback DSU"
           ],
           "constructor": "RollbackWeightedUnionFind(size)",
-          "constructorArguments": "size: 管理する頂点数。頂点番号は 0 以上 size 未満。",
+          "constructorArguments": "size: 管理する頂点数を表す0以上の整数。",
           "constructorArgumentDetails": [
             {
               "name": "size",
-              "description": "管理する頂点数。頂点番号は 0 以上 size 未満"
+              "description": "管理する頂点数を表す0以上の整数"
             }
           ],
           "constructorReturns": "RollbackWeightedUnionFind instance",
           "constructorReturnFormat": "RollbackWeightedUnionFind",
-          "constructorReturnDescription": "各頂点が独立し、重み差が未確定の状態を作る。snapshot と rollback で探索の分岐を戻せる。",
-          "constructorCreates": "各頂点が独立し、重み差が未確定の状態を作る。snapshot と rollback で探索の分岐を戻せる。",
-          "constructorComplexity": "構築 O(N)",
+          "constructorReturnDescription": "各頂点が独立した状態を作る。mergeで差の制約を追加し、diffで既存の制約から定まる差を取得する。component_countは現在の連結成分数。頂点ごとの絶対値を指定するものではない。",
+          "constructorCreates": "各頂点が独立した状態を作る。mergeで差の制約を追加し、diffで既存の制約から定まる差を取得する。component_countは現在の連結成分数。頂点ごとの絶対値を指定するものではない。",
+          "constructorComplexity": "O(N)時間・領域。Nはsize。保持するmerge履歴H件を含めるとO(N+H)領域",
           "constructorSourceLine": 77,
           "methods": [
             {
               "name": "find",
               "kind": "method",
               "signature": "find(node)",
-              "summary": "代表元・位置・対象要素を探す。",
-              "description": "代表元・位置・対象要素を探す。",
+              "summary": "代表頂点と、その代表を基準とする値の差を返す。",
+              "description": "代表頂点と、その代表を基準とする値の差を返す。",
               "searchTerms": [
                 "find",
                 "find(node)"
@@ -21029,18 +21033,30 @@
                   "description": "頂点・内部ノード番号"
                 }
               ],
-              "returns": "tuple — 所属する成分の代表番号。",
-              "returnFormat": "tuple",
-              "returnDescription": "所属する成分の代表番号。",
-              "complexity": "O(log N)",
-              "sourceLine": 84
+              "returns": "tuple[int, number] — (root, offset)の組。経路圧縮や履歴への追加は行わない。",
+              "returnFormat": "tuple[int, number]",
+              "returnDescription": "(root, offset)の組。経路圧縮や履歴への追加は行わない。",
+              "complexity": "O(log(N+1))。数値の加減算・比較をO(1)とする",
+              "sourceLine": 84,
+              "returnParts": [
+                {
+                  "name": "root",
+                  "format": "int",
+                  "description": "連結成分の代表頂点。最小の頂点番号とは限らず、併合で変わる場合がある。"
+                },
+                {
+                  "name": "offset",
+                  "format": "number",
+                  "description": "w[node] - w[root]。weight(node)と同じ値。"
+                }
+              ]
             },
             {
               "name": "leader",
               "kind": "method",
               "signature": "leader(node)",
-              "summary": "leaderを求める。",
-              "description": "leaderを求める。",
+              "summary": "連結成分の代表頂点だけを返す。",
+              "description": "連結成分の代表頂点だけを返す。",
               "searchTerms": [
                 "leader",
                 "leader(node)"
@@ -21052,18 +21068,18 @@
                   "description": "頂点・内部ノード番号"
                 }
               ],
-              "returns": "int — 所属する成分の代表番号。",
+              "returns": "int — find(node)の第1要素root。値の差は返さない。",
               "returnFormat": "int",
-              "returnDescription": "所属する成分の代表番号。",
-              "complexity": "O(log N)",
+              "returnDescription": "find(node)の第1要素root。値の差は返さない。",
+              "complexity": "O(log(N+1))",
               "sourceLine": 92
             },
             {
               "name": "weight",
               "kind": "method",
               "signature": "weight(node)",
-              "summary": "weightを求める。",
-              "description": "weightを求める。",
+              "summary": "現在の代表頂点を基準とする値の差を返す。",
+              "description": "現在の代表頂点を基準とする値の差を返す。",
               "searchTerms": [
                 "weight",
                 "weight(node)"
@@ -21075,49 +21091,49 @@
                   "description": "頂点・内部ノード番号"
                 }
               ],
-              "returns": "計算結果（入力型に依存） — 求めたweight。",
-              "returnFormat": "計算結果（入力型に依存）",
-              "returnDescription": "求めたweight。",
-              "complexity": "O(log N)",
+              "returns": "number — w[node] - w[root]。rootは現在の代表頂点で、そのweightは0。併合で代表が変わればweightも変わるため、2頂点間の差にはdiffを使う。",
+              "returnFormat": "number",
+              "returnDescription": "w[node] - w[root]。rootは現在の代表頂点で、そのweightは0。併合で代表が変わればweightも変わるため、2頂点間の差にはdiffを使う。",
+              "complexity": "O(log(N+1))。数値の加減算・比較をO(1)とする",
               "sourceLine": 95
             },
             {
               "name": "merge",
               "kind": "method",
               "signature": "merge(first, second, difference)",
-              "summary": "2要素・2成分・2構造を併合する。",
-              "description": "2要素・2成分・2構造を併合する。",
+              "summary": "w[second] - w[first] = differenceという制約を追加する。",
+              "description": "w[second] - w[first] = differenceという制約を追加する。",
               "searchTerms": [
                 "merge",
                 "merge(first, second, difference)"
               ],
-              "arguments": "first: 第1入力・左側の値 · second: 第2入力・右側の値 · difference: 差として使う入力",
+              "arguments": "first: 差の基準となる頂点。値を引く側。 · second: 基準からの差を指定・取得する頂点。 · difference: secondの値からfirstの値を引いた差。整数やFractionなど、加減算と0との等値判定ができる正確な数値。自動でmodは取らない。",
               "argumentDetails": [
                 {
                   "name": "first",
-                  "description": "第1入力・左側の値"
+                  "description": "差の基準となる頂点。値を引く側。"
                 },
                 {
                   "name": "second",
-                  "description": "第2入力・右側の値"
+                  "description": "基準からの差を指定・取得する頂点。"
                 },
                 {
                   "name": "difference",
-                  "description": "差として使う入力"
+                  "description": "secondの値からfirstの値を引いた差。整数やFractionなど、加減算と0との等値判定ができる正確な数値。自動でmodは取らない。"
                 }
               ],
-              "returns": "bool — bool",
+              "returns": "bool — 既存の制約と両立すればTrue。既に同じ差が定まっている場合もTrueで、成分を併合したかどうかではない。矛盾すればFalseで、その制約は採用しない。矛盾の履歴を以後のdiffへ反映することはない。True・Falseのどちらでも巻き戻し履歴を1件増やす。",
               "returnFormat": "bool",
-              "returnDescription": "bool",
-              "complexity": "O(log N)",
+              "returnDescription": "既存の制約と両立すればTrue。既に同じ差が定まっている場合もTrueで、成分を併合したかどうかではない。矛盾すればFalseで、その制約は採用しない。矛盾の履歴を以後のdiffへ反映することはない。True・Falseのどちらでも巻き戻し履歴を1件増やす。",
+              "complexity": "O(log(N+1))。数値の加減算・比較をO(1)とする",
               "sourceLine": 98
             },
             {
               "name": "same",
               "kind": "method",
               "signature": "same(first, second)",
-              "summary": "sameを求める。",
-              "description": "sameを求める。",
+              "summary": "2頂点間の差が既存の制約から定まるか調べる。",
+              "description": "2頂点間の差が既存の制約から定まるか調べる。",
               "searchTerms": [
                 "same",
                 "same(first, second)"
@@ -21133,45 +21149,45 @@
                   "description": "第2入力・右側の値"
                 }
               ],
-              "returns": "bool — 条件を満たすかどうか。",
+              "returns": "bool — 同じ連結成分ならTrue、異なればFalse。firstとsecondが同じ頂点ならTrue。",
               "returnFormat": "bool",
-              "returnDescription": "条件を満たすかどうか。",
-              "complexity": "O(log N)",
+              "returnDescription": "同じ連結成分ならTrue、異なればFalse。firstとsecondが同じ頂点ならTrue。",
+              "complexity": "O(log(N+1))。数値の加減算・比較をO(1)とする",
               "sourceLine": 116
             },
             {
               "name": "diff",
               "kind": "method",
               "signature": "diff(first, second)",
-              "summary": "diffを求める。",
-              "description": "diffを求める。",
+              "summary": "既存の制約から定まる2頂点間の差を返す。",
+              "description": "既存の制約から定まる2頂点間の差を返す。",
               "searchTerms": [
                 "diff",
                 "diff(first, second)"
               ],
-              "arguments": "first: 第1入力・左側の値 · second: 第2入力・右側の値",
+              "arguments": "first: 差の基準となる頂点。値を引く側。 · second: 基準からの差を指定・取得する頂点。",
               "argumentDetails": [
                 {
                   "name": "first",
-                  "description": "第1入力・左側の値"
+                  "description": "差の基準となる頂点。値を引く側。"
                 },
                 {
                   "name": "second",
-                  "description": "第2入力・右側の値"
+                  "description": "基準からの差を指定・取得する頂点。"
                 }
               ],
-              "returns": "None / 入力要素と同じ型 — 求めたdiff。",
-              "returnFormat": "None / 入力要素と同じ型",
-              "returnDescription": "求めたdiff。",
-              "complexity": "O(log N)",
+              "returns": "number | None — 同じ連結成分ならw[second] - w[first]、別成分ならNone。同じ頂点なら0。Falseになったmergeの制約は含めない。",
+              "returnFormat": "number | None",
+              "returnDescription": "同じ連結成分ならw[second] - w[first]、別成分ならNone。同じ頂点なら0。Falseになったmergeの制約は含めない。",
+              "complexity": "O(log(N+1))。数値の加減算・比較をO(1)とする",
               "sourceLine": 119
             },
             {
               "name": "size",
               "kind": "method",
               "signature": "size(node)",
-              "summary": "要素数または連結成分sizeを返す。",
-              "description": "要素数または連結成分sizeを返す。",
+              "summary": "nodeと同じ連結成分にある頂点数を返す。",
+              "description": "nodeと同じ連結成分にある頂点数を返す。",
               "searchTerms": [
                 "size",
                 "size(node)"
@@ -21183,27 +21199,27 @@
                   "description": "頂点・内部ノード番号"
                 }
               ],
-              "returns": "int — 要素数。",
+              "returns": "int — node自身を含む頂点数。制約がない頂点なら1。",
               "returnFormat": "int",
-              "returnDescription": "要素数。",
-              "complexity": "O(log N)",
+              "returnDescription": "node自身を含む頂点数。制約がない頂点なら1。",
+              "complexity": "O(log(N+1))。数値の加減算・比較をO(1)とする",
               "sourceLine": 126
             },
             {
               "name": "snapshot",
               "kind": "method",
               "signature": "snapshot()",
-              "summary": "現在のロールバック位置を保存して返す。",
-              "description": "現在のロールバック位置を保存して返す。",
+              "summary": "現在の巻き戻し位置を取得する。",
+              "description": "現在の巻き戻し位置を取得する。",
               "searchTerms": [
                 "snapshot",
                 "snapshot()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "int — ロールバック状態番号（int）",
+              "returns": "int — まだ巻き戻していないmerge呼出しの件数。既存制約の再確認や、Falseを返した矛盾も1件として数える。状態全体のコピーではない。",
               "returnFormat": "int",
-              "returnDescription": "ロールバック状態番号（int）",
+              "returnDescription": "まだ巻き戻していないmerge呼出しの件数。既存制約の再確認や、Falseを返した矛盾も1件として数える。状態全体のコピーではない。",
               "complexity": "O(1)",
               "sourceLine": 129
             },
@@ -21211,23 +21227,23 @@
               "name": "rollback",
               "kind": "method",
               "signature": "rollback(snapshot=None)",
-              "summary": "指定snapshotまで状態を巻き戻す。",
-              "description": "指定snapshotまで状態を巻き戻す。",
+              "summary": "指定位置より後のmergeを取り消す。",
+              "description": "指定位置より後のmergeを取り消す。",
               "searchTerms": [
                 "rollback",
                 "rollback(snapshot=None)"
               ],
-              "arguments": "snapshot: 現在状態を保存し、巻き戻し位置を返す関数。省略時: None",
+              "arguments": "snapshot: 同じobjectの現在の履歴上に残っているsnapshot()の返り値。0なら全て取り消す。Noneなら最後のmerge呼出し1回だけを取り消す。取り消した分岐の古いsnapshotは再利用しない。",
               "argumentDetails": [
                 {
                   "name": "snapshot",
-                  "description": "現在状態を保存し、巻き戻し位置を返す関数。省略時は None"
+                  "description": "同じobjectの現在の履歴上に残っているsnapshot()の返り値。0なら全て取り消す。Noneなら最後のmerge呼出し1回だけを取り消す。取り消した分岐の古いsnapshotは再利用しない。"
                 }
               ],
-              "returns": "None — 値は返さない。対象を直接更新する。",
+              "returns": "None — 値は返さない。連結成分・値の差・component_countを復元する。同じ位置なら何もしない。Noneで履歴が空、または0から現在の履歴件数までの範囲外ならIndexError。矛盾したmergeの取り消しでは履歴だけが減る。",
               "returnFormat": "None",
-              "returnDescription": "値は返さない。対象を直接更新する。",
-              "complexity": "巻き戻す merge 1 回につき O(1)",
+              "returnDescription": "値は返さない。連結成分・値の差・component_countを復元する。同じ位置なら何もしない。Noneで履歴が空、または0から現在の履歴件数までの範囲外ならIndexError。矛盾したmergeの取り消しでは履歴だけが減る。",
+              "complexity": "O(R+1)。Rは取り消すmerge呼出しの件数。snapshot省略時はO(1)",
               "sourceLine": 132
             }
           ]

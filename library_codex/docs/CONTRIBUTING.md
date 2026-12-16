@@ -84,6 +84,8 @@ module冒頭では、実装方式の名前より先に「何ができるか」�
 
 計算量は`O(log N)`、`O(N + M)`、期待`O(N)`のように、おおよその増え方が分かる形で示します。「Dinic」「64-bit確率的分解」のような実装名だけを計算量欄へ置きません。
 
+同じmoduleの複数classに同名methodがある場合、異なる計算量は`COMPLEXITY_BY_MODULE`の`ClassName.method`で指定します。返り値・用途も`API_DETAILS_BY_SYMBOL`のclass名を区別し、片方の説明で他方を上書きしないようcatalogで検査します。
+
 sourceだけで表せない説明は`library_codex/tools/api_metadata.py`へ追加し、次でAPIリファレンスを再生成します。
 
 - classが保持する状態と作成後にできることは`CLASS_DETAILS_BY_SYMBOL`へ書く。

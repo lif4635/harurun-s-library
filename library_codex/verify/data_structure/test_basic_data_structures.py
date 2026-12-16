@@ -14,7 +14,6 @@ from library_codex.union_find.EnumerateUnionFind import EnumerateUnionFind
 from library_codex.union_find.MonoidUnionFind import MonoidUnionFind
 from library_codex.union_find.PartialPersistentUnionFind import PartialPersistentUnionFind
 from library_codex.union_find.UnionFind import UnionFind
-from library_codex.union_find.WeightedUnionFind import WeightedUnionFind
 
 
 def test_fenwick_variants_random():
@@ -160,23 +159,6 @@ def test_union_find_variants_random():
             assert sorted(enumerate_solver.members(node)) == sorted(
                 groups[group[node]]
             )
-
-
-def test_weighted_union_find_random_consistent_constraints():
-    rng = random.Random(502137)
-    size = 200
-    values = [rng.randrange(-1000, 1001) for _ in range(size)]
-    solver = WeightedUnionFind(size)
-    for _ in range(5000):
-        first = rng.randrange(size)
-        second = rng.randrange(size)
-        difference = values[second] - values[first]
-        assert solver.merge(first, second, difference)
-        assert solver.diff(first, second) == difference
-    for first in range(size):
-        for second in range(size):
-            if solver.same(first, second):
-                assert solver.diff(first, second) == values[second] - values[first]
 
 
 def test_fast_set_random_next_prev():

@@ -13,7 +13,6 @@ from library_codex.string.StringSearch import kmp_search, prefix_function
 from library_codex.tree.SubtreeDiameter import subtree_diameters
 from library_codex.tree_query.TreeMo import TreeMo
 from library_codex.tree_query.TreeMonoid import TreeMonoid
-from library_codex.union_find.WeightedUnionFind import RollbackWeightedUnionFind
 
 
 def path_vertices(tree, first, second):
@@ -49,23 +48,6 @@ def test_eulerian_trail_lexicographic():
     edges = [(0, 2), (0, 1), (1, 0), (2, 0)]
     vertices, _ = eulerian_trail(3, edges, True, 0, lexicographic=True)
     assert vertices == [0, 1, 0, 2, 0]
-
-
-def test_rollback_weighted_union_find():
-    solver = RollbackWeightedUnionFind(5)
-    initial = solver.snapshot()
-    assert solver.merge(0, 1, 4)
-    assert solver.merge(1, 2, -7)
-    middle = solver.snapshot()
-    assert solver.diff(0, 2) == -3
-    assert solver.merge(2, 3, 9)
-    assert solver.diff(0, 3) == 6
-    assert not solver.merge(0, 3, 5)
-    solver.rollback(middle)
-    assert solver.diff(0, 2) == -3
-    assert solver.diff(0, 3) is None
-    solver.rollback(initial)
-    assert solver.component_count == 5
 
 
 def test_static_range_frequency_random():

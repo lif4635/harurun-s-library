@@ -2603,6 +2603,8 @@ COMPLEXITY_BY_MODULE.update({
         "size": "償却 O(alpha(N))",
     },
     "union_find/WeightedUnionFind.py": {
+        "WeightedUnionFind": "O(N)時間・領域。Nはsize",
+        "RollbackWeightedUnionFind": "O(N)時間・領域。Nはsize。保持するmerge履歴H件を含めるとO(N+H)領域",
         "find": "償却 O(alpha(N))",
         "weight": "償却 O(alpha(N))",
         "merge": "償却 O(alpha(N))",
@@ -4962,11 +4964,6 @@ CLASS_DETAILS_BY_SYMBOL.update({
             "root": "部分木を定める根。",
         },
     },
-    ("union_find/WeightedUnionFind.py", "RollbackWeightedUnionFind"): {
-        "description": r"差分制約 $w_b-w_a=d$ を併合し、過去の snapshot まで状態を巻き戻せる重み付き Union-Find。",
-        "constructorCreates": "各頂点が独立し、重み差が未確定の状態を作る。snapshot と rollback で探索の分岐を戻せる。",
-        "argumentDescriptions": {"size": "管理する頂点数。頂点番号は 0 以上 size 未満。"},
-    },
 })
 
 API_DETAILS_BY_SYMBOL.update({
@@ -5082,7 +5079,6 @@ COMPLEXITY_BY_MODULE.update({
     "string/StringSearch.py": {**COMPLEXITY_BY_MODULE.get("string/StringSearch.py", {}), "prefix_function": "O(N)", "kmp_search": "O(N+M)"},
     "graph/EulerianTrail.py": {**COMPLEXITY_BY_MODULE.get("graph/EulerianTrail.py", {}), "eulerian_trail": "O(E log E) with lexicographic=True、otherwise O(V+E)", "eulerian_cycle": "O(E log E) with lexicographic=True、otherwise O(V+E)"},
     "graph_flow/MaxFlow.py": {**COMPLEXITY_BY_MODULE.get("graph_flow/MaxFlow.py", {}), "residual_graph": "O(V+E)", "min_cut_edges": "O(V+E)"},
-    "union_find/WeightedUnionFind.py": {**COMPLEXITY_BY_MODULE.get("union_find/WeightedUnionFind.py", {}), "RollbackWeightedUnionFind": "構築 O(N)", "find": "O(log N)", "leader": "O(log N)", "weight": "O(log N)", "merge": "O(log N)", "same": "O(log N)", "diff": "O(log N)", "size": "O(log N)", "snapshot": "O(1)", "rollback": "巻き戻す merge 1 回につき O(1)"},
     "range_query/StaticRangeFrequency.py": {"StaticRangeFrequency": "構築 O(N)", "count": "O(log N)", "kth": "O(1)", "positions": "O(K) to create returned tuple"},
     "tree_query/TreeMo.py": {"TreeMo": "構築 O(V log V)", "lca": "O(log V)", "add_query": "O(log V)", "order": "O(Q log Q)", "run": "O((V+Q) sqrt(Q) C + Q G) typical"},
     "tree_query/TreeMonoid.py": {"TreeMonoid": "構築 O(V)", "set": "O(log V)", "get": "O(1)", "path_prod": "O(log^2 V)", "subtree_prod": "O(log V)"},
@@ -9421,6 +9417,65 @@ for _method, _description, _format, _returns, _arguments in (
     API_DETAILS_BY_SYMBOL[(_topk_module, "TopKSum", _method)] = {
         "description": _description, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": _arguments,
     }
+
+_weighted_module = "union_find/WeightedUnionFind.py"
+MODULE_OVERVIEWS[_weighted_module] = ("頂点間の値の差を制約として追加し、未指定の2頂点間の差や、新しい制約の矛盾を調べる。", "構築O(N)。通常版の更新・問い合わせは償却O(alpha(N))、巻き戻し版はO(log(N+1))")
+for _owner in ("WeightedUnionFind", "RollbackWeightedUnionFind"):
+    CLASS_DETAILS_BY_SYMBOL[(_weighted_module, _owner)] = {
+        "description": "値の差を制約として保持し、2頂点間の差と制約の整合性を調べる。" + ("snapshot・rollbackで制約の追加を巻き戻せる。" if _owner.startswith("Rollback") else "経路圧縮を使い、追加した制約は巻き戻さない。"),
+        "argumentDescriptions": {"size": "管理する頂点数を表す0以上の整数。"},
+        "constructorCreates": "各頂点が独立した状態を作る。mergeで差の制約を追加し、diffで既存の制約から定まる差を取得する。component_countは現在の連結成分数。頂点ごとの絶対値を指定するものではない。",
+    }
+    for _method, _description, _format, _returns, _arguments in (
+        ("weight", "現在の代表頂点を基準とする値の差を返す。", "number", "w[node] - w[root]。rootは現在の代表頂点で、そのweightは0。併合で代表が変わればweightも変わるため、2頂点間の差にはdiffを使う。", {}),
+        ("merge", "w[second] - w[first] = differenceという制約を追加する。", "bool", "既存の制約と両立すればTrue。既に同じ差が定まっている場合もTrueで、成分を併合したかどうかではない。矛盾すればFalseで、その制約は採用しない。矛盾の履歴を以後のdiffへ反映することはない。" + ("True・Falseのどちらでも巻き戻し履歴を1件増やす。" if _owner.startswith("Rollback") else ""), {"difference": "secondの値からfirstの値を引いた差。整数やFractionなど、加減算と0との等値判定ができる正確な数値。自動でmodは取らない。"}),
+        ("same", "2頂点間の差が既存の制約から定まるか調べる。", "bool", "同じ連結成分ならTrue、異なればFalse。firstとsecondが同じ頂点ならTrue。", {}),
+        ("diff", "既存の制約から定まる2頂点間の差を返す。", "number | None", "同じ連結成分ならw[second] - w[first]、別成分ならNone。同じ頂点なら0。Falseになったmergeの制約は含めない。", {}),
+        ("size", "nodeと同じ連結成分にある頂点数を返す。", "int", "node自身を含む頂点数。制約がない頂点なら1。", {}),
+    ):
+        API_DETAILS_BY_SYMBOL[(_weighted_module, _owner, _method)] = {
+            "description": _description, "returnFormat": _format,
+            "returnDescription": _returns, "argumentDescriptions": _arguments,
+        }
+    for _method in ("find", "weight", "merge", "same", "diff", "size"):
+        COMPLEXITY_BY_MODULE[_weighted_module][_owner + "." + _method] = (
+            "O(log(N+1))。数値の加減算・比較をO(1)とする" if _owner.startswith("Rollback")
+            else "償却O(alpha(N))、単発最悪O(log(N+1))。数値の加減算・比較をO(1)とする"
+        )
+    for _method in ("merge", "diff"):
+        API_DETAILS_BY_SYMBOL[(_weighted_module, _owner, _method)]["argumentDescriptions"].update({
+            "first": "差の基準となる頂点。値を引く側。", "second": "基準からの差を指定・取得する頂点。",
+        })
+API_DETAILS_BY_SYMBOL[(_weighted_module, "WeightedUnionFind", "find")] = {
+    "description": "nodeの連結成分の代表頂点を返し、経路を圧縮する。",
+    "returnFormat": "int", "returnDescription": "代表頂点の番号。最小の頂点番号とは限らず、別成分との併合で変わる場合がある。値の差は返さない。",
+}
+API_DETAILS_BY_SYMBOL[(_weighted_module, "RollbackWeightedUnionFind", "find")] = {
+    "description": "代表頂点と、その代表を基準とする値の差を返す。",
+    "returnFormat": "tuple[int, number]", "returnDescription": "(root, offset)の組。経路圧縮や履歴への追加は行わない。",
+    "returnParts": (
+        {"name": "root", "format": "int", "description": "連結成分の代表頂点。最小の頂点番号とは限らず、併合で変わる場合がある。"},
+        {"name": "offset", "format": "number", "description": "w[node] - w[root]。weight(node)と同じ値。"},
+    ),
+}
+API_DETAILS_BY_SYMBOL[(_weighted_module, "RollbackWeightedUnionFind", "leader")] = {
+    "description": "連結成分の代表頂点だけを返す。", "returnFormat": "int",
+    "returnDescription": "find(node)の第1要素root。値の差は返さない。",
+}
+API_DETAILS_BY_SYMBOL[(_weighted_module, "RollbackWeightedUnionFind", "snapshot")] = {
+    "description": "現在の巻き戻し位置を取得する。", "returnFormat": "int",
+    "returnDescription": "まだ巻き戻していないmerge呼出しの件数。既存制約の再確認や、Falseを返した矛盾も1件として数える。状態全体のコピーではない。",
+}
+API_DETAILS_BY_SYMBOL[(_weighted_module, "RollbackWeightedUnionFind", "rollback")] = {
+    "description": "指定位置より後のmergeを取り消す。",
+    "argumentDescriptions": {"snapshot": "同じobjectの現在の履歴上に残っているsnapshot()の返り値。0なら全て取り消す。Noneなら最後のmerge呼出し1回だけを取り消す。取り消した分岐の古いsnapshotは再利用しない。"},
+    "returnFormat": "None", "returnDescription": "値は返さない。連結成分・値の差・component_countを復元する。同じ位置なら何もしない。Noneで履歴が空、または0から現在の履歴件数までの範囲外ならIndexError。矛盾したmergeの取り消しでは履歴だけが減る。",
+}
+COMPLEXITY_BY_MODULE[_weighted_module].update({
+    "RollbackWeightedUnionFind.leader": "O(log(N+1))",
+    "RollbackWeightedUnionFind.snapshot": "O(1)",
+    "RollbackWeightedUnionFind.rollback": "O(R+1)。Rは取り消すmerge呼出しの件数。snapshot省略時はO(1)",
+})
 
 _range_sum_module = "fenwick_tree/RangeAddRangeSum.py"
 CLASS_DETAILS_BY_SYMBOL[(_range_sum_module, "RangeAddRangeSum")] = {
