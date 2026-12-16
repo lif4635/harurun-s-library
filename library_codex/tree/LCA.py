@@ -25,42 +25,38 @@ class LCA:
         """uとvの辺数距離を返す。異なる連結成分なら-1。O(1)。"""
         return self._euler.distance(u, v)
 
+    def is_ancestor(self, u, v):
+        euler = self._euler
+        return euler.down[u] <= euler.down[v] < euler.up[u]
+
+    def subtree(self, v, edge=False):
+        euler = self._euler
+        start = euler.down[v]
+        left = (start + self.depth[v] + self.component[v]) >> 1
+        size = (euler.up[v] - start + 1) >> 1
+        return left + edge, left + size
+
     def on_path(self, vertex, first, second):
-        """Return whether ``vertex`` lies on the closed first--second path."""
-        distance = self.dis(first, second)
-        return (
-            distance >= 0
-            and self.dis(first, vertex) + self.dis(vertex, second) == distance
-        )
+        euler = self._euler
+        if self.component[first] != self.component[second]:
+            return False
+        down = euler.down
+        l = down[vertex]
+        r = euler.up[vertex]
+        a = l <= down[first] < r
+        b = l <= down[second] < r
+        if a != b:
+            return True
+        return a and euler.lca(first, second) == vertex
 
     def path_intersection(self, first, second, third, fourth):
-        """Return endpoints of two closed paths' intersection, or ``None``."""
-        if (
-            self.component[first] != self.component[second]
-            or self.component[third] != self.component[fourth]
-            or self.component[first] != self.component[third]
-        ):
+        component = self.component
+        if not component[first] == component[second] == component[third] == component[fourth]:
             return None
-        vertices = [first, second, third, fourth]
-        candidates = set(vertices)
-        for i in range(4):
-            for j in range(i):
-                candidates.add(self(vertices[i], vertices[j]))
-        common = [
-            vertex for vertex in candidates
-            if self.on_path(vertex, first, second)
-            and self.on_path(vertex, third, fourth)
-        ]
-        if not common:
+        lca = self._euler.lca
+        root = lca(first, second)
+        a = root ^ lca(first, third) ^ lca(second, third)
+        b = root ^ lca(first, fourth) ^ lca(second, fourth)
+        if a == b and not self.on_path(a, third, fourth):
             return None
-        endpoint_first = common[0]
-        endpoint_second = common[0]
-        best = 0
-        for i, vertex in enumerate(common):
-            for other in common[:i]:
-                distance = self.dis(vertex, other)
-                if distance > best:
-                    best = distance
-                    endpoint_first = vertex
-                    endpoint_second = other
-        return endpoint_first, endpoint_second
+        return a, b

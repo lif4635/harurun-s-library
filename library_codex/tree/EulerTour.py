@@ -86,9 +86,7 @@ class EulerTour:
         self.component = component
         self.tour = tour
         self.tour_depth = tour_depth
-        self.rmq = StaticRMQ(
-            [(tour_depth[index], tour[index]) for index in range(len(tour))]
-        )
+        self.rmq = StaticRMQ(tour_depth)
 
     def idx(self, node):
         return self.down[node], self.up[node]
@@ -100,7 +98,7 @@ class EulerTour:
         right = self.down[second]
         if left > right:
             left, right = right, left
-        return self.rmq.query(left, right + 1)[1]
+        return self.tour[self.rmq.argmin(left, right + 1)]
 
     def distance(self, first, second):
         ancestor = self.lca(first, second)

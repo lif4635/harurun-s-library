@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-16T19:02:41+00:00",
+  "generatedAt": "2026-12-16T20:00:48+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "3b8c4f00561062a59addcc9e6dffb2d8b3181ad3edf634e303c739e8684d0764",
-  "inputStamp": "704a616f7ecf2742c7384d85b02ae53fa98905b15962f0e52e947bf2afaa15fd",
+  "sourceFingerprint": "fb59040dc762a6a1d88a8ccb5b520dc9dc81bf51315aa2f80d9efc956a08083e",
+  "inputStamp": "4cd5f252b6c8b789b55d3466d92bfd07bd844ead3bbf3904201702c7fa54a467",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
-    "modules": 424,
-    "articles": 153,
+    "modules": 425,
+    "articles": 156,
     "functions": 554,
-    "classes": 251,
-    "methods": 1630,
+    "classes": 252,
+    "methods": 1639,
     "tests": 1475
   },
   "categories": [
@@ -184,7 +184,7 @@
       "modules": 16,
       "functions": 24,
       "classes": 6,
-      "methods": 32
+      "methods": 33
     },
     {
       "slug": "shortest_path",
@@ -314,17 +314,17 @@
       "modules": 24,
       "functions": 23,
       "classes": 28,
-      "methods": 151
+      "methods": 153
     },
     {
       "slug": "tree_query",
       "label": "木上クエリ",
       "domain": "tree",
       "domainLabel": "Tree",
-      "modules": 3,
+      "modules": 4,
       "functions": 0,
-      "classes": 3,
-      "methods": 15
+      "classes": 4,
+      "methods": 21
     },
     {
       "slug": "string",
@@ -426,7 +426,7 @@
     {
       "slug": "tree",
       "label": "Tree",
-      "modules": 27
+      "modules": 28
     },
     {
       "slug": "string",
@@ -37047,67 +37047,76 @@
       "domainLabel": "Graph",
       "name": "RangeEdgeGraph",
       "modulePath": "library_codex.graph.RangeEdgeGraph",
-      "summary": "頂点から区間・区間から頂点への辺を対数個の補助辺で追加する。",
+      "summary": "区間内の頂点どうしを同じ費用で結ぶ有向辺をまとめて追加する。",
       "capabilities": [
-        "RangeEdgeGraph: 頂点から区間・区間から頂点への辺を対数個の補助辺で追加するためのクラス。"
+        "点と区間、区間と区間を結ぶ有向辺を重み付き隣接リストに追加する。",
+        "補助頂点を含む経路から、実際に通った元の頂点だけを取り出す。"
       ],
-      "article": null,
+      "article": {
+        "title": "頂点の区間どうしを結ぶ最短路",
+        "markdown": "## 主な機能\n\n「駅 2、3 のどちらからでも、駅 4、5、6 の好きな駅へ料金 5 で移動できる」のような条件を、区間どうしの有向辺として追加できます。各駅の組に辺を張る必要はありません。\n\n元の頂点数を N とすると、構築は `O(N)`。点から点への辺は `O(1)`、片側または両側が区間の辺は `O(log N)` で追加できます。最短路は `g.graph` を通常の重み付き隣接リストとして探索します。\n\n## 使い方\n\n駅 0 から駅 1、2 へは料金 2。駅 6 まで行くには、駅 2 で乗り換えます。\n\n```python\nfrom library_codex.graph.RangeEdgeGraph import RangeEdgeGraph\nfrom library_codex.graph.RestorePath import restore_path\nfrom library_codex.shortest_path.Dijkstra import dijkstra\n\ng = RangeEdgeGraph(7)\ng.add_point_to_range(0, 1, 3, 2)\ng.add_range_to_range(2, 4, 4, 7, 5)\n\ndist, prev = dijkstra(g.graph, 0)\nassert dist[:g.n] == [0, 2, 2, float(\"inf\"), 7, 7, 7]\npath = restore_path(prev, 6, 0)\nassert g.original_path(path) == [0, 2, 6]\n```\n\n- `dist[:g.n]`: 元の駅番号順の最短距離。駅 3 には到達できません。\n- `path`: 補助頂点を含む経路。始点を指定して復元すると、到達できない場合は空リストです。\n- `g.original_path(path)`: 実際に通った駅だけを順番に並べたリスト。区間内の駅をすべて経由するわけではありません。\n\n## 仕組み\n\n始点側には子から親へ登る木、終点側には親から子へ降りる木を置き、元の頂点を両方の木の葉として共有します。木の辺の費用は 0 です。\n\n区間をそれぞれ木の節点に分け、始点側から終点側へ移るときだけ費用を払います。両側とも複数の節点に分かれるときは、中継頂点を 1 個挟むので、追加する辺数は両側の節点数の和で済みます。\n\n## 注意点\n\n- 区間はすべて半開区間 `[left, right)` です。空区間には辺を追加しません。\n- 辺は一方通行です。逆にも移動できる場合は、始点と終点を入れ替えてもう一度追加します。\n- `len(g)` は補助頂点を含む頂点数です。元の頂点数には `g.n` を使います。\n- Dijkstra 法を使う場合、追加する辺の重みは非負にしてください。\n\n## 参考\n\n[qandori/cp-library の RangeEdgeGraph](https://github.com/qandori/cp-library/blob/141ca313d713abb95bab42e5a6362bc30497f977/graph/range_edge_graph.hpp)",
+        "sourcePath": "library_codex/docs/articles/graph/RangeEdgeGraph.md"
+      },
       "searchTerms": [
         "RangeEdgeGraph",
         "Range Edge Graph",
         "library_codex.graph.RangeEdgeGraph",
         "library codex graph Range Edge Graph",
         "graph/RangeEdgeGraph.py",
-        "グラフ基盤"
+        "グラフ基盤",
+        "区間辺",
+        "区間グラフ",
+        "区間から区間",
+        "セグ木グラフ"
       ],
-      "complexity": "実装依存",
+      "complexity": "構築 O(N)、点どうしの辺は O(1)、区間を含む辺は O(log N)",
       "sourcePath": "library_codex/graph/RangeEdgeGraph.py",
-      "inputFingerprint": "52bf08c3cb690bd8b85d137bc767fd8239fe57083c1f1bc763949a665a783b4d",
+      "inputFingerprint": "9700c82ab08e3ba40027592aeff8443094d72886bd5b38c89a27949bee5d3451",
       "importCode": "from library_codex.graph.RangeEdgeGraph import RangeEdgeGraph",
-      "sourceCode": "\"\"\"頂点から区間・区間から頂点への辺を対数個の補助辺で追加する。\"\"\"\n\nclass RangeEdgeGraph:\n    \"\"\"Directed weighted graph supporting point/range endpoint edges.\n\n    Original vertices keep IDs ``0..n-1``.  The initial segment-DAG uses\n    exactly ``3*n-2`` vertices for positive n.  A range-to-range edge allocates\n    two more vertices so that its cost is paid exactly once.\n    \"\"\"\n\n    __slots__ = (\n        \"n\", \"zero\", \"graph\", \"root\", \"left_bound\", \"right_bound\",\n        \"left_child\", \"right_child\", \"in_id\", \"out_id\"\n    )\n\n    def __init__(self, n, zero=0):\n        if n < 0:\n            raise ValueError(\"n must be nonnegative\")\n        self.n = n\n        self.zero = zero\n        if n == 0:\n            self.graph = []\n            self.root = -1\n            self.left_bound = []\n            self.right_bound = []\n            self.left_child = []\n            self.right_child = []\n            self.in_id = []\n            self.out_id = []\n            return\n        self.root = 0\n        left_bound = [0]\n        right_bound = [n]\n        left_child = [-1]\n        right_child = [-1]\n        in_id = [-1]\n        out_id = [-1]\n        next_vertex = n\n        stack = [0]\n        while stack:\n            node = stack.pop()\n            left = left_bound[node]\n            right = right_bound[node]\n            if right - left == 1:\n                in_id[node] = out_id[node] = left\n                continue\n            in_id[node] = next_vertex\n            out_id[node] = next_vertex + 1\n            next_vertex += 2\n            middle = (left + right) >> 1\n            lc = len(left_bound)\n            rc = lc + 1\n            left_child[node] = lc\n            right_child[node] = rc\n            left_bound.extend((left, middle))\n            right_bound.extend((middle, right))\n            left_child.extend((-1, -1))\n            right_child.extend((-1, -1))\n            in_id.extend((-1, -1))\n            out_id.extend((-1, -1))\n            stack.append(rc)\n            stack.append(lc)\n        graph = [[] for _ in range(next_vertex)]\n        for node in range(len(left_bound)):\n            lc = left_child[node]\n            if lc == -1:\n                continue\n            rc = right_child[node]\n            graph[in_id[node]].append((in_id[lc], zero))\n            graph[in_id[node]].append((in_id[rc], zero))\n            graph[out_id[lc]].append((out_id[node], zero))\n            graph[out_id[rc]].append((out_id[node], zero))\n        self.graph = graph\n        self.left_bound = left_bound\n        self.right_bound = right_bound\n        self.left_child = left_child\n        self.right_child = right_child\n        self.in_id = in_id\n        self.out_id = out_id\n\n    def __len__(self):\n        return len(self.graph)\n\n    def _validate_range(self, left, right):\n        if not 0 <= left <= right <= self.n:\n            raise IndexError(\"invalid half-open range\")\n\n    def _validate_vertex(self, vertex):\n        if not 0 <= vertex < self.n:\n            raise IndexError(\"original vertex out of range\")\n\n    def _cover(self, left, right, ids):\n        if left == right:\n            return []\n        result = []\n        stack = [self.root]\n        while stack:\n            node = stack.pop()\n            nl = self.left_bound[node]\n            nr = self.right_bound[node]\n            if right <= nl or nr <= left:\n                continue\n            if left <= nl and nr <= right:\n                result.append(ids[node])\n            else:\n                stack.append(self.right_child[node])\n                stack.append(self.left_child[node])\n        return result\n\n    def _new_vertex(self):\n        vertex = len(self.graph)\n        self.graph.append([])\n        return vertex\n\n    def add_point_to_point(self, source, target, cost):\n        self._validate_vertex(source)\n        self._validate_vertex(target)\n        self.graph[source].append((target, cost))\n\n    def add_point_to_range(self, source, left, right, cost):\n        self._validate_vertex(source)\n        self._validate_range(left, right)\n        for target in self._cover(left, right, self.in_id):\n            self.graph[source].append((target, cost))\n\n    def add_range_to_point(self, left, right, target, cost):\n        self._validate_range(left, right)\n        self._validate_vertex(target)\n        for source in self._cover(left, right, self.out_id):\n            self.graph[source].append((target, cost))\n\n    def add_range_to_range(self, from_left, from_right,\n                           to_left, to_right, cost):\n        self._validate_range(from_left, from_right)\n        self._validate_range(to_left, to_right)\n        if from_left == from_right or to_left == to_right:\n            return\n        bridge_in = self._new_vertex()\n        bridge_out = self._new_vertex()\n        for source in self._cover(from_left, from_right, self.out_id):\n            self.graph[source].append((bridge_in, self.zero))\n        self.graph[bridge_in].append((bridge_out, cost))\n        for target in self._cover(to_left, to_right, self.in_id):\n            self.graph[bridge_out].append((target, self.zero))\n\n    def add_edge(self, source, target, cost):\n        self.add_point_to_point(source, target, cost)\n",
-      "standaloneCode": "\"\"\"頂点から区間・区間から頂点への辺を対数個の補助辺で追加する。\"\"\"\n\nclass RangeEdgeGraph:\n    \"\"\"Directed weighted graph supporting point/range endpoint edges.\n\n    Original vertices keep IDs ``0..n-1``.  The initial segment-DAG uses\n    exactly ``3*n-2`` vertices for positive n.  A range-to-range edge allocates\n    two more vertices so that its cost is paid exactly once.\n    \"\"\"\n\n    __slots__ = (\n        \"n\", \"zero\", \"graph\", \"root\", \"left_bound\", \"right_bound\",\n        \"left_child\", \"right_child\", \"in_id\", \"out_id\"\n    )\n\n    def __init__(self, n, zero=0):\n        if n < 0:\n            raise ValueError(\"n must be nonnegative\")\n        self.n = n\n        self.zero = zero\n        if n == 0:\n            self.graph = []\n            self.root = -1\n            self.left_bound = []\n            self.right_bound = []\n            self.left_child = []\n            self.right_child = []\n            self.in_id = []\n            self.out_id = []\n            return\n        self.root = 0\n        left_bound = [0]\n        right_bound = [n]\n        left_child = [-1]\n        right_child = [-1]\n        in_id = [-1]\n        out_id = [-1]\n        next_vertex = n\n        stack = [0]\n        while stack:\n            node = stack.pop()\n            left = left_bound[node]\n            right = right_bound[node]\n            if right - left == 1:\n                in_id[node] = out_id[node] = left\n                continue\n            in_id[node] = next_vertex\n            out_id[node] = next_vertex + 1\n            next_vertex += 2\n            middle = (left + right) >> 1\n            lc = len(left_bound)\n            rc = lc + 1\n            left_child[node] = lc\n            right_child[node] = rc\n            left_bound.extend((left, middle))\n            right_bound.extend((middle, right))\n            left_child.extend((-1, -1))\n            right_child.extend((-1, -1))\n            in_id.extend((-1, -1))\n            out_id.extend((-1, -1))\n            stack.append(rc)\n            stack.append(lc)\n        graph = [[] for _ in range(next_vertex)]\n        for node in range(len(left_bound)):\n            lc = left_child[node]\n            if lc == -1:\n                continue\n            rc = right_child[node]\n            graph[in_id[node]].append((in_id[lc], zero))\n            graph[in_id[node]].append((in_id[rc], zero))\n            graph[out_id[lc]].append((out_id[node], zero))\n            graph[out_id[rc]].append((out_id[node], zero))\n        self.graph = graph\n        self.left_bound = left_bound\n        self.right_bound = right_bound\n        self.left_child = left_child\n        self.right_child = right_child\n        self.in_id = in_id\n        self.out_id = out_id\n\n    def __len__(self):\n        return len(self.graph)\n\n    def _validate_range(self, left, right):\n        if not 0 <= left <= right <= self.n:\n            raise IndexError(\"invalid half-open range\")\n\n    def _validate_vertex(self, vertex):\n        if not 0 <= vertex < self.n:\n            raise IndexError(\"original vertex out of range\")\n\n    def _cover(self, left, right, ids):\n        if left == right:\n            return []\n        result = []\n        stack = [self.root]\n        while stack:\n            node = stack.pop()\n            nl = self.left_bound[node]\n            nr = self.right_bound[node]\n            if right <= nl or nr <= left:\n                continue\n            if left <= nl and nr <= right:\n                result.append(ids[node])\n            else:\n                stack.append(self.right_child[node])\n                stack.append(self.left_child[node])\n        return result\n\n    def _new_vertex(self):\n        vertex = len(self.graph)\n        self.graph.append([])\n        return vertex\n\n    def add_point_to_point(self, source, target, cost):\n        self._validate_vertex(source)\n        self._validate_vertex(target)\n        self.graph[source].append((target, cost))\n\n    def add_point_to_range(self, source, left, right, cost):\n        self._validate_vertex(source)\n        self._validate_range(left, right)\n        for target in self._cover(left, right, self.in_id):\n            self.graph[source].append((target, cost))\n\n    def add_range_to_point(self, left, right, target, cost):\n        self._validate_range(left, right)\n        self._validate_vertex(target)\n        for source in self._cover(left, right, self.out_id):\n            self.graph[source].append((target, cost))\n\n    def add_range_to_range(self, from_left, from_right,\n                           to_left, to_right, cost):\n        self._validate_range(from_left, from_right)\n        self._validate_range(to_left, to_right)\n        if from_left == from_right or to_left == to_right:\n            return\n        bridge_in = self._new_vertex()\n        bridge_out = self._new_vertex()\n        for source in self._cover(from_left, from_right, self.out_id):\n            self.graph[source].append((bridge_in, self.zero))\n        self.graph[bridge_in].append((bridge_out, cost))\n        for target in self._cover(to_left, to_right, self.in_id):\n            self.graph[bridge_out].append((target, self.zero))\n\n    def add_edge(self, source, target, cost):\n        self.add_point_to_point(source, target, cost)\n",
+      "sourceCode": "\"\"\"区間内の全頂点を始点・終点とする同じ重みの有向辺をまとめて追加し、経路を元の頂点列に戻す。\"\"\"\n\n\nclass RangeEdgeGraph:\n    __slots__ = (\"n\", \"zero\", \"graph\")\n\n    def __init__(self, n, zero=0):\n        if n < 0:\n            raise ValueError(\"n must be nonnegative\")\n        self.n = n\n        self.zero = zero\n        if n <= 1:\n            self.graph = [[] for _ in range(n)]\n            return\n        down = n - 1\n        up = 2 * down\n        graph = [None] * (3 * n - 2)\n        graph[up + 1] = []\n        for parent in range(1, n):\n            edge = (up + parent, zero)\n            left = parent * 2\n            right = left + 1\n            graph[up + left if left < n else left - n] = [edge]\n            graph[up + right if right < n else right - n] = [edge]\n            graph[down + parent] = [\n                (down + left if left < n else left - n, zero),\n                (down + right if right < n else right - n, zero),\n            ]\n        self.graph = graph\n\n    def __len__(self):\n        return len(self.graph)\n\n    def _validate_range(self, left, right):\n        if not 0 <= left <= right <= self.n:\n            raise IndexError(\"invalid half-open range\")\n\n    def _validate_vertex(self, vertex):\n        if not 0 <= vertex < self.n:\n            raise IndexError(\"original vertex out of range\")\n\n    def _cover(self, left, right, offset):\n        if left == right:\n            return []\n        if left + 1 == right:\n            return [left]\n        n = self.n\n        if left == 0 and right == n:\n            return [offset + 1]\n        left += n\n        right += n\n        result = []\n        while left < right:\n            if left & 1:\n                result.append(left - n if left >= n else left + offset)\n                left += 1\n            if right & 1:\n                right -= 1\n                result.append(right - n if right >= n else right + offset)\n            left >>= 1\n            right >>= 1\n        return result\n\n    def original_path(self, path):\n        n = self.n\n        size = len(self.graph)\n        result = []\n        for vertex in path:\n            if not 0 <= vertex < size:\n                raise IndexError(\"vertex out of range\")\n            if vertex < n:\n                result.append(vertex)\n        return result\n\n    def add_point_to_point(self, source, target, cost):\n        self._validate_vertex(source)\n        self._validate_vertex(target)\n        self.graph[source].append((target, cost))\n\n    def add_point_to_range(self, source, left, right, cost):\n        self._validate_vertex(source)\n        self._validate_range(left, right)\n        edges = self.graph[source]\n        for target in self._cover(left, right, self.n - 1):\n            edges.append((target, cost))\n\n    def add_range_to_point(self, left, right, target, cost):\n        self._validate_range(left, right)\n        self._validate_vertex(target)\n        graph = self.graph\n        edge = (target, cost)\n        for source in self._cover(left, right, 2 * self.n - 2):\n            graph[source].append(edge)\n\n    def add_range_to_range(self, from_left, from_right,\n                           to_left, to_right, cost):\n        self._validate_range(from_left, from_right)\n        self._validate_range(to_left, to_right)\n        if from_left == from_right or to_left == to_right:\n            return\n        graph = self.graph\n        sources = self._cover(from_left, from_right, 2 * self.n - 2)\n        targets = self._cover(to_left, to_right, self.n - 1)\n        if len(sources) == 1:\n            edges = graph[sources[0]]\n            for target in targets:\n                edges.append((target, cost))\n            return\n        if len(targets) == 1:\n            edge = (targets[0], cost)\n        else:\n            edge = (len(graph), cost)\n            graph.append([(target, self.zero) for target in targets])\n        for source in sources:\n            graph[source].append(edge)\n\n    def add_edge(self, source, target, cost):\n        self.add_point_to_point(source, target, cost)\n",
+      "standaloneCode": "\"\"\"区間内の全頂点を始点・終点とする同じ重みの有向辺をまとめて追加し、経路を元の頂点列に戻す。\"\"\"\n\n\nclass RangeEdgeGraph:\n    __slots__ = (\"n\", \"zero\", \"graph\")\n\n    def __init__(self, n, zero=0):\n        if n < 0:\n            raise ValueError(\"n must be nonnegative\")\n        self.n = n\n        self.zero = zero\n        if n <= 1:\n            self.graph = [[] for _ in range(n)]\n            return\n        down = n - 1\n        up = 2 * down\n        graph = [None] * (3 * n - 2)\n        graph[up + 1] = []\n        for parent in range(1, n):\n            edge = (up + parent, zero)\n            left = parent * 2\n            right = left + 1\n            graph[up + left if left < n else left - n] = [edge]\n            graph[up + right if right < n else right - n] = [edge]\n            graph[down + parent] = [\n                (down + left if left < n else left - n, zero),\n                (down + right if right < n else right - n, zero),\n            ]\n        self.graph = graph\n\n    def __len__(self):\n        return len(self.graph)\n\n    def _validate_range(self, left, right):\n        if not 0 <= left <= right <= self.n:\n            raise IndexError(\"invalid half-open range\")\n\n    def _validate_vertex(self, vertex):\n        if not 0 <= vertex < self.n:\n            raise IndexError(\"original vertex out of range\")\n\n    def _cover(self, left, right, offset):\n        if left == right:\n            return []\n        if left + 1 == right:\n            return [left]\n        n = self.n\n        if left == 0 and right == n:\n            return [offset + 1]\n        left += n\n        right += n\n        result = []\n        while left < right:\n            if left & 1:\n                result.append(left - n if left >= n else left + offset)\n                left += 1\n            if right & 1:\n                right -= 1\n                result.append(right - n if right >= n else right + offset)\n            left >>= 1\n            right >>= 1\n        return result\n\n    def original_path(self, path):\n        n = self.n\n        size = len(self.graph)\n        result = []\n        for vertex in path:\n            if not 0 <= vertex < size:\n                raise IndexError(\"vertex out of range\")\n            if vertex < n:\n                result.append(vertex)\n        return result\n\n    def add_point_to_point(self, source, target, cost):\n        self._validate_vertex(source)\n        self._validate_vertex(target)\n        self.graph[source].append((target, cost))\n\n    def add_point_to_range(self, source, left, right, cost):\n        self._validate_vertex(source)\n        self._validate_range(left, right)\n        edges = self.graph[source]\n        for target in self._cover(left, right, self.n - 1):\n            edges.append((target, cost))\n\n    def add_range_to_point(self, left, right, target, cost):\n        self._validate_range(left, right)\n        self._validate_vertex(target)\n        graph = self.graph\n        edge = (target, cost)\n        for source in self._cover(left, right, 2 * self.n - 2):\n            graph[source].append(edge)\n\n    def add_range_to_range(self, from_left, from_right,\n                           to_left, to_right, cost):\n        self._validate_range(from_left, from_right)\n        self._validate_range(to_left, to_right)\n        if from_left == from_right or to_left == to_right:\n            return\n        graph = self.graph\n        sources = self._cover(from_left, from_right, 2 * self.n - 2)\n        targets = self._cover(to_left, to_right, self.n - 1)\n        if len(sources) == 1:\n            edges = graph[sources[0]]\n            for target in targets:\n                edges.append((target, cost))\n            return\n        if len(targets) == 1:\n            edge = (targets[0], cost)\n        else:\n            edge = (len(graph), cost)\n            graph.append([(target, self.zero) for target in targets])\n        for source in sources:\n            graph[source].append(edge)\n\n    def add_edge(self, source, target, cost):\n        self.add_point_to_point(source, target, cost)\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 0,
         "classes": 1,
-        "methods": 6
+        "methods": 7
       },
       "functions": [],
       "classes": [
         {
           "name": "RangeEdgeGraph",
-          "summary": "頂点から区間・区間から頂点への辺を対数個の補助辺で追加するためのクラス。",
-          "description": "頂点から区間・区間から頂点への辺を対数個の補助辺で追加するためのクラス。",
+          "summary": "区間内の頂点をまとめて始点や終点にできる重み付き有向グラフ。",
+          "description": "区間内の頂点をまとめて始点や終点にできる重み付き有向グラフ。",
           "searchTerms": [
             "RangeEdgeGraph",
             "Range Edge Graph",
             "RangeEdgeGraph(n, zero=0)"
           ],
           "constructor": "RangeEdgeGraph(n, zero=0)",
-          "constructorArguments": "n: 要素数・頂点数・次数 · zero: 加法単位元・0相当の値。省略時: 0",
+          "constructorArguments": "n: 元の頂点数。 · zero: 補助辺の重み。費用を加算しない値を指定する。省略時: 0",
           "constructorArgumentDetails": [
             {
               "name": "n",
-              "description": "要素数・頂点数・次数"
+              "description": "元の頂点数"
             },
             {
               "name": "zero",
-              "description": "加法単位元・0相当の値。省略時は 0"
+              "description": "補助辺の重み。費用を加算しない値を指定する。省略時は 0"
             }
           ],
           "constructorReturns": "RangeEdgeGraph instance",
           "constructorReturnFormat": "RangeEdgeGraph",
-          "constructorReturnDescription": "頂点から区間・区間から頂点への辺を対数個の補助辺で追加するためのクラス。",
-          "constructorCreates": "頂点から区間・区間から頂点への辺を対数個の補助辺で追加するためのクラス。",
-          "constructorComplexity": "実装依存",
-          "constructorSourceLine": 16,
+          "constructorReturnDescription": "graph に補助頂点を含む重み付き隣接リストを持つ。graph[u] の各要素は (行き先, 費用)。元の頂点の番号はそのまま使える。",
+          "constructorCreates": "graph に補助頂点を含む重み付き隣接リストを持つ。graph[u] の各要素は (行き先, 費用)。元の頂点の番号はそのまま使える。",
+          "constructorComplexity": "O(N) 時間・空間",
+          "constructorSourceLine": 7,
           "methods": [
             {
               "name": "__len__",
               "kind": "method",
               "signature": "__len__()",
-              "summary": "要素数を返す。",
-              "description": "要素数を返す。",
+              "summary": "len で長さを取得する。",
+              "description": "len で長さを取得する。",
               "searchTerms": [
                 "__len__",
                 "len",
@@ -37115,187 +37124,213 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "int — 要素数。",
+              "returns": "int — 補助頂点を含む現在の頂点数。元の頂点数は g.n。",
               "returnFormat": "int",
-              "returnDescription": "要素数。",
+              "returnDescription": "補助頂点を含む現在の頂点数。元の頂点数は g.n。",
               "complexity": "O(1)",
-              "sourceLine": 81
+              "sourceLine": 31
+            },
+            {
+              "name": "original_path",
+              "kind": "method",
+              "signature": "original_path(path)",
+              "summary": "復元した経路から補助頂点を取り除く。",
+              "description": "復元した経路から補助頂点を取り除く。",
+              "searchTerms": [
+                "original_path",
+                "original path",
+                "original_path(path)",
+                "経路復元",
+                "補助頂点の除去"
+              ],
+              "arguments": "path: graph 上の頂点番号を通過順に並べた列。",
+              "argumentDetails": [
+                {
+                  "name": "path",
+                  "description": "graph 上の頂点番号を通過順に並べた列。"
+                }
+              ],
+              "returns": "list[int] — 元の頂点だけを順序と重複を保って並べた新しいリスト。空の経路なら空リスト。範囲外の頂点番号には IndexError。",
+              "returnFormat": "list[int]",
+              "returnDescription": "元の頂点だけを順序と重複を保って並べた新しいリスト。空の経路なら空リスト。範囲外の頂点番号には IndexError。",
+              "complexity": "O(len(path))",
+              "sourceLine": 64
             },
             {
               "name": "add_point_to_point",
               "kind": "method",
               "signature": "add_point_to_point(source, target, cost)",
-              "summary": "point to pointを追加する。",
-              "description": "point to pointを追加する。",
+              "summary": "source から target への有向辺を1本追加する。",
+              "description": "source から target への有向辺を1本追加する。",
               "searchTerms": [
                 "add_point_to_point",
                 "add point to point",
                 "add_point_to_point(source, target, cost)"
               ],
-              "arguments": "source: 始点 · target: 探索・判定・更新の対象値 · cost: 辺・選択の費用",
+              "arguments": "source: 始点。 · target: 終点。 · cost: 1回の移動にかかる費用。",
               "argumentDetails": [
                 {
                   "name": "source",
-                  "description": "始点"
+                  "description": "始点。"
                 },
                 {
                   "name": "target",
-                  "description": "探索・判定・更新の対象値"
+                  "description": "終点。"
                 },
                 {
                   "name": "cost",
-                  "description": "辺・選択の費用"
+                  "description": "1回の移動にかかる費用。"
                 }
               ],
-              "returns": "None — 値は返さない。対象を直接更新する。",
+              "returns": "None — graph を更新する。逆方向の辺は追加しない。",
               "returnFormat": "None",
-              "returnDescription": "値は返さない。対象を直接更新する。",
+              "returnDescription": "graph を更新する。逆方向の辺は追加しない。",
               "complexity": "O(1)",
-              "sourceLine": 115
+              "sourceLine": 75
             },
             {
               "name": "add_point_to_range",
               "kind": "method",
               "signature": "add_point_to_range(source, left, right, cost)",
-              "summary": "point to 区間を追加する。",
-              "description": "point to 区間を追加する。",
+              "summary": "source から [left, right) の各頂点へ移動できるようにする。",
+              "description": "source から [left, right) の各頂点へ移動できるようにする。",
               "searchTerms": [
                 "add_point_to_range",
                 "add point to range",
                 "add_point_to_range(source, left, right, cost)"
               ],
-              "arguments": "source: 始点 · left: 半開区間の左端（含む） · right: 半開区間の右端（含まない） · cost: 辺・選択の費用",
+              "arguments": "source: 始点。 · left: 終点の範囲の左端。 · right: 終点の範囲の右端。含まない。 · cost: 1回の移動にかかる費用。",
               "argumentDetails": [
                 {
                   "name": "source",
-                  "description": "始点"
+                  "description": "始点。"
                 },
                 {
                   "name": "left",
-                  "description": "半開区間の左端（含む）"
+                  "description": "終点の範囲の左端。"
                 },
                 {
                   "name": "right",
-                  "description": "半開区間の右端（含まない）"
+                  "description": "終点の範囲の右端。含まない。"
                 },
                 {
                   "name": "cost",
-                  "description": "辺・選択の費用"
+                  "description": "1回の移動にかかる費用。"
                 }
               ],
-              "returns": "None — 値は返さない。対象を直接更新する。",
+              "returns": "None — graph を更新する。逆方向の辺は追加しない。",
               "returnFormat": "None",
-              "returnDescription": "値は返さない。対象を直接更新する。",
+              "returnDescription": "graph を更新する。逆方向の辺は追加しない。",
               "complexity": "O(log N)",
-              "sourceLine": 120
+              "sourceLine": 80
             },
             {
               "name": "add_range_to_point",
               "kind": "method",
               "signature": "add_range_to_point(left, right, target, cost)",
-              "summary": "区間 to pointを追加する。",
-              "description": "区間 to pointを追加する。",
+              "summary": "[left, right) の各頂点から target へ移動できるようにする。",
+              "description": "[left, right) の各頂点から target へ移動できるようにする。",
               "searchTerms": [
                 "add_range_to_point",
                 "add range to point",
                 "add_range_to_point(left, right, target, cost)"
               ],
-              "arguments": "left: 半開区間の左端（含む） · right: 半開区間の右端（含まない） · target: 探索・判定・更新の対象値 · cost: 辺・選択の費用",
+              "arguments": "left: 始点の範囲の左端。 · right: 始点の範囲の右端。含まない。 · target: 終点。 · cost: 1回の移動にかかる費用。",
               "argumentDetails": [
                 {
                   "name": "left",
-                  "description": "半開区間の左端（含む）"
+                  "description": "始点の範囲の左端。"
                 },
                 {
                   "name": "right",
-                  "description": "半開区間の右端（含まない）"
+                  "description": "始点の範囲の右端。含まない。"
                 },
                 {
                   "name": "target",
-                  "description": "探索・判定・更新の対象値"
+                  "description": "終点。"
                 },
                 {
                   "name": "cost",
-                  "description": "辺・選択の費用"
+                  "description": "1回の移動にかかる費用。"
                 }
               ],
-              "returns": "None — 値は返さない。対象を直接更新する。",
+              "returns": "None — graph を更新する。逆方向の辺は追加しない。",
               "returnFormat": "None",
-              "returnDescription": "値は返さない。対象を直接更新する。",
+              "returnDescription": "graph を更新する。逆方向の辺は追加しない。",
               "complexity": "O(log N)",
-              "sourceLine": 126
+              "sourceLine": 87
             },
             {
               "name": "add_range_to_range",
               "kind": "method",
               "signature": "add_range_to_range(from_left, from_right, to_left, to_right, cost)",
-              "summary": "区間 to 区間を追加する。",
-              "description": "区間 to 区間を追加する。",
+              "summary": "[from_left, from_right) のどの頂点からでも [to_left, to_right) の好きな頂点へ移動できるようにする。",
+              "description": "[from_left, from_right) のどの頂点からでも [to_left, to_right) の好きな頂点へ移動できるようにする。",
               "searchTerms": [
                 "add_range_to_range",
                 "add range to range",
                 "add_range_to_range(from_left, from_right, to_left, to_right, cost)"
               ],
-              "arguments": "from_left: from leftとして使う入力 · from_right: from rightとして使う入力 · to_left: to leftとして使う入力 · to_right: to rightとして使う入力 · cost: 辺・選択の費用",
+              "arguments": "from_left: 始点の範囲の左端。 · from_right: 始点の範囲の右端。含まない。 · to_left: 終点の範囲の左端。 · to_right: 終点の範囲の右端。含まない。 · cost: 1回の移動にかかる費用。",
               "argumentDetails": [
                 {
                   "name": "from_left",
-                  "description": "from leftとして使う入力"
+                  "description": "始点の範囲の左端。"
                 },
                 {
                   "name": "from_right",
-                  "description": "from rightとして使う入力"
+                  "description": "始点の範囲の右端。含まない。"
                 },
                 {
                   "name": "to_left",
-                  "description": "to leftとして使う入力"
+                  "description": "終点の範囲の左端。"
                 },
                 {
                   "name": "to_right",
-                  "description": "to rightとして使う入力"
+                  "description": "終点の範囲の右端。含まない。"
                 },
                 {
                   "name": "cost",
-                  "description": "辺・選択の費用"
+                  "description": "1回の移動にかかる費用。"
                 }
               ],
-              "returns": "None — 値は返さない。対象を直接更新する。",
+              "returns": "None — graph を更新する。逆方向の辺は追加しない。",
               "returnFormat": "None",
-              "returnDescription": "値は返さない。対象を直接更新する。",
+              "returnDescription": "graph を更新する。逆方向の辺は追加しない。",
               "complexity": "O(log N)",
-              "sourceLine": 132
+              "sourceLine": 95
             },
             {
               "name": "add_edge",
               "kind": "method",
               "signature": "add_edge(source, target, cost)",
-              "summary": "辺を追加する。",
-              "description": "辺を追加する。",
+              "summary": "source から target への有向辺を1本追加する。",
+              "description": "source から target への有向辺を1本追加する。",
               "searchTerms": [
                 "add_edge",
                 "add edge",
                 "add_edge(source, target, cost)"
               ],
-              "arguments": "source: 始点 · target: 探索・判定・更新の対象値 · cost: 辺・選択の費用",
+              "arguments": "source: 始点。 · target: 終点。 · cost: 1回の移動にかかる費用。",
               "argumentDetails": [
                 {
                   "name": "source",
-                  "description": "始点"
+                  "description": "始点。"
                 },
                 {
                   "name": "target",
-                  "description": "探索・判定・更新の対象値"
+                  "description": "終点。"
                 },
                 {
                   "name": "cost",
-                  "description": "辺・選択の費用"
+                  "description": "1回の移動にかかる費用。"
                 }
               ],
-              "returns": "None — 値は返さない。対象を直接更新する。",
+              "returns": "None — graph を更新する。逆方向の辺は追加しない。",
               "returnFormat": "None",
-              "returnDescription": "値は返さない。対象を直接更新する。",
+              "returnDescription": "graph を更新する。逆方向の辺は追加しない。",
               "complexity": "O(1)",
-              "sourceLine": 146
+              "sourceLine": 117
             }
           ]
         }
@@ -59469,25 +59504,33 @@
       "domainLabel": "Tree",
       "name": "EulerTour",
       "modulePath": "library_codex.tree.EulerTour",
-      "summary": "木のEuler tour順と部分木区間を構築する。",
+      "summary": "木を往復する順に頂点を記録し、経路和や部分木和に使う区間を求める。",
       "capabilities": [
-        "EulerTour: 木のEuler tour順と部分木区間を構築するためのクラス。"
+        "往復列上で、経路和を計算するための2区間と部分木を表す1区間を求める。",
+        "最小共通祖先と頂点間の辺数を求める。"
       ],
-      "article": null,
+      "article": {
+        "title": "木の経路和と部分木和を往復列で求める",
+        "markdown": "## 主な機能\n\n`EulerTour(tree, root=0)` に木や森の隣接リストを渡すと、深さ優先探索で子へ進むたび、親へ戻るたびに訪れた頂点を記録します。構築は `O(N)`。経路和や部分木和に使う半開区間、最小共通祖先、辺数距離をそれぞれ `O(1)` で取得できます。\n\n## 使い方\n\n```python\nfrom library_codex.tree.EulerTour import EulerTour\n\ntree = [[1, 2], [0, 3, 4], [0], [1], [1]]\net = EulerTour(tree)\nassert et.tour == [0, 1, 3, 1, 4, 1, 0, 2, 0]\nassert et.idx(1) == (1, 6)\n```\n\n- `down[1] = 1`：初めて頂点1へ入る位置です。\n- `up[1] = 6`：頂点1から親の0へ戻る位置です。部分木の区間 `[1, 6)` には含めません。\n- `len(et)`：往復列の長さです。この例では頂点数が5、往復列の長さが9です。\n\n## 経路上の頂点の和\n\n頂点に入るときに値を足し、親に戻るときに同じ値を引きます。これで、途中で訪れて戻った枝の値が打ち消されます。\n\n```python\ndef events(values):\n    a = [0] * len(et)\n    for v, x in enumerate(values):\n        a[et.down[v]] = x\n        if et.parent[v] != -1:\n            a[et.up[v]] = -x\n    return a\n\nvalues = [1, 2, 4, 8, 16]\na = events(values)\nintervals = et.node_intervals(4, 2)\nassert intervals == [(0, 5), (1, 8)]\nassert sum(sum(a[l:r]) for l, r in intervals) == 23\n```\n\n- `a` は `[1, 2, 8, -8, 16, -16, -2, 4, -4]`。頂点3の値は `8 - 8` で消えます。\n- `[0, 5)` の和は 19（0→1→4）、`[1, 8)` の和は 4（0→2 のうち頂点2のみ）です。最小共通祖先の0は一度だけ数えます。\n- 2区間は重なっていても別々に足します。`et.tour` をそのまま切り出しても経路順にはなりません。\n\n## 辺の和と部分木の和\n\n辺の重みは子の位置に置き、各根の値を0にします。`edge_intervals` は両方の区間で最小共通祖先の親辺を除きます。\n\n```python\ncost = events([0, 10, 20, 30, 40])\nassert sum(sum(cost[l:r]) for l, r in et.edge_intervals(4, 2)) == 70\n```\n\n部分木の頂点和では、親に戻るときに引かず、最初に訪れる位置だけに値を置きます。\n\n```python\nentries = [0] * len(et)\nfor v, x in enumerate(values):\n    entries[et.down[v]] = x\nl, r = et.subtree_interval(1)\nassert sum(entries[l:r]) == 26\n```\n\n## 注意点\n\n- 各根の `up` はその成分の末尾の次です。次の成分の先頭や配列の範囲外になるので、根の戻りには何も書きません。\n- 異なる成分を結ぶ経路はありません。経路用の区間は `[]`、最小共通祖先と距離は `-1` です。\n- `sum(a[l:r])` は区間の長さに比例します。何度も集計するなら累積和、値を更新するなら BIT が使えます。\n- 各頂点を一度だけ並べた配列で部分木を扱う場合は、`LCA.subtree` の区間を使います。",
+        "sourcePath": "library_codex/docs/articles/tree/EulerTour.md"
+      },
       "searchTerms": [
         "EulerTour",
         "Euler Tour",
         "library_codex.tree.EulerTour",
         "library codex tree Euler Tour",
         "tree/EulerTour.py",
-        "木"
+        "木",
+        "オイラーツアー",
+        "往復列",
+        "木の経路和"
       ],
-      "complexity": "実装依存",
+      "complexity": "構築 O(N)、各問い合わせ O(1)",
       "sourcePath": "library_codex/tree/EulerTour.py",
-      "inputFingerprint": "f1c4b147ba3cef542823fdb6d0255562bf0e772966e2ce143592ad6784d0c263",
+      "inputFingerprint": "ae4caf0f1570a41386268ec757272d01f67d7d0132a1b0f438c6e2b6b0271303",
       "importCode": "from library_codex.tree.EulerTour import EulerTour",
-      "sourceCode": "\"\"\"木のEuler tour順と部分木区間を構築する。\"\"\"\n\nfrom library_codex.range_query.StaticRMQ import StaticRMQ\n\ndef _edge(entry):\n    if isinstance(entry, int):\n        return entry, 1\n    return entry[0], entry[1]\n\nclass EulerTour:\n    __slots__ = (\n        \"n\",\n        \"down\",\n        \"up\",\n        \"parent\",\n        \"depth\",\n        \"component\",\n        \"tour\",\n        \"tour_depth\",\n        \"rmq\",\n    )\n\n    def __init__(self, tree, root=0):\n        n = len(tree)\n        if n == 0:\n            self.n = 0\n            self.down = []\n            self.up = []\n            self.parent = []\n            self.depth = []\n            self.component = []\n            self.tour = []\n            self.tour_depth = []\n            self.rmq = None\n            return\n        if not 0 <= root < n:\n            raise IndexError(\"root is out of range\")\n        down = [-1] * n\n        up = [-1] * n\n        parent = [-2] * n\n        depth = [0] * n\n        component = [-1] * n\n        tour = []\n        tour_depth = []\n        starts = [root]\n        starts.extend(node for node in range(n) if node != root)\n        component_id = 0\n        for start in starts:\n            if parent[start] != -2:\n                continue\n            parent[start] = -1\n            component[start] = component_id\n            down[start] = len(tour)\n            tour.append(start)\n            tour_depth.append(0)\n            stack = [[start, -1, 0]]\n            while stack:\n                node, par, index = stack[-1]\n                if index == len(tree[node]):\n                    up[node] = len(tour)\n                    stack.pop()\n                    if par >= 0:\n                        tour.append(par)\n                        tour_depth.append(depth[par])\n                    continue\n                entry = tree[node][index]\n                stack[-1][2] = index + 1\n                other, _ = _edge(entry)\n                if other == par:\n                    continue\n                if not 0 <= other < n or parent[other] != -2:\n                    raise ValueError(\"graph must be a forest\")\n                parent[other] = node\n                depth[other] = depth[node] + 1\n                component[other] = component_id\n                down[other] = len(tour)\n                tour.append(other)\n                tour_depth.append(depth[other])\n                stack.append([other, node, 0])\n            component_id += 1\n        self.n = n\n        self.down = down\n        self.up = up\n        self.parent = parent\n        self.depth = depth\n        self.component = component\n        self.tour = tour\n        self.tour_depth = tour_depth\n        self.rmq = StaticRMQ(\n            [(tour_depth[index], tour[index]) for index in range(len(tour))]\n        )\n\n    def idx(self, node):\n        return self.down[node], self.up[node]\n\n    def lca(self, first, second):\n        if self.component[first] != self.component[second]:\n            return -1\n        left = self.down[first]\n        right = self.down[second]\n        if left > right:\n            left, right = right, left\n        return self.rmq.query(left, right + 1)[1]\n\n    def distance(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return -1\n        return (\n            self.depth[first]\n            + self.depth[second]\n            - (self.depth[ancestor] << 1)\n        )\n\n    dist = distance\n\n    def node_intervals(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return []\n        return [\n            (self.down[ancestor], self.down[first] + 1),\n            (self.down[ancestor] + 1, self.down[second] + 1),\n        ]\n\n    node_query = node_intervals\n\n    def edge_intervals(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return []\n        left = self.down[ancestor] + 1\n        return [(left, self.down[first] + 1), (left, self.down[second] + 1)]\n\n    edge_query = edge_intervals\n\n    def subtree_interval(self, node):\n        return self.down[node], self.up[node]\n\n    subtree_query = subtree_interval\n\n    def __len__(self):\n        return len(self.tour)\n",
-      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: range_query/StaticRMQ.py\nclass StaticRMQ:\n    __slots__ = ('n', 'block_size', 'block_shift', 'block_mask', 'values', 'masks', 'prefix_min', 'suffix_min', 'table')\n\n    def __init__(self, values):\n        values = list(values)\n        n = len(values)\n        logn = max(1, n.bit_length())\n        block_size = 1 << (logn - 1).bit_length()\n        block_shift = block_size.bit_length() - 1\n        masks = [0] * n\n        prefix_min = [0] * n\n        suffix_min = [0] * n\n        block_min = []\n        for left in range(0, n, block_size):\n            right = min(left + block_size, n)\n            mask = 0\n            best = left\n            for i in range(left, right):\n                x = values[i]\n                while mask:\n                    top = mask.bit_length() - 1\n                    if values[left + top] <= x:\n                        break\n                    mask ^= 1 << top\n                mask |= 1 << i - left\n                masks[i] = mask\n                if values[i] < values[best]:\n                    best = i\n                prefix_min[i] = best\n            block_min.append(best)\n            best = right - 1\n            for i in range(right - 1, left - 1, -1):\n                if values[i] <= values[best]:\n                    best = i\n                suffix_min[i] = best\n        table = []\n        if block_min:\n            table.append(block_min)\n            width = 2\n            while width <= len(block_min):\n                half = width >> 1\n                prev = table[-1]\n                cur = [0] * (len(block_min) - width + 1)\n                for i in range(len(cur)):\n                    x = prev[i]\n                    y = prev[i + half]\n                    cur[i] = x if values[x] <= values[y] else y\n                table.append(cur)\n                width <<= 1\n        self.n = n\n        self.block_size = block_size\n        self.block_shift = block_shift\n        self.block_mask = block_size - 1\n        self.values = values\n        self.masks = masks\n        self.prefix_min = prefix_min\n        self.suffix_min = suffix_min\n        self.table = table\n\n    def _small_argmin(self, l, r):\n        base = l >> self.block_shift << self.block_shift\n        mask = self.masks[r - 1] & ~((1 << (l & self.block_mask)) - 1)\n        return base + ((mask & -mask).bit_length() - 1)\n\n    def argmin(self, l, r):\n        assert 0 <= l < r <= self.n\n        shift = self.block_shift\n        left_block = l >> shift\n        right_block = r - 1 >> shift\n        if left_block == right_block:\n            return self._small_argmin(l, r)\n        best = self.suffix_min[l]\n        first = left_block + 1\n        last = right_block\n        if first < last:\n            level = (last - first).bit_length() - 1\n            width = 1 << level\n            table = self.table[level]\n            x = table[first]\n            y = table[last - width]\n            middle = x if self.values[x] <= self.values[y] else y\n            if self.values[middle] < self.values[best]:\n                best = middle\n        right = self.prefix_min[r - 1]\n        if self.values[right] < self.values[best]:\n            best = right\n        return best\n\n    def query(self, l, r):\n        return self.values[self.argmin(l, r)]\n    prod = query\n\n    def __len__(self):\n        return self.n\n\n# 本体\n\"\"\"木のEuler tour順と部分木区間を構築する。\"\"\"\n\ndef _edge(entry):\n    if isinstance(entry, int):\n        return (entry, 1)\n    return (entry[0], entry[1])\n\nclass EulerTour:\n    __slots__ = ('n', 'down', 'up', 'parent', 'depth', 'component', 'tour', 'tour_depth', 'rmq')\n\n    def __init__(self, tree, root=0):\n        n = len(tree)\n        if n == 0:\n            self.n = 0\n            self.down = []\n            self.up = []\n            self.parent = []\n            self.depth = []\n            self.component = []\n            self.tour = []\n            self.tour_depth = []\n            self.rmq = None\n            return\n        if not 0 <= root < n:\n            raise IndexError('root is out of range')\n        down = [-1] * n\n        up = [-1] * n\n        parent = [-2] * n\n        depth = [0] * n\n        component = [-1] * n\n        tour = []\n        tour_depth = []\n        starts = [root]\n        starts.extend((node for node in range(n) if node != root))\n        component_id = 0\n        for start in starts:\n            if parent[start] != -2:\n                continue\n            parent[start] = -1\n            component[start] = component_id\n            down[start] = len(tour)\n            tour.append(start)\n            tour_depth.append(0)\n            stack = [[start, -1, 0]]\n            while stack:\n                node, par, index = stack[-1]\n                if index == len(tree[node]):\n                    up[node] = len(tour)\n                    stack.pop()\n                    if par >= 0:\n                        tour.append(par)\n                        tour_depth.append(depth[par])\n                    continue\n                entry = tree[node][index]\n                stack[-1][2] = index + 1\n                other, _ = _edge(entry)\n                if other == par:\n                    continue\n                if not 0 <= other < n or parent[other] != -2:\n                    raise ValueError('graph must be a forest')\n                parent[other] = node\n                depth[other] = depth[node] + 1\n                component[other] = component_id\n                down[other] = len(tour)\n                tour.append(other)\n                tour_depth.append(depth[other])\n                stack.append([other, node, 0])\n            component_id += 1\n        self.n = n\n        self.down = down\n        self.up = up\n        self.parent = parent\n        self.depth = depth\n        self.component = component\n        self.tour = tour\n        self.tour_depth = tour_depth\n        self.rmq = StaticRMQ([(tour_depth[index], tour[index]) for index in range(len(tour))])\n\n    def idx(self, node):\n        return (self.down[node], self.up[node])\n\n    def lca(self, first, second):\n        if self.component[first] != self.component[second]:\n            return -1\n        left = self.down[first]\n        right = self.down[second]\n        if left > right:\n            left, right = (right, left)\n        return self.rmq.query(left, right + 1)[1]\n\n    def distance(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return -1\n        return self.depth[first] + self.depth[second] - (self.depth[ancestor] << 1)\n    dist = distance\n\n    def node_intervals(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return []\n        return [(self.down[ancestor], self.down[first] + 1), (self.down[ancestor] + 1, self.down[second] + 1)]\n    node_query = node_intervals\n\n    def edge_intervals(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return []\n        left = self.down[ancestor] + 1\n        return [(left, self.down[first] + 1), (left, self.down[second] + 1)]\n    edge_query = edge_intervals\n\n    def subtree_interval(self, node):\n        return (self.down[node], self.up[node])\n    subtree_query = subtree_interval\n\n    def __len__(self):\n        return len(self.tour)\n",
+      "sourceCode": "\"\"\"木のEuler tour順と部分木区間を構築する。\"\"\"\n\nfrom library_codex.range_query.StaticRMQ import StaticRMQ\n\ndef _edge(entry):\n    if isinstance(entry, int):\n        return entry, 1\n    return entry[0], entry[1]\n\nclass EulerTour:\n    __slots__ = (\n        \"n\",\n        \"down\",\n        \"up\",\n        \"parent\",\n        \"depth\",\n        \"component\",\n        \"tour\",\n        \"tour_depth\",\n        \"rmq\",\n    )\n\n    def __init__(self, tree, root=0):\n        n = len(tree)\n        if n == 0:\n            self.n = 0\n            self.down = []\n            self.up = []\n            self.parent = []\n            self.depth = []\n            self.component = []\n            self.tour = []\n            self.tour_depth = []\n            self.rmq = None\n            return\n        if not 0 <= root < n:\n            raise IndexError(\"root is out of range\")\n        down = [-1] * n\n        up = [-1] * n\n        parent = [-2] * n\n        depth = [0] * n\n        component = [-1] * n\n        tour = []\n        tour_depth = []\n        starts = [root]\n        starts.extend(node for node in range(n) if node != root)\n        component_id = 0\n        for start in starts:\n            if parent[start] != -2:\n                continue\n            parent[start] = -1\n            component[start] = component_id\n            down[start] = len(tour)\n            tour.append(start)\n            tour_depth.append(0)\n            stack = [[start, -1, 0]]\n            while stack:\n                node, par, index = stack[-1]\n                if index == len(tree[node]):\n                    up[node] = len(tour)\n                    stack.pop()\n                    if par >= 0:\n                        tour.append(par)\n                        tour_depth.append(depth[par])\n                    continue\n                entry = tree[node][index]\n                stack[-1][2] = index + 1\n                other, _ = _edge(entry)\n                if other == par:\n                    continue\n                if not 0 <= other < n or parent[other] != -2:\n                    raise ValueError(\"graph must be a forest\")\n                parent[other] = node\n                depth[other] = depth[node] + 1\n                component[other] = component_id\n                down[other] = len(tour)\n                tour.append(other)\n                tour_depth.append(depth[other])\n                stack.append([other, node, 0])\n            component_id += 1\n        self.n = n\n        self.down = down\n        self.up = up\n        self.parent = parent\n        self.depth = depth\n        self.component = component\n        self.tour = tour\n        self.tour_depth = tour_depth\n        self.rmq = StaticRMQ(tour_depth)\n\n    def idx(self, node):\n        return self.down[node], self.up[node]\n\n    def lca(self, first, second):\n        if self.component[first] != self.component[second]:\n            return -1\n        left = self.down[first]\n        right = self.down[second]\n        if left > right:\n            left, right = right, left\n        return self.tour[self.rmq.argmin(left, right + 1)]\n\n    def distance(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return -1\n        return (\n            self.depth[first]\n            + self.depth[second]\n            - (self.depth[ancestor] << 1)\n        )\n\n    dist = distance\n\n    def node_intervals(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return []\n        return [\n            (self.down[ancestor], self.down[first] + 1),\n            (self.down[ancestor] + 1, self.down[second] + 1),\n        ]\n\n    node_query = node_intervals\n\n    def edge_intervals(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return []\n        left = self.down[ancestor] + 1\n        return [(left, self.down[first] + 1), (left, self.down[second] + 1)]\n\n    edge_query = edge_intervals\n\n    def subtree_interval(self, node):\n        return self.down[node], self.up[node]\n\n    subtree_query = subtree_interval\n\n    def __len__(self):\n        return len(self.tour)\n",
+      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: range_query/StaticRMQ.py\nclass StaticRMQ:\n    __slots__ = ('n', 'block_size', 'block_shift', 'block_mask', 'values', 'masks', 'prefix_min', 'suffix_min', 'table')\n\n    def __init__(self, values):\n        values = list(values)\n        n = len(values)\n        logn = max(1, n.bit_length())\n        block_size = 1 << (logn - 1).bit_length()\n        block_shift = block_size.bit_length() - 1\n        masks = [0] * n\n        prefix_min = [0] * n\n        suffix_min = [0] * n\n        block_min = []\n        for left in range(0, n, block_size):\n            right = min(left + block_size, n)\n            mask = 0\n            best = left\n            for i in range(left, right):\n                x = values[i]\n                while mask:\n                    top = mask.bit_length() - 1\n                    if values[left + top] <= x:\n                        break\n                    mask ^= 1 << top\n                mask |= 1 << i - left\n                masks[i] = mask\n                if values[i] < values[best]:\n                    best = i\n                prefix_min[i] = best\n            block_min.append(best)\n            best = right - 1\n            for i in range(right - 1, left - 1, -1):\n                if values[i] <= values[best]:\n                    best = i\n                suffix_min[i] = best\n        table = []\n        if block_min:\n            table.append(block_min)\n            width = 2\n            while width <= len(block_min):\n                half = width >> 1\n                prev = table[-1]\n                cur = [0] * (len(block_min) - width + 1)\n                for i in range(len(cur)):\n                    x = prev[i]\n                    y = prev[i + half]\n                    cur[i] = x if values[x] <= values[y] else y\n                table.append(cur)\n                width <<= 1\n        self.n = n\n        self.block_size = block_size\n        self.block_shift = block_shift\n        self.block_mask = block_size - 1\n        self.values = values\n        self.masks = masks\n        self.prefix_min = prefix_min\n        self.suffix_min = suffix_min\n        self.table = table\n\n    def _small_argmin(self, l, r):\n        base = l >> self.block_shift << self.block_shift\n        mask = self.masks[r - 1] & ~((1 << (l & self.block_mask)) - 1)\n        return base + ((mask & -mask).bit_length() - 1)\n\n    def argmin(self, l, r):\n        assert 0 <= l < r <= self.n\n        shift = self.block_shift\n        left_block = l >> shift\n        right_block = r - 1 >> shift\n        if left_block == right_block:\n            return self._small_argmin(l, r)\n        best = self.suffix_min[l]\n        first = left_block + 1\n        last = right_block\n        if first < last:\n            level = (last - first).bit_length() - 1\n            width = 1 << level\n            table = self.table[level]\n            x = table[first]\n            y = table[last - width]\n            middle = x if self.values[x] <= self.values[y] else y\n            if self.values[middle] < self.values[best]:\n                best = middle\n        right = self.prefix_min[r - 1]\n        if self.values[right] < self.values[best]:\n            best = right\n        return best\n\n    def query(self, l, r):\n        return self.values[self.argmin(l, r)]\n    prod = query\n\n    def __len__(self):\n        return self.n\n\n# 本体\n\"\"\"木のEuler tour順と部分木区間を構築する。\"\"\"\n\ndef _edge(entry):\n    if isinstance(entry, int):\n        return (entry, 1)\n    return (entry[0], entry[1])\n\nclass EulerTour:\n    __slots__ = ('n', 'down', 'up', 'parent', 'depth', 'component', 'tour', 'tour_depth', 'rmq')\n\n    def __init__(self, tree, root=0):\n        n = len(tree)\n        if n == 0:\n            self.n = 0\n            self.down = []\n            self.up = []\n            self.parent = []\n            self.depth = []\n            self.component = []\n            self.tour = []\n            self.tour_depth = []\n            self.rmq = None\n            return\n        if not 0 <= root < n:\n            raise IndexError('root is out of range')\n        down = [-1] * n\n        up = [-1] * n\n        parent = [-2] * n\n        depth = [0] * n\n        component = [-1] * n\n        tour = []\n        tour_depth = []\n        starts = [root]\n        starts.extend((node for node in range(n) if node != root))\n        component_id = 0\n        for start in starts:\n            if parent[start] != -2:\n                continue\n            parent[start] = -1\n            component[start] = component_id\n            down[start] = len(tour)\n            tour.append(start)\n            tour_depth.append(0)\n            stack = [[start, -1, 0]]\n            while stack:\n                node, par, index = stack[-1]\n                if index == len(tree[node]):\n                    up[node] = len(tour)\n                    stack.pop()\n                    if par >= 0:\n                        tour.append(par)\n                        tour_depth.append(depth[par])\n                    continue\n                entry = tree[node][index]\n                stack[-1][2] = index + 1\n                other, _ = _edge(entry)\n                if other == par:\n                    continue\n                if not 0 <= other < n or parent[other] != -2:\n                    raise ValueError('graph must be a forest')\n                parent[other] = node\n                depth[other] = depth[node] + 1\n                component[other] = component_id\n                down[other] = len(tour)\n                tour.append(other)\n                tour_depth.append(depth[other])\n                stack.append([other, node, 0])\n            component_id += 1\n        self.n = n\n        self.down = down\n        self.up = up\n        self.parent = parent\n        self.depth = depth\n        self.component = component\n        self.tour = tour\n        self.tour_depth = tour_depth\n        self.rmq = StaticRMQ(tour_depth)\n\n    def idx(self, node):\n        return (self.down[node], self.up[node])\n\n    def lca(self, first, second):\n        if self.component[first] != self.component[second]:\n            return -1\n        left = self.down[first]\n        right = self.down[second]\n        if left > right:\n            left, right = (right, left)\n        return self.tour[self.rmq.argmin(left, right + 1)]\n\n    def distance(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return -1\n        return self.depth[first] + self.depth[second] - (self.depth[ancestor] << 1)\n    dist = distance\n\n    def node_intervals(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return []\n        return [(self.down[ancestor], self.down[first] + 1), (self.down[ancestor] + 1, self.down[second] + 1)]\n    node_query = node_intervals\n\n    def edge_intervals(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return []\n        left = self.down[ancestor] + 1\n        return [(left, self.down[first] + 1), (left, self.down[second] + 1)]\n    edge_query = edge_intervals\n\n    def subtree_interval(self, node):\n        return (self.down[node], self.up[node])\n    subtree_query = subtree_interval\n\n    def __len__(self):\n        return len(self.tour)\n",
       "bundledDependencies": [
         "library_codex.range_query.StaticRMQ"
       ],
@@ -59500,54 +59543,54 @@
       "classes": [
         {
           "name": "EulerTour",
-          "summary": "木のEuler tour順と部分木区間を構築するためのクラス。",
-          "description": "木のEuler tour順と部分木区間を構築するためのクラス。",
+          "summary": "行きと帰りの両方を記録し、木の経路和を区間和で計算できるようにする。",
+          "description": "行きと帰りの両方を記録し、木の経路和を区間和で計算できるようにする。",
           "searchTerms": [
             "EulerTour",
             "Euler Tour",
             "EulerTour(tree, root=0)"
           ],
           "constructor": "EulerTour(tree, root=0)",
-          "constructorArguments": "tree: 木の隣接list · root: 根の頂点番号・原始根。省略時: 0",
+          "constructorArguments": "tree: 木や森の隣接リスト。辺に重みがあっても距離は辺数で数える。 · root: 最初に訪れる木の根。他の成分は最小番号の頂点を根にする。省略時: 0",
           "constructorArgumentDetails": [
             {
               "name": "tree",
-              "description": "木の隣接リスト"
+              "description": "木や森の隣接リスト。辺に重みがあっても距離は辺数で数える"
             },
             {
               "name": "root",
-              "description": "根の頂点番号・原始根。省略時は 0"
+              "description": "最初に訪れる木の根。他の成分は最小番号の頂点を根にする。省略時は 0"
             }
           ],
           "constructorReturns": "EulerTour instance",
           "constructorReturnFormat": "EulerTour",
-          "constructorReturnDescription": "木のEuler tour順と部分木区間を構築するためのクラス。",
-          "constructorCreates": "木のEuler tour順と部分木区間を構築するためのクラス。",
-          "constructorComplexity": "実装依存",
+          "constructorReturnDescription": "tour に往復列、down[v] に頂点 v に入る位置、up[v] に親へ戻る位置を持つ。根の up はその成分の末尾の次を指す。",
+          "constructorCreates": "tour に往復列、down[v] に頂点 v に入る位置、up[v] に親へ戻る位置を持つ。根の up はその成分の末尾の次を指す。",
+          "constructorComplexity": "O(N) 時間・空間",
           "constructorSourceLine": 23,
           "methods": [
             {
               "name": "idx",
               "kind": "method",
               "signature": "idx(node)",
-              "summary": "idxを求める。",
-              "description": "idxを求める。",
+              "summary": "往復列で node の部分木を訪れている区間を求める。",
+              "description": "往復列で node の部分木を訪れている区間を求める。",
               "searchTerms": [
                 "idx",
                 "idx(node)"
               ],
-              "arguments": "node: 頂点・内部node番号",
+              "arguments": "node: 部分木の根。",
               "argumentDetails": [
                 {
                   "name": "node",
-                  "description": "頂点・内部ノード番号"
+                  "description": "部分木の根。"
                 }
               ],
-              "returns": "tuple — 求めたidx。",
-              "returnFormat": "tuple",
-              "returnDescription": "求めたidx。",
+              "returns": "tuple[int, int] — 半開区間 [down[node], up[node]) の両端。同じ頂点が複数回現れるため、部分木和は初回訪問の位置だけに値を置く。",
+              "returnFormat": "tuple[int, int]",
+              "returnDescription": "半開区間 [down[node], up[node]) の両端。同じ頂点が複数回現れるため、部分木和は初回訪問の位置だけに値を置く。",
               "complexity": "O(1)",
-              "sourceLine": 93
+              "sourceLine": 91
             },
             {
               "name": "lca",
@@ -59559,136 +59602,136 @@
                 "lca",
                 "lca(first, second)"
               ],
-              "arguments": "first: 第1入力・左側の値 · second: 第2入力・右側の値",
+              "arguments": "first: 経路の一端。 · second: 経路の他端。",
               "argumentDetails": [
                 {
                   "name": "first",
-                  "description": "第1入力・左側の値"
+                  "description": "経路の一端。"
                 },
                 {
                   "name": "second",
-                  "description": "第2入力・右側の値"
+                  "description": "経路の他端。"
                 }
               ],
-              "returns": "int / float — 最小共通祖先の頂点番号（int）",
-              "returnFormat": "int / float",
-              "returnDescription": "最小共通祖先の頂点番号（int）",
+              "returns": "int — 共通の祖先のうち最も深い頂点の番号。別の木なら -1。",
+              "returnFormat": "int",
+              "returnDescription": "共通の祖先のうち最も深い頂点の番号。別の木なら -1。",
               "complexity": "O(1)",
-              "sourceLine": 96
+              "sourceLine": 94
             },
             {
               "name": "distance",
               "kind": "method",
               "signature": "distance(first, second)",
-              "summary": "距離を求める。",
-              "description": "距離を求める。",
+              "summary": "2頂点を結ぶ経路の辺数を求める。",
+              "description": "2頂点を結ぶ経路の辺数を求める。",
               "searchTerms": [
                 "distance",
                 "distance(first, second)"
               ],
-              "arguments": "first: 第1入力・左側の値 · second: 第2入力・右側の値",
+              "arguments": "first: 経路の一端。 · second: 経路の他端。",
               "argumentDetails": [
                 {
                   "name": "first",
-                  "description": "第1入力・左側の値"
+                  "description": "経路の一端。"
                 },
                 {
                   "name": "second",
-                  "description": "第2入力・右側の値"
+                  "description": "経路の他端。"
                 }
               ],
-              "returns": "入力要素と同じ型 — 求めた距離。",
-              "returnFormat": "入力要素と同じ型",
-              "returnDescription": "求めた距離。",
+              "returns": "int — 同じ頂点なら 0、別の木なら -1。それ以外では通る辺の本数。",
+              "returnFormat": "int",
+              "returnDescription": "同じ頂点なら 0、別の木なら -1。それ以外では通る辺の本数。",
               "complexity": "O(1)",
-              "sourceLine": 105
+              "sourceLine": 103
             },
             {
               "name": "node_intervals",
               "kind": "method",
               "signature": "node_intervals(first, second)",
-              "summary": "ノード intervalsを求める。",
-              "description": "ノード intervalsを求める。",
+              "summary": "両端を含む経路上の頂点の和を取る区間を求める。",
+              "description": "両端を含む経路上の頂点の和を取る区間を求める。",
               "searchTerms": [
                 "node_intervals",
                 "node intervals",
                 "node_intervals(first, second)"
               ],
-              "arguments": "first: 第1入力・左側の値 · second: 第2入力・右側の値",
+              "arguments": "first: 経路の一端。 · second: 経路の他端。",
               "argumentDetails": [
                 {
                   "name": "first",
-                  "description": "第1入力・左側の値"
+                  "description": "経路の一端。"
                 },
                 {
                   "name": "second",
-                  "description": "第2入力・右側の値"
+                  "description": "経路の他端。"
                 }
               ],
-              "returns": "list[object] — 用途欄に示した結果を1要素ずつ並べた列",
-              "returnFormat": "list[object]",
-              "returnDescription": "用途欄に示した結果を1要素ずつ並べた列",
+              "returns": "list[tuple[int, int]] — 半開区間 [l, r) の両端を2組。別の木なら空リスト。各頂点への進入で足し、親への帰りで引く配列を用意し、2区間の和を足す。最小共通祖先は1回だけ数える。",
+              "returnFormat": "list[tuple[int, int]]",
+              "returnDescription": "半開区間 [l, r) の両端を2組。別の木なら空リスト。各頂点への進入で足し、親への帰りで引く配列を用意し、2区間の和を足す。最小共通祖先は1回だけ数える。",
               "complexity": "O(1)",
-              "sourceLine": 117
+              "sourceLine": 115
             },
             {
               "name": "edge_intervals",
               "kind": "method",
               "signature": "edge_intervals(first, second)",
-              "summary": "辺 intervalsを求める。",
-              "description": "辺 intervalsを求める。",
+              "summary": "経路上の辺の和を取る区間を求める。",
+              "description": "経路上の辺の和を取る区間を求める。",
               "searchTerms": [
                 "edge_intervals",
                 "edge intervals",
                 "edge_intervals(first, second)"
               ],
-              "arguments": "first: 第1入力・左側の値 · second: 第2入力・右側の値",
+              "arguments": "first: 経路の一端。 · second: 経路の他端。",
               "argumentDetails": [
                 {
                   "name": "first",
-                  "description": "第1入力・左側の値"
+                  "description": "経路の一端。"
                 },
                 {
                   "name": "second",
-                  "description": "第2入力・右側の値"
+                  "description": "経路の他端。"
                 }
               ],
-              "returns": "list[object] — 用途欄に示した結果を1要素ずつ並べた列",
-              "returnFormat": "list[object]",
-              "returnDescription": "用途欄に示した結果を1要素ずつ並べた列",
+              "returns": "list[tuple[int, int]] — 半開区間 [l, r) の両端を2組。別の木なら空リスト。辺の重みを子への進入で足し、帰りで引く配列を使う。最小共通祖先と親を結ぶ辺は除く。",
+              "returnFormat": "list[tuple[int, int]]",
+              "returnDescription": "半開区間 [l, r) の両端を2組。別の木なら空リスト。辺の重みを子への進入で足し、帰りで引く配列を使う。最小共通祖先と親を結ぶ辺は除く。",
               "complexity": "O(1)",
-              "sourceLine": 128
+              "sourceLine": 126
             },
             {
               "name": "subtree_interval",
               "kind": "method",
               "signature": "subtree_interval(node)",
-              "summary": "subtree intervalを求める。",
-              "description": "subtree intervalを求める。",
+              "summary": "往復列で node の部分木を訪れている区間を求める。",
+              "description": "往復列で node の部分木を訪れている区間を求める。",
               "searchTerms": [
                 "subtree_interval",
                 "subtree interval",
                 "subtree_interval(node)"
               ],
-              "arguments": "node: 頂点・内部node番号",
+              "arguments": "node: 部分木の根。",
               "argumentDetails": [
                 {
                   "name": "node",
-                  "description": "頂点・内部ノード番号"
+                  "description": "部分木の根。"
                 }
               ],
-              "returns": "tuple — 求めたsubtree interval。",
-              "returnFormat": "tuple",
-              "returnDescription": "求めたsubtree interval。",
+              "returns": "tuple[int, int] — 半開区間 [down[node], up[node]) の両端。同じ頂点が複数回現れるため、部分木和は初回訪問の位置だけに値を置く。",
+              "returnFormat": "tuple[int, int]",
+              "returnDescription": "半開区間 [down[node], up[node]) の両端。同じ頂点が複数回現れるため、部分木和は初回訪問の位置だけに値を置く。",
               "complexity": "O(1)",
-              "sourceLine": 137
+              "sourceLine": 135
             },
             {
               "name": "__len__",
               "kind": "method",
               "signature": "__len__()",
-              "summary": "要素数を返す。",
-              "description": "要素数を返す。",
+              "summary": "len で長さを取得する。",
+              "description": "len で長さを取得する。",
               "searchTerms": [
                 "__len__",
                 "len",
@@ -59696,11 +59739,11 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "int — 要素数。",
+              "returns": "int — 往復列の長さ。頂点数 N、木の本数 C に対して 2N - C。",
               "returnFormat": "int",
-              "returnDescription": "要素数。",
+              "returnDescription": "往復列の長さ。頂点数 N、木の本数 C に対して 2N - C。",
               "complexity": "O(1)",
-              "sourceLine": 142
+              "sourceLine": 140
             }
           ]
         }
@@ -60609,13 +60652,13 @@
       "modulePath": "library_codex.tree.LCA",
       "summary": "instanceを直接呼んで最近共通祖先を求めるLCA。",
       "capabilities": [
-        "lca = LCA(辺, root) と構築し、lca(u, v)で最近共通祖先を取得できる。",
-        "dis(u, v)で2頂点間の辺数距離を取得できる。",
-        "森にも対応し、異なる連結成分の2頂点には-1を返す。"
+        "木や森で最小共通祖先と2頂点間の辺数を求める。",
+        "祖先関係を判定し、部分木を深さ優先順の半開区間で取り出す。",
+        "経路上にある頂点の判定と、2本の経路の共通部分の取得ができる。"
       ],
       "article": {
-        "title": "最小共通祖先と木の距離",
-        "markdown": "## 主な機能\n\n`LCA(edge, root=0)`へ隣接リストを渡す。O(N)で前処理し、2頂点の最小共通祖先と辺数距離をO(1)で返す。森も扱える。\n\n## 使い方\n\n```python\ntree = LCA(edge=[[1, 2], [0, 3], [0], [1]], root=0)\nancestor = tree(u=2, v=3)\ndistance = tree.dis(u=2, v=3)\n```\n\n- `ancestor`: 頂点0。\n- `distance`: 3。経路2→0→1→3の辺数。\n\n`on_path(vertex, first, second)`で経路に頂点が含まれるか判定できる。`path_intersection(first, second, third, fourth)`は2本の経路の共通部分を両端の頂点番号で返し、共通部分がなければNoneを返す。\n\n## 注意点\n\n- 異なる連結成分の頂点を渡すと、最小共通祖先・距離はどちらも-1。\n- 辺の重みの合計ではなく、辺数を距離として扱う。\n- 内部のRMQ配列は元の実装と異なる。`depth`・`parent`は頂点番号を添字に取る。",
+        "title": "最小共通祖先・経路の共通部分・部分木の区間",
+        "markdown": "## 主な機能\n\n`LCA(edge, root=0)` に木または森の隣接リストを渡します。構築は `O(N)`、次の問い合わせはそれぞれ `O(1)` です。\n\n- 2頂点の最小共通祖先と、間にある辺の本数を求める。\n- ある頂点が経路上にあるか判定し、2本の経路が重なる部分の両端を求める。\n- 祖先かどうかを判定し、部分木を配列の一区間として取り出す。\n\n## 使い方\n\n```python\nfrom library_codex.tree.LCA import LCA\n\nedge = [[1, 2], [0, 3, 4], [0], [1], [1]]\ntree = LCA(edge, root=0)\nassert tree(3, 4) == 1\nassert tree.dis(3, 2) == 3\nassert tree.is_ancestor(1, 4)\nassert tree.on_path(1, 3, 2)\na, b = tree.path_intersection(3, 2, 4, 0)\nassert {a, b} == {0, 1}\n```\n\n経路 3→1→0→2 と 4→1→0 が重なるのは 1→0 の部分です。\n\n- `path_intersection` は共通部分の両端を返します。順序は決まっていません。\n- 共有する頂点が1つなら `(v, v)`、なければ `None` です。\n- `on_path` は両端を含めて判定します。`is_ancestor(v, v)` も `True` です。\n\n## 部分木の値を集計する\n\n頂点を深さ優先探索で初めて訪れた順に、一度ずつ並べます。頂点 `v` の位置は `tree.subtree(v)[0]` です。\n\n```python\nvalues = [10, 20, 30, 40, 50]\nordered = [0] * len(edge)\nfor v, value in enumerate(values):\n    ordered[tree.subtree(v)[0]] = value\n\nl, r = tree.subtree(1)\nassert sum(ordered[l:r]) == 110\nassert tree.subtree(1, edge=True) == (2, 4)\n```\n\n- 頂点の順番は `[0, 1, 3, 4, 2]`、値の順番は `[10, 20, 40, 50, 30]` です。頂点1の部分木は半開区間 `[1, 4)` に収まります。\n- 辺の値は子の位置に置きます。`edge=True` では親と頂点1を結ぶ辺を除いた `[2, 4)` が返り、辺 1–3 と 1–4 だけを集計できます。葉では空区間です。\n- `sum(ordered[l:r])` は区間の長さに比例します。繰り返し集計するなら `ordered` で累積和や BIT を構築します。\n\n## 注意点\n\n- 子は隣接リストの順に訪れます。森では `root` の成分を先に訪れ、次は未訪問の最小番号の頂点を根にします。\n- `EulerTour` の往復列では同じ頂点が複数回現れるため、`subtree` の区間をそのまま使えません。\n- 異なる成分にまたがる問い合わせでは、最小共通祖先と距離は `-1`、祖先判定と経路上の判定は `False`、経路の共通部分は `None` です。\n- `(行き先, 重み)` を渡しても、`dis` は辺の本数を返します。`parent` と `depth` は頂点番号で引きます。\n\n## 参考\n\n[qandori/cp-library の LCA](https://github.com/qandori/cp-library/blob/141ca313d713abb95bab42e5a6362bc30497f977/tree/lca.hpp)",
         "sourcePath": "library_codex/docs/articles/tree/LCA.md"
       },
       "searchTerms": [
@@ -60627,10 +60670,10 @@
       ],
       "complexity": "構築 O(N)、問い合わせ O(1)",
       "sourcePath": "library_codex/tree/LCA.py",
-      "inputFingerprint": "e1875097abb6b9d66710b2a84279fb1ac52ae75a14db66a45bc449dab3e7139f",
+      "inputFingerprint": "c44528c4a824602975cc93b9c5c0b3d5ee8ad963772c35a1354ed24ff175848b",
       "importCode": "from library_codex.tree.LCA import LCA",
-      "sourceCode": "\"\"\"木または森の2頂点に対するLCAと距離を取得する。\"\"\"\n\nfrom library_codex.tree.EulerTour import EulerTour\n\n\nclass LCA:\n    \"\"\"Euler tourとRMQでLCAをO(1)で返す。\"\"\"\n\n    __slots__ = (\"n\", \"parent\", \"depth\", \"component\", \"_euler\")\n\n    def __init__(self, edge, root=0):\n        \"\"\"Euler tourとRMQを構築する。O(N)。\"\"\"\n        euler = EulerTour(edge, root)\n        self.n = euler.n\n        self.parent = euler.parent\n        self.depth = euler.depth\n        self.component = euler.component\n        self._euler = euler\n\n    def __call__(self, u, v):\n        \"\"\"uとvのLCAを返す。異なる連結成分なら-1。O(1)。\"\"\"\n        return self._euler.lca(u, v)\n\n    def dis(self, u, v):\n        \"\"\"uとvの辺数距離を返す。異なる連結成分なら-1。O(1)。\"\"\"\n        return self._euler.distance(u, v)\n\n    def on_path(self, vertex, first, second):\n        \"\"\"Return whether ``vertex`` lies on the closed first--second path.\"\"\"\n        distance = self.dis(first, second)\n        return (\n            distance >= 0\n            and self.dis(first, vertex) + self.dis(vertex, second) == distance\n        )\n\n    def path_intersection(self, first, second, third, fourth):\n        \"\"\"Return endpoints of two closed paths' intersection, or ``None``.\"\"\"\n        if (\n            self.component[first] != self.component[second]\n            or self.component[third] != self.component[fourth]\n            or self.component[first] != self.component[third]\n        ):\n            return None\n        vertices = [first, second, third, fourth]\n        candidates = set(vertices)\n        for i in range(4):\n            for j in range(i):\n                candidates.add(self(vertices[i], vertices[j]))\n        common = [\n            vertex for vertex in candidates\n            if self.on_path(vertex, first, second)\n            and self.on_path(vertex, third, fourth)\n        ]\n        if not common:\n            return None\n        endpoint_first = common[0]\n        endpoint_second = common[0]\n        best = 0\n        for i, vertex in enumerate(common):\n            for other in common[:i]:\n                distance = self.dis(vertex, other)\n                if distance > best:\n                    best = distance\n                    endpoint_first = vertex\n                    endpoint_second = other\n        return endpoint_first, endpoint_second\n",
-      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: range_query/StaticRMQ.py\nclass StaticRMQ:\n    __slots__ = ('n', 'block_size', 'block_shift', 'block_mask', 'values', 'masks', 'prefix_min', 'suffix_min', 'table')\n\n    def __init__(self, values):\n        values = list(values)\n        n = len(values)\n        logn = max(1, n.bit_length())\n        block_size = 1 << (logn - 1).bit_length()\n        block_shift = block_size.bit_length() - 1\n        masks = [0] * n\n        prefix_min = [0] * n\n        suffix_min = [0] * n\n        block_min = []\n        for left in range(0, n, block_size):\n            right = min(left + block_size, n)\n            mask = 0\n            best = left\n            for i in range(left, right):\n                x = values[i]\n                while mask:\n                    top = mask.bit_length() - 1\n                    if values[left + top] <= x:\n                        break\n                    mask ^= 1 << top\n                mask |= 1 << i - left\n                masks[i] = mask\n                if values[i] < values[best]:\n                    best = i\n                prefix_min[i] = best\n            block_min.append(best)\n            best = right - 1\n            for i in range(right - 1, left - 1, -1):\n                if values[i] <= values[best]:\n                    best = i\n                suffix_min[i] = best\n        table = []\n        if block_min:\n            table.append(block_min)\n            width = 2\n            while width <= len(block_min):\n                half = width >> 1\n                prev = table[-1]\n                cur = [0] * (len(block_min) - width + 1)\n                for i in range(len(cur)):\n                    x = prev[i]\n                    y = prev[i + half]\n                    cur[i] = x if values[x] <= values[y] else y\n                table.append(cur)\n                width <<= 1\n        self.n = n\n        self.block_size = block_size\n        self.block_shift = block_shift\n        self.block_mask = block_size - 1\n        self.values = values\n        self.masks = masks\n        self.prefix_min = prefix_min\n        self.suffix_min = suffix_min\n        self.table = table\n\n    def _small_argmin(self, l, r):\n        base = l >> self.block_shift << self.block_shift\n        mask = self.masks[r - 1] & ~((1 << (l & self.block_mask)) - 1)\n        return base + ((mask & -mask).bit_length() - 1)\n\n    def argmin(self, l, r):\n        assert 0 <= l < r <= self.n\n        shift = self.block_shift\n        left_block = l >> shift\n        right_block = r - 1 >> shift\n        if left_block == right_block:\n            return self._small_argmin(l, r)\n        best = self.suffix_min[l]\n        first = left_block + 1\n        last = right_block\n        if first < last:\n            level = (last - first).bit_length() - 1\n            width = 1 << level\n            table = self.table[level]\n            x = table[first]\n            y = table[last - width]\n            middle = x if self.values[x] <= self.values[y] else y\n            if self.values[middle] < self.values[best]:\n                best = middle\n        right = self.prefix_min[r - 1]\n        if self.values[right] < self.values[best]:\n            best = right\n        return best\n\n    def query(self, l, r):\n        return self.values[self.argmin(l, r)]\n    prod = query\n\n    def __len__(self):\n        return self.n\n\n# 依存: tree/EulerTour.py\n\"\"\"木のEuler tour順と部分木区間を構築する。\"\"\"\n\ndef _tree_euler_tour_edge(entry):\n    if isinstance(entry, int):\n        return (entry, 1)\n    return (entry[0], entry[1])\n\nclass EulerTour:\n    __slots__ = ('n', 'down', 'up', 'parent', 'depth', 'component', 'tour', 'tour_depth', 'rmq')\n\n    def __init__(self, tree, root=0):\n        n = len(tree)\n        if n == 0:\n            self.n = 0\n            self.down = []\n            self.up = []\n            self.parent = []\n            self.depth = []\n            self.component = []\n            self.tour = []\n            self.tour_depth = []\n            self.rmq = None\n            return\n        if not 0 <= root < n:\n            raise IndexError('root is out of range')\n        down = [-1] * n\n        up = [-1] * n\n        parent = [-2] * n\n        depth = [0] * n\n        component = [-1] * n\n        tour = []\n        tour_depth = []\n        starts = [root]\n        starts.extend((node for node in range(n) if node != root))\n        component_id = 0\n        for start in starts:\n            if parent[start] != -2:\n                continue\n            parent[start] = -1\n            component[start] = component_id\n            down[start] = len(tour)\n            tour.append(start)\n            tour_depth.append(0)\n            stack = [[start, -1, 0]]\n            while stack:\n                node, par, index = stack[-1]\n                if index == len(tree[node]):\n                    up[node] = len(tour)\n                    stack.pop()\n                    if par >= 0:\n                        tour.append(par)\n                        tour_depth.append(depth[par])\n                    continue\n                entry = tree[node][index]\n                stack[-1][2] = index + 1\n                other, _ = _tree_euler_tour_edge(entry)\n                if other == par:\n                    continue\n                if not 0 <= other < n or parent[other] != -2:\n                    raise ValueError('graph must be a forest')\n                parent[other] = node\n                depth[other] = depth[node] + 1\n                component[other] = component_id\n                down[other] = len(tour)\n                tour.append(other)\n                tour_depth.append(depth[other])\n                stack.append([other, node, 0])\n            component_id += 1\n        self.n = n\n        self.down = down\n        self.up = up\n        self.parent = parent\n        self.depth = depth\n        self.component = component\n        self.tour = tour\n        self.tour_depth = tour_depth\n        self.rmq = StaticRMQ([(tour_depth[index], tour[index]) for index in range(len(tour))])\n\n    def idx(self, node):\n        return (self.down[node], self.up[node])\n\n    def lca(self, first, second):\n        if self.component[first] != self.component[second]:\n            return -1\n        left = self.down[first]\n        right = self.down[second]\n        if left > right:\n            left, right = (right, left)\n        return self.rmq.query(left, right + 1)[1]\n\n    def distance(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return -1\n        return self.depth[first] + self.depth[second] - (self.depth[ancestor] << 1)\n    dist = distance\n\n    def node_intervals(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return []\n        return [(self.down[ancestor], self.down[first] + 1), (self.down[ancestor] + 1, self.down[second] + 1)]\n    node_query = node_intervals\n\n    def edge_intervals(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return []\n        left = self.down[ancestor] + 1\n        return [(left, self.down[first] + 1), (left, self.down[second] + 1)]\n    edge_query = edge_intervals\n\n    def subtree_interval(self, node):\n        return (self.down[node], self.up[node])\n    subtree_query = subtree_interval\n\n    def __len__(self):\n        return len(self.tour)\n\n# 本体\n\"\"\"木または森の2頂点に対するLCAと距離を取得する。\"\"\"\n\nclass LCA:\n    \"\"\"Euler tourとRMQでLCAをO(1)で返す。\"\"\"\n    __slots__ = ('n', 'parent', 'depth', 'component', '_euler')\n\n    def __init__(self, edge, root=0):\n        \"\"\"Euler tourとRMQを構築する。O(N)。\"\"\"\n        euler = EulerTour(edge, root)\n        self.n = euler.n\n        self.parent = euler.parent\n        self.depth = euler.depth\n        self.component = euler.component\n        self._euler = euler\n\n    def __call__(self, u, v):\n        \"\"\"uとvのLCAを返す。異なる連結成分なら-1。O(1)。\"\"\"\n        return self._euler.lca(u, v)\n\n    def dis(self, u, v):\n        \"\"\"uとvの辺数距離を返す。異なる連結成分なら-1。O(1)。\"\"\"\n        return self._euler.distance(u, v)\n\n    def on_path(self, vertex, first, second):\n        \"\"\"Return whether ``vertex`` lies on the closed first--second path.\"\"\"\n        distance = self.dis(first, second)\n        return distance >= 0 and self.dis(first, vertex) + self.dis(vertex, second) == distance\n\n    def path_intersection(self, first, second, third, fourth):\n        \"\"\"Return endpoints of two closed paths' intersection, or ``None``.\"\"\"\n        if self.component[first] != self.component[second] or self.component[third] != self.component[fourth] or self.component[first] != self.component[third]:\n            return None\n        vertices = [first, second, third, fourth]\n        candidates = set(vertices)\n        for i in range(4):\n            for j in range(i):\n                candidates.add(self(vertices[i], vertices[j]))\n        common = [vertex for vertex in candidates if self.on_path(vertex, first, second) and self.on_path(vertex, third, fourth)]\n        if not common:\n            return None\n        endpoint_first = common[0]\n        endpoint_second = common[0]\n        best = 0\n        for i, vertex in enumerate(common):\n            for other in common[:i]:\n                distance = self.dis(vertex, other)\n                if distance > best:\n                    best = distance\n                    endpoint_first = vertex\n                    endpoint_second = other\n        return (endpoint_first, endpoint_second)\n",
+      "sourceCode": "\"\"\"木または森の2頂点に対するLCAと距離を取得する。\"\"\"\n\nfrom library_codex.tree.EulerTour import EulerTour\n\n\nclass LCA:\n    \"\"\"Euler tourとRMQでLCAをO(1)で返す。\"\"\"\n\n    __slots__ = (\"n\", \"parent\", \"depth\", \"component\", \"_euler\")\n\n    def __init__(self, edge, root=0):\n        \"\"\"Euler tourとRMQを構築する。O(N)。\"\"\"\n        euler = EulerTour(edge, root)\n        self.n = euler.n\n        self.parent = euler.parent\n        self.depth = euler.depth\n        self.component = euler.component\n        self._euler = euler\n\n    def __call__(self, u, v):\n        \"\"\"uとvのLCAを返す。異なる連結成分なら-1。O(1)。\"\"\"\n        return self._euler.lca(u, v)\n\n    def dis(self, u, v):\n        \"\"\"uとvの辺数距離を返す。異なる連結成分なら-1。O(1)。\"\"\"\n        return self._euler.distance(u, v)\n\n    def is_ancestor(self, u, v):\n        euler = self._euler\n        return euler.down[u] <= euler.down[v] < euler.up[u]\n\n    def subtree(self, v, edge=False):\n        euler = self._euler\n        start = euler.down[v]\n        left = (start + self.depth[v] + self.component[v]) >> 1\n        size = (euler.up[v] - start + 1) >> 1\n        return left + edge, left + size\n\n    def on_path(self, vertex, first, second):\n        euler = self._euler\n        if self.component[first] != self.component[second]:\n            return False\n        down = euler.down\n        l = down[vertex]\n        r = euler.up[vertex]\n        a = l <= down[first] < r\n        b = l <= down[second] < r\n        if a != b:\n            return True\n        return a and euler.lca(first, second) == vertex\n\n    def path_intersection(self, first, second, third, fourth):\n        component = self.component\n        if not component[first] == component[second] == component[third] == component[fourth]:\n            return None\n        lca = self._euler.lca\n        root = lca(first, second)\n        a = root ^ lca(first, third) ^ lca(second, third)\n        b = root ^ lca(first, fourth) ^ lca(second, fourth)\n        if a == b and not self.on_path(a, third, fourth):\n            return None\n        return a, b\n",
+      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: range_query/StaticRMQ.py\nclass StaticRMQ:\n    __slots__ = ('n', 'block_size', 'block_shift', 'block_mask', 'values', 'masks', 'prefix_min', 'suffix_min', 'table')\n\n    def __init__(self, values):\n        values = list(values)\n        n = len(values)\n        logn = max(1, n.bit_length())\n        block_size = 1 << (logn - 1).bit_length()\n        block_shift = block_size.bit_length() - 1\n        masks = [0] * n\n        prefix_min = [0] * n\n        suffix_min = [0] * n\n        block_min = []\n        for left in range(0, n, block_size):\n            right = min(left + block_size, n)\n            mask = 0\n            best = left\n            for i in range(left, right):\n                x = values[i]\n                while mask:\n                    top = mask.bit_length() - 1\n                    if values[left + top] <= x:\n                        break\n                    mask ^= 1 << top\n                mask |= 1 << i - left\n                masks[i] = mask\n                if values[i] < values[best]:\n                    best = i\n                prefix_min[i] = best\n            block_min.append(best)\n            best = right - 1\n            for i in range(right - 1, left - 1, -1):\n                if values[i] <= values[best]:\n                    best = i\n                suffix_min[i] = best\n        table = []\n        if block_min:\n            table.append(block_min)\n            width = 2\n            while width <= len(block_min):\n                half = width >> 1\n                prev = table[-1]\n                cur = [0] * (len(block_min) - width + 1)\n                for i in range(len(cur)):\n                    x = prev[i]\n                    y = prev[i + half]\n                    cur[i] = x if values[x] <= values[y] else y\n                table.append(cur)\n                width <<= 1\n        self.n = n\n        self.block_size = block_size\n        self.block_shift = block_shift\n        self.block_mask = block_size - 1\n        self.values = values\n        self.masks = masks\n        self.prefix_min = prefix_min\n        self.suffix_min = suffix_min\n        self.table = table\n\n    def _small_argmin(self, l, r):\n        base = l >> self.block_shift << self.block_shift\n        mask = self.masks[r - 1] & ~((1 << (l & self.block_mask)) - 1)\n        return base + ((mask & -mask).bit_length() - 1)\n\n    def argmin(self, l, r):\n        assert 0 <= l < r <= self.n\n        shift = self.block_shift\n        left_block = l >> shift\n        right_block = r - 1 >> shift\n        if left_block == right_block:\n            return self._small_argmin(l, r)\n        best = self.suffix_min[l]\n        first = left_block + 1\n        last = right_block\n        if first < last:\n            level = (last - first).bit_length() - 1\n            width = 1 << level\n            table = self.table[level]\n            x = table[first]\n            y = table[last - width]\n            middle = x if self.values[x] <= self.values[y] else y\n            if self.values[middle] < self.values[best]:\n                best = middle\n        right = self.prefix_min[r - 1]\n        if self.values[right] < self.values[best]:\n            best = right\n        return best\n\n    def query(self, l, r):\n        return self.values[self.argmin(l, r)]\n    prod = query\n\n    def __len__(self):\n        return self.n\n\n# 依存: tree/EulerTour.py\n\"\"\"木のEuler tour順と部分木区間を構築する。\"\"\"\n\ndef _tree_euler_tour_edge(entry):\n    if isinstance(entry, int):\n        return (entry, 1)\n    return (entry[0], entry[1])\n\nclass EulerTour:\n    __slots__ = ('n', 'down', 'up', 'parent', 'depth', 'component', 'tour', 'tour_depth', 'rmq')\n\n    def __init__(self, tree, root=0):\n        n = len(tree)\n        if n == 0:\n            self.n = 0\n            self.down = []\n            self.up = []\n            self.parent = []\n            self.depth = []\n            self.component = []\n            self.tour = []\n            self.tour_depth = []\n            self.rmq = None\n            return\n        if not 0 <= root < n:\n            raise IndexError('root is out of range')\n        down = [-1] * n\n        up = [-1] * n\n        parent = [-2] * n\n        depth = [0] * n\n        component = [-1] * n\n        tour = []\n        tour_depth = []\n        starts = [root]\n        starts.extend((node for node in range(n) if node != root))\n        component_id = 0\n        for start in starts:\n            if parent[start] != -2:\n                continue\n            parent[start] = -1\n            component[start] = component_id\n            down[start] = len(tour)\n            tour.append(start)\n            tour_depth.append(0)\n            stack = [[start, -1, 0]]\n            while stack:\n                node, par, index = stack[-1]\n                if index == len(tree[node]):\n                    up[node] = len(tour)\n                    stack.pop()\n                    if par >= 0:\n                        tour.append(par)\n                        tour_depth.append(depth[par])\n                    continue\n                entry = tree[node][index]\n                stack[-1][2] = index + 1\n                other, _ = _tree_euler_tour_edge(entry)\n                if other == par:\n                    continue\n                if not 0 <= other < n or parent[other] != -2:\n                    raise ValueError('graph must be a forest')\n                parent[other] = node\n                depth[other] = depth[node] + 1\n                component[other] = component_id\n                down[other] = len(tour)\n                tour.append(other)\n                tour_depth.append(depth[other])\n                stack.append([other, node, 0])\n            component_id += 1\n        self.n = n\n        self.down = down\n        self.up = up\n        self.parent = parent\n        self.depth = depth\n        self.component = component\n        self.tour = tour\n        self.tour_depth = tour_depth\n        self.rmq = StaticRMQ(tour_depth)\n\n    def idx(self, node):\n        return (self.down[node], self.up[node])\n\n    def lca(self, first, second):\n        if self.component[first] != self.component[second]:\n            return -1\n        left = self.down[first]\n        right = self.down[second]\n        if left > right:\n            left, right = (right, left)\n        return self.tour[self.rmq.argmin(left, right + 1)]\n\n    def distance(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return -1\n        return self.depth[first] + self.depth[second] - (self.depth[ancestor] << 1)\n    dist = distance\n\n    def node_intervals(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return []\n        return [(self.down[ancestor], self.down[first] + 1), (self.down[ancestor] + 1, self.down[second] + 1)]\n    node_query = node_intervals\n\n    def edge_intervals(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return []\n        left = self.down[ancestor] + 1\n        return [(left, self.down[first] + 1), (left, self.down[second] + 1)]\n    edge_query = edge_intervals\n\n    def subtree_interval(self, node):\n        return (self.down[node], self.up[node])\n    subtree_query = subtree_interval\n\n    def __len__(self):\n        return len(self.tour)\n\n# 本体\n\"\"\"木または森の2頂点に対するLCAと距離を取得する。\"\"\"\n\nclass LCA:\n    \"\"\"Euler tourとRMQでLCAをO(1)で返す。\"\"\"\n    __slots__ = ('n', 'parent', 'depth', 'component', '_euler')\n\n    def __init__(self, edge, root=0):\n        \"\"\"Euler tourとRMQを構築する。O(N)。\"\"\"\n        euler = EulerTour(edge, root)\n        self.n = euler.n\n        self.parent = euler.parent\n        self.depth = euler.depth\n        self.component = euler.component\n        self._euler = euler\n\n    def __call__(self, u, v):\n        \"\"\"uとvのLCAを返す。異なる連結成分なら-1。O(1)。\"\"\"\n        return self._euler.lca(u, v)\n\n    def dis(self, u, v):\n        \"\"\"uとvの辺数距離を返す。異なる連結成分なら-1。O(1)。\"\"\"\n        return self._euler.distance(u, v)\n\n    def is_ancestor(self, u, v):\n        euler = self._euler\n        return euler.down[u] <= euler.down[v] < euler.up[u]\n\n    def subtree(self, v, edge=False):\n        euler = self._euler\n        start = euler.down[v]\n        left = start + self.depth[v] + self.component[v] >> 1\n        size = euler.up[v] - start + 1 >> 1\n        return (left + edge, left + size)\n\n    def on_path(self, vertex, first, second):\n        euler = self._euler\n        if self.component[first] != self.component[second]:\n            return False\n        down = euler.down\n        l = down[vertex]\n        r = euler.up[vertex]\n        a = l <= down[first] < r\n        b = l <= down[second] < r\n        if a != b:\n            return True\n        return a and euler.lca(first, second) == vertex\n\n    def path_intersection(self, first, second, third, fourth):\n        component = self.component\n        if not component[first] == component[second] == component[third] == component[fourth]:\n            return None\n        lca = self._euler.lca\n        root = lca(first, second)\n        a = root ^ lca(first, third) ^ lca(second, third)\n        b = root ^ lca(first, fourth) ^ lca(second, fourth)\n        if a == b and (not self.on_path(a, third, fourth)):\n            return None\n        return (a, b)\n",
       "bundledDependencies": [
         "library_codex.range_query.StaticRMQ",
         "library_codex.tree.EulerTour"
@@ -60638,34 +60681,34 @@
       "counts": {
         "functions": 0,
         "classes": 1,
-        "methods": 4
+        "methods": 6
       },
       "functions": [],
       "classes": [
         {
           "name": "LCA",
-          "summary": "Euler tourとRMQでLCAをO(1)で返す。",
-          "description": "Euler tourとRMQでLCAをO(1)で返す。",
+          "summary": "木や森で祖先・部分木・経路の共通部分を調べる。",
+          "description": "木や森で祖先・部分木・経路の共通部分を調べる。",
           "searchTerms": [
             "LCA",
             "LCA(edge, root=0)"
           ],
           "constructor": "LCA(edge, root=0)",
-          "constructorArguments": "edge: 各頂点の隣接頂点を並べた隣接リスト。 · root: 最初に根とする頂点番号。省略時: 0",
+          "constructorArguments": "edge: 木または森の隣接リスト。重み付きでも距離は辺数で数える。 · root: 最初の木の根。残りの成分では最小番号の頂点が根になる。省略時: 0",
           "constructorArgumentDetails": [
             {
               "name": "edge",
-              "description": "各頂点の隣接頂点を並べた隣接リスト"
+              "description": "木または森の隣接リスト。重み付きでも距離は辺数で数える"
             },
             {
               "name": "root",
-              "description": "最初に根とする頂点番号。省略時は 0"
+              "description": "最初の木の根。残りの成分では最小番号の頂点が根になる。省略時は 0"
             }
           ],
           "constructorReturns": "LCA instance",
           "constructorReturnFormat": "LCA",
-          "constructorReturnDescription": "木または森を前処理する。直接呼出しで最小共通祖先、disで辺数距離を取得できる。",
-          "constructorCreates": "木または森を前処理する。直接呼出しで最小共通祖先、disで辺数距離を取得できる。",
+          "constructorReturnDescription": "tree(u, v) で最小共通祖先、tree.dis(u, v) で距離、tree.subtree(v) で部分木の区間を取得できる。",
+          "constructorCreates": "tree(u, v) で最小共通祖先、tree.dis(u, v) で距離、tree.subtree(v) で部分木の区間を取得できる。",
           "constructorComplexity": "構築 O(N)",
           "constructorSourceLine": 11,
           "methods": [
@@ -60673,8 +60716,8 @@
               "name": "__call__",
               "kind": "method",
               "signature": "__call__(u, v)",
-              "summary": "uとvのLCAを返す。異なる連結成分なら-1。O(1)。",
-              "description": "uとvのLCAを返す。異なる連結成分なら-1。O(1)。",
+              "summary": "u と v の共通の祖先のうち、最も深い頂点を求める。",
+              "description": "u と v の共通の祖先のうち、最も深い頂点を求める。",
               "searchTerms": [
                 "__call__",
                 "call",
@@ -60725,17 +60768,75 @@
               "sourceLine": 24
             },
             {
+              "name": "is_ancestor",
+              "kind": "method",
+              "signature": "is_ancestor(u, v)",
+              "summary": "u が v の祖先か調べる。",
+              "description": "u が v の祖先か調べる。",
+              "searchTerms": [
+                "is_ancestor",
+                "is ancestor",
+                "is_ancestor(u, v)",
+                "祖先判定"
+              ],
+              "arguments": "u: 祖先の候補。 · v: 子孫の候補。",
+              "argumentDetails": [
+                {
+                  "name": "u",
+                  "description": "祖先の候補。"
+                },
+                {
+                  "name": "v",
+                  "description": "子孫の候補。"
+                }
+              ],
+              "returns": "bool — u の部分木に v があれば True。自分自身も含み、別の木なら False。",
+              "returnFormat": "bool",
+              "returnDescription": "u の部分木に v があれば True。自分自身も含み、別の木なら False。",
+              "complexity": "O(1)",
+              "sourceLine": 28
+            },
+            {
+              "name": "subtree",
+              "kind": "method",
+              "signature": "subtree(v, edge=False)",
+              "summary": "深さ優先で初めて訪れた順に頂点を一度ずつ並べ、v の部分木の範囲を求める。",
+              "description": "深さ優先で初めて訪れた順に頂点を一度ずつ並べ、v の部分木の範囲を求める。",
+              "searchTerms": [
+                "subtree",
+                "subtree(v, edge=False)",
+                "部分木区間",
+                "行きがけ順"
+              ],
+              "arguments": "v: 部分木の根。 · edge: True のとき、辺の値を子の位置に置くため先頭の v を除く。",
+              "argumentDetails": [
+                {
+                  "name": "v",
+                  "description": "部分木の根。"
+                },
+                {
+                  "name": "edge",
+                  "description": "True のとき、辺の値を子の位置に置くため先頭の v を除く。"
+                }
+              ],
+              "returns": "tuple[int, int] — 半開区間 [l, r) の両端。r - l は部分木の頂点数。edge=True なら部分木内の辺数で、葉では l == r。",
+              "returnFormat": "tuple[int, int]",
+              "returnDescription": "半開区間 [l, r) の両端。r - l は部分木の頂点数。edge=True なら部分木内の辺数で、葉では l == r。",
+              "complexity": "O(1)",
+              "sourceLine": 32
+            },
+            {
               "name": "on_path",
               "kind": "method",
               "signature": "on_path(vertex, first, second)",
-              "summary": "vertex が first と second を結ぶ閉 path 上にあるか判定する。",
-              "description": "vertex が first と second を結ぶ閉 path 上にあるか判定する。",
+              "summary": "first から second へ進むときに vertex を通るか調べる。",
+              "description": "first から second へ進むときに vertex を通るか調べる。",
               "searchTerms": [
                 "on_path",
                 "on path",
                 "on_path(vertex, first, second)"
               ],
-              "arguments": "vertex: 調べる頂点。 · first: path の一端。 · second: path の他端。",
+              "arguments": "vertex: 調べる頂点。 · first: 経路の一端。 · second: 経路の他端。",
               "argumentDetails": [
                 {
                   "name": "vertex",
@@ -60743,25 +60844,25 @@
                 },
                 {
                   "name": "first",
-                  "description": "path の一端。"
+                  "description": "経路の一端。"
                 },
                 {
                   "name": "second",
-                  "description": "path の他端。"
+                  "description": "経路の他端。"
                 }
               ],
-              "returns": "bool — 三頂点が同じ木にあり、vertex が両端を含む path 上なら True。",
+              "returns": "bool — 3頂点が同じ木にあり、vertex が両端を含む経路上なら True。",
               "returnFormat": "bool",
-              "returnDescription": "三頂点が同じ木にあり、vertex が両端を含む path 上なら True。",
+              "returnDescription": "3頂点が同じ木にあり、vertex が両端を含む経路上なら True。",
               "complexity": "O(1)",
-              "sourceLine": 28
+              "sourceLine": 39
             },
             {
               "name": "path_intersection",
               "kind": "method",
               "signature": "path_intersection(first, second, third, fourth)",
-              "summary": "二つの閉 path の共通部分を求める。木上なので空でなければ共通部分も一つの path になる。",
-              "description": "二つの閉 path の共通部分を求める。木上なので空でなければ共通部分も一つの path になる。",
+              "summary": "first と second を結ぶ経路のうち、third と fourth を結ぶ経路と重なる部分を求める。",
+              "description": "first と second を結ぶ経路のうち、third と fourth を結ぶ経路と重なる部分を求める。",
               "searchTerms": [
                 "path_intersection",
                 "path intersection",
@@ -60770,30 +60871,30 @@
                 "tree path intersection",
                 "共通区間"
               ],
-              "arguments": "first: 一つ目の path の一端。 · second: 一つ目の他端。 · third: 二つ目の path の一端。 · fourth: 二つ目の他端。",
+              "arguments": "first: 1本目の一端。 · second: 1本目の他端。 · third: 2本目の一端。 · fourth: 2本目の他端。",
               "argumentDetails": [
                 {
                   "name": "first",
-                  "description": "一つ目の path の一端。"
+                  "description": "1本目の一端。"
                 },
                 {
                   "name": "second",
-                  "description": "一つ目の他端。"
+                  "description": "1本目の他端。"
                 },
                 {
                   "name": "third",
-                  "description": "二つ目の path の一端。"
+                  "description": "2本目の一端。"
                 },
                 {
                   "name": "fourth",
-                  "description": "二つ目の他端。"
+                  "description": "2本目の他端。"
                 }
               ],
-              "returns": "tuple[int, int] | None — 交差しなければ None。交差すれば共通 path の二端点 (u, v)。一点だけ共有する場合は u == v。端点の順序は規定しない。",
+              "returns": "tuple[int, int] | None — 共通部分の両端 (u, v)。順序は不定。1頂点だけなら (v, v)、交わらない場合や成分が異なる場合は None。",
               "returnFormat": "tuple[int, int] | None",
-              "returnDescription": "交差しなければ None。交差すれば共通 path の二端点 (u, v)。一点だけ共有する場合は u == v。端点の順序は規定しない。",
+              "returnDescription": "共通部分の両端 (u, v)。順序は不定。1頂点だけなら (v, v)、交わらない場合や成分が異なる場合は None。",
               "complexity": "O(1)",
-              "sourceLine": 36
+              "sourceLine": 52
             }
           ]
         }
@@ -64500,6 +64601,207 @@
         }
       ],
       "classes": []
+    },
+    {
+      "category": "tree_query",
+      "categoryLabel": "木上クエリ",
+      "domain": "tree",
+      "domainLabel": "Tree",
+      "name": "SubtreeIndex",
+      "modulePath": "library_codex.tree_query.SubtreeIndex",
+      "summary": "親配列から各部分木を半開区間に変換し、祖先関係を判定する。",
+      "capabilities": [
+        "親配列から隣接リストを作らずに、森の頂点を深さ優先順に並べる。",
+        "部分木に含まれる頂点や辺の区間を取得し、祖先関係を調べる。"
+      ],
+      "article": {
+        "title": "親配列で与えられた木の部分木を区間で扱う",
+        "markdown": "## 主な機能\n\n各頂点の親が分かっていれば、隣接リストを作らずに部分木の和や最大値を区間クエリで扱える。頂点を深さ優先順に並べると、頂点 `v` とその子孫がひと続きになる。\n\n`SubtreeIndex(parents)` の構築は `O(N)`。部分木の区間の取得と祖先判定はそれぞれ `O(1)`。LCA や距離が不要で、部分木だけを扱うときに使う。\n\n## 使い方\n\n頂点の値が変わらない場合は、深さ優先順に累積和を作っておくと、どの部分木の和も `O(1)` で求められる。\n\n```python\nfrom itertools import accumulate\nfrom library_codex.tree_query.SubtreeIndex import SubtreeIndex\n\ntree = SubtreeIndex([-1, 0, 0, 1, 1])\nvalues = [10, 20, 30, 40, 50]\nprefix = list(accumulate((values[v] for v in tree.order), initial=0))\n\nl, r = tree.subtree(1)\nassert tree.order[l:r] == [1, 3, 4]\nassert prefix[r] - prefix[l] == 110\nassert tree.subtree(1, edge=True) == (2, 4)\nassert tree.is_ancestor(1, 4)\n```\n\n- `order`: 頂点番号を訪問順に並べた配列。この例では `[0, 1, 3, 4, 2]`。\n- `tin[v]`: 頂点 `v` の位置。頂点の値を更新するときは、BIT やセグ木のこの位置を更新する。\n- `tout[v]`: 部分木の直後の位置。`subtree(1)` が返す半開区間は `[1, 4)` で、頂点数は `r - l`。\n\n辺の値は子の位置に置く。`edge=True` では、親から頂点 `1` へ入る辺を除き、部分木の中の辺 `1→3` と `1→4` に対応する半開区間 `[2, 4)` が得られる。葉なら空区間になる。\n\n## 仕組み\n\n構築中は `tin` に最初の子、`tout` に次の兄弟を記録する。子へ降りたら親配列を使って戻れるので、再帰やスタックは不要。各頂点に入るときと出るときに、使い終えた記録を区間の左端と右端で上書きする。\n\n## 注意点\n\n- `parents[v]` は頂点 `v` の親。各根には `-1` を指定する。親の番号が子より大きくてもよい。\n- 空配列や根が複数ある森も扱える。根どうし、同じ親を持つ子どうしはそれぞれ頂点番号の昇順に訪れる。\n- 自分自身も祖先に含める。別の木の頂点どうしは祖先関係にない。\n- 親番号が範囲外の場合や、親をたどって閉路ができる場合は `ValueError`。\n\n## 参考\n\n[qandori/cp-library の SubtreeIndex](https://github.com/qandori/cp-library/blob/141ca313d713abb95bab42e5a6362bc30497f977/tree/subtree_index.hpp)",
+        "sourcePath": "library_codex/docs/articles/tree_query/SubtreeIndex.md"
+      },
+      "searchTerms": [
+        "SubtreeIndex",
+        "Subtree Index",
+        "library_codex.tree_query.SubtreeIndex",
+        "library codex tree query Subtree Index",
+        "tree_query/SubtreeIndex.py",
+        "木上クエリ",
+        "親配列",
+        "部分木区間",
+        "行きがけ順",
+        "祖先判定"
+      ],
+      "complexity": "構築 O(N)、区間取得・祖先判定 O(1)",
+      "sourcePath": "library_codex/tree_query/SubtreeIndex.py",
+      "inputFingerprint": "7d3b7a2175cac26b60edb12f62e6141c843a770b44ff7cf04b02345c43781751",
+      "importCode": "from library_codex.tree_query.SubtreeIndex import SubtreeIndex",
+      "sourceCode": "\"\"\"親配列から木や森を深さ優先順に並べ、各部分木を半開区間で表す。\"\"\"\n\n\nclass SubtreeIndex:\n    \"\"\"部分木の頂点や辺の区間を取り出し、祖先関係を判定する。\"\"\"\n\n    __slots__ = (\"tin\", \"tout\", \"order\")\n\n    def __init__(self, parents):\n        \"\"\"根の親を-1とする親配列から、根と各頂点の子を番号順にたどる。\"\"\"\n        n = len(parents)\n        tin = [-1] * (n + 1)\n        tout = [-1] * n\n        for v in range(n - 1, -1, -1):\n            p = parents[v]\n            if p < -1 or p >= n:\n                raise ValueError(\"parent is out of range\")\n            tout[v] = tin[p]\n            tin[p] = v\n\n        order = [0] * n\n        v = tin.pop()\n        i = 0\n        while v != -1:\n            child = tin[v]\n            tin[v] = i\n            order[i] = v\n            i += 1\n            if child != -1:\n                v = child\n                continue\n            while v != -1:\n                sibling = tout[v]\n                tout[v] = i\n                if sibling != -1:\n                    v = sibling\n                    break\n                v = parents[v]\n        if i != n:\n            raise ValueError(\"parents contain a cycle\")\n        self.tin = tin\n        self.tout = tout\n        self.order = order\n\n    def subtree(self, v, edge=False):\n        \"\"\"部分木の頂点が並ぶ半開区間を返す。edge=Trueなら先頭のvを除く。\"\"\"\n        if v < 0:\n            raise IndexError(\"vertex is out of range\")\n        return self.tin[v] + edge, self.tout[v]\n\n    def is_ancestor(self, u, v):\n        \"\"\"uを根とする部分木にvが含まれるか判定する。uとvが同じならTrue。\"\"\"\n        if u < 0 or v < 0:\n            raise IndexError(\"vertex is out of range\")\n        return self.tin[u] <= self.tin[v] < self.tout[u]\n\n    def __len__(self):\n        return len(self.order)\n\n    def tolist(self):\n        \"\"\"深さ優先順に並べた頂点番号の配列を複製して返す。\"\"\"\n        return self.order.copy()\n\n    def __str__(self):\n        return str(self.order)\n\n    def __repr__(self):\n        return f\"SubtreeIndex(order={self.order})\"\n",
+      "standaloneCode": "\"\"\"親配列から木や森を深さ優先順に並べ、各部分木を半開区間で表す。\"\"\"\n\n\nclass SubtreeIndex:\n    \"\"\"部分木の頂点や辺の区間を取り出し、祖先関係を判定する。\"\"\"\n\n    __slots__ = (\"tin\", \"tout\", \"order\")\n\n    def __init__(self, parents):\n        \"\"\"根の親を-1とする親配列から、根と各頂点の子を番号順にたどる。\"\"\"\n        n = len(parents)\n        tin = [-1] * (n + 1)\n        tout = [-1] * n\n        for v in range(n - 1, -1, -1):\n            p = parents[v]\n            if p < -1 or p >= n:\n                raise ValueError(\"parent is out of range\")\n            tout[v] = tin[p]\n            tin[p] = v\n\n        order = [0] * n\n        v = tin.pop()\n        i = 0\n        while v != -1:\n            child = tin[v]\n            tin[v] = i\n            order[i] = v\n            i += 1\n            if child != -1:\n                v = child\n                continue\n            while v != -1:\n                sibling = tout[v]\n                tout[v] = i\n                if sibling != -1:\n                    v = sibling\n                    break\n                v = parents[v]\n        if i != n:\n            raise ValueError(\"parents contain a cycle\")\n        self.tin = tin\n        self.tout = tout\n        self.order = order\n\n    def subtree(self, v, edge=False):\n        \"\"\"部分木の頂点が並ぶ半開区間を返す。edge=Trueなら先頭のvを除く。\"\"\"\n        if v < 0:\n            raise IndexError(\"vertex is out of range\")\n        return self.tin[v] + edge, self.tout[v]\n\n    def is_ancestor(self, u, v):\n        \"\"\"uを根とする部分木にvが含まれるか判定する。uとvが同じならTrue。\"\"\"\n        if u < 0 or v < 0:\n            raise IndexError(\"vertex is out of range\")\n        return self.tin[u] <= self.tin[v] < self.tout[u]\n\n    def __len__(self):\n        return len(self.order)\n\n    def tolist(self):\n        \"\"\"深さ優先順に並べた頂点番号の配列を複製して返す。\"\"\"\n        return self.order.copy()\n\n    def __str__(self):\n        return str(self.order)\n\n    def __repr__(self):\n        return f\"SubtreeIndex(order={self.order})\"\n",
+      "bundledDependencies": [],
+      "counts": {
+        "functions": 0,
+        "classes": 1,
+        "methods": 6
+      },
+      "functions": [],
+      "classes": [
+        {
+          "name": "SubtreeIndex",
+          "summary": "親配列だけで部分木の頂点や辺を一区間に並べる。",
+          "description": "親配列だけで部分木の頂点や辺を一区間に並べる。",
+          "searchTerms": [
+            "SubtreeIndex",
+            "Subtree Index",
+            "SubtreeIndex(parents)"
+          ],
+          "constructor": "SubtreeIndex(parents)",
+          "constructorArguments": "parents: parents[v] は v の親。各根は -1。範囲外の親や閉路があると ValueError。",
+          "constructorArgumentDetails": [
+            {
+              "name": "parents",
+              "description": "parents[v] は v の親。各根は -1。範囲外の親や閉路があると ValueError"
+            }
+          ],
+          "constructorReturns": "SubtreeIndex instance",
+          "constructorReturnFormat": "SubtreeIndex",
+          "constructorReturnDescription": "order に訪問順の頂点番号が並ぶ。頂点 v の位置は tin[v]、部分木の直後は tout[v]。根と兄弟はそれぞれ番号順に訪れる。",
+          "constructorCreates": "order に訪問順の頂点番号が並ぶ。頂点 v の位置は tin[v]、部分木の直後は tout[v]。根と兄弟はそれぞれ番号順に訪れる。",
+          "constructorComplexity": "O(N) 時間・空間",
+          "constructorSourceLine": 9,
+          "methods": [
+            {
+              "name": "subtree",
+              "kind": "method",
+              "signature": "subtree(v, edge=False)",
+              "summary": "深さ優先で初めて訪れた順に頂点を一度ずつ並べ、v の部分木の範囲を求める。",
+              "description": "深さ優先で初めて訪れた順に頂点を一度ずつ並べ、v の部分木の範囲を求める。",
+              "searchTerms": [
+                "subtree",
+                "subtree(v, edge=False)"
+              ],
+              "arguments": "v: 部分木の根。 · edge: True のとき、辺の値を子の位置に置くため先頭の v を除く。",
+              "argumentDetails": [
+                {
+                  "name": "v",
+                  "description": "部分木の根。"
+                },
+                {
+                  "name": "edge",
+                  "description": "True のとき、辺の値を子の位置に置くため先頭の v を除く。"
+                }
+              ],
+              "returns": "tuple[int, int] — 半開区間 [l, r) の両端。r - l は部分木の頂点数。edge=True なら部分木内の辺数で、葉では l == r。",
+              "returnFormat": "tuple[int, int]",
+              "returnDescription": "半開区間 [l, r) の両端。r - l は部分木の頂点数。edge=True なら部分木内の辺数で、葉では l == r。",
+              "complexity": "O(1)",
+              "sourceLine": 45
+            },
+            {
+              "name": "is_ancestor",
+              "kind": "method",
+              "signature": "is_ancestor(u, v)",
+              "summary": "u が v の祖先か調べる。",
+              "description": "u が v の祖先か調べる。",
+              "searchTerms": [
+                "is_ancestor",
+                "is ancestor",
+                "is_ancestor(u, v)"
+              ],
+              "arguments": "u: 祖先の候補。 · v: 子孫の候補。",
+              "argumentDetails": [
+                {
+                  "name": "u",
+                  "description": "祖先の候補。"
+                },
+                {
+                  "name": "v",
+                  "description": "子孫の候補。"
+                }
+              ],
+              "returns": "bool — u の部分木に v があれば True。自分自身も含み、別の木なら False。",
+              "returnFormat": "bool",
+              "returnDescription": "u の部分木に v があれば True。自分自身も含み、別の木なら False。",
+              "complexity": "O(1)",
+              "sourceLine": 51
+            },
+            {
+              "name": "__len__",
+              "kind": "method",
+              "signature": "__len__()",
+              "summary": "len で長さを取得する。",
+              "description": "len で長さを取得する。",
+              "searchTerms": [
+                "__len__",
+                "len",
+                "__len__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "int — 全頂点の数。森のときはすべての成分の合計。",
+              "returnFormat": "int",
+              "returnDescription": "全頂点の数。森のときはすべての成分の合計。",
+              "complexity": "O(1)",
+              "sourceLine": 57
+            },
+            {
+              "name": "tolist",
+              "kind": "method",
+              "signature": "tolist()",
+              "summary": "深さ優先順の頂点番号を取り出す。",
+              "description": "深さ優先順の頂点番号を取り出す。",
+              "searchTerms": [
+                "tolist",
+                "tolist()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "list[int] — order のコピー。位置 i の要素が i 番目に訪れた頂点。書き換えても元の順序は変わらない。",
+              "returnFormat": "list[int]",
+              "returnDescription": "order のコピー。位置 i の要素が i 番目に訪れた頂点。書き換えても元の順序は変わらない。",
+              "complexity": "O(N)",
+              "sourceLine": 60
+            },
+            {
+              "name": "__str__",
+              "kind": "method",
+              "signature": "__str__()",
+              "summary": "深さ優先順に頂点番号を表示する。",
+              "description": "深さ優先順に頂点番号を表示する。",
+              "searchTerms": [
+                "__str__",
+                "str",
+                "__str__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — order と同じ順に頂点番号を並べた文字列。",
+              "returnFormat": "str",
+              "returnDescription": "order と同じ順に頂点番号を並べた文字列。",
+              "complexity": "O(N+出力文字数)",
+              "sourceLine": 64
+            },
+            {
+              "name": "__repr__",
+              "kind": "method",
+              "signature": "__repr__()",
+              "summary": "深さ優先順に頂点番号を表示する。",
+              "description": "深さ優先順に頂点番号を表示する。",
+              "searchTerms": [
+                "__repr__",
+                "repr",
+                "__repr__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — SubtreeIndex(order=...) の形式で訪問順を示す文字列。",
+              "returnFormat": "str",
+              "returnDescription": "SubtreeIndex(order=...) の形式で訪問順を示す文字列。",
+              "complexity": "O(N+出力文字数)",
+              "sourceLine": 67
+            }
+          ]
+        }
+      ]
     },
     {
       "category": "tree_query",

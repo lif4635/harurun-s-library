@@ -52,7 +52,7 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [sequence_structure](api/sequence_structure/README.md) | 動的列・queue・heap・SWAG | 14 | 3 | 12 | 108 |
 | [range_query](api/range_query/README.md) | 静的区間積・RMQ・Wavelet Matrix | 16 | 6 | 14 | 89 |
 | [spatial_structure](api/spatial_structure/README.md) | 2次元クエリ・矩形・直線集合 | 16 | 1 | 16 | 67 |
-| [graph](api/graph/README.md) | グラフ表現・変換・基本走査 | 16 | 24 | 6 | 32 |
+| [graph](api/graph/README.md) | グラフ表現・変換・基本走査 | 16 | 24 | 6 | 33 |
 | [shortest_path](api/shortest_path/README.md) | 単一始点・全点対・k本の最短路 | 13 | 17 | 3 | 11 |
 | [graph_connectivity](api/graph_connectivity/README.md) | 連結成分・lowlink・SCC・動的連結性 | 20 | 16 | 14 | 81 |
 | [graph_flow](api/graph_flow/README.md) | 最大流・最小費用流・b-flow | 7 | 5 | 5 | 36 |
@@ -65,8 +65,8 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [rational](api/rational/README.md) | 有理数探索・有理級数・数値関数 | 6 | 4 | 3 | 28 |
 | [algebra](api/algebra/README.md) | 写像・累乗・SAT | 4 | 1 | 3 | 8 |
 | [prime](api/prime/README.md) | 素数判定・素因数分解 | 2 | 13 | 1 | 2 |
-| [tree](api/tree/README.md) | 木アルゴリズム・動的木 | 24 | 23 | 28 | 151 |
-| [tree_query](api/tree_query/README.md) | path・部分木上の静的検索 | 3 | 0 | 3 | 15 |
+| [tree](api/tree/README.md) | 木アルゴリズム・動的木 | 24 | 23 | 28 | 153 |
+| [tree_query](api/tree_query/README.md) | path・部分木上の静的検索 | 4 | 0 | 4 | 21 |
 | [string](api/string/README.md) | 文字列アルゴリズム | 22 | 29 | 23 | 252 |
 | [string_sequence](api/string_sequence/README.md) | 編集距離・巡回shift・Lyndon分解・共通substring | 4 | 6 | 0 | 0 |
 | [optimization](api/optimization/README.md) | 最適化・DP高速化 | 21 | 19 | 11 | 54 |
@@ -75,4 +75,4 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [heuristic](api/heuristic/README.md) | ヒューリスティック探索 | 4 | 0 | 5 | 9 |
 | [random](api/random/README.md) | 乱数・ランダムグラフ | 2 | 0 | 4 | 37 |
 
-合計: **424 modules / 554 functions / 251 classes / 1630 methods・properties**。
+合計: **425 modules / 554 functions / 252 classes / 1639 methods・properties**。

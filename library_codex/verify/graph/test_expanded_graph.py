@@ -1,5 +1,3 @@
-import heapq
-import random
 import sys
 from pathlib import Path
 
@@ -9,58 +7,7 @@ sys.path.insert(0, str(ROOT))
 
 from graph.DimensionExpandedGraph import DimensionExpandedGraph  # noqa: E402
 from graph.GridToGraph import grid_to_graph  # noqa: E402
-from graph.RangeEdgeGraph import RangeEdgeGraph  # noqa: E402
 from graph.ReverseGraph import reverse_graph  # noqa: E402
-
-
-def _dijkstra(graph, start):
-    distance = [float("inf")] * len(graph)
-    distance[start] = 0
-    heap = [(0, start)]
-    while heap:
-        dist, v = heapq.heappop(heap)
-        if distance[v] != dist:
-            continue
-        for to, weight in graph[v]:
-            nxt = dist + weight
-            if nxt < distance[to]:
-                distance[to] = nxt
-                heapq.heappush(heap, (nxt, to))
-    return distance
-
-
-def test_range_edge_graph_against_complete_expansion():
-    rng = random.Random(40)
-    for n in range(1, 40):
-        for _ in range(60):
-            compact = RangeEdgeGraph(n)
-            explicit = [[] for _ in range(n)]
-            for _ in range(80):
-                kind = rng.randrange(4)
-                a, b = sorted((rng.randrange(n + 1), rng.randrange(n + 1)))
-                c, d = sorted((rng.randrange(n + 1), rng.randrange(n + 1)))
-                source = rng.randrange(n)
-                target = rng.randrange(n)
-                cost = rng.randrange(10)
-                if kind == 0:
-                    compact.add_point_to_point(source, target, cost)
-                    explicit[source].append((target, cost))
-                elif kind == 1:
-                    compact.add_point_to_range(source, a, b, cost)
-                    explicit[source].extend((v, cost) for v in range(a, b))
-                elif kind == 2:
-                    compact.add_range_to_point(a, b, target, cost)
-                    for v in range(a, b):
-                        explicit[v].append((target, cost))
-                else:
-                    compact.add_range_to_range(a, b, c, d, cost)
-                    for u in range(a, b):
-                        explicit[u].extend((v, cost) for v in range(c, d))
-            for start in rng.sample(range(n), min(n, 5)):
-                assert _dijkstra(compact.graph, start)[:n] == _dijkstra(
-                    explicit, start
-                )
-            assert len(compact.in_id) == 2 * n - 1
 
 
 def test_dimension_expanded_ids_neighbors_and_searches():

@@ -17,27 +17,6 @@ from library_codex.geometry.ConvexHull import convex_hull
 from library_codex.geometry.ConvexPolygon import ConvexPolygon
 from library_codex.geometry.PointInPolygon import point_location
 from library_codex.graph_connectivity.FunctionalGraph import FunctionalGraph
-from library_codex.tree.LCA import LCA
-
-
-def tree_path(tree, source, target):
-    parent = [-1] * len(tree)
-    parent[source] = source
-    queue = [source]
-    for vertex in queue:
-        if vertex == target:
-            break
-        for other in tree[vertex]:
-            if parent[other] < 0:
-                parent[other] = vertex
-                queue.append(other)
-    result = []
-    vertex = target
-    while vertex != source:
-        result.append(vertex)
-        vertex = parent[vertex]
-    result.append(source)
-    return result[::-1]
 
 
 def test_convex_polygon_against_general_location():
@@ -91,31 +70,6 @@ def test_permutation_operations_exhaustive():
                         for _ in range(-exponent):
                             current = inverse[current]
                     assert powered[vertex] == current
-
-
-def test_lca_path_intersection_random():
-    rng = random.Random(103875)
-    for size in range(1, 80):
-        tree = [[] for _ in range(size)]
-        for vertex in range(1, size):
-            parent = rng.randrange(vertex)
-            tree[vertex].append(parent)
-            tree[parent].append(vertex)
-        solver = LCA(tree)
-        for _ in range(1000):
-            first, second, third, fourth = [rng.randrange(size) for _ in range(4)]
-            path1 = tree_path(tree, first, second)
-            path2 = tree_path(tree, third, fourth)
-            common = set(path1) & set(path2)
-            result = solver.path_intersection(first, second, third, fourth)
-            if not common:
-                assert result is None
-                continue
-            assert result is not None
-            begin, end = result
-            assert set(tree_path(tree, begin, end)) == common
-            for vertex in range(size):
-                assert solver.on_path(vertex, first, second) == (vertex in path1)
 
 
 def test_functional_graph_first_meeting_random():

@@ -8,7 +8,6 @@ from library_codex.tree.AuxiliaryTree import AuxiliaryTree
 from library_codex.sequence_structure.CartesianTree import cartesian_tree
 from library_codex.tree.EulerTour import EulerTour
 from library_codex.tree.InclusionTree import inclusion_tree
-from library_codex.tree.LCA import LCA
 from library_codex.tree.ProcessOfMergingTree import process_of_merging_tree
 from library_codex.tree.RootedTree import inverse_tree, rooted_tree
 from library_codex.tree.TreeDiameter import tree_diameter
@@ -43,38 +42,6 @@ def distances(tree, start):
                 result[other] = result[node] + weight
                 queue.append(other)
     return result
-
-
-def test_euler_tour_random_lca_and_forest():
-    rng = random.Random(615923)
-    for size in range(1, 150):
-        tree = random_tree(size, rng)
-        root = rng.randrange(size)
-        euler = EulerTour(tree, root)
-        lca = LCA(tree, root)
-        hld = HeavyLightDecomposition(tree, root)
-        assert len(euler) == size * 2 - 1
-        for node in range(size):
-            left, right = euler.subtree_interval(node)
-            assert left < right
-            assert euler.tour[left] == node
-        for _ in range(100):
-            first = rng.randrange(size)
-            second = rng.randrange(size)
-            assert euler.lca(first, second) == hld.lca(first, second)
-            assert euler.distance(first, second) == hld.dist(first, second)
-            assert lca(first, second) == hld.lca(first, second)
-            assert lca.dis(first, second) == hld.dist(first, second)
-
-    forest = [[1], [0], [3], [2], []]
-    euler = EulerTour(forest, 2)
-    lca = LCA(forest, 2)
-    assert euler.lca(2, 3) == 2
-    assert euler.lca(0, 3) == -1
-    assert euler.lca(4, 4) == 4
-    assert lca(2, 3) == 2
-    assert lca(0, 3) == -1
-    assert lca.dis(0, 3) == -1
 
 
 def test_auxiliary_tree_contains_lcas_and_distances():

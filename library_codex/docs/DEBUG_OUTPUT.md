@@ -1,5 +1,7 @@
 # デバッグ出力
 
+`SubtreeIndex.tolist()` は深さ優先で初めて訪れた順に頂点番号を並べた `order` のコピーを返す。親配列ではない。`str` は同じ並び、`repr` は `SubtreeIndex(order=...)`。いずれも状態を変更しない。
+
 `PalindromePartition.tolist()`は空prefixから全体までの最小回文分割数を返す。長さN+1、要素iが先頭i要素への答え。`str`は同じ配列、`repr`は型名付きで表示する。O(N)要素の列挙で状態は変更しない。
 
 `PersistentDeque.tolist(version)`は指定版の列を順に展開する。`str`・`repr`は最新の版を表示する。O(N)時間・空間で、読み取りによるnode追加はない。共有された巨大な列も全要素を展開する。

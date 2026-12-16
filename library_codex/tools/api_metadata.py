@@ -283,9 +283,9 @@ MODULE_CAPABILITIES = {
         "Segment Treeなどと組み合わせてpath query・subtree queryを処理できる。",
     ),
     "tree/LCA.py": (
-        "lca = LCA(edge, root) と構築し、lca(u, v)で最近共通祖先を取得できる。",
-        "dis(u, v)で2頂点間の辺数距離を取得できる。",
-        "森にも対応し、異なる連結成分の2頂点には-1を返す。",
+        "木や森で最小共通祖先と2頂点間の辺数を求める。",
+        "祖先関係を判定し、部分木を深さ優先順の半開区間で取り出す。",
+        "経路上にある頂点の判定と、2本の経路の共通部分の取得ができる。",
     ),
 }
 
@@ -938,6 +938,7 @@ API_DETAILS_BY_SYMBOL = {
         "returnDescription": r"$(\sum_i k_i)!/\prod_i k_i!$ をmodで割った余り。負の個数を含むなら0、引数なしなら1。",
     },
     ("tree/LCA.py", "LCA", "__call__"): {
+        "description": "u と v の共通の祖先のうち、最も深い頂点を求める。",
         "returnFormat": "int",
         "returnDescription": "uとvの最小共通祖先の頂点番号。異なる連結成分なら-1。",
     },
@@ -2205,8 +2206,9 @@ CLASS_DETAILS_BY_SYMBOL = {
         "constructorCreates": "limまでの階乗表facと逆階乗表finvを保持する。C・P・H・M・F・Fi・inv・catalanを使える。",
     },
     ("tree/LCA.py", "LCA"): {
-        "argumentDescriptions": {"edge": "各頂点の隣接頂点を並べた隣接リスト。"},
-        "constructorCreates": "木または森を前処理する。直接呼出しで最小共通祖先、disで辺数距離を取得できる。",
+        "description": "木や森で祖先・部分木・経路の共通部分を調べる。",
+        "argumentDescriptions": {"edge": "木または森の隣接リスト。重み付きでも距離は辺数で数える。", "root": "最初の木の根。残りの成分では最小番号の頂点が根になる。"},
+        "constructorCreates": "tree(u, v) で最小共通祖先、tree.dis(u, v) で距離、tree.subtree(v) で部分木の区間を取得できる。",
     },
     ("sequence_structure/ImplicitTreap.py", "ImplicitTreap"): {
         "description": "途中への挿入・削除と区間反転ができる列。現在の並び順での区間積と、区間全体への更新も扱う。",
@@ -2322,6 +2324,7 @@ COMPLEXITY_BY_MODULE = {
     },
     "tree/LCA.py": {
         "LCA": "構築 O(N)",
+        "is_ancestor": "O(1)", "subtree": "O(1)",
         "__call__": "O(1)",
         "dis": "O(1)",
     },
@@ -4111,6 +4114,7 @@ COMPLEXITY_BY_MODULE.update({
         "get": "O(K log K) + O(K) 回のLCA呼び出し（Kは指定頂点数）",
     },
     "tree/EulerTour.py": {
+        "EulerTour": "O(N) 時間・空間", "__len__": "O(1)",
         "idx": "O(1)", "lca": "O(1)", "distance": "O(1)",
         "node_intervals": "O(1)", "edge_intervals": "O(1)",
         "subtree_interval": "O(1)",
@@ -4392,6 +4396,7 @@ COMPLEXITY_BY_MODULE.update({
     "graph/GraphFromEdges.py": {"graph_from_edges": "O(V+E)"},
     "graph/GridToGraph.py": {"grid_to_graph": "O(HW + E)"},
     "graph/RangeEdgeGraph.py": {
+        "RangeEdgeGraph": "O(N) 時間・空間", "original_path": "O(len(path))", "__len__": "O(1)",
         "add_point_to_point": "O(1)",
         "add_point_to_range": "O(log N)", "add_range_to_point": "O(log N)",
         "add_range_to_range": "O(log N)", "add_edge": "O(1)",
@@ -5413,16 +5418,16 @@ API_DETAILS_BY_SYMBOL.update({
         "returnDescription": "point が円内なら空 list、円上なら point 一つ、円外なら二つの接点。",
     },
     ("tree/LCA.py", "LCA", "on_path"): {
-        "description": "vertex が first と second を結ぶ閉 path 上にあるか判定する。",
-        "argumentDescriptions": {"vertex": "調べる頂点。", "first": "path の一端。", "second": "path の他端。"},
+        "description": "first から second へ進むときに vertex を通るか調べる。",
+        "argumentDescriptions": {"vertex": "調べる頂点。", "first": "経路の一端。", "second": "経路の他端。"},
         "returnFormat": "bool",
-        "returnDescription": "三頂点が同じ木にあり、vertex が両端を含む path 上なら True。",
+        "returnDescription": "3頂点が同じ木にあり、vertex が両端を含む経路上なら True。",
     },
     ("tree/LCA.py", "LCA", "path_intersection"): {
-        "description": "二つの閉 path の共通部分を求める。木上なので空でなければ共通部分も一つの path になる。",
-        "argumentDescriptions": {"first": "一つ目の path の一端。", "second": "一つ目の他端。", "third": "二つ目の path の一端。", "fourth": "二つ目の他端。"},
+        "description": "first と second を結ぶ経路のうち、third と fourth を結ぶ経路と重なる部分を求める。",
+        "argumentDescriptions": {"first": "1本目の一端。", "second": "1本目の他端。", "third": "2本目の一端。", "fourth": "2本目の他端。"},
         "returnFormat": "tuple[int, int] | None",
-        "returnDescription": "交差しなければ None。交差すれば共通 path の二端点 (u, v)。一点だけ共有する場合は u == v。端点の順序は規定しない。",
+        "returnDescription": "共通部分の両端 (u, v)。順序は不定。1頂点だけなら (v, v)、交わらない場合や成分が異なる場合は None。",
     },
     ("graph_connectivity/FunctionalGraph.py", "FunctionalGraph", "first_meeting"): {
         "description": "二頂点から同時に一辺ずつ進む walk が、初めて同じ頂点にいる時刻を求める。",
@@ -9325,6 +9330,123 @@ for _method, _description, _format, _returns, _arguments in (
 ):
     API_DETAILS_BY_SYMBOL[(_treap_module, "TreapSet", _method)] = {
         "description": _description, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": _arguments,
+    }
+
+_subtree = "tree_query/SubtreeIndex.py"
+_lca = "tree/LCA.py"
+_euler = "tree/EulerTour.py"
+_range_graph = "graph/RangeEdgeGraph.py"
+
+SEARCH_TERMS_BY_MODULE[_subtree] = ("親配列", "部分木区間", "行きがけ順", "祖先判定")
+SEARCH_TERMS_BY_MODULE[_euler] = ("オイラーツアー", "往復列", "木の経路和")
+SEARCH_TERMS_BY_MODULE[_range_graph] = ("区間辺", "区間グラフ", "区間から区間", "セグ木グラフ")
+SEARCH_TERMS_BY_SYMBOL[(_lca, "is_ancestor")] = ("祖先判定",)
+SEARCH_TERMS_BY_SYMBOL[(_lca, "subtree")] = ("部分木区間", "行きがけ順")
+SEARCH_TERMS_BY_SYMBOL[(_range_graph, "original_path")] = ("経路復元", "補助頂点の除去")
+
+MODULE_OVERVIEWS[_subtree] = ("親配列から各部分木を半開区間に変換し、祖先関係を判定する。", "構築 O(N)、区間取得・祖先判定 O(1)")
+MODULE_OVERVIEWS[_lca] = ("木や森で最小共通祖先、距離、部分木の区間、経路の共通部分を求める。", "構築 O(N)、各問い合わせ O(1)")
+MODULE_OVERVIEWS[_euler] = ("木を往復する順に頂点を記録し、経路和や部分木和に使う区間を求める。", "構築 O(N)、各問い合わせ O(1)")
+MODULE_OVERVIEWS[_range_graph] = ("区間内の頂点どうしを同じ費用で結ぶ有向辺をまとめて追加する。", "構築 O(N)、点どうしの辺は O(1)、区間を含む辺は O(log N)")
+MODULE_CAPABILITIES[_subtree] = (
+    "親配列から隣接リストを作らずに、森の頂点を深さ優先順に並べる。",
+    "部分木に含まれる頂点や辺の区間を取得し、祖先関係を調べる。",
+)
+MODULE_CAPABILITIES[_euler] = (
+    "往復列上で、経路和を計算するための2区間と部分木を表す1区間を求める。",
+    "最小共通祖先と頂点間の辺数を求める。",
+)
+MODULE_CAPABILITIES[_range_graph] = (
+    "点と区間、区間と区間を結ぶ有向辺を重み付き隣接リストに追加する。",
+    "補助頂点を含む経路から、実際に通った元の頂点だけを取り出す。",
+)
+CLASS_DETAILS_BY_SYMBOL[(_subtree, "SubtreeIndex")] = {
+    "description": "親配列だけで部分木の頂点や辺を一区間に並べる。",
+    "constructorCreates": "order に訪問順の頂点番号が並ぶ。頂点 v の位置は tin[v]、部分木の直後は tout[v]。根と兄弟はそれぞれ番号順に訪れる。",
+    "argumentDescriptions": {"parents": "parents[v] は v の親。各根は -1。範囲外の親や閉路があると ValueError。"},
+}
+COMPLEXITY_BY_MODULE[_subtree] = {
+    "SubtreeIndex": "O(N) 時間・空間", "subtree": "O(1)", "is_ancestor": "O(1)",
+    "__len__": "O(1)", "tolist": "O(N)", "__str__": "O(N+出力文字数)", "__repr__": "O(N+出力文字数)",
+}
+for _path, _cls in ((_subtree, "SubtreeIndex"), (_lca, "LCA")):
+    API_DETAILS_BY_SYMBOL[(_path, _cls, "subtree")] = {
+        "description": "深さ優先で初めて訪れた順に頂点を一度ずつ並べ、v の部分木の範囲を求める。",
+        "argumentDescriptions": {"v": "部分木の根。", "edge": "True のとき、辺の値を子の位置に置くため先頭の v を除く。"},
+        "returnFormat": "tuple[int, int]",
+        "returnDescription": "半開区間 [l, r) の両端。r - l は部分木の頂点数。edge=True なら部分木内の辺数で、葉では l == r。",
+    }
+    API_DETAILS_BY_SYMBOL[(_path, _cls, "is_ancestor")] = {
+        "description": "u が v の祖先か調べる。",
+        "argumentDescriptions": {"u": "祖先の候補。", "v": "子孫の候補。"},
+        "returnFormat": "bool", "returnDescription": "u の部分木に v があれば True。自分自身も含み、別の木なら False。",
+    }
+API_DETAILS_BY_SYMBOL[(_subtree, "SubtreeIndex", "tolist")] = {
+    "description": "深さ優先順の頂点番号を取り出す。", "returnFormat": "list[int]",
+    "returnDescription": "order のコピー。位置 i の要素が i 番目に訪れた頂点。書き換えても元の順序は変わらない。",
+}
+
+CLASS_DETAILS_BY_SYMBOL[(_euler, "EulerTour")] = {
+    "description": "行きと帰りの両方を記録し、木の経路和を区間和で計算できるようにする。",
+    "argumentDescriptions": {"tree": "木や森の隣接リスト。辺に重みがあっても距離は辺数で数える。", "root": "最初に訪れる木の根。他の成分は最小番号の頂点を根にする。"},
+    "constructorCreates": "tour に往復列、down[v] に頂点 v に入る位置、up[v] に親へ戻る位置を持つ。根の up はその成分の末尾の次を指す。",
+}
+for _method in ("idx", "subtree_interval"):
+    API_DETAILS_BY_SYMBOL[(_euler, "EulerTour", _method)] = {
+        "description": "往復列で node の部分木を訪れている区間を求める。",
+        "argumentDescriptions": {"node": "部分木の根。"},
+        "returnFormat": "tuple[int, int]",
+        "returnDescription": "半開区間 [down[node], up[node]) の両端。同じ頂点が複数回現れるため、部分木和は初回訪問の位置だけに値を置く。",
+    }
+for _method, _description, _format, _returns in (
+    ("lca", "2頂点の最小共通祖先を求める。", "int", "共通の祖先のうち最も深い頂点の番号。別の木なら -1。"),
+    ("distance", "2頂点を結ぶ経路の辺数を求める。", "int", "同じ頂点なら 0、別の木なら -1。それ以外では通る辺の本数。"),
+    ("node_intervals", "両端を含む経路上の頂点の和を取る区間を求める。", "list[tuple[int, int]]", "半開区間 [l, r) の両端を2組。別の木なら空リスト。各頂点への進入で足し、親への帰りで引く配列を用意し、2区間の和を足す。最小共通祖先は1回だけ数える。"),
+    ("edge_intervals", "経路上の辺の和を取る区間を求める。", "list[tuple[int, int]]", "半開区間 [l, r) の両端を2組。別の木なら空リスト。辺の重みを子への進入で足し、帰りで引く配列を使う。最小共通祖先と親を結ぶ辺は除く。"),
+):
+    API_DETAILS_BY_SYMBOL[(_euler, "EulerTour", _method)] = {
+        "description": _description, "returnFormat": _format, "returnDescription": _returns,
+        "argumentDescriptions": {"first": "経路の一端。", "second": "経路の他端。"},
+    }
+
+CLASS_DETAILS_BY_SYMBOL[(_range_graph, "RangeEdgeGraph")] = {
+    "description": "区間内の頂点をまとめて始点や終点にできる重み付き有向グラフ。",
+    "argumentDescriptions": {"n": "元の頂点数。", "zero": "補助辺の重み。費用を加算しない値を指定する。"},
+    "constructorCreates": "graph に補助頂点を含む重み付き隣接リストを持つ。graph[u] の各要素は (行き先, 費用)。元の頂点の番号はそのまま使える。",
+}
+for _method, _description, _arguments in (
+    ("add_point_to_point", "source から target への有向辺を1本追加する。", {"source": "始点。", "target": "終点。"}),
+    ("add_edge", "source から target への有向辺を1本追加する。", {"source": "始点。", "target": "終点。"}),
+    ("add_point_to_range", "source から [left, right) の各頂点へ移動できるようにする。", {"source": "始点。", "left": "終点の範囲の左端。", "right": "終点の範囲の右端。含まない。"}),
+    ("add_range_to_point", "[left, right) の各頂点から target へ移動できるようにする。", {"left": "始点の範囲の左端。", "right": "始点の範囲の右端。含まない。", "target": "終点。"}),
+    ("add_range_to_range", "[from_left, from_right) のどの頂点からでも [to_left, to_right) の好きな頂点へ移動できるようにする。", {"from_left": "始点の範囲の左端。", "from_right": "始点の範囲の右端。含まない。", "to_left": "終点の範囲の左端。", "to_right": "終点の範囲の右端。含まない。"}),
+):
+    API_DETAILS_BY_SYMBOL[(_range_graph, "RangeEdgeGraph", _method)] = {
+        "description": _description, "returnFormat": "None",
+        "returnDescription": "graph を更新する。逆方向の辺は追加しない。",
+        "argumentDescriptions": {**_arguments, "cost": "1回の移動にかかる費用。"},
+    }
+API_DETAILS_BY_SYMBOL[(_range_graph, "RangeEdgeGraph", "original_path")] = {
+    "description": "復元した経路から補助頂点を取り除く。",
+    "argumentDescriptions": {"path": "graph 上の頂点番号を通過順に並べた列。"},
+    "returnFormat": "list[int]",
+    "returnDescription": "元の頂点だけを順序と重複を保って並べた新しいリスト。空の経路なら空リスト。範囲外の頂点番号には IndexError。",
+}
+
+for _path, _cls, _length in (
+    (_euler, "EulerTour", "往復列の長さ。頂点数 N、木の本数 C に対して 2N - C。"),
+    (_subtree, "SubtreeIndex", "全頂点の数。森のときはすべての成分の合計。"),
+    (_range_graph, "RangeEdgeGraph", "補助頂点を含む現在の頂点数。元の頂点数は g.n。"),
+):
+    API_DETAILS_BY_SYMBOL[(_path, _cls, "__len__")] = {
+        "description": "len で長さを取得する。", "returnFormat": "int", "returnDescription": _length,
+    }
+for _method, _returns in (
+    ("__str__", "order と同じ順に頂点番号を並べた文字列。"),
+    ("__repr__", "SubtreeIndex(order=...) の形式で訪問順を示す文字列。"),
+):
+    API_DETAILS_BY_SYMBOL[(_subtree, "SubtreeIndex", _method)] = {
+        "description": "深さ優先順に頂点番号を表示する。", "returnFormat": "str", "returnDescription": _returns,
     }
 
 _diff_module = "shortest_path/DifferenceConstraints.py"

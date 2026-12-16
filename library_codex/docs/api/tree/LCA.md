@@ -5,13 +5,13 @@ instanceを直接呼んで最近共通祖先を求めるLCA。
 
 - 計算量の目安: 構築 O(N)、query O(1)
 - source: [`tree/LCA.py`](../../../tree/LCA.py)
-- 公開API: function 0、class 1、method/property 4（Python protocol 1を含む）
+- 公開API: function 0、class 1、method/property 6（Python protocol 1を含む）
 
 ## できること
 
-- lca = LCA(edge, root) と構築し、lca(u, v)で最近共通祖先を取得できる。
-- dis(u, v)で2頂点間の辺数距離を取得できる。
-- 森にも対応し、異なる連結成分の2頂点には-1を返す。
+- 木や森で最小共通祖先と2頂点間の辺数を求める。
+- 祖先関係を判定し、部分木を深さ優先順の半開区間で取り出す。
+- 経路上にある頂点の判定と、2本の経路の共通部分の取得ができる。
 
 ## Import
 
@@ -21,17 +21,19 @@ from library_codex.tree.LCA import LCA
 
 ## Class `LCA`
 
-Euler tourとRMQでLCAをO(1)で返す。
+木や森で祖先・部分木・経路の共通部分を調べる。
 
 - constructor: [`LCA(edge, root=0)`](../../../tree/LCA.py#L11)
-- 引数: `edge`: 各頂点の隣接頂点を並べた隣接リスト。<br>`root`: 最初に根とする頂点番号。省略時: `0`
+- 引数: `edge`: 木または森の隣接リスト。重み付きでも距離は辺数で数える。<br>`root`: 最初の木の根。残りの成分では最小番号の頂点が根になる。省略時: `0`
 - 返り値: `LCA` instance
 - 計算量: 構築 O(N)
-- 作成後: 木または森を前処理する。直接呼出しで最小共通祖先、disで辺数距離を取得できる。
+- 作成後: tree(u, v) で最小共通祖先、tree.dis(u, v) で距離、tree.subtree(v) で部分木の区間を取得できる。
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
-| [`__call__(u, v)`](../../../tree/LCA.py#L20) | method | uとvのLCAを返す。異なる連結成分なら-1。O(1)。 | `u`: 頂点番号<br>`v`: 頂点番号 | int — uとvの最小共通祖先の頂点番号。異なる連結成分なら-1。 | O(1) |
+| [`__call__(u, v)`](../../../tree/LCA.py#L20) | method | u と v の共通の祖先のうち、最も深い頂点を求める。 | `u`: 頂点番号<br>`v`: 頂点番号 | int — uとvの最小共通祖先の頂点番号。異なる連結成分なら-1。 | O(1) |
 | [`dis(u, v)`](../../../tree/LCA.py#L24) | method | uからvまでの単純路に含まれる辺数を返す。 | `u`: 頂点番号<br>`v`: 頂点番号 | int — 辺数距離。同じ頂点なら0、異なる連結成分なら-1。 | O(1) |
-| [`on_path(vertex, first, second)`](../../../tree/LCA.py#L28) | method | vertex が first と second を結ぶ閉 path 上にあるか判定する。 | `vertex`: 調べる頂点。<br>`first`: path の一端。<br>`second`: path の他端。 | bool — 三頂点が同じ木にあり、vertex が両端を含む path 上なら True。 | O(1) |
-| [`path_intersection(first, second, third, fourth)`](../../../tree/LCA.py#L36) | method | 二つの閉 path の共通部分を求める。木上なので空でなければ共通部分も一つの path になる。 | `first`: 一つ目の path の一端。<br>`second`: 一つ目の他端。<br>`third`: 二つ目の path の一端。<br>`fourth`: 二つ目の他端。 | tuple[int, int] \| None — 交差しなければ None。交差すれば共通 path の二端点 (u, v)。一点だけ共有する場合は u == v。端点の順序は規定しない。 | O(1) |
+| [`is_ancestor(u, v)`](../../../tree/LCA.py#L28) | method | u が v の祖先か調べる。 | `u`: 祖先の候補。<br>`v`: 子孫の候補。 | bool — u の部分木に v があれば True。自分自身も含み、別の木なら False。 | O(1) |
+| [`subtree(v, edge=False)`](../../../tree/LCA.py#L32) | method | 深さ優先で初めて訪れた順に頂点を一度ずつ並べ、v の部分木の範囲を求める。 | `v`: 部分木の根。<br>`edge`: True のとき、辺の値を子の位置に置くため先頭の v を除く。省略時: `False` | tuple[int, int] — 半開区間 [l, r) の両端。r - l は部分木の頂点数。edge=True なら部分木内の辺数で、葉では l == r。 | O(1) |
+| [`on_path(vertex, first, second)`](../../../tree/LCA.py#L39) | method | first から second へ進むときに vertex を通るか調べる。 | `vertex`: 調べる頂点。<br>`first`: 経路の一端。<br>`second`: 経路の他端。 | bool — 3頂点が同じ木にあり、vertex が両端を含む経路上なら True。 | O(1) |
+| [`path_intersection(first, second, third, fourth)`](../../../tree/LCA.py#L52) | method | first と second を結ぶ経路のうち、third と fourth を結ぶ経路と重なる部分を求める。 | `first`: 1本目の一端。<br>`second`: 1本目の他端。<br>`third`: 2本目の一端。<br>`fourth`: 2本目の他端。 | tuple[int, int] \| None — 共通部分の両端 (u, v)。順序は不定。1頂点だけなら (v, v)、交わらない場合や成分が異なる場合は None。 | O(1) |

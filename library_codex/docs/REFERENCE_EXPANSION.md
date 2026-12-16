@@ -9,13 +9,15 @@
 
 ## 分野別の比較
 
-2026-12-17に[qandori/cp-libraryの参照版](https://github.com/qandori/cp-library/tree/141ca313d713abb95bab42e5a6362bc30497f977)（[CC0-1.0](https://github.com/qandori/cp-library/blob/141ca313d713abb95bab42e5a6362bc30497f977/LICENSE)）で確認した差。[PyPyでの比較](PALINDROME_THRESHOLD_BENCHMARK.md)は文字列と静的な列の2件。木は調査のみ。
+2026-12-17に[qandori/cp-libraryの参照版](https://github.com/qandori/cp-library/tree/141ca313d713abb95bab42e5a6362bc30497f977)（[CC0-1.0](https://github.com/qandori/cp-library/blob/141ca313d713abb95bab42e5a6362bc30497f977/LICENSE)）で確認した差。PyPyでの比較：[文字列と静的な列](PALINDROME_THRESHOLD_BENCHMARK.md)・[木と区間辺](TREE_INDEX_BENCHMARK.md)。
 
 | 分野・参照ファイル | 手元の実装 | 判断と次の検証 |
 | --- | --- | --- |
 | 文字列 `string/double_ended_eertree.hpp` | [DequePalindromicTree](../string/DequePalindromicTree.py) | 既存の3値の返り値を維持し、リンクの深さを加減する `palindrome_count` を追加。総出現回数を毎回計算し直すより速く、出現の管理とリンクの参照数は1本の配列にまとめられる。 |
 | 静的な列 `data_structure/static_threshold_search.hpp` | [StaticThresholdSearch](../range_query/StaticThresholdSearch.py) | 更新不要なら16要素ごとの極値だけを木で管理する。左右両方向を同じ木で検索でき、比較条件は構築時と検索時に指定する。更新する場合は引き続きSegTreeを使う。 |
-| 木 `tree/lca.hpp` | [LCA](../tree/LCA.py)・[EulerTour](../tree/EulerTour.py) | 祖先判定は `lca(u, v) == u` で可能。部分木区間は行きがけ順と往復のEuler列で添字が違うため、同名の操作を増やす前に添字の対応を確認する。 |
+| 木 `tree/lca.hpp` | [LCA](../tree/LCA.py)・[EulerTour](../tree/EulerTour.py) | 祖先判定と行きがけ順の部分木区間を追加。往復列の出入りの時刻を流用し、行きがけ順専用の配列は持たない。 |
+| 親配列 `tree/subtree_index.hpp` | [SubtreeIndex](../tree_query/SubtreeIndex.py) | 距離や経路が不要なら親配列から直接構築。根が複数の森にも対応し、子・兄弟リンクと結果の配列を兼用する。 |
+| 区間辺 `graph/range_edge_graph.hpp` | [RangeEdgeGraph](../graph/RangeEdgeGraph.py) | 元の頂点だけに戻す original_path を追加。補助頂点の番号は固定せず、区間間の辺に必要な中継頂点を最大1個に抑える。 |
 
 ## 初回調査の参照版（2026-11-16）
 

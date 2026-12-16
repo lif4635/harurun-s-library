@@ -1,0 +1,1281 @@
+{
+  "baseline": "56bbcd3768ec97aeada3aa764aa94198c65bb853",
+  "revision": "working",
+  "command": [
+    "/home/harurun/.pyenv/versions/pypy3.10-7.3.16/bin/pypy3",
+    "library_codex/benchmarks/compare_tree_indices.py",
+    "--repeat",
+    "5",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/tree-indices.json"
+  ],
+  "python": "3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "seed": 261217,
+  "affinity": "pid 614's current affinity list: 0-15",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "scriptSha256": "5ae9c21dcfa166c4520b922226029f46ece757100e95dde75b84f05dbf47277f",
+  "sources": {
+    "old:range_query/StaticRMQ": "class StaticRMQ:\n    __slots__ = (\n        \"n\", \"block_size\", \"block_shift\", \"block_mask\", \"values\", \"masks\",\n        \"prefix_min\", \"suffix_min\", \"table\"\n    )\n\n    def __init__(self, values):\n        values = list(values)\n        n = len(values)\n        logn = max(1, n.bit_length())\n        block_size = 1 << (logn - 1).bit_length()\n        block_shift = block_size.bit_length() - 1\n        masks = [0] * n\n        prefix_min = [0] * n\n        suffix_min = [0] * n\n        block_min = []\n\n        for left in range(0, n, block_size):\n            right = min(left + block_size, n)\n            mask = 0\n            best = left\n            for i in range(left, right):\n                x = values[i]\n                while mask:\n                    top = mask.bit_length() - 1\n                    if values[left + top] <= x:\n                        break\n                    mask ^= 1 << top\n                mask |= 1 << (i - left)\n                masks[i] = mask\n                if values[i] < values[best]:\n                    best = i\n                prefix_min[i] = best\n            block_min.append(best)\n            best = right - 1\n            for i in range(right - 1, left - 1, -1):\n                if values[i] <= values[best]:\n                    best = i\n                suffix_min[i] = best\n\n        table = []\n        if block_min:\n            table.append(block_min)\n            width = 2\n            while width <= len(block_min):\n                half = width >> 1\n                prev = table[-1]\n                cur = [0] * (len(block_min) - width + 1)\n                for i in range(len(cur)):\n                    x = prev[i]\n                    y = prev[i + half]\n                    cur[i] = x if values[x] <= values[y] else y\n                table.append(cur)\n                width <<= 1\n\n        self.n = n\n        self.block_size = block_size\n        self.block_shift = block_shift\n        self.block_mask = block_size - 1\n        self.values = values\n        self.masks = masks\n        self.prefix_min = prefix_min\n        self.suffix_min = suffix_min\n        self.table = table\n\n    def _small_argmin(self, l, r):\n        base = l >> self.block_shift << self.block_shift\n        mask = self.masks[r - 1] & ~((1 << (l & self.block_mask)) - 1)\n        return base + ((mask & -mask).bit_length() - 1)\n\n    def argmin(self, l, r):\n        assert 0 <= l < r <= self.n\n        shift = self.block_shift\n        left_block = l >> shift\n        right_block = (r - 1) >> shift\n        if left_block == right_block:\n            return self._small_argmin(l, r)\n\n        best = self.suffix_min[l]\n\n        first = left_block + 1\n        last = right_block\n        if first < last:\n            level = (last - first).bit_length() - 1\n            width = 1 << level\n            table = self.table[level]\n            x = table[first]\n            y = table[last - width]\n            middle = x if self.values[x] <= self.values[y] else y\n            if self.values[middle] < self.values[best]:\n                best = middle\n\n        right = self.prefix_min[r - 1]\n        if self.values[right] < self.values[best]:\n            best = right\n        return best\n\n    def query(self, l, r):\n        return self.values[self.argmin(l, r)]\n\n    prod = query\n\n    def __len__(self):\n        return self.n\n",
+    "old:tree/EulerTour": "\"\"\"木のEuler tour順と部分木区間を構築する。\"\"\"\n\nfrom library_codex.range_query.StaticRMQ import StaticRMQ\n\ndef _edge(entry):\n    if isinstance(entry, int):\n        return entry, 1\n    return entry[0], entry[1]\n\nclass EulerTour:\n    __slots__ = (\n        \"n\",\n        \"down\",\n        \"up\",\n        \"parent\",\n        \"depth\",\n        \"component\",\n        \"tour\",\n        \"tour_depth\",\n        \"rmq\",\n    )\n\n    def __init__(self, tree, root=0):\n        n = len(tree)\n        if n == 0:\n            self.n = 0\n            self.down = []\n            self.up = []\n            self.parent = []\n            self.depth = []\n            self.component = []\n            self.tour = []\n            self.tour_depth = []\n            self.rmq = None\n            return\n        if not 0 <= root < n:\n            raise IndexError(\"root is out of range\")\n        down = [-1] * n\n        up = [-1] * n\n        parent = [-2] * n\n        depth = [0] * n\n        component = [-1] * n\n        tour = []\n        tour_depth = []\n        starts = [root]\n        starts.extend(node for node in range(n) if node != root)\n        component_id = 0\n        for start in starts:\n            if parent[start] != -2:\n                continue\n            parent[start] = -1\n            component[start] = component_id\n            down[start] = len(tour)\n            tour.append(start)\n            tour_depth.append(0)\n            stack = [[start, -1, 0]]\n            while stack:\n                node, par, index = stack[-1]\n                if index == len(tree[node]):\n                    up[node] = len(tour)\n                    stack.pop()\n                    if par >= 0:\n                        tour.append(par)\n                        tour_depth.append(depth[par])\n                    continue\n                entry = tree[node][index]\n                stack[-1][2] = index + 1\n                other, _ = _edge(entry)\n                if other == par:\n                    continue\n                if not 0 <= other < n or parent[other] != -2:\n                    raise ValueError(\"graph must be a forest\")\n                parent[other] = node\n                depth[other] = depth[node] + 1\n                component[other] = component_id\n                down[other] = len(tour)\n                tour.append(other)\n                tour_depth.append(depth[other])\n                stack.append([other, node, 0])\n            component_id += 1\n        self.n = n\n        self.down = down\n        self.up = up\n        self.parent = parent\n        self.depth = depth\n        self.component = component\n        self.tour = tour\n        self.tour_depth = tour_depth\n        self.rmq = StaticRMQ(\n            [(tour_depth[index], tour[index]) for index in range(len(tour))]\n        )\n\n    def idx(self, node):\n        return self.down[node], self.up[node]\n\n    def lca(self, first, second):\n        if self.component[first] != self.component[second]:\n            return -1\n        left = self.down[first]\n        right = self.down[second]\n        if left > right:\n            left, right = right, left\n        return self.rmq.query(left, right + 1)[1]\n\n    def distance(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return -1\n        return (\n            self.depth[first]\n            + self.depth[second]\n            - (self.depth[ancestor] << 1)\n        )\n\n    dist = distance\n\n    def node_intervals(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return []\n        return [\n            (self.down[ancestor], self.down[first] + 1),\n            (self.down[ancestor] + 1, self.down[second] + 1),\n        ]\n\n    node_query = node_intervals\n\n    def edge_intervals(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return []\n        left = self.down[ancestor] + 1\n        return [(left, self.down[first] + 1), (left, self.down[second] + 1)]\n\n    edge_query = edge_intervals\n\n    def subtree_interval(self, node):\n        return self.down[node], self.up[node]\n\n    subtree_query = subtree_interval\n\n    def __len__(self):\n        return len(self.tour)\n\n",
+    "old:tree/LCA": "\"\"\"木または森の2頂点に対するLCAと距離を取得する。\"\"\"\n\nfrom library_codex.tree.EulerTour import EulerTour\n\n\nclass LCA:\n    \"\"\"Euler tourとRMQでLCAをO(1)で返す。\"\"\"\n\n    __slots__ = (\"n\", \"parent\", \"depth\", \"component\", \"_euler\")\n\n    def __init__(self, edge, root=0):\n        \"\"\"Euler tourとRMQを構築する。O(N)。\"\"\"\n        euler = EulerTour(edge, root)\n        self.n = euler.n\n        self.parent = euler.parent\n        self.depth = euler.depth\n        self.component = euler.component\n        self._euler = euler\n\n    def __call__(self, u, v):\n        \"\"\"uとvのLCAを返す。異なる連結成分なら-1。O(1)。\"\"\"\n        return self._euler.lca(u, v)\n\n    def dis(self, u, v):\n        \"\"\"uとvの辺数距離を返す。異なる連結成分なら-1。O(1)。\"\"\"\n        return self._euler.distance(u, v)\n\n    def on_path(self, vertex, first, second):\n        \"\"\"Return whether ``vertex`` lies on the closed first--second path.\"\"\"\n        distance = self.dis(first, second)\n        return (\n            distance >= 0\n            and self.dis(first, vertex) + self.dis(vertex, second) == distance\n        )\n\n    def path_intersection(self, first, second, third, fourth):\n        \"\"\"Return endpoints of two closed paths' intersection, or ``None``.\"\"\"\n        if (\n            self.component[first] != self.component[second]\n            or self.component[third] != self.component[fourth]\n            or self.component[first] != self.component[third]\n        ):\n            return None\n        vertices = [first, second, third, fourth]\n        candidates = set(vertices)\n        for i in range(4):\n            for j in range(i):\n                candidates.add(self(vertices[i], vertices[j]))\n        common = [\n            vertex for vertex in candidates\n            if self.on_path(vertex, first, second)\n            and self.on_path(vertex, third, fourth)\n        ]\n        if not common:\n            return None\n        endpoint_first = common[0]\n        endpoint_second = common[0]\n        best = 0\n        for i, vertex in enumerate(common):\n            for other in common[:i]:\n                distance = self.dis(vertex, other)\n                if distance > best:\n                    best = distance\n                    endpoint_first = vertex\n                    endpoint_second = other\n        return endpoint_first, endpoint_second\n",
+    "new:range_query/StaticRMQ": "class StaticRMQ:\n    __slots__ = (\n        \"n\", \"block_size\", \"block_shift\", \"block_mask\", \"values\", \"masks\",\n        \"prefix_min\", \"suffix_min\", \"table\"\n    )\n\n    def __init__(self, values):\n        values = list(values)\n        n = len(values)\n        logn = max(1, n.bit_length())\n        block_size = 1 << (logn - 1).bit_length()\n        block_shift = block_size.bit_length() - 1\n        masks = [0] * n\n        prefix_min = [0] * n\n        suffix_min = [0] * n\n        block_min = []\n\n        for left in range(0, n, block_size):\n            right = min(left + block_size, n)\n            mask = 0\n            best = left\n            for i in range(left, right):\n                x = values[i]\n                while mask:\n                    top = mask.bit_length() - 1\n                    if values[left + top] <= x:\n                        break\n                    mask ^= 1 << top\n                mask |= 1 << (i - left)\n                masks[i] = mask\n                if values[i] < values[best]:\n                    best = i\n                prefix_min[i] = best\n            block_min.append(best)\n            best = right - 1\n            for i in range(right - 1, left - 1, -1):\n                if values[i] <= values[best]:\n                    best = i\n                suffix_min[i] = best\n\n        table = []\n        if block_min:\n            table.append(block_min)\n            width = 2\n            while width <= len(block_min):\n                half = width >> 1\n                prev = table[-1]\n                cur = [0] * (len(block_min) - width + 1)\n                for i in range(len(cur)):\n                    x = prev[i]\n                    y = prev[i + half]\n                    cur[i] = x if values[x] <= values[y] else y\n                table.append(cur)\n                width <<= 1\n\n        self.n = n\n        self.block_size = block_size\n        self.block_shift = block_shift\n        self.block_mask = block_size - 1\n        self.values = values\n        self.masks = masks\n        self.prefix_min = prefix_min\n        self.suffix_min = suffix_min\n        self.table = table\n\n    def _small_argmin(self, l, r):\n        base = l >> self.block_shift << self.block_shift\n        mask = self.masks[r - 1] & ~((1 << (l & self.block_mask)) - 1)\n        return base + ((mask & -mask).bit_length() - 1)\n\n    def argmin(self, l, r):\n        assert 0 <= l < r <= self.n\n        shift = self.block_shift\n        left_block = l >> shift\n        right_block = (r - 1) >> shift\n        if left_block == right_block:\n            return self._small_argmin(l, r)\n\n        best = self.suffix_min[l]\n\n        first = left_block + 1\n        last = right_block\n        if first < last:\n            level = (last - first).bit_length() - 1\n            width = 1 << level\n            table = self.table[level]\n            x = table[first]\n            y = table[last - width]\n            middle = x if self.values[x] <= self.values[y] else y\n            if self.values[middle] < self.values[best]:\n                best = middle\n\n        right = self.prefix_min[r - 1]\n        if self.values[right] < self.values[best]:\n            best = right\n        return best\n\n    def query(self, l, r):\n        return self.values[self.argmin(l, r)]\n\n    prod = query\n\n    def __len__(self):\n        return self.n\n",
+    "new:tree/EulerTour": "\"\"\"木のEuler tour順と部分木区間を構築する。\"\"\"\n\nfrom library_codex.range_query.StaticRMQ import StaticRMQ\n\ndef _edge(entry):\n    if isinstance(entry, int):\n        return entry, 1\n    return entry[0], entry[1]\n\nclass EulerTour:\n    __slots__ = (\n        \"n\",\n        \"down\",\n        \"up\",\n        \"parent\",\n        \"depth\",\n        \"component\",\n        \"tour\",\n        \"tour_depth\",\n        \"rmq\",\n    )\n\n    def __init__(self, tree, root=0):\n        n = len(tree)\n        if n == 0:\n            self.n = 0\n            self.down = []\n            self.up = []\n            self.parent = []\n            self.depth = []\n            self.component = []\n            self.tour = []\n            self.tour_depth = []\n            self.rmq = None\n            return\n        if not 0 <= root < n:\n            raise IndexError(\"root is out of range\")\n        down = [-1] * n\n        up = [-1] * n\n        parent = [-2] * n\n        depth = [0] * n\n        component = [-1] * n\n        tour = []\n        tour_depth = []\n        starts = [root]\n        starts.extend(node for node in range(n) if node != root)\n        component_id = 0\n        for start in starts:\n            if parent[start] != -2:\n                continue\n            parent[start] = -1\n            component[start] = component_id\n            down[start] = len(tour)\n            tour.append(start)\n            tour_depth.append(0)\n            stack = [[start, -1, 0]]\n            while stack:\n                node, par, index = stack[-1]\n                if index == len(tree[node]):\n                    up[node] = len(tour)\n                    stack.pop()\n                    if par >= 0:\n                        tour.append(par)\n                        tour_depth.append(depth[par])\n                    continue\n                entry = tree[node][index]\n                stack[-1][2] = index + 1\n                other, _ = _edge(entry)\n                if other == par:\n                    continue\n                if not 0 <= other < n or parent[other] != -2:\n                    raise ValueError(\"graph must be a forest\")\n                parent[other] = node\n                depth[other] = depth[node] + 1\n                component[other] = component_id\n                down[other] = len(tour)\n                tour.append(other)\n                tour_depth.append(depth[other])\n                stack.append([other, node, 0])\n            component_id += 1\n        self.n = n\n        self.down = down\n        self.up = up\n        self.parent = parent\n        self.depth = depth\n        self.component = component\n        self.tour = tour\n        self.tour_depth = tour_depth\n        self.rmq = StaticRMQ(tour_depth)\n\n    def idx(self, node):\n        return self.down[node], self.up[node]\n\n    def lca(self, first, second):\n        if self.component[first] != self.component[second]:\n            return -1\n        left = self.down[first]\n        right = self.down[second]\n        if left > right:\n            left, right = right, left\n        return self.tour[self.rmq.argmin(left, right + 1)]\n\n    def distance(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return -1\n        return (\n            self.depth[first]\n            + self.depth[second]\n            - (self.depth[ancestor] << 1)\n        )\n\n    dist = distance\n\n    def node_intervals(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return []\n        return [\n            (self.down[ancestor], self.down[first] + 1),\n            (self.down[ancestor] + 1, self.down[second] + 1),\n        ]\n\n    node_query = node_intervals\n\n    def edge_intervals(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return []\n        left = self.down[ancestor] + 1\n        return [(left, self.down[first] + 1), (left, self.down[second] + 1)]\n\n    edge_query = edge_intervals\n\n    def subtree_interval(self, node):\n        return self.down[node], self.up[node]\n\n    subtree_query = subtree_interval\n\n    def __len__(self):\n        return len(self.tour)\n\n",
+    "new:tree/LCA": "\"\"\"木または森の2頂点に対するLCAと距離を取得する。\"\"\"\n\nfrom library_codex.tree.EulerTour import EulerTour\n\n\nclass LCA:\n    \"\"\"Euler tourとRMQでLCAをO(1)で返す。\"\"\"\n\n    __slots__ = (\"n\", \"parent\", \"depth\", \"component\", \"_euler\")\n\n    def __init__(self, edge, root=0):\n        \"\"\"Euler tourとRMQを構築する。O(N)。\"\"\"\n        euler = EulerTour(edge, root)\n        self.n = euler.n\n        self.parent = euler.parent\n        self.depth = euler.depth\n        self.component = euler.component\n        self._euler = euler\n\n    def __call__(self, u, v):\n        \"\"\"uとvのLCAを返す。異なる連結成分なら-1。O(1)。\"\"\"\n        return self._euler.lca(u, v)\n\n    def dis(self, u, v):\n        \"\"\"uとvの辺数距離を返す。異なる連結成分なら-1。O(1)。\"\"\"\n        return self._euler.distance(u, v)\n\n    def is_ancestor(self, u, v):\n        euler = self._euler\n        return euler.down[u] <= euler.down[v] < euler.up[u]\n\n    def subtree(self, v, edge=False):\n        euler = self._euler\n        start = euler.down[v]\n        left = (start + self.depth[v] + self.component[v]) >> 1\n        size = (euler.up[v] - start + 1) >> 1\n        return left + edge, left + size\n\n    def on_path(self, vertex, first, second):\n        euler = self._euler\n        if self.component[first] != self.component[second]:\n            return False\n        down = euler.down\n        l = down[vertex]\n        r = euler.up[vertex]\n        a = l <= down[first] < r\n        b = l <= down[second] < r\n        if a != b:\n            return True\n        return a and euler.lca(first, second) == vertex\n\n    def path_intersection(self, first, second, third, fourth):\n        component = self.component\n        if not component[first] == component[second] == component[third] == component[fourth]:\n            return None\n        lca = self._euler.lca\n        root = lca(first, second)\n        a = root ^ lca(first, third) ^ lca(second, third)\n        b = root ^ lca(first, fourth) ^ lca(second, fourth)\n        if a == b and not self.on_path(a, third, fourth):\n            return None\n        return a, b\n",
+    "hld:tree/HeavyLightDecomposition": "class HeavyLightDecomposition:\n    __slots__ = (\"n\", \"parent\", \"depth\", \"size\", \"head\", \"tin\", \"tout\", \"rev\")\n\n    def __init__(self, edge, root=0):\n        n = len(edge)\n        assert 0 <= root < n\n\n        parent = [-1] * n\n        depth = [0] * n\n        order = [root]\n        for u in order:\n            for v in edge[u]:\n                if v != parent[u]:\n                    parent[v] = u\n                    depth[v] = depth[u] + 1\n                    order.append(v)\n\n        size = [1] * n\n        heavy = [-1] * n\n        for u in reversed(order):\n            best = 0\n            for v in edge[u]:\n                if parent[v] == u:\n                    sv = size[v]\n                    size[u] += sv\n                    if sv > best:\n                        best = sv\n                        heavy[u] = v\n\n        head = [0] * n\n        tin = [0] * n\n        rev = [0] * n\n        stack = [(root, root)]\n        timer = 0\n        while stack:\n            u, h = stack.pop()\n            while u != -1:\n                head[u] = h\n                tin[u] = timer\n                rev[timer] = u\n                timer += 1\n                hu = heavy[u]\n                for v in edge[u]:\n                    if parent[v] == u and v != hu:\n                        stack.append((v, v))\n                u = hu\n\n        self.n = n\n        self.parent = parent\n        self.depth = depth\n        self.size = size\n        self.head = head\n        self.tin = tin\n        self.tout = [tin[v] + size[v] for v in range(n)]\n        self.rev = rev\n\n    def lca(self, u, v):\n        parent = self.parent\n        depth = self.depth\n        head = self.head\n        while head[u] != head[v]:\n            if depth[head[u]] > depth[head[v]]:\n                u = parent[head[u]]\n            else:\n                v = parent[head[v]]\n        return u if depth[u] < depth[v] else v\n\n    def dist(self, u, v):\n        w = self.lca(u, v)\n        return self.depth[u] + self.depth[v] - (self.depth[w] << 1)\n\n    def kth_ancestor(self, v, k):\n        if k < 0 or self.depth[v] < k:\n            return -1\n        parent = self.parent\n        depth = self.depth\n        head = self.head\n        tin = self.tin\n        while depth[v] - depth[head[v]] < k:\n            k -= depth[v] - depth[head[v]] + 1\n            v = parent[head[v]]\n        return self.rev[tin[v] - k]\n\n    def jump(self, u, v, k):\n        w = self.lca(u, v)\n        up = self.depth[u] - self.depth[w]\n        distance = up + self.depth[v] - self.depth[w]\n        if k < 0 or distance < k:\n            return -1\n        if k <= up:\n            return self.kth_ancestor(u, k)\n        return self.kth_ancestor(v, distance - k)\n\n    def next_on_path(self, u, v):\n        if u == v:\n            return -1\n        return self.jump(u, v, 1)\n\n    nxt = next_on_path\n\n    def vertices_on_path(self, u, v):\n        distance = self.dist(u, v)\n        return [self.jump(u, v, k) for k in range(distance + 1)]\n\n    def subtree(self, v, edge=False):\n        return self.tin[v] + edge, self.tout[v]\n\n    def path(self, u, v, edge=False):\n        res = []\n        parent = self.parent\n        depth = self.depth\n        head = self.head\n        tin = self.tin\n        while head[u] != head[v]:\n            if depth[head[u]] > depth[head[v]]:\n                res.append((tin[head[u]], tin[u] + 1))\n                u = parent[head[u]]\n            else:\n                res.append((tin[head[v]], tin[v] + 1))\n                v = parent[head[v]]\n        if depth[u] > depth[v]:\n            l, r = tin[v] + edge, tin[u] + 1\n        else:\n            l, r = tin[u] + edge, tin[v] + 1\n        if l < r:\n            res.append((l, r))\n        return res\n\n    def path_ordered(self, u, v, edge=False):\n        up = []\n        down = []\n        parent = self.parent\n        depth = self.depth\n        head = self.head\n        tin = self.tin\n        while head[u] != head[v]:\n            if depth[head[u]] > depth[head[v]]:\n                up.append((tin[head[u]], tin[u] + 1, True))\n                u = parent[head[u]]\n            else:\n                down.append((tin[head[v]], tin[v] + 1, False))\n                v = parent[head[v]]\n        if depth[u] > depth[v]:\n            l, r = tin[v] + edge, tin[u] + 1\n            if l < r:\n                up.append((l, r, True))\n        else:\n            l, r = tin[u] + edge, tin[v] + 1\n            if l < r:\n                down.append((l, r, False))\n        up.extend(reversed(down))\n        return up\n\n    def index(self, v):\n        return self.tin[v]\n\n    def vertex(self, i):\n        return self.rev[i]\n\n\nHLD = HeavyLightDecomposition\n",
+    "index:tree_query/SubtreeIndex": "\"\"\"親配列から木や森を深さ優先順に並べ、各部分木を半開区間で表す。\"\"\"\n\n\nclass SubtreeIndex:\n    \"\"\"部分木の頂点や辺の区間を取り出し、祖先関係を判定する。\"\"\"\n\n    __slots__ = (\"tin\", \"tout\", \"order\")\n\n    def __init__(self, parents):\n        \"\"\"根の親を-1とする親配列から、根と各頂点の子を番号順にたどる。\"\"\"\n        n = len(parents)\n        tin = [-1] * (n + 1)\n        tout = [-1] * n\n        for v in range(n - 1, -1, -1):\n            p = parents[v]\n            if p < -1 or p >= n:\n                raise ValueError(\"parent is out of range\")\n            tout[v] = tin[p]\n            tin[p] = v\n\n        order = [0] * n\n        v = tin.pop()\n        i = 0\n        while v != -1:\n            child = tin[v]\n            tin[v] = i\n            order[i] = v\n            i += 1\n            if child != -1:\n                v = child\n                continue\n            while v != -1:\n                sibling = tout[v]\n                tout[v] = i\n                if sibling != -1:\n                    v = sibling\n                    break\n                v = parents[v]\n        if i != n:\n            raise ValueError(\"parents contain a cycle\")\n        self.tin = tin\n        self.tout = tout\n        self.order = order\n\n    def subtree(self, v, edge=False):\n        \"\"\"部分木の頂点が並ぶ半開区間を返す。edge=Trueなら先頭のvを除く。\"\"\"\n        if v < 0:\n            raise IndexError(\"vertex is out of range\")\n        return self.tin[v] + edge, self.tout[v]\n\n    def is_ancestor(self, u, v):\n        \"\"\"uを根とする部分木にvが含まれるか判定する。uとvが同じならTrue。\"\"\"\n        if u < 0 or v < 0:\n            raise IndexError(\"vertex is out of range\")\n        return self.tin[u] <= self.tin[v] < self.tout[u]\n\n    def __len__(self):\n        return len(self.order)\n\n    def tolist(self):\n        \"\"\"深さ優先順に並べた頂点番号の配列を複製して返す。\"\"\"\n        return self.order.copy()\n\n    def __str__(self):\n        return str(self.order)\n\n    def __repr__(self):\n        return f\"SubtreeIndex(order={self.order})\"\n",
+    "old:graph/RangeEdgeGraph": "\"\"\"頂点から区間・区間から頂点への辺を対数個の補助辺で追加する。\"\"\"\n\nclass RangeEdgeGraph:\n    \"\"\"Directed weighted graph supporting point/range endpoint edges.\n\n    Original vertices keep IDs ``0..n-1``.  The initial segment-DAG uses\n    exactly ``3*n-2`` vertices for positive n.  A range-to-range edge allocates\n    two more vertices so that its cost is paid exactly once.\n    \"\"\"\n\n    __slots__ = (\n        \"n\", \"zero\", \"graph\", \"root\", \"left_bound\", \"right_bound\",\n        \"left_child\", \"right_child\", \"in_id\", \"out_id\"\n    )\n\n    def __init__(self, n, zero=0):\n        if n < 0:\n            raise ValueError(\"n must be nonnegative\")\n        self.n = n\n        self.zero = zero\n        if n == 0:\n            self.graph = []\n            self.root = -1\n            self.left_bound = []\n            self.right_bound = []\n            self.left_child = []\n            self.right_child = []\n            self.in_id = []\n            self.out_id = []\n            return\n        self.root = 0\n        left_bound = [0]\n        right_bound = [n]\n        left_child = [-1]\n        right_child = [-1]\n        in_id = [-1]\n        out_id = [-1]\n        next_vertex = n\n        stack = [0]\n        while stack:\n            node = stack.pop()\n            left = left_bound[node]\n            right = right_bound[node]\n            if right - left == 1:\n                in_id[node] = out_id[node] = left\n                continue\n            in_id[node] = next_vertex\n            out_id[node] = next_vertex + 1\n            next_vertex += 2\n            middle = (left + right) >> 1\n            lc = len(left_bound)\n            rc = lc + 1\n            left_child[node] = lc\n            right_child[node] = rc\n            left_bound.extend((left, middle))\n            right_bound.extend((middle, right))\n            left_child.extend((-1, -1))\n            right_child.extend((-1, -1))\n            in_id.extend((-1, -1))\n            out_id.extend((-1, -1))\n            stack.append(rc)\n            stack.append(lc)\n        graph = [[] for _ in range(next_vertex)]\n        for node in range(len(left_bound)):\n            lc = left_child[node]\n            if lc == -1:\n                continue\n            rc = right_child[node]\n            graph[in_id[node]].append((in_id[lc], zero))\n            graph[in_id[node]].append((in_id[rc], zero))\n            graph[out_id[lc]].append((out_id[node], zero))\n            graph[out_id[rc]].append((out_id[node], zero))\n        self.graph = graph\n        self.left_bound = left_bound\n        self.right_bound = right_bound\n        self.left_child = left_child\n        self.right_child = right_child\n        self.in_id = in_id\n        self.out_id = out_id\n\n    def __len__(self):\n        return len(self.graph)\n\n    def _validate_range(self, left, right):\n        if not 0 <= left <= right <= self.n:\n            raise IndexError(\"invalid half-open range\")\n\n    def _validate_vertex(self, vertex):\n        if not 0 <= vertex < self.n:\n            raise IndexError(\"original vertex out of range\")\n\n    def _cover(self, left, right, ids):\n        if left == right:\n            return []\n        result = []\n        stack = [self.root]\n        while stack:\n            node = stack.pop()\n            nl = self.left_bound[node]\n            nr = self.right_bound[node]\n            if right <= nl or nr <= left:\n                continue\n            if left <= nl and nr <= right:\n                result.append(ids[node])\n            else:\n                stack.append(self.right_child[node])\n                stack.append(self.left_child[node])\n        return result\n\n    def _new_vertex(self):\n        vertex = len(self.graph)\n        self.graph.append([])\n        return vertex\n\n    def add_point_to_point(self, source, target, cost):\n        self._validate_vertex(source)\n        self._validate_vertex(target)\n        self.graph[source].append((target, cost))\n\n    def add_point_to_range(self, source, left, right, cost):\n        self._validate_vertex(source)\n        self._validate_range(left, right)\n        for target in self._cover(left, right, self.in_id):\n            self.graph[source].append((target, cost))\n\n    def add_range_to_point(self, left, right, target, cost):\n        self._validate_range(left, right)\n        self._validate_vertex(target)\n        for source in self._cover(left, right, self.out_id):\n            self.graph[source].append((target, cost))\n\n    def add_range_to_range(self, from_left, from_right,\n                           to_left, to_right, cost):\n        self._validate_range(from_left, from_right)\n        self._validate_range(to_left, to_right)\n        if from_left == from_right or to_left == to_right:\n            return\n        bridge_in = self._new_vertex()\n        bridge_out = self._new_vertex()\n        for source in self._cover(from_left, from_right, self.out_id):\n            self.graph[source].append((bridge_in, self.zero))\n        self.graph[bridge_in].append((bridge_out, cost))\n        for target in self._cover(to_left, to_right, self.in_id):\n            self.graph[bridge_out].append((target, self.zero))\n\n    def add_edge(self, source, target, cost):\n        self.add_point_to_point(source, target, cost)\n\n",
+    "new:graph/RangeEdgeGraph": "\"\"\"区間内の全頂点を始点・終点とする同じ重みの有向辺をまとめて追加し、経路を元の頂点列に戻す。\"\"\"\n\n\nclass RangeEdgeGraph:\n    __slots__ = (\"n\", \"zero\", \"graph\")\n\n    def __init__(self, n, zero=0):\n        if n < 0:\n            raise ValueError(\"n must be nonnegative\")\n        self.n = n\n        self.zero = zero\n        if n <= 1:\n            self.graph = [[] for _ in range(n)]\n            return\n        down = n - 1\n        up = 2 * down\n        graph = [None] * (3 * n - 2)\n        graph[up + 1] = []\n        for parent in range(1, n):\n            edge = (up + parent, zero)\n            left = parent * 2\n            right = left + 1\n            graph[up + left if left < n else left - n] = [edge]\n            graph[up + right if right < n else right - n] = [edge]\n            graph[down + parent] = [\n                (down + left if left < n else left - n, zero),\n                (down + right if right < n else right - n, zero),\n            ]\n        self.graph = graph\n\n    def __len__(self):\n        return len(self.graph)\n\n    def _validate_range(self, left, right):\n        if not 0 <= left <= right <= self.n:\n            raise IndexError(\"invalid half-open range\")\n\n    def _validate_vertex(self, vertex):\n        if not 0 <= vertex < self.n:\n            raise IndexError(\"original vertex out of range\")\n\n    def _cover(self, left, right, offset):\n        if left == right:\n            return []\n        if left + 1 == right:\n            return [left]\n        n = self.n\n        if left == 0 and right == n:\n            return [offset + 1]\n        left += n\n        right += n\n        result = []\n        while left < right:\n            if left & 1:\n                result.append(left - n if left >= n else left + offset)\n                left += 1\n            if right & 1:\n                right -= 1\n                result.append(right - n if right >= n else right + offset)\n            left >>= 1\n            right >>= 1\n        return result\n\n    def original_path(self, path):\n        n = self.n\n        size = len(self.graph)\n        result = []\n        for vertex in path:\n            if not 0 <= vertex < size:\n                raise IndexError(\"vertex out of range\")\n            if vertex < n:\n                result.append(vertex)\n        return result\n\n    def add_point_to_point(self, source, target, cost):\n        self._validate_vertex(source)\n        self._validate_vertex(target)\n        self.graph[source].append((target, cost))\n\n    def add_point_to_range(self, source, left, right, cost):\n        self._validate_vertex(source)\n        self._validate_range(left, right)\n        edges = self.graph[source]\n        for target in self._cover(left, right, self.n - 1):\n            edges.append((target, cost))\n\n    def add_range_to_point(self, left, right, target, cost):\n        self._validate_range(left, right)\n        self._validate_vertex(target)\n        graph = self.graph\n        edge = (target, cost)\n        for source in self._cover(left, right, 2 * self.n - 2):\n            graph[source].append(edge)\n\n    def add_range_to_range(self, from_left, from_right,\n                           to_left, to_right, cost):\n        self._validate_range(from_left, from_right)\n        self._validate_range(to_left, to_right)\n        if from_left == from_right or to_left == to_right:\n            return\n        graph = self.graph\n        sources = self._cover(from_left, from_right, 2 * self.n - 2)\n        targets = self._cover(to_left, to_right, self.n - 1)\n        if len(sources) == 1:\n            edges = graph[sources[0]]\n            for target in targets:\n                edges.append((target, cost))\n            return\n        if len(targets) == 1:\n            edge = (targets[0], cost)\n        else:\n            edge = (len(graph), cost)\n            graph.append([(target, self.zero) for target in targets])\n        for source in sources:\n            graph[source].append(edge)\n\n    def add_edge(self, source, target, cost):\n        self.add_point_to_point(source, target, cost)\n\n"
+  },
+  "sha256": {
+    "old:range_query/StaticRMQ": "cd646b846e7dda98aa24df008469ab0a2576dda0286bff8f21bb027bc8740851",
+    "old:tree/EulerTour": "1d06cf8866614fd665770c8d70e8c27ee85416523707b9214c820edf28ebdad5",
+    "old:tree/LCA": "5790bfbc96ca05095420edaf5b6b4db7e5c8945645de9b5558e67fe3b93784e6",
+    "new:range_query/StaticRMQ": "cd646b846e7dda98aa24df008469ab0a2576dda0286bff8f21bb027bc8740851",
+    "new:tree/EulerTour": "2f929e0bab600cbeb13bec52fbd95fc37a3407810eb6cb27f9d3fbd0d490f9b2",
+    "new:tree/LCA": "0f01eab99bf75bc3a166a85f609c2092fc492c246fa8efa322d8ff0637e816bd",
+    "hld:tree/HeavyLightDecomposition": "c2583e8bff205fd6c0ce5f16149bb711642d1436226cff4fa3fdf4514fcac8c8",
+    "index:tree_query/SubtreeIndex": "ef93589bbaffab0be2697b8628f77bf0ceb66cb886b3313dfa4babc042ef11f6",
+    "old:graph/RangeEdgeGraph": "9b325af986e9c35ce6907d6e11b44d37b4d37ace212afe653238870a90c56321",
+    "new:graph/RangeEdgeGraph": "ba5ec48eba4a710fb238232c7996cf8c0ac4f17b9e94acbe8cb187081e396865"
+  },
+  "timing": "Fresh processes, serial. Peak RSS includes inputs, outputs and JIT.",
+  "cases": {
+    "lca_random": {
+      "n": 65536,
+      "q": 64000,
+      "order": [
+        "new",
+        "old",
+        "new",
+        "old",
+        "old",
+        "new",
+        "new",
+        "old",
+        "new",
+        "old"
+      ],
+      "runs": {
+        "old": [
+          {
+            "build": 0.1918012800000497,
+            "lcaAndDistance": 0.36448326100003214,
+            "ancestor": 0.16169725700001436,
+            "onPath": 1.7551627899999858,
+            "intersection": 2.661950162999915,
+            "seconds": 5.135094750999997,
+            "peakKiB": 139644,
+            "inputSha256": "26d89bf970db938b5bf210b0aa5e5e4ea0725e5719cdbaf65fa7076afab4c5a6",
+            "outputSha256": "14eae45150690b79b62841a8c1f10193b66516ee2eb39199710bc14ee78b87a9"
+          },
+          {
+            "build": 0.1735178779999842,
+            "lcaAndDistance": 0.30412344499995925,
+            "ancestor": 0.15223938899998757,
+            "onPath": 1.7008890660000588,
+            "intersection": 2.343059266999944,
+            "seconds": 4.673829044999934,
+            "peakKiB": 141332,
+            "inputSha256": "26d89bf970db938b5bf210b0aa5e5e4ea0725e5719cdbaf65fa7076afab4c5a6",
+            "outputSha256": "14eae45150690b79b62841a8c1f10193b66516ee2eb39199710bc14ee78b87a9"
+          },
+          {
+            "build": 0.18753582699991966,
+            "lcaAndDistance": 0.42690670399997543,
+            "ancestor": 0.19710815200005527,
+            "onPath": 2.01885267800003,
+            "intersection": 3.7665631630000007,
+            "seconds": 6.596966523999981,
+            "peakKiB": 139860,
+            "inputSha256": "26d89bf970db938b5bf210b0aa5e5e4ea0725e5719cdbaf65fa7076afab4c5a6",
+            "outputSha256": "14eae45150690b79b62841a8c1f10193b66516ee2eb39199710bc14ee78b87a9"
+          },
+          {
+            "build": 0.18598649699993075,
+            "lcaAndDistance": 0.3996620290000692,
+            "ancestor": 0.1922122500000114,
+            "onPath": 1.768361415999948,
+            "intersection": 2.318609447999961,
+            "seconds": 4.86483163999992,
+            "peakKiB": 139716,
+            "inputSha256": "26d89bf970db938b5bf210b0aa5e5e4ea0725e5719cdbaf65fa7076afab4c5a6",
+            "outputSha256": "14eae45150690b79b62841a8c1f10193b66516ee2eb39199710bc14ee78b87a9"
+          },
+          {
+            "build": 0.1579852679999476,
+            "lcaAndDistance": 0.320400065000058,
+            "ancestor": 0.13299132499992083,
+            "onPath": 1.5265741310000749,
+            "intersection": 2.1315883159999203,
+            "seconds": 4.269539104999922,
+            "peakKiB": 139928,
+            "inputSha256": "26d89bf970db938b5bf210b0aa5e5e4ea0725e5719cdbaf65fa7076afab4c5a6",
+            "outputSha256": "14eae45150690b79b62841a8c1f10193b66516ee2eb39199710bc14ee78b87a9"
+          }
+        ],
+        "new": [
+          {
+            "build": 0.13591663599993353,
+            "lcaAndDistance": 0.15328102800003762,
+            "ancestor": 0.010243204999937916,
+            "onPath": 0.03025090900007399,
+            "intersection": 0.10544369399997322,
+            "seconds": 0.4351354719999563,
+            "peakKiB": 103752,
+            "inputSha256": "26d89bf970db938b5bf210b0aa5e5e4ea0725e5719cdbaf65fa7076afab4c5a6",
+            "outputSha256": "14eae45150690b79b62841a8c1f10193b66516ee2eb39199710bc14ee78b87a9"
+          },
+          {
+            "build": 0.15844309599992812,
+            "lcaAndDistance": 0.15163135300008435,
+            "ancestor": 0.011634927999921274,
+            "onPath": 0.031245135000062874,
+            "intersection": 0.12178374999996322,
+            "seconds": 0.47473826199995983,
+            "peakKiB": 103832,
+            "inputSha256": "26d89bf970db938b5bf210b0aa5e5e4ea0725e5719cdbaf65fa7076afab4c5a6",
+            "outputSha256": "14eae45150690b79b62841a8c1f10193b66516ee2eb39199710bc14ee78b87a9"
+          },
+          {
+            "build": 0.14552187300000696,
+            "lcaAndDistance": 0.19006806300001244,
+            "ancestor": 0.014222842999970453,
+            "onPath": 0.035006105999968895,
+            "intersection": 0.1591736770000125,
+            "seconds": 0.5439925619999713,
+            "peakKiB": 103612,
+            "inputSha256": "26d89bf970db938b5bf210b0aa5e5e4ea0725e5719cdbaf65fa7076afab4c5a6",
+            "outputSha256": "14eae45150690b79b62841a8c1f10193b66516ee2eb39199710bc14ee78b87a9"
+          },
+          {
+            "build": 0.26957710099998167,
+            "lcaAndDistance": 0.22639696999999614,
+            "ancestor": 0.010510847999967154,
+            "onPath": 0.033005123000066305,
+            "intersection": 0.1338823419999926,
+            "seconds": 0.6733723840000039,
+            "peakKiB": 103684,
+            "inputSha256": "26d89bf970db938b5bf210b0aa5e5e4ea0725e5719cdbaf65fa7076afab4c5a6",
+            "outputSha256": "14eae45150690b79b62841a8c1f10193b66516ee2eb39199710bc14ee78b87a9"
+          },
+          {
+            "build": 0.17133506799996212,
+            "lcaAndDistance": 0.21376664299998538,
+            "ancestor": 0.014289788000041881,
+            "onPath": 0.040494440999964354,
+            "intersection": 0.15008384100008243,
+            "seconds": 0.5899697810000362,
+            "peakKiB": 103724,
+            "inputSha256": "26d89bf970db938b5bf210b0aa5e5e4ea0725e5719cdbaf65fa7076afab4c5a6",
+            "outputSha256": "14eae45150690b79b62841a8c1f10193b66516ee2eb39199710bc14ee78b87a9"
+          }
+        ]
+      },
+      "medians": {
+        "old": {
+          "build": 0.18598649699993075,
+          "lcaAndDistance": 0.36448326100003214,
+          "ancestor": 0.16169725700001436,
+          "onPath": 1.7551627899999858,
+          "intersection": 2.343059266999944,
+          "seconds": 4.86483163999992,
+          "peakKiB": 139860
+        },
+        "new": {
+          "build": 0.15844309599992812,
+          "lcaAndDistance": 0.19006806300001244,
+          "ancestor": 0.011634927999921274,
+          "onPath": 0.033005123000066305,
+          "intersection": 0.1338823419999926,
+          "seconds": 0.5439925619999713,
+          "peakKiB": 103724
+        }
+      }
+    },
+    "lca_chain": {
+      "n": 65536,
+      "q": 64000,
+      "order": [
+        "old",
+        "new",
+        "old",
+        "new",
+        "new",
+        "old",
+        "old",
+        "new",
+        "old",
+        "new"
+      ],
+      "runs": {
+        "old": [
+          {
+            "build": 0.1031426700000111,
+            "lcaAndDistance": 0.16982802500001526,
+            "ancestor": 0.07112631299992245,
+            "onPath": 0.342905801000029,
+            "intersection": 1.3150867269999935,
+            "seconds": 2.0020895359999713,
+            "peakKiB": 133908,
+            "inputSha256": "8e1fa86c6811529276a73d15d47d58b40b2de50ce50ae2616cd8cd9326c076e9",
+            "outputSha256": "9b490e236fc6f6544e694eae58376e54c827638d5add8a3b62deee10a2de7876"
+          },
+          {
+            "build": 0.15469190699991486,
+            "lcaAndDistance": 0.21589795800002776,
+            "ancestor": 0.12643630499997016,
+            "onPath": 0.4799022930000092,
+            "intersection": 1.3363695150000012,
+            "seconds": 2.313297977999923,
+            "peakKiB": 133800,
+            "inputSha256": "8e1fa86c6811529276a73d15d47d58b40b2de50ce50ae2616cd8cd9326c076e9",
+            "outputSha256": "9b490e236fc6f6544e694eae58376e54c827638d5add8a3b62deee10a2de7876"
+          },
+          {
+            "build": 0.08174383899995519,
+            "lcaAndDistance": 0.10741785900006562,
+            "ancestor": 0.06318009799997526,
+            "onPath": 0.28511972499995863,
+            "intersection": 1.2618457460000627,
+            "seconds": 1.7993072670000174,
+            "peakKiB": 134112,
+            "inputSha256": "8e1fa86c6811529276a73d15d47d58b40b2de50ce50ae2616cd8cd9326c076e9",
+            "outputSha256": "9b490e236fc6f6544e694eae58376e54c827638d5add8a3b62deee10a2de7876"
+          },
+          {
+            "build": 0.082333607999999,
+            "lcaAndDistance": 0.11484404600003018,
+            "ancestor": 0.05856915900005788,
+            "onPath": 0.3155147699999361,
+            "intersection": 1.1800892930000373,
+            "seconds": 1.7513508760000605,
+            "peakKiB": 134016,
+            "inputSha256": "8e1fa86c6811529276a73d15d47d58b40b2de50ce50ae2616cd8cd9326c076e9",
+            "outputSha256": "9b490e236fc6f6544e694eae58376e54c827638d5add8a3b62deee10a2de7876"
+          },
+          {
+            "build": 0.08755677700003162,
+            "lcaAndDistance": 0.11381149999999707,
+            "ancestor": 0.0621631650000154,
+            "onPath": 0.31643938999991406,
+            "intersection": 1.3080040890000646,
+            "seconds": 1.8879749210000227,
+            "peakKiB": 134116,
+            "inputSha256": "8e1fa86c6811529276a73d15d47d58b40b2de50ce50ae2616cd8cd9326c076e9",
+            "outputSha256": "9b490e236fc6f6544e694eae58376e54c827638d5add8a3b62deee10a2de7876"
+          }
+        ],
+        "new": [
+          {
+            "build": 0.1331190590000233,
+            "lcaAndDistance": 0.15367162200004714,
+            "ancestor": 0.014255572000024586,
+            "onPath": 0.07812704799994208,
+            "intersection": 0.10273989999996047,
+            "seconds": 0.48191320099999757,
+            "peakKiB": 112612,
+            "inputSha256": "8e1fa86c6811529276a73d15d47d58b40b2de50ce50ae2616cd8cd9326c076e9",
+            "outputSha256": "9b490e236fc6f6544e694eae58376e54c827638d5add8a3b62deee10a2de7876"
+          },
+          {
+            "build": 0.08351708999998664,
+            "lcaAndDistance": 0.0902595070000416,
+            "ancestor": 0.0089909449999368,
+            "onPath": 0.053622755999981564,
+            "intersection": 0.07370264700000462,
+            "seconds": 0.3100929449999512,
+            "peakKiB": 112708,
+            "inputSha256": "8e1fa86c6811529276a73d15d47d58b40b2de50ce50ae2616cd8cd9326c076e9",
+            "outputSha256": "9b490e236fc6f6544e694eae58376e54c827638d5add8a3b62deee10a2de7876"
+          },
+          {
+            "build": 0.08516786600000614,
+            "lcaAndDistance": 0.0802345360000345,
+            "ancestor": 0.009526352999955634,
+            "onPath": 0.05013291099999151,
+            "intersection": 0.0727571170000374,
+            "seconds": 0.2978187830000252,
+            "peakKiB": 112468,
+            "inputSha256": "8e1fa86c6811529276a73d15d47d58b40b2de50ce50ae2616cd8cd9326c076e9",
+            "outputSha256": "9b490e236fc6f6544e694eae58376e54c827638d5add8a3b62deee10a2de7876"
+          },
+          {
+            "build": 0.07430354400003125,
+            "lcaAndDistance": 0.06854511699998511,
+            "ancestor": 0.00837101199999779,
+            "onPath": 0.05439061100003073,
+            "intersection": 0.06445203800001309,
+            "seconds": 0.270062322000058,
+            "peakKiB": 112600,
+            "inputSha256": "8e1fa86c6811529276a73d15d47d58b40b2de50ce50ae2616cd8cd9326c076e9",
+            "outputSha256": "9b490e236fc6f6544e694eae58376e54c827638d5add8a3b62deee10a2de7876"
+          },
+          {
+            "build": 0.08432070599997132,
+            "lcaAndDistance": 0.0725439830000596,
+            "ancestor": 0.008816026999966198,
+            "onPath": 0.05142777300000034,
+            "intersection": 0.08034038200003124,
+            "seconds": 0.2974488710000287,
+            "peakKiB": 112560,
+            "inputSha256": "8e1fa86c6811529276a73d15d47d58b40b2de50ce50ae2616cd8cd9326c076e9",
+            "outputSha256": "9b490e236fc6f6544e694eae58376e54c827638d5add8a3b62deee10a2de7876"
+          }
+        ]
+      },
+      "medians": {
+        "old": {
+          "build": 0.08755677700003162,
+          "lcaAndDistance": 0.11484404600003018,
+          "ancestor": 0.06318009799997526,
+          "onPath": 0.31643938999991406,
+          "intersection": 1.3080040890000646,
+          "seconds": 1.8879749210000227,
+          "peakKiB": 134016
+        },
+        "new": {
+          "build": 0.08432070599997132,
+          "lcaAndDistance": 0.0802345360000345,
+          "ancestor": 0.0089909449999368,
+          "onPath": 0.053622755999981564,
+          "intersection": 0.07370264700000462,
+          "seconds": 0.2978187830000252,
+          "peakKiB": 112600
+        }
+      }
+    },
+    "subtree_random": {
+      "n": 100000,
+      "q": 100000,
+      "order": [
+        "index",
+        "hld",
+        "hld",
+        "index",
+        "index",
+        "hld",
+        "index",
+        "hld",
+        "hld",
+        "index"
+      ],
+      "runs": {
+        "hld": [
+          {
+            "build": 0.20035482700006924,
+            "queries": 0.059820565999984865,
+            "seconds": 0.2601753930000541,
+            "peakKiB": 103084,
+            "inputSha256": "251ab47b4cfe8bb5026acc402e487e5a38748e4d82a83517f2119863dfaa2584",
+            "outputSha256": "3813d6543bf8f28b1eb1053a35d14325585fcf1f5a6409d375a7defc6933133a"
+          },
+          {
+            "build": 0.2652701109999498,
+            "queries": 0.05278649500007759,
+            "seconds": 0.3180566060000274,
+            "peakKiB": 102888,
+            "inputSha256": "251ab47b4cfe8bb5026acc402e487e5a38748e4d82a83517f2119863dfaa2584",
+            "outputSha256": "3813d6543bf8f28b1eb1053a35d14325585fcf1f5a6409d375a7defc6933133a"
+          },
+          {
+            "build": 0.21247461400002976,
+            "queries": 0.0635475660000111,
+            "seconds": 0.27602218000004086,
+            "peakKiB": 102952,
+            "inputSha256": "251ab47b4cfe8bb5026acc402e487e5a38748e4d82a83517f2119863dfaa2584",
+            "outputSha256": "3813d6543bf8f28b1eb1053a35d14325585fcf1f5a6409d375a7defc6933133a"
+          },
+          {
+            "build": 0.20993382999995447,
+            "queries": 0.05620201400006408,
+            "seconds": 0.26613584400001855,
+            "peakKiB": 102768,
+            "inputSha256": "251ab47b4cfe8bb5026acc402e487e5a38748e4d82a83517f2119863dfaa2584",
+            "outputSha256": "3813d6543bf8f28b1eb1053a35d14325585fcf1f5a6409d375a7defc6933133a"
+          },
+          {
+            "build": 0.19855948299993997,
+            "queries": 0.05890626899997642,
+            "seconds": 0.2574657519999164,
+            "peakKiB": 102780,
+            "inputSha256": "251ab47b4cfe8bb5026acc402e487e5a38748e4d82a83517f2119863dfaa2584",
+            "outputSha256": "3813d6543bf8f28b1eb1053a35d14325585fcf1f5a6409d375a7defc6933133a"
+          }
+        ],
+        "index": [
+          {
+            "build": 0.03672387000005983,
+            "queries": 0.053060137999977997,
+            "seconds": 0.08978400800003783,
+            "peakKiB": 95600,
+            "inputSha256": "251ab47b4cfe8bb5026acc402e487e5a38748e4d82a83517f2119863dfaa2584",
+            "outputSha256": "3813d6543bf8f28b1eb1053a35d14325585fcf1f5a6409d375a7defc6933133a"
+          },
+          {
+            "build": 0.035635469999988345,
+            "queries": 0.06246456799999578,
+            "seconds": 0.09810003799998412,
+            "peakKiB": 95108,
+            "inputSha256": "251ab47b4cfe8bb5026acc402e487e5a38748e4d82a83517f2119863dfaa2584",
+            "outputSha256": "3813d6543bf8f28b1eb1053a35d14325585fcf1f5a6409d375a7defc6933133a"
+          },
+          {
+            "build": 0.02382297200006178,
+            "queries": 0.04564889099992797,
+            "seconds": 0.06947186299998975,
+            "peakKiB": 95608,
+            "inputSha256": "251ab47b4cfe8bb5026acc402e487e5a38748e4d82a83517f2119863dfaa2584",
+            "outputSha256": "3813d6543bf8f28b1eb1053a35d14325585fcf1f5a6409d375a7defc6933133a"
+          },
+          {
+            "build": 0.029347487999984878,
+            "queries": 0.05314381300001969,
+            "seconds": 0.08249130100000457,
+            "peakKiB": 95836,
+            "inputSha256": "251ab47b4cfe8bb5026acc402e487e5a38748e4d82a83517f2119863dfaa2584",
+            "outputSha256": "3813d6543bf8f28b1eb1053a35d14325585fcf1f5a6409d375a7defc6933133a"
+          },
+          {
+            "build": 0.019429794000075162,
+            "queries": 0.05214086099999804,
+            "seconds": 0.0715706550000732,
+            "peakKiB": 95492,
+            "inputSha256": "251ab47b4cfe8bb5026acc402e487e5a38748e4d82a83517f2119863dfaa2584",
+            "outputSha256": "3813d6543bf8f28b1eb1053a35d14325585fcf1f5a6409d375a7defc6933133a"
+          }
+        ]
+      },
+      "medians": {
+        "hld": {
+          "build": 0.20993382999995447,
+          "queries": 0.05890626899997642,
+          "seconds": 0.26613584400001855,
+          "peakKiB": 102888
+        },
+        "index": {
+          "build": 0.029347487999984878,
+          "queries": 0.053060137999977997,
+          "seconds": 0.08249130100000457,
+          "peakKiB": 95600
+        }
+      }
+    },
+    "subtree_chain": {
+      "n": 100000,
+      "q": 100000,
+      "order": [
+        "index",
+        "hld",
+        "index",
+        "hld",
+        "hld",
+        "index",
+        "hld",
+        "index",
+        "index",
+        "hld"
+      ],
+      "runs": {
+        "hld": [
+          {
+            "build": 0.05157795700006318,
+            "queries": 0.06130696799993984,
+            "seconds": 0.11288492500000302,
+            "peakKiB": 107676,
+            "inputSha256": "25dc33d854593e5ed33a53b01cd3db7931e11bc749f335bba61c251becd35154",
+            "outputSha256": "7c1d0601ca471c22c4f5a62c186648242fb42d3dd0b58dc2abd38b132c19b7fe"
+          },
+          {
+            "build": 0.05293373899996823,
+            "queries": 0.058212001000015334,
+            "seconds": 0.11114573999998356,
+            "peakKiB": 107196,
+            "inputSha256": "25dc33d854593e5ed33a53b01cd3db7931e11bc749f335bba61c251becd35154",
+            "outputSha256": "7c1d0601ca471c22c4f5a62c186648242fb42d3dd0b58dc2abd38b132c19b7fe"
+          },
+          {
+            "build": 0.04544064599997455,
+            "queries": 0.05403309200005424,
+            "seconds": 0.09947373800002879,
+            "peakKiB": 107528,
+            "inputSha256": "25dc33d854593e5ed33a53b01cd3db7931e11bc749f335bba61c251becd35154",
+            "outputSha256": "7c1d0601ca471c22c4f5a62c186648242fb42d3dd0b58dc2abd38b132c19b7fe"
+          },
+          {
+            "build": 0.04212609999990491,
+            "queries": 0.058515048000003844,
+            "seconds": 0.10064114799990875,
+            "peakKiB": 107320,
+            "inputSha256": "25dc33d854593e5ed33a53b01cd3db7931e11bc749f335bba61c251becd35154",
+            "outputSha256": "7c1d0601ca471c22c4f5a62c186648242fb42d3dd0b58dc2abd38b132c19b7fe"
+          },
+          {
+            "build": 0.04444489899992732,
+            "queries": 0.05079226700001982,
+            "seconds": 0.09523716599994714,
+            "peakKiB": 107504,
+            "inputSha256": "25dc33d854593e5ed33a53b01cd3db7931e11bc749f335bba61c251becd35154",
+            "outputSha256": "7c1d0601ca471c22c4f5a62c186648242fb42d3dd0b58dc2abd38b132c19b7fe"
+          }
+        ],
+        "index": [
+          {
+            "build": 0.00644331700004841,
+            "queries": 0.045456162999926164,
+            "seconds": 0.051899479999974574,
+            "peakKiB": 95572,
+            "inputSha256": "25dc33d854593e5ed33a53b01cd3db7931e11bc749f335bba61c251becd35154",
+            "outputSha256": "7c1d0601ca471c22c4f5a62c186648242fb42d3dd0b58dc2abd38b132c19b7fe"
+          },
+          {
+            "build": 0.008018510000056267,
+            "queries": 0.05726813100000072,
+            "seconds": 0.06528664100005699,
+            "peakKiB": 95368,
+            "inputSha256": "25dc33d854593e5ed33a53b01cd3db7931e11bc749f335bba61c251becd35154",
+            "outputSha256": "7c1d0601ca471c22c4f5a62c186648242fb42d3dd0b58dc2abd38b132c19b7fe"
+          },
+          {
+            "build": 0.0055237790001001486,
+            "queries": 0.04378352199989877,
+            "seconds": 0.049307300999998915,
+            "peakKiB": 95580,
+            "inputSha256": "25dc33d854593e5ed33a53b01cd3db7931e11bc749f335bba61c251becd35154",
+            "outputSha256": "7c1d0601ca471c22c4f5a62c186648242fb42d3dd0b58dc2abd38b132c19b7fe"
+          },
+          {
+            "build": 0.00495641199995589,
+            "queries": 0.03805326500003048,
+            "seconds": 0.04300967699998637,
+            "peakKiB": 95568,
+            "inputSha256": "25dc33d854593e5ed33a53b01cd3db7931e11bc749f335bba61c251becd35154",
+            "outputSha256": "7c1d0601ca471c22c4f5a62c186648242fb42d3dd0b58dc2abd38b132c19b7fe"
+          },
+          {
+            "build": 0.006680624000068747,
+            "queries": 0.04650687299999845,
+            "seconds": 0.053187497000067196,
+            "peakKiB": 95580,
+            "inputSha256": "25dc33d854593e5ed33a53b01cd3db7931e11bc749f335bba61c251becd35154",
+            "outputSha256": "7c1d0601ca471c22c4f5a62c186648242fb42d3dd0b58dc2abd38b132c19b7fe"
+          }
+        ]
+      },
+      "medians": {
+        "hld": {
+          "build": 0.04544064599997455,
+          "queries": 0.058212001000015334,
+          "seconds": 0.10064114799990875,
+          "peakKiB": 107504
+        },
+        "index": {
+          "build": 0.00644331700004841,
+          "queries": 0.045456162999926164,
+          "seconds": 0.051899479999974574,
+          "peakKiB": 95572
+        }
+      }
+    },
+    "graph_mixed": {
+      "n": 16385,
+      "q": 16000,
+      "order": [
+        "new",
+        "old",
+        "new",
+        "old",
+        "old",
+        "new",
+        "new",
+        "old",
+        "new",
+        "old"
+      ],
+      "runs": {
+        "old": [
+          {
+            "build": 0.1884668599999486,
+            "dijkstra": 0.19808915800001614,
+            "seconds": 0.38655601799996475,
+            "vertices": 59821,
+            "edges": 311116,
+            "peakKiB": 102004,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "40fea8f76bc5c8bf0d2703be7976794dfedbdf4d679450f6598cf6e383d4ad3d"
+          },
+          {
+            "build": 0.1935909259999562,
+            "dijkstra": 0.1814759280000544,
+            "seconds": 0.3750668540000106,
+            "vertices": 59821,
+            "edges": 311116,
+            "peakKiB": 102164,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "40fea8f76bc5c8bf0d2703be7976794dfedbdf4d679450f6598cf6e383d4ad3d"
+          },
+          {
+            "build": 0.23587525900006767,
+            "dijkstra": 0.24205500199991548,
+            "seconds": 0.47793026099998315,
+            "vertices": 59821,
+            "edges": 311116,
+            "peakKiB": 102064,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "40fea8f76bc5c8bf0d2703be7976794dfedbdf4d679450f6598cf6e383d4ad3d"
+          },
+          {
+            "build": 0.22672321599998213,
+            "dijkstra": 0.20791586199993617,
+            "seconds": 0.4346390779999183,
+            "vertices": 59821,
+            "edges": 311116,
+            "peakKiB": 102168,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "40fea8f76bc5c8bf0d2703be7976794dfedbdf4d679450f6598cf6e383d4ad3d"
+          },
+          {
+            "build": 0.2227773240000488,
+            "dijkstra": 0.20116739000002326,
+            "seconds": 0.42394471400007205,
+            "vertices": 59821,
+            "edges": 311116,
+            "peakKiB": 102120,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "40fea8f76bc5c8bf0d2703be7976794dfedbdf4d679450f6598cf6e383d4ad3d"
+          }
+        ],
+        "new": [
+          {
+            "build": 0.3121950490000245,
+            "dijkstra": 0.1847993479999559,
+            "seconds": 0.4969943969999804,
+            "vertices": 54474,
+            "edges": 306031,
+            "peakKiB": 99992,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "40fea8f76bc5c8bf0d2703be7976794dfedbdf4d679450f6598cf6e383d4ad3d"
+          },
+          {
+            "build": 0.2925747730000694,
+            "dijkstra": 0.17002767499991478,
+            "seconds": 0.4626024479999842,
+            "vertices": 54474,
+            "edges": 306031,
+            "peakKiB": 99708,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "40fea8f76bc5c8bf0d2703be7976794dfedbdf4d679450f6598cf6e383d4ad3d"
+          },
+          {
+            "build": 0.3139353950000441,
+            "dijkstra": 0.1986624879999681,
+            "seconds": 0.5125978830000122,
+            "vertices": 54474,
+            "edges": 306031,
+            "peakKiB": 99976,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "40fea8f76bc5c8bf0d2703be7976794dfedbdf4d679450f6598cf6e383d4ad3d"
+          },
+          {
+            "build": 0.29983459299990045,
+            "dijkstra": 0.1870641920000935,
+            "seconds": 0.48689878499999395,
+            "vertices": 54474,
+            "edges": 306031,
+            "peakKiB": 99928,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "40fea8f76bc5c8bf0d2703be7976794dfedbdf4d679450f6598cf6e383d4ad3d"
+          },
+          {
+            "build": 0.3318284559999256,
+            "dijkstra": 0.29257584900005895,
+            "seconds": 0.6244043049999846,
+            "vertices": 54474,
+            "edges": 306031,
+            "peakKiB": 99416,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "40fea8f76bc5c8bf0d2703be7976794dfedbdf4d679450f6598cf6e383d4ad3d"
+          }
+        ]
+      },
+      "medians": {
+        "old": {
+          "build": 0.2227773240000488,
+          "dijkstra": 0.20116739000002326,
+          "seconds": 0.42394471400007205,
+          "vertices": 59821,
+          "edges": 311116,
+          "peakKiB": 102120
+        },
+        "new": {
+          "build": 0.3121950490000245,
+          "dijkstra": 0.1870641920000935,
+          "seconds": 0.4969943969999804,
+          "vertices": 54474,
+          "edges": 306031,
+          "peakKiB": 99928
+        }
+      }
+    },
+    "graph_ranges": {
+      "n": 16385,
+      "q": 16000,
+      "order": [
+        "old",
+        "new",
+        "new",
+        "old",
+        "new",
+        "old",
+        "old",
+        "new",
+        "new",
+        "old"
+      ],
+      "runs": {
+        "old": [
+          {
+            "build": 0.25409325600003285,
+            "dijkstra": 0.16796860700003435,
+            "seconds": 0.4220618630000672,
+            "vertices": 81153,
+            "edges": 441797,
+            "peakKiB": 109440,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "4e18b6df78121fbf3d301c98c424bd9149b3bc3527f2eb04005015fd81c3eb7c"
+          },
+          {
+            "build": 0.31799461900004644,
+            "dijkstra": 0.20816282099997352,
+            "seconds": 0.52615744000002,
+            "vertices": 81153,
+            "edges": 441797,
+            "peakKiB": 109496,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "4e18b6df78121fbf3d301c98c424bd9149b3bc3527f2eb04005015fd81c3eb7c"
+          },
+          {
+            "build": 0.30416671299997233,
+            "dijkstra": 0.1784093710000434,
+            "seconds": 0.4825760840000157,
+            "vertices": 81153,
+            "edges": 441797,
+            "peakKiB": 109276,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "4e18b6df78121fbf3d301c98c424bd9149b3bc3527f2eb04005015fd81c3eb7c"
+          },
+          {
+            "build": 0.2983193739999024,
+            "dijkstra": 0.21583687100007865,
+            "seconds": 0.514156244999981,
+            "vertices": 81153,
+            "edges": 441797,
+            "peakKiB": 109396,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "4e18b6df78121fbf3d301c98c424bd9149b3bc3527f2eb04005015fd81c3eb7c"
+          },
+          {
+            "build": 0.32159467899998617,
+            "dijkstra": 0.2605083610000065,
+            "seconds": 0.5821030399999927,
+            "vertices": 81153,
+            "edges": 441797,
+            "peakKiB": 109360,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "4e18b6df78121fbf3d301c98c424bd9149b3bc3527f2eb04005015fd81c3eb7c"
+          }
+        ],
+        "new": [
+          {
+            "build": 0.3912948460000507,
+            "dijkstra": 0.14058512600001905,
+            "seconds": 0.5318799720000698,
+            "vertices": 65122,
+            "edges": 426043,
+            "peakKiB": 102836,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "4e18b6df78121fbf3d301c98c424bd9149b3bc3527f2eb04005015fd81c3eb7c"
+          },
+          {
+            "build": 0.34615162900001906,
+            "dijkstra": 0.13298860099996546,
+            "seconds": 0.4791402299999845,
+            "vertices": 65122,
+            "edges": 426043,
+            "peakKiB": 102740,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "4e18b6df78121fbf3d301c98c424bd9149b3bc3527f2eb04005015fd81c3eb7c"
+          },
+          {
+            "build": 0.4519675440000128,
+            "dijkstra": 0.18171969000002264,
+            "seconds": 0.6336872340000355,
+            "vertices": 65122,
+            "edges": 426043,
+            "peakKiB": 102148,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "4e18b6df78121fbf3d301c98c424bd9149b3bc3527f2eb04005015fd81c3eb7c"
+          },
+          {
+            "build": 0.4081439839999348,
+            "dijkstra": 0.1938555990000168,
+            "seconds": 0.6019995829999516,
+            "vertices": 65122,
+            "edges": 426043,
+            "peakKiB": 102152,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "4e18b6df78121fbf3d301c98c424bd9149b3bc3527f2eb04005015fd81c3eb7c"
+          },
+          {
+            "build": 0.4816919869999765,
+            "dijkstra": 0.15294472400000814,
+            "seconds": 0.6346367109999846,
+            "vertices": 65122,
+            "edges": 426043,
+            "peakKiB": 102560,
+            "inputSha256": "ace9fc4f59872167c04bf3af4a8d6ec25477fde2535859c5bb95bc7c2046675b",
+            "outputSha256": "4e18b6df78121fbf3d301c98c424bd9149b3bc3527f2eb04005015fd81c3eb7c"
+          }
+        ]
+      },
+      "medians": {
+        "old": {
+          "build": 0.30416671299997233,
+          "dijkstra": 0.20816282099997352,
+          "seconds": 0.514156244999981,
+          "vertices": 81153,
+          "edges": 441797,
+          "peakKiB": 109396
+        },
+        "new": {
+          "build": 0.4081439839999348,
+          "dijkstra": 0.15294472400000814,
+          "seconds": 0.6019995829999516,
+          "vertices": 65122,
+          "edges": 426043,
+          "peakKiB": 102560
+        }
+      }
+    },
+    "graph_full": {
+      "n": 16385,
+      "q": 16000,
+      "order": [
+        "old",
+        "new",
+        "old",
+        "new",
+        "new",
+        "old",
+        "new",
+        "old",
+        "new",
+        "old"
+      ],
+      "runs": {
+        "old": [
+          {
+            "build": 0.2407602030000362,
+            "dijkstra": 0.21558614200000648,
+            "seconds": 0.4563463450000427,
+            "vertices": 81153,
+            "edges": 277642,
+            "peakKiB": 103148,
+            "inputSha256": "a73af27f94e2be2c9c83c97cbb4b65b605d8abd049dde71fe8e45866f62fb816",
+            "outputSha256": "4b3f0a4af4a56434306d3cbd534f2c7a0ba83849e40c8e3f0cf98155263a0591"
+          },
+          {
+            "build": 0.2454283749999604,
+            "dijkstra": 0.19047703499995805,
+            "seconds": 0.43590540999991845,
+            "vertices": 81153,
+            "edges": 277642,
+            "peakKiB": 103132,
+            "inputSha256": "a73af27f94e2be2c9c83c97cbb4b65b605d8abd049dde71fe8e45866f62fb816",
+            "outputSha256": "4b3f0a4af4a56434306d3cbd534f2c7a0ba83849e40c8e3f0cf98155263a0591"
+          },
+          {
+            "build": 0.349020512999914,
+            "dijkstra": 0.21525638700006766,
+            "seconds": 0.5642768999999817,
+            "vertices": 81153,
+            "edges": 277642,
+            "peakKiB": 103164,
+            "inputSha256": "a73af27f94e2be2c9c83c97cbb4b65b605d8abd049dde71fe8e45866f62fb816",
+            "outputSha256": "4b3f0a4af4a56434306d3cbd534f2c7a0ba83849e40c8e3f0cf98155263a0591"
+          },
+          {
+            "build": 0.35991454599991357,
+            "dijkstra": 0.25714563899998666,
+            "seconds": 0.6170601849999002,
+            "vertices": 81153,
+            "edges": 277642,
+            "peakKiB": 103060,
+            "inputSha256": "a73af27f94e2be2c9c83c97cbb4b65b605d8abd049dde71fe8e45866f62fb816",
+            "outputSha256": "4b3f0a4af4a56434306d3cbd534f2c7a0ba83849e40c8e3f0cf98155263a0591"
+          },
+          {
+            "build": 0.311381575999917,
+            "dijkstra": 0.2718510540000807,
+            "seconds": 0.5832326299999977,
+            "vertices": 81153,
+            "edges": 277642,
+            "peakKiB": 103112,
+            "inputSha256": "a73af27f94e2be2c9c83c97cbb4b65b605d8abd049dde71fe8e45866f62fb816",
+            "outputSha256": "4b3f0a4af4a56434306d3cbd534f2c7a0ba83849e40c8e3f0cf98155263a0591"
+          }
+        ],
+        "new": [
+          {
+            "build": 0.19496863799997755,
+            "dijkstra": 0.15260150799997518,
+            "seconds": 0.34757014599995273,
+            "vertices": 49153,
+            "edges": 245733,
+            "peakKiB": 98248,
+            "inputSha256": "a73af27f94e2be2c9c83c97cbb4b65b605d8abd049dde71fe8e45866f62fb816",
+            "outputSha256": "4b3f0a4af4a56434306d3cbd534f2c7a0ba83849e40c8e3f0cf98155263a0591"
+          },
+          {
+            "build": 0.26200542300000507,
+            "dijkstra": 0.19644775300002948,
+            "seconds": 0.45845317600003455,
+            "vertices": 49153,
+            "edges": 245733,
+            "peakKiB": 98240,
+            "inputSha256": "a73af27f94e2be2c9c83c97cbb4b65b605d8abd049dde71fe8e45866f62fb816",
+            "outputSha256": "4b3f0a4af4a56434306d3cbd534f2c7a0ba83849e40c8e3f0cf98155263a0591"
+          },
+          {
+            "build": 0.2468346709999878,
+            "dijkstra": 0.17109113599997272,
+            "seconds": 0.4179258069999605,
+            "vertices": 49153,
+            "edges": 245733,
+            "peakKiB": 98112,
+            "inputSha256": "a73af27f94e2be2c9c83c97cbb4b65b605d8abd049dde71fe8e45866f62fb816",
+            "outputSha256": "4b3f0a4af4a56434306d3cbd534f2c7a0ba83849e40c8e3f0cf98155263a0591"
+          },
+          {
+            "build": 0.2865747509999892,
+            "dijkstra": 0.21502348000001348,
+            "seconds": 0.5015982310000027,
+            "vertices": 49153,
+            "edges": 245733,
+            "peakKiB": 98144,
+            "inputSha256": "a73af27f94e2be2c9c83c97cbb4b65b605d8abd049dde71fe8e45866f62fb816",
+            "outputSha256": "4b3f0a4af4a56434306d3cbd534f2c7a0ba83849e40c8e3f0cf98155263a0591"
+          },
+          {
+            "build": 0.31269540699997833,
+            "dijkstra": 0.2925597219999645,
+            "seconds": 0.6052551289999428,
+            "vertices": 49153,
+            "edges": 245733,
+            "peakKiB": 98288,
+            "inputSha256": "a73af27f94e2be2c9c83c97cbb4b65b605d8abd049dde71fe8e45866f62fb816",
+            "outputSha256": "4b3f0a4af4a56434306d3cbd534f2c7a0ba83849e40c8e3f0cf98155263a0591"
+          }
+        ]
+      },
+      "medians": {
+        "old": {
+          "build": 0.311381575999917,
+          "dijkstra": 0.21558614200000648,
+          "seconds": 0.5642768999999817,
+          "vertices": 81153,
+          "edges": 277642,
+          "peakKiB": 103132
+        },
+        "new": {
+          "build": 0.26200542300000507,
+          "dijkstra": 0.19644775300002948,
+          "seconds": 0.45845317600003455,
+          "vertices": 49153,
+          "edges": 245733,
+          "peakKiB": 98240
+        }
+      }
+    },
+    "graph_mixed_large": {
+      "n": 65536,
+      "q": 80000,
+      "order": [
+        "new",
+        "old",
+        "new",
+        "old",
+        "new",
+        "old",
+        "new",
+        "old",
+        "new",
+        "old"
+      ],
+      "runs": {
+        "old": [
+          {
+            "build": 2.450462904999995,
+            "dijkstra": 0.8972365989999389,
+            "seconds": 3.3476995039999338,
+            "vertices": 249940,
+            "edges": 1699813,
+            "peakKiB": 204424,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "d2a6d37ec2dc49a16322a6b34c731692e8af5402d59636d8b2b324d0b1e51210"
+          },
+          {
+            "build": 2.2071043789999294,
+            "dijkstra": 0.983929718000013,
+            "seconds": 3.1910340969999424,
+            "vertices": 249940,
+            "edges": 1699813,
+            "peakKiB": 204580,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "d2a6d37ec2dc49a16322a6b34c731692e8af5402d59636d8b2b324d0b1e51210"
+          },
+          {
+            "build": 2.015199024000026,
+            "dijkstra": 0.7196949619999486,
+            "seconds": 2.7348939859999746,
+            "vertices": 249940,
+            "edges": 1699813,
+            "peakKiB": 204448,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "d2a6d37ec2dc49a16322a6b34c731692e8af5402d59636d8b2b324d0b1e51210"
+          },
+          {
+            "build": 1.8649560810000594,
+            "dijkstra": 0.7197920799999338,
+            "seconds": 2.584748160999993,
+            "vertices": 249940,
+            "edges": 1699813,
+            "peakKiB": 204396,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "d2a6d37ec2dc49a16322a6b34c731692e8af5402d59636d8b2b324d0b1e51210"
+          },
+          {
+            "build": 1.7970412539999643,
+            "dijkstra": 0.9311933279999494,
+            "seconds": 2.7282345819999136,
+            "vertices": 249940,
+            "edges": 1699813,
+            "peakKiB": 204408,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "d2a6d37ec2dc49a16322a6b34c731692e8af5402d59636d8b2b324d0b1e51210"
+          }
+        ],
+        "new": [
+          {
+            "build": 1.47042404299998,
+            "dijkstra": 0.9791088240000363,
+            "seconds": 2.4495328670000163,
+            "vertices": 223255,
+            "edges": 1673128,
+            "peakKiB": 171392,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "d2a6d37ec2dc49a16322a6b34c731692e8af5402d59636d8b2b324d0b1e51210"
+          },
+          {
+            "build": 1.613768632000074,
+            "dijkstra": 0.7545196859999805,
+            "seconds": 2.3682883180000545,
+            "vertices": 223255,
+            "edges": 1673128,
+            "peakKiB": 171520,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "d2a6d37ec2dc49a16322a6b34c731692e8af5402d59636d8b2b324d0b1e51210"
+          },
+          {
+            "build": 1.5262294159999783,
+            "dijkstra": 0.755307149000032,
+            "seconds": 2.2815365650000103,
+            "vertices": 223255,
+            "edges": 1673128,
+            "peakKiB": 171444,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "d2a6d37ec2dc49a16322a6b34c731692e8af5402d59636d8b2b324d0b1e51210"
+          },
+          {
+            "build": 1.133317656000031,
+            "dijkstra": 0.8194167750000361,
+            "seconds": 1.9527344310000672,
+            "vertices": 223255,
+            "edges": 1673128,
+            "peakKiB": 171440,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "d2a6d37ec2dc49a16322a6b34c731692e8af5402d59636d8b2b324d0b1e51210"
+          },
+          {
+            "build": 1.5859602340000265,
+            "dijkstra": 0.8094891670000379,
+            "seconds": 2.3954494010000644,
+            "vertices": 223255,
+            "edges": 1673128,
+            "peakKiB": 171400,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "d2a6d37ec2dc49a16322a6b34c731692e8af5402d59636d8b2b324d0b1e51210"
+          }
+        ]
+      },
+      "medians": {
+        "old": {
+          "build": 2.015199024000026,
+          "dijkstra": 0.8972365989999389,
+          "seconds": 2.7348939859999746,
+          "vertices": 249940,
+          "edges": 1699813,
+          "peakKiB": 204424
+        },
+        "new": {
+          "build": 1.5262294159999783,
+          "dijkstra": 0.8094891670000379,
+          "seconds": 2.3682883180000545,
+          "vertices": 223255,
+          "edges": 1673128,
+          "peakKiB": 171440
+        }
+      }
+    },
+    "graph_ranges_large": {
+      "n": 65536,
+      "q": 80000,
+      "order": [
+        "old",
+        "new",
+        "old",
+        "new",
+        "old",
+        "new",
+        "old",
+        "new",
+        "old",
+        "new"
+      ],
+      "runs": {
+        "old": [
+          {
+            "build": 2.942630724999958,
+            "dijkstra": 1.1929225779999797,
+            "seconds": 4.135553302999938,
+            "vertices": 356606,
+            "edges": 2458227,
+            "peakKiB": 242144,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "6e2fe8816d1f2b7895e8ddc3e3ab5b2cbcdbd95894b96bdff10ad5853955392c"
+          },
+          {
+            "build": 2.6628186039999946,
+            "dijkstra": 1.065013886000088,
+            "seconds": 3.7278324900000825,
+            "vertices": 356606,
+            "edges": 2458227,
+            "peakKiB": 241712,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "6e2fe8816d1f2b7895e8ddc3e3ab5b2cbcdbd95894b96bdff10ad5853955392c"
+          },
+          {
+            "build": 2.418936293999991,
+            "dijkstra": 0.9037159670000392,
+            "seconds": 3.32265226100003,
+            "vertices": 356606,
+            "edges": 2458227,
+            "peakKiB": 242032,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "6e2fe8816d1f2b7895e8ddc3e3ab5b2cbcdbd95894b96bdff10ad5853955392c"
+          },
+          {
+            "build": 2.627085278000095,
+            "dijkstra": 0.8210351609999407,
+            "seconds": 3.4481204390000357,
+            "vertices": 356606,
+            "edges": 2458227,
+            "peakKiB": 242120,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "6e2fe8816d1f2b7895e8ddc3e3ab5b2cbcdbd95894b96bdff10ad5853955392c"
+          },
+          {
+            "build": 2.232111132,
+            "dijkstra": 0.8534109329999637,
+            "seconds": 3.0855220649999637,
+            "vertices": 356606,
+            "edges": 2458227,
+            "peakKiB": 241780,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "6e2fe8816d1f2b7895e8ddc3e3ab5b2cbcdbd95894b96bdff10ad5853955392c"
+          }
+        ],
+        "new": [
+          {
+            "build": 1.7742311690000179,
+            "dijkstra": 0.7270416099999011,
+            "seconds": 2.501272778999919,
+            "vertices": 276554,
+            "edges": 2378175,
+            "peakKiB": 193092,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "6e2fe8816d1f2b7895e8ddc3e3ab5b2cbcdbd95894b96bdff10ad5853955392c"
+          },
+          {
+            "build": 1.8617957920000663,
+            "dijkstra": 0.6857143329999644,
+            "seconds": 2.5475101250000307,
+            "vertices": 276554,
+            "edges": 2378175,
+            "peakKiB": 193040,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "6e2fe8816d1f2b7895e8ddc3e3ab5b2cbcdbd95894b96bdff10ad5853955392c"
+          },
+          {
+            "build": 1.4724900830000252,
+            "dijkstra": 0.7589167649999808,
+            "seconds": 2.231406848000006,
+            "vertices": 276554,
+            "edges": 2378175,
+            "peakKiB": 192856,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "6e2fe8816d1f2b7895e8ddc3e3ab5b2cbcdbd95894b96bdff10ad5853955392c"
+          },
+          {
+            "build": 1.5630677389999619,
+            "dijkstra": 0.7233007050000424,
+            "seconds": 2.2863684440000043,
+            "vertices": 276554,
+            "edges": 2378175,
+            "peakKiB": 193228,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "6e2fe8816d1f2b7895e8ddc3e3ab5b2cbcdbd95894b96bdff10ad5853955392c"
+          },
+          {
+            "build": 1.3801640320000388,
+            "dijkstra": 0.6413945140000124,
+            "seconds": 2.021558546000051,
+            "vertices": 276554,
+            "edges": 2378175,
+            "peakKiB": 193320,
+            "inputSha256": "2e2fe5a1a6b761c474c11ebefce8f4ba384c19bba2d313025ed897885fee4ec4",
+            "outputSha256": "6e2fe8816d1f2b7895e8ddc3e3ab5b2cbcdbd95894b96bdff10ad5853955392c"
+          }
+        ]
+      },
+      "medians": {
+        "old": {
+          "build": 2.627085278000095,
+          "dijkstra": 0.9037159670000392,
+          "seconds": 3.4481204390000357,
+          "vertices": 356606,
+          "edges": 2458227,
+          "peakKiB": 242032
+        },
+        "new": {
+          "build": 1.5630677389999619,
+          "dijkstra": 0.7233007050000424,
+          "seconds": 2.2863684440000043,
+          "vertices": 276554,
+          "edges": 2378175,
+          "peakKiB": 193092
+        }
+      }
+    }
+  }
+}

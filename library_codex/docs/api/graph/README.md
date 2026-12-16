@@ -14,7 +14,7 @@
 | [`EulerianTrail`](EulerianTrail.md) | 有向・無向Euler路・閉路・成分別分解（非再帰） | 3 | 0 | 0 |
 | [`GraphFromEdges`](GraphFromEdges.md) | 辺listからbit mask形式の無向隣接表を作る。 | 1 | 0 | 0 |
 | [`GridToGraph`](GridToGraph.md) | 通行可能なgridを隣接listへ変換する。 | 1 | 0 | 0 |
-| [`RangeEdgeGraph`](RangeEdgeGraph.md) | 頂点から区間・区間から頂点への辺を対数個の補助辺で追加する。 | 0 | 1 | 6 |
+| [`RangeEdgeGraph`](RangeEdgeGraph.md) | 区間内の頂点どうしを同じ費用で結ぶ有向辺をまとめて追加する。 | 0 | 1 | 7 |
 | [`RestorePath`](RestorePath.md) | 直前頂点列から始点から終点までのpathを復元する。 | 1 | 0 | 0 |
 | [`ReverseGraph`](ReverseGraph.md) | 有向グラフの全辺を反転した隣接listを作る。 | 1 | 0 | 0 |
 | [`TopologicalSort`](TopologicalSort.md) | DAGの頂点を辺の向きに沿う順序へ並べる。 | 1 | 0 | 0 |
