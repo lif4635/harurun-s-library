@@ -48,6 +48,7 @@
 
 - [Union-Findの成分列挙](UNION_FIND_GROUPS_BENCHMARK.md)
 - [TreapSetの削除領域再利用](TREAP_STORAGE_BENCHMARK.md)
+- [TreapSetの空き枠回収とIntervalMapの再構築](TREAP_COMPACT_BENCHMARK.md)
 - [TreapSetの削除時の回転削減](TREAP_DELETE_BENCHMARK.md)
 - [TreapSetの前後検索](TREAP_NEIGHBOR_BENCHMARK.md)
 - [区間k番目の一括処理・動的y座標の点列挙](OFFLINE_SPATIAL_BENCHMARK.md)

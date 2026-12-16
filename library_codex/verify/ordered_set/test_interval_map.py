@@ -61,6 +61,26 @@ def test_large_coordinates_and_reclaimed_storage():
     assert tree.items() == []
 
 
+def test_compact_threshold_and_regrowth():
+    tree = IntervalMap()
+    for cycle in range(3):
+        for i in range(256):
+            tree.assign(2 * i, 2 * i + 1, [cycle, i])
+        assert tree.erase(0, 320) == 160
+        assert len(tree._starts.key) == 256
+        state = tree._starts.state
+        assert tree.erase(320, 322) == 1
+        assert len(tree._starts.key) == 95
+        assert tree._starts.state == state
+        assert tree.items() == [(2 * i, 2 * i + 1, [cycle, i]) for i in range(161, 256)]
+        assert tree.covered_length == 95
+        tree.assign(0, 512, None)
+        assert tree.items() == [(0, 512, None)]
+        assert len(tree._starts.key) == 1
+        assert tree.erase(0, 512) == 512
+        assert tree.items() == []
+
+
 def test_empty_and_invalid_ranges():
     tree = IntervalMap()
     tree.assign(0, 0, 3)

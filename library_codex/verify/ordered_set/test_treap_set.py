@@ -156,6 +156,77 @@ def test_grow_shrink_and_comparable_keys():
             assert len(tree.key) == len(values)
 
 
+def compact_and_check(tree):
+    def shape():
+        def key(i):
+            return None if i < 0 else id(tree.key[i])
+
+        return {key(i): (key(tree.left[i]), key(tree.right[i]), tree.priority[i], tree.size[i])
+                for i in range(len(tree.key)) if tree.size[i]}
+
+    state = tree.state
+    before = shape()
+    assert tree.compact() is None
+    assert tree.state == state
+    assert shape() == before
+    assert tree._free == -1
+    assert all(len(a) == len(tree) for a in (tree.key, tree.size, tree.priority, tree.parent, tree.left, tree.right))
+    check_storage(tree)
+
+
+def test_compact_random_fragmentation_and_reuse():
+    rng = random.Random(121619)
+    tree = TreapSet()
+    values = set()
+    for step in range(5000):
+        key = rng.randrange(-200, 201)
+        if rng.randrange(2):
+            assert tree.add(key) == (key not in values)
+            values.add(key)
+        else:
+            assert tree.discard(key) == (key in values)
+            values.discard(key)
+        if step % 47 == 0:
+            compact_and_check(tree)
+            ordered = sorted(values)
+            assert tree.tolist() == ordered
+            assert [tree.kth(i) for i in range(len(tree))] == ordered
+            assert tree.bisect_left(key) == bisect.bisect_left(ordered, key)
+            assert tree.ge(key) == next((x for x in ordered if x >= key), None)
+
+
+def test_compact_empty_singleton_identity_and_noop():
+    tree = TreapSet()
+    compact_and_check(tree)
+    keys = [[i] for i in range(200)]
+    for key in keys:
+        tree.add(key)
+    array = tree.key
+    compact_and_check(tree)
+    assert tree.key is array
+    for key in keys[:-1]:
+        tree.discard(key)
+    compact_and_check(tree)
+    assert tree.kth(0) is keys[-1]
+    assert tree.discard(keys[-1])
+    compact_and_check(tree)
+    assert tree.root == -1
+    assert tree.add(keys[0])
+    assert tree.tolist() == [[0]]
+
+
+def test_compact_deep_tree_without_reinsertion():
+    class Chain(TreapSet):
+        def _random(self):
+            self.state -= 1
+            return self.state
+
+    tree = Chain(range(5000))
+    tree.discard(2500)
+    compact_and_check(tree)
+    assert tree.kth(2500) == 2501
+
+
 def test_discard_releases_key_reference():
     class Key:
         pass
@@ -178,6 +249,7 @@ def test_standalone_reuse(tmp_path):
     code, _ = build_standalone_code(root / "ordered_set/TreapSet.py", root)
     assert "from library_codex" not in code
     code += "\ntree = TreapSet()\nfor i in range(1000):\n    tree.add(i)\n    tree.discard(i)\nassert len(tree.key) == 1\nassert list(tree) == []\n"
+    code += "tree.compact()\nassert tree.key == []\nassert tree.add(4) and tree.kth(0) == 4\n"
     script = tmp_path / "standalone.py"
     script.write_text(code, encoding="utf-8")
     subprocess.run([sys.executable, "-I", str(script)], cwd=tmp_path, check=True, timeout=30)
@@ -289,6 +361,8 @@ def test_catalog_explains_ordered_set_contract():
     methods = {item["name"]: item for item in cls["methods"]}
     assert all(item["complexity"] and item["complexity"] != "—" for item in methods.values())
     assert methods["__len__"]["complexity"] == "O(1)"
+    assert methods["compact"]["returnFormat"] == "None"
+    assert "O(P" in methods["compact"]["complexity"]
     assert "小さい要素の個数" in methods["bisect_left"]["description"]
     assert "以下の要素の個数" in methods["bisect_right"]["description"]
     for name in ("ge", "gt", "le", "lt"):

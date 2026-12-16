@@ -146,6 +146,33 @@ class TreapSet:
         return True
     erase = discard
 
+    def compact(self):
+        if self._free < 0:
+            return
+        n = len(self)
+        nodes = [self.root] if n else []
+        left = [-1] * n
+        right = [-1] * n
+        parent = [-1] * n
+        for i, node in enumerate(nodes):
+            child = self.left[node]
+            if child >= 0:
+                left[i] = len(nodes)
+                parent[len(nodes)] = i
+                nodes.append(child)
+            child = self.right[node]
+            if child >= 0:
+                right[i] = len(nodes)
+                parent[len(nodes)] = i
+                nodes.append(child)
+        key = [self.key[node] for node in nodes]
+        priority = [self.priority[node] for node in nodes]
+        size = [self.size[node] for node in nodes]
+        self.key, self.priority, self.size = (key, priority, size)
+        self.left, self.right, self.parent = (left, right, parent)
+        self.root = 0 if n else -1
+        self._free = -1
+
     def bisect_left(self, key):
         node = self.root
         result = 0

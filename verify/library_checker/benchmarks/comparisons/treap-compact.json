@@ -1,0 +1,1280 @@
+{
+  "baseline": "61cfeb1672ed83309efb9bce32aa4c64ede81aca",
+  "revision": "working",
+  "command": [
+    "/home/harurun/.pyenv/versions/pypy3.10-7.3.16/bin/pypy3",
+    "library_codex/benchmarks/compare_treap_compact.py",
+    "--repeat",
+    "5",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/treap-compact.json"
+  ],
+  "python": "3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "affinity": "pid 58747's current affinity list: 0-15",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "scriptSha256": "5a24020c13128fceb01eaf78f3a18fa5369f86ff82cbd0e52edd7089485f02e9",
+  "sources": {
+    "before": {
+      "TreapSet": "\"\"\"順序・k番目・前後要素を対数時間で扱う乱択平衡二分探索木。\"\"\"\n\nfrom operator import add\n\nclass TreapSet:\n    __slots__ = (\n        \"root\", \"key\", \"priority\", \"left\", \"right\", \"parent\", \"size\", \"state\", \"_free\"\n    )\n\n    def __init__(self, values=()):\n        self.root = -1\n        self.key = []\n        self.priority = []\n        self.left = []\n        self.right = []\n        self.parent = []\n        self.size = []\n        self.state = 0x9E3779B97F4A7C15\n        self._free = -1\n        for value in values:\n            self.add(value)\n\n    def _random(self):\n        value = self.state\n        value ^= value << 7 & ((1 << 64) - 1)\n        value ^= value >> 9\n        self.state = value\n        return value\n\n    def _new(self, key):\n        node = self._free\n        if node >= 0:\n            self._free = self.parent[node]\n            self.key[node] = key\n            self.priority[node] = self._random()\n            self.parent[node] = -1\n            self.size[node] = 1\n            return node\n        node = len(self.key)\n        self.key.append(key)\n        self.priority.append(self._random())\n        self.left.append(-1)\n        self.right.append(-1)\n        self.parent.append(-1)\n        self.size.append(1)\n        return node\n\n    def _update(self, node):\n        left = self.left[node]\n        right = self.right[node]\n        self.size[node] = 1 + (\n            self.size[left] if left >= 0 else 0\n        ) + (self.size[right] if right >= 0 else 0)\n\n    def _update_up(self, node):\n        while node >= 0:\n            self._update(node)\n            node = self.parent[node]\n\n    def _rotate(self, node):\n        parent = self.parent[node]\n        grandparent = self.parent[parent]\n        if self.left[parent] == node:\n            middle = self.right[node]\n            self.right[node] = parent\n            self.left[parent] = middle\n        else:\n            middle = self.left[node]\n            self.left[node] = parent\n            self.right[parent] = middle\n        if middle >= 0:\n            self.parent[middle] = parent\n        self.parent[parent] = node\n        self.parent[node] = grandparent\n        if grandparent < 0:\n            self.root = node\n        elif self.left[grandparent] == parent:\n            self.left[grandparent] = node\n        else:\n            self.right[grandparent] = node\n        self._update(parent)\n        self._update(node)\n\n    def _find(self, key):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if key == current:\n                return node\n            node = self.left[node] if key < current else self.right[node]\n        return -1\n\n    def add(self, key):\n        if self.root < 0:\n            self.root = self._new(key)\n            return True\n        node = self.root\n        while True:\n            current = self.key[node]\n            if key == current:\n                return False\n            if key < current:\n                child = self.left[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.left[node] = child\n                    self.parent[child] = node\n                    break\n            else:\n                child = self.right[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.right[node] = child\n                    self.parent[child] = node\n                    break\n            node = child\n        self._update_up(node)\n        while self.parent[child] >= 0 and self.priority[child] < self.priority[self.parent[child]]:\n            self._rotate(child)\n        self._update_up(self.parent[child])\n        return True\n\n    insert = add\n\n    def discard(self, key):\n        node = self._find(key)\n        if node < 0:\n            return False\n        while self.left[node] >= 0 and self.right[node] >= 0:\n            left = self.left[node]\n            right = self.right[node]\n            if self.priority[left] < self.priority[right]:\n                self._rotate(left)\n            else:\n                self._rotate(right)\n        parent = self.parent[node]\n        child = self.left[node] if self.left[node] >= 0 else self.right[node]\n        if child >= 0:\n            self.parent[child] = parent\n        if parent < 0:\n            self.root = child\n        elif self.left[parent] == node:\n            self.left[parent] = child\n        else:\n            self.right[parent] = child\n        self._update_up(parent)\n        self.left[node] = self.right[node] = -1\n        self.key[node] = 0\n        self.size[node] = 0\n        self.parent[node] = self._free\n        self._free = node\n        return True\n\n    erase = discard\n\n    def bisect_left(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] < key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n\n    lower_bound = bisect_left\n\n    def bisect_right(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] <= key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n\n    upper_bound = bisect_right\n\n    def kth(self, index):\n        if index < 0 or index >= len(self):\n            raise IndexError(\"kth index out of range\")\n        node = self.root\n        while True:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if index < left_size:\n                node = left\n            elif index == left_size:\n                return self.key[node]\n            else:\n                index -= left_size + 1\n                node = self.right[node]\n\n    def ge(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current < key:\n                node = self.right[node]\n            else:\n                default = current\n                node = self.left[node]\n        return default\n\n    def gt(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current <= key:\n                node = self.right[node]\n            else:\n                default = current\n                node = self.left[node]\n        return default\n\n    def le(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current <= key:\n                default = current\n                node = self.right[node]\n            else:\n                node = self.left[node]\n        return default\n\n    def lt(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current < key:\n                default = current\n                node = self.right[node]\n            else:\n                node = self.left[node]\n        return default\n\n    def min(self):\n        return self.kth(0)\n\n    def max(self):\n        return self.kth(len(self) - 1)\n\n    def __contains__(self, key):\n        return self._find(key) >= 0\n\n    def __len__(self):\n        root = self.root\n        return self.size[root] if root >= 0 else 0\n\n    def __iter__(self):\n        stack = []\n        node = self.root\n        while stack or node >= 0:\n            while node >= 0:\n                stack.append(node)\n                node = self.left[node]\n            node = stack.pop()\n            yield self.key[node]\n            node = self.right[node]\n\n    def tolist(self):\n        \"\"\"保持するkeyを昇順listで返す。O(N)。\"\"\"\n        return list(self)\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"TreapSet(%r)\" % self.tolist()\n",
+      "IntervalMap": "\"\"\"整数の半開区間へ値を代入し、隣接する同値区間をまとめて保持する。\"\"\"\n\nfrom library_codex.ordered_set.TreapSet import TreapSet\n\n\nclass IntervalMap:\n    \"\"\"未登録の隙間を残せる区間map。座標の大きさに比例する配列は作らない。\"\"\"\n\n    __slots__ = (\"_starts\", \"_segments\", \"covered_length\")\n\n    def __init__(self):\n        self._starts = TreapSet()\n        self._segments = {}\n        self.covered_length = 0\n\n    def _split(self, point):\n        start = self._starts.le(point)\n        if start is not None and start < point:\n            end, value = self._segments[start]\n            if point < end:\n                self._segments[start] = point, value\n                self._segments[point] = end, value\n                self._starts.add(point)\n\n    def _erase(self, left, right):\n        self._split(left)\n        self._split(right)\n        removed = 0\n        start = self._starts.ge(left)\n        while start is not None and start < right:\n            end, _ = self._segments.pop(start)\n            removed += end - start\n            self._starts.discard(start)\n            start = self._starts.ge(left)\n        self.covered_length -= removed\n        return removed\n\n    def _compact(self):\n        if len(self._starts.key) > 2 * len(self._segments) + 64:\n            self._starts = TreapSet(self._starts)\n\n    def assign(self, left, right, value):\n        \"\"\"半開区間[left, right)をvalueで上書きし、隣接する同値区間を結合する。\"\"\"\n        if left > right:\n            raise ValueError(\"left must not exceed right\")\n        if left == right:\n            return\n        start = self._starts.le(left)\n        if start is not None:\n            end, old = self._segments[start]\n            if right <= end and old == value:\n                return\n        self._erase(left, right)\n        self.covered_length += right - left\n        start = self._starts.lt(left)\n        if start is not None:\n            end, old = self._segments[start]\n            if end == left and old == value:\n                left = start\n                self._starts.discard(start)\n                del self._segments[start]\n        if right in self._segments:\n            end, old = self._segments[right]\n            if old == value:\n                self._starts.discard(right)\n                del self._segments[right]\n                right = end\n        self._starts.add(left)\n        self._segments[left] = right, value\n        self._compact()\n\n    def erase(self, left, right):\n        \"\"\"半開区間[left, right)の登録を消し、実際に消した整数座標の個数を返す。\"\"\"\n        if left > right:\n            raise ValueError(\"left must not exceed right\")\n        if left == right:\n            return 0\n        removed = self._erase(left, right)\n        self._compact()\n        return removed\n\n    def get(self, point, default=None):\n        \"\"\"pointに割り当てた値を返す。未登録ならdefaultを返す。\"\"\"\n        start = self._starts.le(point)\n        if start is not None:\n            end, value = self._segments[start]\n            if point < end:\n                return value\n        return default\n\n    def items(self, left=None, right=None):\n        \"\"\"登録された半開区間と値を左端順に返す。指定範囲があれば交差部分に切る。\"\"\"\n        if left is not None and right is not None:\n            if left > right:\n                raise ValueError(\"left must not exceed right\")\n            if left == right:\n                return []\n        result = []\n        if left is None and right is None:\n            return [(start, *self._segments[start]) for start in self._starts]\n        if left is None:\n            start = self._starts.kth(0) if self._segments else None\n        else:\n            start = self._starts.le(left)\n            if start is None or self._segments[start][0] <= left:\n                start = self._starts.ge(left)\n        while start is not None and (right is None or start < right):\n            end, value = self._segments[start]\n            result.append((start if left is None else max(left, start), end if right is None else min(right, end), value))\n            start = self._starts.gt(start)\n        return result\n\n    def __len__(self):\n        return len(self._segments)\n\n    def __str__(self):\n        return str(self.items())\n\n    def __repr__(self):\n        return \"IntervalMap(%r)\" % self.items()\n"
+    },
+    "compact": {
+      "TreapSet": "\"\"\"順序・k番目・前後要素を対数時間で扱う乱択平衡二分探索木。\"\"\"\n\nfrom operator import add\n\nclass TreapSet:\n    __slots__ = (\n        \"root\", \"key\", \"priority\", \"left\", \"right\", \"parent\", \"size\", \"state\", \"_free\"\n    )\n\n    def __init__(self, values=()):\n        self.root = -1\n        self.key = []\n        self.priority = []\n        self.left = []\n        self.right = []\n        self.parent = []\n        self.size = []\n        self.state = 0x9E3779B97F4A7C15\n        self._free = -1\n        for value in values:\n            self.add(value)\n\n    def _random(self):\n        value = self.state\n        value ^= value << 7 & ((1 << 64) - 1)\n        value ^= value >> 9\n        self.state = value\n        return value\n\n    def _new(self, key):\n        node = self._free\n        if node >= 0:\n            self._free = self.parent[node]\n            self.key[node] = key\n            self.priority[node] = self._random()\n            self.parent[node] = -1\n            self.size[node] = 1\n            return node\n        node = len(self.key)\n        self.key.append(key)\n        self.priority.append(self._random())\n        self.left.append(-1)\n        self.right.append(-1)\n        self.parent.append(-1)\n        self.size.append(1)\n        return node\n\n    def _update(self, node):\n        left = self.left[node]\n        right = self.right[node]\n        self.size[node] = 1 + (\n            self.size[left] if left >= 0 else 0\n        ) + (self.size[right] if right >= 0 else 0)\n\n    def _update_up(self, node):\n        while node >= 0:\n            self._update(node)\n            node = self.parent[node]\n\n    def _rotate(self, node):\n        parent = self.parent[node]\n        grandparent = self.parent[parent]\n        if self.left[parent] == node:\n            middle = self.right[node]\n            self.right[node] = parent\n            self.left[parent] = middle\n        else:\n            middle = self.left[node]\n            self.left[node] = parent\n            self.right[parent] = middle\n        if middle >= 0:\n            self.parent[middle] = parent\n        self.parent[parent] = node\n        self.parent[node] = grandparent\n        if grandparent < 0:\n            self.root = node\n        elif self.left[grandparent] == parent:\n            self.left[grandparent] = node\n        else:\n            self.right[grandparent] = node\n        self._update(parent)\n        self._update(node)\n\n    def _find(self, key):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if key == current:\n                return node\n            node = self.left[node] if key < current else self.right[node]\n        return -1\n\n    def add(self, key):\n        if self.root < 0:\n            self.root = self._new(key)\n            return True\n        node = self.root\n        while True:\n            current = self.key[node]\n            if key == current:\n                return False\n            if key < current:\n                child = self.left[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.left[node] = child\n                    self.parent[child] = node\n                    break\n            else:\n                child = self.right[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.right[node] = child\n                    self.parent[child] = node\n                    break\n            node = child\n        self._update_up(node)\n        while self.parent[child] >= 0 and self.priority[child] < self.priority[self.parent[child]]:\n            self._rotate(child)\n        self._update_up(self.parent[child])\n        return True\n\n    insert = add\n\n    def discard(self, key):\n        node = self._find(key)\n        if node < 0:\n            return False\n        while self.left[node] >= 0 and self.right[node] >= 0:\n            left = self.left[node]\n            right = self.right[node]\n            if self.priority[left] < self.priority[right]:\n                self._rotate(left)\n            else:\n                self._rotate(right)\n        parent = self.parent[node]\n        child = self.left[node] if self.left[node] >= 0 else self.right[node]\n        if child >= 0:\n            self.parent[child] = parent\n        if parent < 0:\n            self.root = child\n        elif self.left[parent] == node:\n            self.left[parent] = child\n        else:\n            self.right[parent] = child\n        self._update_up(parent)\n        self.left[node] = self.right[node] = -1\n        self.key[node] = 0\n        self.size[node] = 0\n        self.parent[node] = self._free\n        self._free = node\n        return True\n\n    erase = discard\n\n    def compact(self):\n        if self._free < 0:\n            return\n        n = len(self)\n        nodes = [self.root] if n else []\n        left = [-1] * n\n        right = [-1] * n\n        parent = [-1] * n\n        for i, node in enumerate(nodes):\n            child = self.left[node]\n            if child >= 0:\n                left[i] = len(nodes)\n                parent[len(nodes)] = i\n                nodes.append(child)\n            child = self.right[node]\n            if child >= 0:\n                right[i] = len(nodes)\n                parent[len(nodes)] = i\n                nodes.append(child)\n        key = [self.key[node] for node in nodes]\n        priority = [self.priority[node] for node in nodes]\n        size = [self.size[node] for node in nodes]\n        self.key, self.priority, self.size = key, priority, size\n        self.left, self.right, self.parent = left, right, parent\n        self.root = 0 if n else -1\n        self._free = -1\n\n    def bisect_left(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] < key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n\n    lower_bound = bisect_left\n\n    def bisect_right(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] <= key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n\n    upper_bound = bisect_right\n\n    def kth(self, index):\n        if index < 0 or index >= len(self):\n            raise IndexError(\"kth index out of range\")\n        node = self.root\n        while True:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if index < left_size:\n                node = left\n            elif index == left_size:\n                return self.key[node]\n            else:\n                index -= left_size + 1\n                node = self.right[node]\n\n    def ge(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current < key:\n                node = self.right[node]\n            else:\n                default = current\n                node = self.left[node]\n        return default\n\n    def gt(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current <= key:\n                node = self.right[node]\n            else:\n                default = current\n                node = self.left[node]\n        return default\n\n    def le(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current <= key:\n                default = current\n                node = self.right[node]\n            else:\n                node = self.left[node]\n        return default\n\n    def lt(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current < key:\n                default = current\n                node = self.right[node]\n            else:\n                node = self.left[node]\n        return default\n\n    def min(self):\n        return self.kth(0)\n\n    def max(self):\n        return self.kth(len(self) - 1)\n\n    def __contains__(self, key):\n        return self._find(key) >= 0\n\n    def __len__(self):\n        root = self.root\n        return self.size[root] if root >= 0 else 0\n\n    def __iter__(self):\n        stack = []\n        node = self.root\n        while stack or node >= 0:\n            while node >= 0:\n                stack.append(node)\n                node = self.left[node]\n            node = stack.pop()\n            yield self.key[node]\n            node = self.right[node]\n\n    def tolist(self):\n        \"\"\"保持するkeyを昇順listで返す。O(N)。\"\"\"\n        return list(self)\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"TreapSet(%r)\" % self.tolist()\n",
+      "IntervalMap": "\"\"\"整数の半開区間へ値を代入し、隣接する同値区間をまとめて保持する。\"\"\"\n\nfrom library_codex.ordered_set.TreapSet import TreapSet\n\n\nclass IntervalMap:\n    \"\"\"未登録の隙間を残せる区間map。座標の大きさに比例する配列は作らない。\"\"\"\n\n    __slots__ = (\"_starts\", \"_segments\", \"covered_length\")\n\n    def __init__(self):\n        self._starts = TreapSet()\n        self._segments = {}\n        self.covered_length = 0\n\n    def _split(self, point):\n        start = self._starts.le(point)\n        if start is not None and start < point:\n            end, value = self._segments[start]\n            if point < end:\n                self._segments[start] = point, value\n                self._segments[point] = end, value\n                self._starts.add(point)\n\n    def _erase(self, left, right):\n        self._split(left)\n        self._split(right)\n        removed = 0\n        start = self._starts.ge(left)\n        while start is not None and start < right:\n            end, _ = self._segments.pop(start)\n            removed += end - start\n            self._starts.discard(start)\n            start = self._starts.ge(left)\n        self.covered_length -= removed\n        return removed\n\n    def _compact(self):\n        if len(self._starts.key) > 2 * len(self._segments) + 64:\n            self._starts.compact()\n\n    def assign(self, left, right, value):\n        \"\"\"半開区間[left, right)をvalueで上書きし、隣接する同値区間を結合する。\"\"\"\n        if left > right:\n            raise ValueError(\"left must not exceed right\")\n        if left == right:\n            return\n        start = self._starts.le(left)\n        if start is not None:\n            end, old = self._segments[start]\n            if right <= end and old == value:\n                return\n        self._erase(left, right)\n        self.covered_length += right - left\n        start = self._starts.lt(left)\n        if start is not None:\n            end, old = self._segments[start]\n            if end == left and old == value:\n                left = start\n                self._starts.discard(start)\n                del self._segments[start]\n        if right in self._segments:\n            end, old = self._segments[right]\n            if old == value:\n                self._starts.discard(right)\n                del self._segments[right]\n                right = end\n        self._starts.add(left)\n        self._segments[left] = right, value\n        self._compact()\n\n    def erase(self, left, right):\n        \"\"\"半開区間[left, right)の登録を消し、実際に消した整数座標の個数を返す。\"\"\"\n        if left > right:\n            raise ValueError(\"left must not exceed right\")\n        if left == right:\n            return 0\n        removed = self._erase(left, right)\n        self._compact()\n        return removed\n\n    def get(self, point, default=None):\n        \"\"\"pointに割り当てた値を返す。未登録ならdefaultを返す。\"\"\"\n        start = self._starts.le(point)\n        if start is not None:\n            end, value = self._segments[start]\n            if point < end:\n                return value\n        return default\n\n    def items(self, left=None, right=None):\n        \"\"\"登録された半開区間と値を左端順に返す。指定範囲があれば交差部分に切る。\"\"\"\n        if left is not None and right is not None:\n            if left > right:\n                raise ValueError(\"left must not exceed right\")\n            if left == right:\n                return []\n        result = []\n        if left is None and right is None:\n            return [(start, *self._segments[start]) for start in self._starts]\n        if left is None:\n            start = self._starts.kth(0) if self._segments else None\n        else:\n            start = self._starts.le(left)\n            if start is None or self._segments[start][0] <= left:\n                start = self._starts.ge(left)\n        while start is not None and (right is None or start < right):\n            end, value = self._segments[start]\n            result.append((start if left is None else max(left, start), end if right is None else min(right, end), value))\n            start = self._starts.gt(start)\n        return result\n\n    def __len__(self):\n        return len(self._segments)\n\n    def __str__(self):\n        return str(self.items())\n\n    def __repr__(self):\n        return \"IntervalMap(%r)\" % self.items()\n"
+    }
+  },
+  "sha256": {
+    "before": {
+      "TreapSet": "9eb33af4d5b333cb721a73cb9f2730a38bb97ad0a2f4c0f955dfb0f208244ef5",
+      "IntervalMap": "0d64b622498e2891b5b4b74d3b2b9ba5be89e260c881505c957f0afba14f83fe"
+    },
+    "compact": {
+      "TreapSet": "1cd48374cd22023982fd636f5fa3314b624d8661fa8bcea8ab0a5cf0896a0c68",
+      "IntervalMap": "8fa5d1d6ed9cbfb5b0ad164213a9ac7ea8e67979c4f1125c18397acf0dd408a0"
+    }
+  },
+  "timing": "Fresh processes; time only shrink action and optional refill or final map erase. RSS includes setup/JIT; retained after explicit GC with input and tree alive.",
+  "cases": {
+    "half": {
+      "n": 65536,
+      "keep": 32768,
+      "order": [
+        "compact",
+        "rebuild",
+        "before",
+        "compact",
+        "rebuild",
+        "before",
+        "compact",
+        "rebuild",
+        "before",
+        "before",
+        "rebuild",
+        "compact",
+        "before",
+        "compact",
+        "rebuild"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 4.3800100684165955e-06,
+            "peakKiB": 99804,
+            "retainedKiB": 99204,
+            "slots": 65536,
+            "live": 32768,
+            "inputSha256": "925d371c81027844443612a54c16101bb721316b877eb89daab2a31d433f0315",
+            "outputSha256": "ae8e9fa3f824e39428106fc3956e8a9dccc39f025b9f5947372d5c9fcfacc769"
+          },
+          {
+            "seconds": 5.232170224189758e-06,
+            "peakKiB": 99732,
+            "retainedKiB": 99196,
+            "slots": 65536,
+            "live": 32768,
+            "inputSha256": "925d371c81027844443612a54c16101bb721316b877eb89daab2a31d433f0315",
+            "outputSha256": "ae8e9fa3f824e39428106fc3956e8a9dccc39f025b9f5947372d5c9fcfacc769"
+          },
+          {
+            "seconds": 4.935078322887421e-06,
+            "peakKiB": 99844,
+            "retainedKiB": 99188,
+            "slots": 65536,
+            "live": 32768,
+            "inputSha256": "925d371c81027844443612a54c16101bb721316b877eb89daab2a31d433f0315",
+            "outputSha256": "ae8e9fa3f824e39428106fc3956e8a9dccc39f025b9f5947372d5c9fcfacc769"
+          },
+          {
+            "seconds": 4.641944542527199e-06,
+            "peakKiB": 100328,
+            "retainedKiB": 99692,
+            "slots": 65536,
+            "live": 32768,
+            "inputSha256": "925d371c81027844443612a54c16101bb721316b877eb89daab2a31d433f0315",
+            "outputSha256": "ae8e9fa3f824e39428106fc3956e8a9dccc39f025b9f5947372d5c9fcfacc769"
+          },
+          {
+            "seconds": 4.400964826345444e-06,
+            "peakKiB": 99692,
+            "retainedKiB": 99184,
+            "slots": 65536,
+            "live": 32768,
+            "inputSha256": "925d371c81027844443612a54c16101bb721316b877eb89daab2a31d433f0315",
+            "outputSha256": "ae8e9fa3f824e39428106fc3956e8a9dccc39f025b9f5947372d5c9fcfacc769"
+          }
+        ],
+        "rebuild": [
+          {
+            "seconds": 0.028719825204461813,
+            "peakKiB": 100280,
+            "retainedKiB": 100024,
+            "slots": 32768,
+            "live": 32768,
+            "inputSha256": "925d371c81027844443612a54c16101bb721316b877eb89daab2a31d433f0315",
+            "outputSha256": "ae8e9fa3f824e39428106fc3956e8a9dccc39f025b9f5947372d5c9fcfacc769"
+          },
+          {
+            "seconds": 0.027635171078145504,
+            "peakKiB": 100424,
+            "retainedKiB": 100208,
+            "slots": 32768,
+            "live": 32768,
+            "inputSha256": "925d371c81027844443612a54c16101bb721316b877eb89daab2a31d433f0315",
+            "outputSha256": "ae8e9fa3f824e39428106fc3956e8a9dccc39f025b9f5947372d5c9fcfacc769"
+          },
+          {
+            "seconds": 0.032232905039563775,
+            "peakKiB": 100192,
+            "retainedKiB": 99868,
+            "slots": 32768,
+            "live": 32768,
+            "inputSha256": "925d371c81027844443612a54c16101bb721316b877eb89daab2a31d433f0315",
+            "outputSha256": "ae8e9fa3f824e39428106fc3956e8a9dccc39f025b9f5947372d5c9fcfacc769"
+          },
+          {
+            "seconds": 0.023988382890820503,
+            "peakKiB": 100296,
+            "retainedKiB": 100152,
+            "slots": 32768,
+            "live": 32768,
+            "inputSha256": "925d371c81027844443612a54c16101bb721316b877eb89daab2a31d433f0315",
+            "outputSha256": "ae8e9fa3f824e39428106fc3956e8a9dccc39f025b9f5947372d5c9fcfacc769"
+          },
+          {
+            "seconds": 0.02361273905262351,
+            "peakKiB": 100164,
+            "retainedKiB": 99988,
+            "slots": 32768,
+            "live": 32768,
+            "inputSha256": "925d371c81027844443612a54c16101bb721316b877eb89daab2a31d433f0315",
+            "outputSha256": "ae8e9fa3f824e39428106fc3956e8a9dccc39f025b9f5947372d5c9fcfacc769"
+          }
+        ],
+        "compact": [
+          {
+            "seconds": 0.012471747118979692,
+            "peakKiB": 101288,
+            "retainedKiB": 98472,
+            "slots": 32768,
+            "live": 32768,
+            "inputSha256": "925d371c81027844443612a54c16101bb721316b877eb89daab2a31d433f0315",
+            "outputSha256": "ae8e9fa3f824e39428106fc3956e8a9dccc39f025b9f5947372d5c9fcfacc769"
+          },
+          {
+            "seconds": 0.011558933882042766,
+            "peakKiB": 101452,
+            "retainedKiB": 98416,
+            "slots": 32768,
+            "live": 32768,
+            "inputSha256": "925d371c81027844443612a54c16101bb721316b877eb89daab2a31d433f0315",
+            "outputSha256": "ae8e9fa3f824e39428106fc3956e8a9dccc39f025b9f5947372d5c9fcfacc769"
+          },
+          {
+            "seconds": 0.011629797983914614,
+            "peakKiB": 100868,
+            "retainedKiB": 98540,
+            "slots": 32768,
+            "live": 32768,
+            "inputSha256": "925d371c81027844443612a54c16101bb721316b877eb89daab2a31d433f0315",
+            "outputSha256": "ae8e9fa3f824e39428106fc3956e8a9dccc39f025b9f5947372d5c9fcfacc769"
+          },
+          {
+            "seconds": 0.011166963027790189,
+            "peakKiB": 101516,
+            "retainedKiB": 98476,
+            "slots": 32768,
+            "live": 32768,
+            "inputSha256": "925d371c81027844443612a54c16101bb721316b877eb89daab2a31d433f0315",
+            "outputSha256": "ae8e9fa3f824e39428106fc3956e8a9dccc39f025b9f5947372d5c9fcfacc769"
+          },
+          {
+            "seconds": 0.010573905892670155,
+            "peakKiB": 101392,
+            "retainedKiB": 98508,
+            "slots": 32768,
+            "live": 32768,
+            "inputSha256": "925d371c81027844443612a54c16101bb721316b877eb89daab2a31d433f0315",
+            "outputSha256": "ae8e9fa3f824e39428106fc3956e8a9dccc39f025b9f5947372d5c9fcfacc769"
+          }
+        ]
+      },
+      "medians": {
+        "before": {
+          "seconds": 4.641944542527199e-06,
+          "peakKiB": 99804,
+          "retainedKiB": 99196,
+          "slots": 65536
+        },
+        "rebuild": {
+          "seconds": 0.027635171078145504,
+          "peakKiB": 100280,
+          "retainedKiB": 100024,
+          "slots": 32768
+        },
+        "compact": {
+          "seconds": 0.011558933882042766,
+          "peakKiB": 101392,
+          "retainedKiB": 98476,
+          "slots": 32768
+        }
+      }
+    },
+    "sparse": {
+      "n": 131072,
+      "keep": 1024,
+      "order": [
+        "compact",
+        "before",
+        "rebuild",
+        "rebuild",
+        "before",
+        "compact",
+        "compact",
+        "before",
+        "rebuild",
+        "before",
+        "compact",
+        "rebuild",
+        "rebuild",
+        "compact",
+        "before"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 5.302019417285919e-06,
+            "peakKiB": 117068,
+            "retainedKiB": 104928,
+            "slots": 131072,
+            "live": 1024,
+            "inputSha256": "89ab4ba65389b80100aadae43361063b8608fda9af80325f6b8aa8f8cd741ed1",
+            "outputSha256": "94fdf0b17e26542ae56ff426a39aba1c76c735729dab4e0f9d56ede9a9dff9a3"
+          },
+          {
+            "seconds": 5.924142897129059e-06,
+            "peakKiB": 117160,
+            "retainedKiB": 105024,
+            "slots": 131072,
+            "live": 1024,
+            "inputSha256": "89ab4ba65389b80100aadae43361063b8608fda9af80325f6b8aa8f8cd741ed1",
+            "outputSha256": "94fdf0b17e26542ae56ff426a39aba1c76c735729dab4e0f9d56ede9a9dff9a3"
+          },
+          {
+            "seconds": 5.544861778616905e-06,
+            "peakKiB": 117128,
+            "retainedKiB": 111180,
+            "slots": 131072,
+            "live": 1024,
+            "inputSha256": "89ab4ba65389b80100aadae43361063b8608fda9af80325f6b8aa8f8cd741ed1",
+            "outputSha256": "94fdf0b17e26542ae56ff426a39aba1c76c735729dab4e0f9d56ede9a9dff9a3"
+          },
+          {
+            "seconds": 4.841946065425873e-06,
+            "peakKiB": 117200,
+            "retainedKiB": 105032,
+            "slots": 131072,
+            "live": 1024,
+            "inputSha256": "89ab4ba65389b80100aadae43361063b8608fda9af80325f6b8aa8f8cd741ed1",
+            "outputSha256": "94fdf0b17e26542ae56ff426a39aba1c76c735729dab4e0f9d56ede9a9dff9a3"
+          },
+          {
+            "seconds": 3.975816071033478e-06,
+            "peakKiB": 117152,
+            "retainedKiB": 103888,
+            "slots": 131072,
+            "live": 1024,
+            "inputSha256": "89ab4ba65389b80100aadae43361063b8608fda9af80325f6b8aa8f8cd741ed1",
+            "outputSha256": "94fdf0b17e26542ae56ff426a39aba1c76c735729dab4e0f9d56ede9a9dff9a3"
+          }
+        ],
+        "rebuild": [
+          {
+            "seconds": 0.005304694175720215,
+            "peakKiB": 116604,
+            "retainedKiB": 110728,
+            "slots": 1024,
+            "live": 1024,
+            "inputSha256": "89ab4ba65389b80100aadae43361063b8608fda9af80325f6b8aa8f8cd741ed1",
+            "outputSha256": "94fdf0b17e26542ae56ff426a39aba1c76c735729dab4e0f9d56ede9a9dff9a3"
+          },
+          {
+            "seconds": 0.005360905779525638,
+            "peakKiB": 117176,
+            "retainedKiB": 111192,
+            "slots": 1024,
+            "live": 1024,
+            "inputSha256": "89ab4ba65389b80100aadae43361063b8608fda9af80325f6b8aa8f8cd741ed1",
+            "outputSha256": "94fdf0b17e26542ae56ff426a39aba1c76c735729dab4e0f9d56ede9a9dff9a3"
+          },
+          {
+            "seconds": 0.005175816128030419,
+            "peakKiB": 116424,
+            "retainedKiB": 110716,
+            "slots": 1024,
+            "live": 1024,
+            "inputSha256": "89ab4ba65389b80100aadae43361063b8608fda9af80325f6b8aa8f8cd741ed1",
+            "outputSha256": "94fdf0b17e26542ae56ff426a39aba1c76c735729dab4e0f9d56ede9a9dff9a3"
+          },
+          {
+            "seconds": 0.005194957135245204,
+            "peakKiB": 117060,
+            "retainedKiB": 97548,
+            "slots": 1024,
+            "live": 1024,
+            "inputSha256": "89ab4ba65389b80100aadae43361063b8608fda9af80325f6b8aa8f8cd741ed1",
+            "outputSha256": "94fdf0b17e26542ae56ff426a39aba1c76c735729dab4e0f9d56ede9a9dff9a3"
+          },
+          {
+            "seconds": 0.005657884990796447,
+            "peakKiB": 117068,
+            "retainedKiB": 97648,
+            "slots": 1024,
+            "live": 1024,
+            "inputSha256": "89ab4ba65389b80100aadae43361063b8608fda9af80325f6b8aa8f8cd741ed1",
+            "outputSha256": "94fdf0b17e26542ae56ff426a39aba1c76c735729dab4e0f9d56ede9a9dff9a3"
+          }
+        ],
+        "compact": [
+          {
+            "seconds": 0.001142438966780901,
+            "peakKiB": 117548,
+            "retainedKiB": 111772,
+            "slots": 1024,
+            "live": 1024,
+            "inputSha256": "89ab4ba65389b80100aadae43361063b8608fda9af80325f6b8aa8f8cd741ed1",
+            "outputSha256": "94fdf0b17e26542ae56ff426a39aba1c76c735729dab4e0f9d56ede9a9dff9a3"
+          },
+          {
+            "seconds": 0.0011827710550278425,
+            "peakKiB": 117064,
+            "retainedKiB": 111136,
+            "slots": 1024,
+            "live": 1024,
+            "inputSha256": "89ab4ba65389b80100aadae43361063b8608fda9af80325f6b8aa8f8cd741ed1",
+            "outputSha256": "94fdf0b17e26542ae56ff426a39aba1c76c735729dab4e0f9d56ede9a9dff9a3"
+          },
+          {
+            "seconds": 0.0016305490862578154,
+            "peakKiB": 116724,
+            "retainedKiB": 110812,
+            "slots": 1024,
+            "live": 1024,
+            "inputSha256": "89ab4ba65389b80100aadae43361063b8608fda9af80325f6b8aa8f8cd741ed1",
+            "outputSha256": "94fdf0b17e26542ae56ff426a39aba1c76c735729dab4e0f9d56ede9a9dff9a3"
+          },
+          {
+            "seconds": 0.0013330660294741392,
+            "peakKiB": 117076,
+            "retainedKiB": 111308,
+            "slots": 1024,
+            "live": 1024,
+            "inputSha256": "89ab4ba65389b80100aadae43361063b8608fda9af80325f6b8aa8f8cd741ed1",
+            "outputSha256": "94fdf0b17e26542ae56ff426a39aba1c76c735729dab4e0f9d56ede9a9dff9a3"
+          },
+          {
+            "seconds": 0.0012471340596675873,
+            "peakKiB": 116288,
+            "retainedKiB": 110352,
+            "slots": 1024,
+            "live": 1024,
+            "inputSha256": "89ab4ba65389b80100aadae43361063b8608fda9af80325f6b8aa8f8cd741ed1",
+            "outputSha256": "94fdf0b17e26542ae56ff426a39aba1c76c735729dab4e0f9d56ede9a9dff9a3"
+          }
+        ]
+      },
+      "medians": {
+        "before": {
+          "seconds": 5.302019417285919e-06,
+          "peakKiB": 117152,
+          "retainedKiB": 105024,
+          "slots": 131072
+        },
+        "rebuild": {
+          "seconds": 0.005304694175720215,
+          "peakKiB": 117060,
+          "retainedKiB": 110716,
+          "slots": 1024
+        },
+        "compact": {
+          "seconds": 0.0012471340596675873,
+          "peakKiB": 117064,
+          "retainedKiB": 111136,
+          "slots": 1024
+        }
+      }
+    },
+    "empty": {
+      "n": 65536,
+      "keep": 0,
+      "order": [
+        "compact",
+        "rebuild",
+        "before",
+        "before",
+        "rebuild",
+        "compact",
+        "rebuild",
+        "compact",
+        "before",
+        "compact",
+        "before",
+        "rebuild",
+        "compact",
+        "rebuild",
+        "before"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 1.0413816198706627e-05,
+            "peakKiB": 100164,
+            "retainedKiB": 99716,
+            "slots": 65536,
+            "live": 0,
+            "inputSha256": "812c84e217046d3c6fce58c6bfe7810fa16be4404f3879275ae14d39e3b12848",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          {
+            "seconds": 3.2451003789901733e-05,
+            "peakKiB": 99508,
+            "retainedKiB": 99236,
+            "slots": 65536,
+            "live": 0,
+            "inputSha256": "812c84e217046d3c6fce58c6bfe7810fa16be4404f3879275ae14d39e3b12848",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          {
+            "seconds": 1.2520933523774147e-05,
+            "peakKiB": 99816,
+            "retainedKiB": 99184,
+            "slots": 65536,
+            "live": 0,
+            "inputSha256": "812c84e217046d3c6fce58c6bfe7810fa16be4404f3879275ae14d39e3b12848",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          {
+            "seconds": 1.3391952961683273e-05,
+            "peakKiB": 99812,
+            "retainedKiB": 99188,
+            "slots": 65536,
+            "live": 0,
+            "inputSha256": "812c84e217046d3c6fce58c6bfe7810fa16be4404f3879275ae14d39e3b12848",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          {
+            "seconds": 1.377984881401062e-05,
+            "peakKiB": 99728,
+            "retainedKiB": 99180,
+            "slots": 65536,
+            "live": 0,
+            "inputSha256": "812c84e217046d3c6fce58c6bfe7810fa16be4404f3879275ae14d39e3b12848",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        ],
+        "rebuild": [
+          {
+            "seconds": 4.373188130557537e-05,
+            "peakKiB": 99644,
+            "retainedKiB": 98612,
+            "slots": 0,
+            "live": 0,
+            "inputSha256": "812c84e217046d3c6fce58c6bfe7810fa16be4404f3879275ae14d39e3b12848",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          {
+            "seconds": 6.648106500506401e-05,
+            "peakKiB": 99936,
+            "retainedKiB": 98724,
+            "slots": 0,
+            "live": 0,
+            "inputSha256": "812c84e217046d3c6fce58c6bfe7810fa16be4404f3879275ae14d39e3b12848",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          {
+            "seconds": 4.592095501720905e-05,
+            "peakKiB": 100260,
+            "retainedKiB": 98160,
+            "slots": 0,
+            "live": 0,
+            "inputSha256": "812c84e217046d3c6fce58c6bfe7810fa16be4404f3879275ae14d39e3b12848",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          {
+            "seconds": 4.398101009428501e-05,
+            "peakKiB": 99792,
+            "retainedKiB": 98172,
+            "slots": 0,
+            "live": 0,
+            "inputSha256": "812c84e217046d3c6fce58c6bfe7810fa16be4404f3879275ae14d39e3b12848",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          {
+            "seconds": 4.767300561070442e-05,
+            "peakKiB": 100308,
+            "retainedKiB": 98116,
+            "slots": 0,
+            "live": 0,
+            "inputSha256": "812c84e217046d3c6fce58c6bfe7810fa16be4404f3879275ae14d39e3b12848",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        ],
+        "compact": [
+          {
+            "seconds": 6.307312287390232e-05,
+            "peakKiB": 101840,
+            "retainedKiB": 97924,
+            "slots": 0,
+            "live": 0,
+            "inputSha256": "812c84e217046d3c6fce58c6bfe7810fa16be4404f3879275ae14d39e3b12848",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          {
+            "seconds": 7.201405242085457e-05,
+            "peakKiB": 101440,
+            "retainedKiB": 97984,
+            "slots": 0,
+            "live": 0,
+            "inputSha256": "812c84e217046d3c6fce58c6bfe7810fa16be4404f3879275ae14d39e3b12848",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          {
+            "seconds": 7.559196092188358e-05,
+            "peakKiB": 100852,
+            "retainedKiB": 97924,
+            "slots": 0,
+            "live": 0,
+            "inputSha256": "812c84e217046d3c6fce58c6bfe7810fa16be4404f3879275ae14d39e3b12848",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          {
+            "seconds": 7.863086648285389e-05,
+            "peakKiB": 100644,
+            "retainedKiB": 98020,
+            "slots": 0,
+            "live": 0,
+            "inputSha256": "812c84e217046d3c6fce58c6bfe7810fa16be4404f3879275ae14d39e3b12848",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          },
+          {
+            "seconds": 7.516611367464066e-05,
+            "peakKiB": 101552,
+            "retainedKiB": 98388,
+            "slots": 0,
+            "live": 0,
+            "inputSha256": "812c84e217046d3c6fce58c6bfe7810fa16be4404f3879275ae14d39e3b12848",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+          }
+        ]
+      },
+      "medians": {
+        "before": {
+          "seconds": 1.3391952961683273e-05,
+          "peakKiB": 99812,
+          "retainedKiB": 99188,
+          "slots": 65536
+        },
+        "rebuild": {
+          "seconds": 4.592095501720905e-05,
+          "peakKiB": 99936,
+          "retainedKiB": 98172,
+          "slots": 0
+        },
+        "compact": {
+          "seconds": 7.516611367464066e-05,
+          "peakKiB": 101440,
+          "retainedKiB": 97984,
+          "slots": 0
+        }
+      }
+    },
+    "refill": {
+      "n": 65536,
+      "keep": 2048,
+      "order": [
+        "compact",
+        "rebuild",
+        "before",
+        "before",
+        "compact",
+        "rebuild",
+        "rebuild",
+        "compact",
+        "before",
+        "rebuild",
+        "before",
+        "compact",
+        "compact",
+        "before",
+        "rebuild"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.05401820014230907,
+            "peakKiB": 99484,
+            "retainedKiB": 99272,
+            "slots": 65536,
+            "live": 65536,
+            "inputSha256": "12d4cea40a6266c6c764bfd6f4ece9d840663ff008b3ed97e7231ecbbac72864",
+            "outputSha256": "4335f2d2424245a1fba66ca7dd78a6413b599a0b72d94405c96c00842a220fe6"
+          },
+          {
+            "seconds": 0.06800788687542081,
+            "peakKiB": 99844,
+            "retainedKiB": 99264,
+            "slots": 65536,
+            "live": 65536,
+            "inputSha256": "12d4cea40a6266c6c764bfd6f4ece9d840663ff008b3ed97e7231ecbbac72864",
+            "outputSha256": "4335f2d2424245a1fba66ca7dd78a6413b599a0b72d94405c96c00842a220fe6"
+          },
+          {
+            "seconds": 0.0604104318190366,
+            "peakKiB": 99792,
+            "retainedKiB": 99224,
+            "slots": 65536,
+            "live": 65536,
+            "inputSha256": "12d4cea40a6266c6c764bfd6f4ece9d840663ff008b3ed97e7231ecbbac72864",
+            "outputSha256": "4335f2d2424245a1fba66ca7dd78a6413b599a0b72d94405c96c00842a220fe6"
+          },
+          {
+            "seconds": 0.052996749989688396,
+            "peakKiB": 99652,
+            "retainedKiB": 99236,
+            "slots": 65536,
+            "live": 65536,
+            "inputSha256": "12d4cea40a6266c6c764bfd6f4ece9d840663ff008b3ed97e7231ecbbac72864",
+            "outputSha256": "4335f2d2424245a1fba66ca7dd78a6413b599a0b72d94405c96c00842a220fe6"
+          },
+          {
+            "seconds": 0.054896151879802346,
+            "peakKiB": 99820,
+            "retainedKiB": 99240,
+            "slots": 65536,
+            "live": 65536,
+            "inputSha256": "12d4cea40a6266c6c764bfd6f4ece9d840663ff008b3ed97e7231ecbbac72864",
+            "outputSha256": "4335f2d2424245a1fba66ca7dd78a6413b599a0b72d94405c96c00842a220fe6"
+          }
+        ],
+        "rebuild": [
+          {
+            "seconds": 0.0762523110024631,
+            "peakKiB": 103760,
+            "retainedKiB": 104012,
+            "slots": 65536,
+            "live": 65536,
+            "inputSha256": "12d4cea40a6266c6c764bfd6f4ece9d840663ff008b3ed97e7231ecbbac72864",
+            "outputSha256": "4335f2d2424245a1fba66ca7dd78a6413b599a0b72d94405c96c00842a220fe6"
+          },
+          {
+            "seconds": 0.06833011005073786,
+            "peakKiB": 103760,
+            "retainedKiB": 103928,
+            "slots": 65536,
+            "live": 65536,
+            "inputSha256": "12d4cea40a6266c6c764bfd6f4ece9d840663ff008b3ed97e7231ecbbac72864",
+            "outputSha256": "4335f2d2424245a1fba66ca7dd78a6413b599a0b72d94405c96c00842a220fe6"
+          },
+          {
+            "seconds": 0.07384524401277304,
+            "peakKiB": 103728,
+            "retainedKiB": 103960,
+            "slots": 65536,
+            "live": 65536,
+            "inputSha256": "12d4cea40a6266c6c764bfd6f4ece9d840663ff008b3ed97e7231ecbbac72864",
+            "outputSha256": "4335f2d2424245a1fba66ca7dd78a6413b599a0b72d94405c96c00842a220fe6"
+          },
+          {
+            "seconds": 0.06886425404809415,
+            "peakKiB": 103116,
+            "retainedKiB": 103340,
+            "slots": 65536,
+            "live": 65536,
+            "inputSha256": "12d4cea40a6266c6c764bfd6f4ece9d840663ff008b3ed97e7231ecbbac72864",
+            "outputSha256": "4335f2d2424245a1fba66ca7dd78a6413b599a0b72d94405c96c00842a220fe6"
+          },
+          {
+            "seconds": 0.07291154586710036,
+            "peakKiB": 104264,
+            "retainedKiB": 104492,
+            "slots": 65536,
+            "live": 65536,
+            "inputSha256": "12d4cea40a6266c6c764bfd6f4ece9d840663ff008b3ed97e7231ecbbac72864",
+            "outputSha256": "4335f2d2424245a1fba66ca7dd78a6413b599a0b72d94405c96c00842a220fe6"
+          }
+        ],
+        "compact": [
+          {
+            "seconds": 0.07434593001380563,
+            "peakKiB": 103712,
+            "retainedKiB": 103960,
+            "slots": 65536,
+            "live": 65536,
+            "inputSha256": "12d4cea40a6266c6c764bfd6f4ece9d840663ff008b3ed97e7231ecbbac72864",
+            "outputSha256": "4335f2d2424245a1fba66ca7dd78a6413b599a0b72d94405c96c00842a220fe6"
+          },
+          {
+            "seconds": 0.0771066399756819,
+            "peakKiB": 104588,
+            "retainedKiB": 105032,
+            "slots": 65536,
+            "live": 65536,
+            "inputSha256": "12d4cea40a6266c6c764bfd6f4ece9d840663ff008b3ed97e7231ecbbac72864",
+            "outputSha256": "4335f2d2424245a1fba66ca7dd78a6413b599a0b72d94405c96c00842a220fe6"
+          },
+          {
+            "seconds": 0.07868215418420732,
+            "peakKiB": 104920,
+            "retainedKiB": 105104,
+            "slots": 65536,
+            "live": 65536,
+            "inputSha256": "12d4cea40a6266c6c764bfd6f4ece9d840663ff008b3ed97e7231ecbbac72864",
+            "outputSha256": "4335f2d2424245a1fba66ca7dd78a6413b599a0b72d94405c96c00842a220fe6"
+          },
+          {
+            "seconds": 0.07876657485030591,
+            "peakKiB": 104728,
+            "retainedKiB": 105080,
+            "slots": 65536,
+            "live": 65536,
+            "inputSha256": "12d4cea40a6266c6c764bfd6f4ece9d840663ff008b3ed97e7231ecbbac72864",
+            "outputSha256": "4335f2d2424245a1fba66ca7dd78a6413b599a0b72d94405c96c00842a220fe6"
+          },
+          {
+            "seconds": 0.08283252408728004,
+            "peakKiB": 104324,
+            "retainedKiB": 104432,
+            "slots": 65536,
+            "live": 65536,
+            "inputSha256": "12d4cea40a6266c6c764bfd6f4ece9d840663ff008b3ed97e7231ecbbac72864",
+            "outputSha256": "4335f2d2424245a1fba66ca7dd78a6413b599a0b72d94405c96c00842a220fe6"
+          }
+        ]
+      },
+      "medians": {
+        "before": {
+          "seconds": 0.054896151879802346,
+          "peakKiB": 99792,
+          "retainedKiB": 99240,
+          "slots": 65536
+        },
+        "rebuild": {
+          "seconds": 0.07291154586710036,
+          "peakKiB": 103760,
+          "retainedKiB": 103960,
+          "slots": 65536
+        },
+        "compact": {
+          "seconds": 0.07868215418420732,
+          "peakKiB": 104588,
+          "retainedKiB": 105032,
+          "slots": 65536
+        }
+      }
+    },
+    "map_cross": {
+      "n": 65536,
+      "keep": 32735,
+      "order": [
+        "before",
+        "compact",
+        "compact",
+        "before",
+        "compact",
+        "before",
+        "before",
+        "compact",
+        "compact",
+        "before"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.028424242045730352,
+            "peakKiB": 105524,
+            "retainedKiB": 102724,
+            "slots": 32735,
+            "live": 32735,
+            "inputSha256": "63fcdb5291a8aa2eb5a8cea9778d4aba6c40c2f3ac01431f1f5747556f9e6c4f",
+            "outputSha256": "3c87282ccdb58df099522ce403d3d4307a66f333cce398f439e19b08582ead12"
+          },
+          {
+            "seconds": 0.03190898708999157,
+            "peakKiB": 105440,
+            "retainedKiB": 102820,
+            "slots": 32735,
+            "live": 32735,
+            "inputSha256": "63fcdb5291a8aa2eb5a8cea9778d4aba6c40c2f3ac01431f1f5747556f9e6c4f",
+            "outputSha256": "3c87282ccdb58df099522ce403d3d4307a66f333cce398f439e19b08582ead12"
+          },
+          {
+            "seconds": 0.02860754495486617,
+            "peakKiB": 105452,
+            "retainedKiB": 102664,
+            "slots": 32735,
+            "live": 32735,
+            "inputSha256": "63fcdb5291a8aa2eb5a8cea9778d4aba6c40c2f3ac01431f1f5747556f9e6c4f",
+            "outputSha256": "3c87282ccdb58df099522ce403d3d4307a66f333cce398f439e19b08582ead12"
+          },
+          {
+            "seconds": 0.030515438877046108,
+            "peakKiB": 105280,
+            "retainedKiB": 102616,
+            "slots": 32735,
+            "live": 32735,
+            "inputSha256": "63fcdb5291a8aa2eb5a8cea9778d4aba6c40c2f3ac01431f1f5747556f9e6c4f",
+            "outputSha256": "3c87282ccdb58df099522ce403d3d4307a66f333cce398f439e19b08582ead12"
+          },
+          {
+            "seconds": 0.028859816025942564,
+            "peakKiB": 105348,
+            "retainedKiB": 102736,
+            "slots": 32735,
+            "live": 32735,
+            "inputSha256": "63fcdb5291a8aa2eb5a8cea9778d4aba6c40c2f3ac01431f1f5747556f9e6c4f",
+            "outputSha256": "3c87282ccdb58df099522ce403d3d4307a66f333cce398f439e19b08582ead12"
+          }
+        ],
+        "compact": [
+          {
+            "seconds": 0.009567206958308816,
+            "peakKiB": 105516,
+            "retainedKiB": 98220,
+            "slots": 32735,
+            "live": 32735,
+            "inputSha256": "63fcdb5291a8aa2eb5a8cea9778d4aba6c40c2f3ac01431f1f5747556f9e6c4f",
+            "outputSha256": "3c87282ccdb58df099522ce403d3d4307a66f333cce398f439e19b08582ead12"
+          },
+          {
+            "seconds": 0.00980925909243524,
+            "peakKiB": 105384,
+            "retainedKiB": 98180,
+            "slots": 32735,
+            "live": 32735,
+            "inputSha256": "63fcdb5291a8aa2eb5a8cea9778d4aba6c40c2f3ac01431f1f5747556f9e6c4f",
+            "outputSha256": "3c87282ccdb58df099522ce403d3d4307a66f333cce398f439e19b08582ead12"
+          },
+          {
+            "seconds": 0.009329634951427579,
+            "peakKiB": 105260,
+            "retainedKiB": 98172,
+            "slots": 32735,
+            "live": 32735,
+            "inputSha256": "63fcdb5291a8aa2eb5a8cea9778d4aba6c40c2f3ac01431f1f5747556f9e6c4f",
+            "outputSha256": "3c87282ccdb58df099522ce403d3d4307a66f333cce398f439e19b08582ead12"
+          },
+          {
+            "seconds": 0.009394895052537322,
+            "peakKiB": 105416,
+            "retainedKiB": 98100,
+            "slots": 32735,
+            "live": 32735,
+            "inputSha256": "63fcdb5291a8aa2eb5a8cea9778d4aba6c40c2f3ac01431f1f5747556f9e6c4f",
+            "outputSha256": "3c87282ccdb58df099522ce403d3d4307a66f333cce398f439e19b08582ead12"
+          },
+          {
+            "seconds": 0.009416340850293636,
+            "peakKiB": 105564,
+            "retainedKiB": 98248,
+            "slots": 32735,
+            "live": 32735,
+            "inputSha256": "63fcdb5291a8aa2eb5a8cea9778d4aba6c40c2f3ac01431f1f5747556f9e6c4f",
+            "outputSha256": "3c87282ccdb58df099522ce403d3d4307a66f333cce398f439e19b08582ead12"
+          }
+        ]
+      },
+      "medians": {
+        "before": {
+          "seconds": 0.028859816025942564,
+          "peakKiB": 105440,
+          "retainedKiB": 102724,
+          "slots": 32735
+        },
+        "compact": {
+          "seconds": 0.009416340850293636,
+          "peakKiB": 105416,
+          "retainedKiB": 98180,
+          "slots": 32735
+        }
+      }
+    },
+    "map_batch": {
+      "n": 65536,
+      "keep": 16384,
+      "order": [
+        "compact",
+        "before",
+        "before",
+        "compact",
+        "before",
+        "compact",
+        "compact",
+        "before",
+        "before",
+        "compact"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.06410996499471366,
+            "peakKiB": 105444,
+            "retainedKiB": 98336,
+            "slots": 16384,
+            "live": 16384,
+            "inputSha256": "43ce667a37142a1a23cdea3b19e6485ffcc1958cc3a13ea685be8e0d1da66592",
+            "outputSha256": "29cc0baeb4c61c655d17ac83936c59340c9a10212813b2e92d949b6cf93fdbd0"
+          },
+          {
+            "seconds": 0.06414354499429464,
+            "peakKiB": 105472,
+            "retainedKiB": 98360,
+            "slots": 16384,
+            "live": 16384,
+            "inputSha256": "43ce667a37142a1a23cdea3b19e6485ffcc1958cc3a13ea685be8e0d1da66592",
+            "outputSha256": "29cc0baeb4c61c655d17ac83936c59340c9a10212813b2e92d949b6cf93fdbd0"
+          },
+          {
+            "seconds": 0.05810924409888685,
+            "peakKiB": 105364,
+            "retainedKiB": 98240,
+            "slots": 16384,
+            "live": 16384,
+            "inputSha256": "43ce667a37142a1a23cdea3b19e6485ffcc1958cc3a13ea685be8e0d1da66592",
+            "outputSha256": "29cc0baeb4c61c655d17ac83936c59340c9a10212813b2e92d949b6cf93fdbd0"
+          },
+          {
+            "seconds": 0.058309393003582954,
+            "peakKiB": 105428,
+            "retainedKiB": 98300,
+            "slots": 16384,
+            "live": 16384,
+            "inputSha256": "43ce667a37142a1a23cdea3b19e6485ffcc1958cc3a13ea685be8e0d1da66592",
+            "outputSha256": "29cc0baeb4c61c655d17ac83936c59340c9a10212813b2e92d949b6cf93fdbd0"
+          },
+          {
+            "seconds": 0.057508985977619886,
+            "peakKiB": 105568,
+            "retainedKiB": 97824,
+            "slots": 16384,
+            "live": 16384,
+            "inputSha256": "43ce667a37142a1a23cdea3b19e6485ffcc1958cc3a13ea685be8e0d1da66592",
+            "outputSha256": "29cc0baeb4c61c655d17ac83936c59340c9a10212813b2e92d949b6cf93fdbd0"
+          }
+        ],
+        "compact": [
+          {
+            "seconds": 0.04721489595249295,
+            "peakKiB": 105388,
+            "retainedKiB": 98276,
+            "slots": 16384,
+            "live": 16384,
+            "inputSha256": "43ce667a37142a1a23cdea3b19e6485ffcc1958cc3a13ea685be8e0d1da66592",
+            "outputSha256": "29cc0baeb4c61c655d17ac83936c59340c9a10212813b2e92d949b6cf93fdbd0"
+          },
+          {
+            "seconds": 0.04456490301527083,
+            "peakKiB": 105408,
+            "retainedKiB": 98148,
+            "slots": 16384,
+            "live": 16384,
+            "inputSha256": "43ce667a37142a1a23cdea3b19e6485ffcc1958cc3a13ea685be8e0d1da66592",
+            "outputSha256": "29cc0baeb4c61c655d17ac83936c59340c9a10212813b2e92d949b6cf93fdbd0"
+          },
+          {
+            "seconds": 0.044505249010398984,
+            "peakKiB": 105496,
+            "retainedKiB": 98208,
+            "slots": 16384,
+            "live": 16384,
+            "inputSha256": "43ce667a37142a1a23cdea3b19e6485ffcc1958cc3a13ea685be8e0d1da66592",
+            "outputSha256": "29cc0baeb4c61c655d17ac83936c59340c9a10212813b2e92d949b6cf93fdbd0"
+          },
+          {
+            "seconds": 0.04858092893846333,
+            "peakKiB": 105340,
+            "retainedKiB": 97708,
+            "slots": 16384,
+            "live": 16384,
+            "inputSha256": "43ce667a37142a1a23cdea3b19e6485ffcc1958cc3a13ea685be8e0d1da66592",
+            "outputSha256": "29cc0baeb4c61c655d17ac83936c59340c9a10212813b2e92d949b6cf93fdbd0"
+          },
+          {
+            "seconds": 0.04489747202023864,
+            "peakKiB": 105420,
+            "retainedKiB": 98728,
+            "slots": 16384,
+            "live": 16384,
+            "inputSha256": "43ce667a37142a1a23cdea3b19e6485ffcc1958cc3a13ea685be8e0d1da66592",
+            "outputSha256": "29cc0baeb4c61c655d17ac83936c59340c9a10212813b2e92d949b6cf93fdbd0"
+          }
+        ]
+      },
+      "medians": {
+        "before": {
+          "seconds": 0.058309393003582954,
+          "peakKiB": 105444,
+          "retainedKiB": 98300,
+          "slots": 16384
+        },
+        "compact": {
+          "seconds": 0.04489747202023864,
+          "peakKiB": 105408,
+          "retainedKiB": 98208,
+          "slots": 16384
+        }
+      }
+    },
+    "map_small": {
+      "n": 96,
+      "keep": 15,
+      "order": [
+        "before",
+        "compact",
+        "before",
+        "compact",
+        "before",
+        "compact",
+        "before",
+        "compact",
+        "compact",
+        "before"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.0013459951151162386,
+            "peakKiB": 74596,
+            "retainedKiB": 74740,
+            "slots": 15,
+            "live": 15,
+            "inputSha256": "df28f98bdd9578b87d6e0ee0cefea1192887522db1c7082459f01a653ff1b357",
+            "outputSha256": "df4abfcb0c37076f782771cb33cb4d1193a7621dd67122d17eb038567b27b997"
+          },
+          {
+            "seconds": 0.0012221930082887411,
+            "peakKiB": 74700,
+            "retainedKiB": 74848,
+            "slots": 15,
+            "live": 15,
+            "inputSha256": "df28f98bdd9578b87d6e0ee0cefea1192887522db1c7082459f01a653ff1b357",
+            "outputSha256": "df4abfcb0c37076f782771cb33cb4d1193a7621dd67122d17eb038567b27b997"
+          },
+          {
+            "seconds": 0.0012679439969360828,
+            "peakKiB": 74504,
+            "retainedKiB": 74792,
+            "slots": 15,
+            "live": 15,
+            "inputSha256": "df28f98bdd9578b87d6e0ee0cefea1192887522db1c7082459f01a653ff1b357",
+            "outputSha256": "df4abfcb0c37076f782771cb33cb4d1193a7621dd67122d17eb038567b27b997"
+          },
+          {
+            "seconds": 0.0012783501297235489,
+            "peakKiB": 74624,
+            "retainedKiB": 74780,
+            "slots": 15,
+            "live": 15,
+            "inputSha256": "df28f98bdd9578b87d6e0ee0cefea1192887522db1c7082459f01a653ff1b357",
+            "outputSha256": "df4abfcb0c37076f782771cb33cb4d1193a7621dd67122d17eb038567b27b997"
+          },
+          {
+            "seconds": 0.0013011540286242962,
+            "peakKiB": 74660,
+            "retainedKiB": 74868,
+            "slots": 15,
+            "live": 15,
+            "inputSha256": "df28f98bdd9578b87d6e0ee0cefea1192887522db1c7082459f01a653ff1b357",
+            "outputSha256": "df4abfcb0c37076f782771cb33cb4d1193a7621dd67122d17eb038567b27b997"
+          }
+        ],
+        "compact": [
+          {
+            "seconds": 8.235103450715542e-05,
+            "peakKiB": 74628,
+            "retainedKiB": 74820,
+            "slots": 15,
+            "live": 15,
+            "inputSha256": "df28f98bdd9578b87d6e0ee0cefea1192887522db1c7082459f01a653ff1b357",
+            "outputSha256": "df4abfcb0c37076f782771cb33cb4d1193a7621dd67122d17eb038567b27b997"
+          },
+          {
+            "seconds": 9.657908231019974e-05,
+            "peakKiB": 74636,
+            "retainedKiB": 74824,
+            "slots": 15,
+            "live": 15,
+            "inputSha256": "df28f98bdd9578b87d6e0ee0cefea1192887522db1c7082459f01a653ff1b357",
+            "outputSha256": "df4abfcb0c37076f782771cb33cb4d1193a7621dd67122d17eb038567b27b997"
+          },
+          {
+            "seconds": 8.470402099192142e-05,
+            "peakKiB": 74468,
+            "retainedKiB": 74812,
+            "slots": 15,
+            "live": 15,
+            "inputSha256": "df28f98bdd9578b87d6e0ee0cefea1192887522db1c7082459f01a653ff1b357",
+            "outputSha256": "df4abfcb0c37076f782771cb33cb4d1193a7621dd67122d17eb038567b27b997"
+          },
+          {
+            "seconds": 7.812189869582653e-05,
+            "peakKiB": 74536,
+            "retainedKiB": 74848,
+            "slots": 15,
+            "live": 15,
+            "inputSha256": "df28f98bdd9578b87d6e0ee0cefea1192887522db1c7082459f01a653ff1b357",
+            "outputSha256": "df4abfcb0c37076f782771cb33cb4d1193a7621dd67122d17eb038567b27b997"
+          },
+          {
+            "seconds": 0.0001163720153272152,
+            "peakKiB": 74692,
+            "retainedKiB": 74888,
+            "slots": 15,
+            "live": 15,
+            "inputSha256": "df28f98bdd9578b87d6e0ee0cefea1192887522db1c7082459f01a653ff1b357",
+            "outputSha256": "df4abfcb0c37076f782771cb33cb4d1193a7621dd67122d17eb038567b27b997"
+          }
+        ]
+      },
+      "medians": {
+        "before": {
+          "seconds": 0.0012783501297235489,
+          "peakKiB": 74624,
+          "retainedKiB": 74792,
+          "slots": 15
+        },
+        "compact": {
+          "seconds": 8.470402099192142e-05,
+          "peakKiB": 74628,
+          "retainedKiB": 74824,
+          "slots": 15
+        }
+      }
+    },
+    "map_control": {
+      "n": 65536,
+      "keep": 49152,
+      "order": [
+        "compact",
+        "before",
+        "compact",
+        "before",
+        "compact",
+        "before",
+        "before",
+        "compact",
+        "before",
+        "compact"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.03187622409313917,
+            "peakKiB": 104788,
+            "retainedKiB": 99000,
+            "slots": 65536,
+            "live": 49152,
+            "inputSha256": "9369f63c0ceaedbce864ccb7fff0ba3ca97386e8997420ad79c8dc147579e5a5",
+            "outputSha256": "83b55293b25edda2ceaa3836168c847ef89079598e0b7627df3ccf5441f3ce64"
+          },
+          {
+            "seconds": 0.026919933035969734,
+            "peakKiB": 105360,
+            "retainedKiB": 98752,
+            "slots": 65536,
+            "live": 49152,
+            "inputSha256": "9369f63c0ceaedbce864ccb7fff0ba3ca97386e8997420ad79c8dc147579e5a5",
+            "outputSha256": "83b55293b25edda2ceaa3836168c847ef89079598e0b7627df3ccf5441f3ce64"
+          },
+          {
+            "seconds": 0.028894618852064013,
+            "peakKiB": 105476,
+            "retainedKiB": 98300,
+            "slots": 65536,
+            "live": 49152,
+            "inputSha256": "9369f63c0ceaedbce864ccb7fff0ba3ca97386e8997420ad79c8dc147579e5a5",
+            "outputSha256": "83b55293b25edda2ceaa3836168c847ef89079598e0b7627df3ccf5441f3ce64"
+          },
+          {
+            "seconds": 0.03382999403402209,
+            "peakKiB": 105248,
+            "retainedKiB": 98100,
+            "slots": 65536,
+            "live": 49152,
+            "inputSha256": "9369f63c0ceaedbce864ccb7fff0ba3ca97386e8997420ad79c8dc147579e5a5",
+            "outputSha256": "83b55293b25edda2ceaa3836168c847ef89079598e0b7627df3ccf5441f3ce64"
+          },
+          {
+            "seconds": 0.027025108924135566,
+            "peakKiB": 105132,
+            "retainedKiB": 98112,
+            "slots": 65536,
+            "live": 49152,
+            "inputSha256": "9369f63c0ceaedbce864ccb7fff0ba3ca97386e8997420ad79c8dc147579e5a5",
+            "outputSha256": "83b55293b25edda2ceaa3836168c847ef89079598e0b7627df3ccf5441f3ce64"
+          }
+        ],
+        "compact": [
+          {
+            "seconds": 0.02858115010894835,
+            "peakKiB": 105296,
+            "retainedKiB": 98104,
+            "slots": 65536,
+            "live": 49152,
+            "inputSha256": "9369f63c0ceaedbce864ccb7fff0ba3ca97386e8997420ad79c8dc147579e5a5",
+            "outputSha256": "83b55293b25edda2ceaa3836168c847ef89079598e0b7627df3ccf5441f3ce64"
+          },
+          {
+            "seconds": 0.028720451053231955,
+            "peakKiB": 105476,
+            "retainedKiB": 98184,
+            "slots": 65536,
+            "live": 49152,
+            "inputSha256": "9369f63c0ceaedbce864ccb7fff0ba3ca97386e8997420ad79c8dc147579e5a5",
+            "outputSha256": "83b55293b25edda2ceaa3836168c847ef89079598e0b7627df3ccf5441f3ce64"
+          },
+          {
+            "seconds": 0.0289715810213238,
+            "peakKiB": 105468,
+            "retainedKiB": 98260,
+            "slots": 65536,
+            "live": 49152,
+            "inputSha256": "9369f63c0ceaedbce864ccb7fff0ba3ca97386e8997420ad79c8dc147579e5a5",
+            "outputSha256": "83b55293b25edda2ceaa3836168c847ef89079598e0b7627df3ccf5441f3ce64"
+          },
+          {
+            "seconds": 0.028537028934806585,
+            "peakKiB": 105372,
+            "retainedKiB": 98148,
+            "slots": 65536,
+            "live": 49152,
+            "inputSha256": "9369f63c0ceaedbce864ccb7fff0ba3ca97386e8997420ad79c8dc147579e5a5",
+            "outputSha256": "83b55293b25edda2ceaa3836168c847ef89079598e0b7627df3ccf5441f3ce64"
+          },
+          {
+            "seconds": 0.028293608920648694,
+            "peakKiB": 105220,
+            "retainedKiB": 98136,
+            "slots": 65536,
+            "live": 49152,
+            "inputSha256": "9369f63c0ceaedbce864ccb7fff0ba3ca97386e8997420ad79c8dc147579e5a5",
+            "outputSha256": "83b55293b25edda2ceaa3836168c847ef89079598e0b7627df3ccf5441f3ce64"
+          }
+        ]
+      },
+      "medians": {
+        "before": {
+          "seconds": 0.028894618852064013,
+          "peakKiB": 105248,
+          "retainedKiB": 98300,
+          "slots": 65536
+        },
+        "compact": {
+          "seconds": 0.02858115010894835,
+          "peakKiB": 105372,
+          "retainedKiB": 98148,
+          "slots": 65536
+        }
+      }
+    }
+  }
+}

@@ -5,7 +5,7 @@
 
 - 計算量の目安: 更新・検索は期待O(log(N+2))、列挙O(N)
 - source: [`ordered_set/TreapSet.py`](../../../ordered_set/TreapSet.py)
-- 公開API: function 0、class 1、method/property 17（Python protocol 5を含む）
+- 公開API: function 0、class 1、method/property 18（Python protocol 5を含む）
 
 ## できること
 
@@ -31,18 +31,19 @@ from library_codex.ordered_set.TreapSet import TreapSet
 | --- | --- | --- | --- | --- | --- |
 | [`add(key)`](../../../ordered_set/TreapSet.py#L93) | method | 未登録の値を集合へ追加する。 | `key`: 比較・格納に使うkey | bool — 新たに追加したらTrue。既に同じ値があれば何も変えずFalse。 | 期待O(log(N+2)) |
 | [`discard(key)`](../../../ordered_set/TreapSet.py#L125) | method | 指定した値を集合から削除する。 | `key`: 比較・格納に使うkey | bool — 削除したらTrue。存在しなければ何も変えずFalse。 | 期待O(log(N+2)) |
-| [`bisect_left(key)`](../../../ordered_set/TreapSet.py#L156) | method | keyより小さい要素の個数を数える。 | `key`: 比較・格納に使うkey | int — 昇順でkey以上の値が初めて現れる位置。全要素がkey未満ならlen(self)、空なら0。値そのものではない。 | 期待O(log(N+2)) |
-| [`bisect_right(key)`](../../../ordered_set/TreapSet.py#L171) | method | key以下の要素の個数を数える。 | `key`: 比較・格納に使うkey | int — 昇順でkeyより大きい値が初めて現れる位置。全要素がkey以下ならlen(self)、空なら0。値そのものではない。 | 期待O(log(N+2)) |
-| [`kth(index)`](../../../ordered_set/TreapSet.py#L186) | method | 昇順でindex番目にある値を取得する。 | `index`: 0 <= index < len(self)。負の添字は使えない。 | object — 登録されている値そのもの。indexが範囲外ならIndexError。 | 期待O(log(N+2)) |
-| [`ge(key, default=None)`](../../../ordered_set/TreapSet.py#L201) | method | key以上の値のうち最小のものを取得する。 | `key`: 比較・格納に使うkey<br>`default`: 該当する値がないときの返り値。省略するとNone。省略時: `None` | object — 条件を満たす登録値。なければdefaultをそのまま返す。 | 期待O(log(N+2)) |
-| [`gt(key, default=None)`](../../../ordered_set/TreapSet.py#L212) | method | keyより大きい値のうち最小のものを取得する。 | `key`: 比較・格納に使うkey<br>`default`: 該当する値がないときの返り値。省略するとNone。省略時: `None` | object — 条件を満たす登録値。keyと等しい値は含めない。なければdefaultをそのまま返す。 | 期待O(log(N+2)) |
-| [`le(key, default=None)`](../../../ordered_set/TreapSet.py#L223) | method | key以下の値のうち最大のものを取得する。 | `key`: 比較・格納に使うkey<br>`default`: 該当する値がないときの返り値。省略するとNone。省略時: `None` | object — 条件を満たす登録値。なければdefaultをそのまま返す。 | 期待O(log(N+2)) |
-| [`lt(key, default=None)`](../../../ordered_set/TreapSet.py#L234) | method | keyより小さい値のうち最大のものを取得する。 | `key`: 比較・格納に使うkey<br>`default`: 該当する値がないときの返り値。省略するとNone。省略時: `None` | object — 条件を満たす登録値。keyと等しい値は含めない。なければdefaultをそのまま返す。 | 期待O(log(N+2)) |
-| [`min()`](../../../ordered_set/TreapSet.py#L245) | method | 集合の最小値を取得する。 | なし | object — 最小の登録値。空の集合ではIndexError。 | 期待O(log(N+2)) |
-| [`max()`](../../../ordered_set/TreapSet.py#L248) | method | 集合の最大値を取得する。 | なし | object — 最大の登録値。空の集合ではIndexError。 | 期待O(log(N+2)) |
-| [`__contains__(key)`](../../../ordered_set/TreapSet.py#L251) | method | keyが登録されているかをkey in selfで調べる。 | `key`: 比較・格納に使うkey | bool — 存在すればTrue、なければFalse。 | 期待O(log(N+2)) |
-| [`__len__()`](../../../ordered_set/TreapSet.py#L254) | method | 現在の要素数を取得する。 | なし | int — 重複を数えない登録値の個数。空なら0。 | O(1) |
-| [`__iter__()`](../../../ordered_set/TreapSet.py#L258) | method | 登録値を昇順に一つずつ列挙する。 | なし | iterator[object] — 各登録値を1回ずつyieldする。空なら何もyieldしない。列挙中は集合を更新しない。 | 全要素でO(N)時間・期待O(log(N+2))追加空間 |
-| [`tolist()`](../../../ordered_set/TreapSet.py#L269) | method | 登録値を昇順listにまとめる。 | なし | list[object] — 長さlen(self)の新しいlist。result[i]はkth(i)と同じ値。list自体を変更しても集合は変わらないが、要素はコピーしない。 | O(N)時間・追加空間 |
-| [`__str__()`](../../../ordered_set/TreapSet.py#L273) | method | 昇順の登録値listを文字列にする。 | なし | str — tolist()と同じ内容の文字列表現。集合は変更しない。 | O(N+S)時間・追加空間。Sは出力文字数 |
-| [`__repr__()`](../../../ordered_set/TreapSet.py#L276) | method | 昇順の登録値listを型名付きで表示する。 | なし | str — TreapSet([...])の形式。集合は変更しない。 | O(N+S)時間・追加空間。Sは出力文字数 |
+| [`compact()`](../../../ordered_set/TreapSet.py#L156) | method | 大量削除後に残った空き枠を取り除き、内部配列を現在の要素数に詰め直す。 | なし | None — 値は返さない。要素・順位・木の形は変わらない。空きがなければ何もしない。列挙中は呼ばない。 | 空きなしO(1)。詰め直しO(N+1)時間・追加空間。旧配列の解放を含めるとO(P+1)時間。Nは現在の要素数、Pは処理前の配列長 |
+| [`bisect_left(key)`](../../../ordered_set/TreapSet.py#L183) | method | keyより小さい要素の個数を数える。 | `key`: 比較・格納に使うkey | int — 昇順でkey以上の値が初めて現れる位置。全要素がkey未満ならlen(self)、空なら0。値そのものではない。 | 期待O(log(N+2)) |
+| [`bisect_right(key)`](../../../ordered_set/TreapSet.py#L198) | method | key以下の要素の個数を数える。 | `key`: 比較・格納に使うkey | int — 昇順でkeyより大きい値が初めて現れる位置。全要素がkey以下ならlen(self)、空なら0。値そのものではない。 | 期待O(log(N+2)) |
+| [`kth(index)`](../../../ordered_set/TreapSet.py#L213) | method | 昇順でindex番目にある値を取得する。 | `index`: 0 <= index < len(self)。負の添字は使えない。 | object — 登録されている値そのもの。indexが範囲外ならIndexError。 | 期待O(log(N+2)) |
+| [`ge(key, default=None)`](../../../ordered_set/TreapSet.py#L228) | method | key以上の値のうち最小のものを取得する。 | `key`: 比較・格納に使うkey<br>`default`: 該当する値がないときの返り値。省略するとNone。省略時: `None` | object — 条件を満たす登録値。なければdefaultをそのまま返す。 | 期待O(log(N+2)) |
+| [`gt(key, default=None)`](../../../ordered_set/TreapSet.py#L239) | method | keyより大きい値のうち最小のものを取得する。 | `key`: 比較・格納に使うkey<br>`default`: 該当する値がないときの返り値。省略するとNone。省略時: `None` | object — 条件を満たす登録値。keyと等しい値は含めない。なければdefaultをそのまま返す。 | 期待O(log(N+2)) |
+| [`le(key, default=None)`](../../../ordered_set/TreapSet.py#L250) | method | key以下の値のうち最大のものを取得する。 | `key`: 比較・格納に使うkey<br>`default`: 該当する値がないときの返り値。省略するとNone。省略時: `None` | object — 条件を満たす登録値。なければdefaultをそのまま返す。 | 期待O(log(N+2)) |
+| [`lt(key, default=None)`](../../../ordered_set/TreapSet.py#L261) | method | keyより小さい値のうち最大のものを取得する。 | `key`: 比較・格納に使うkey<br>`default`: 該当する値がないときの返り値。省略するとNone。省略時: `None` | object — 条件を満たす登録値。keyと等しい値は含めない。なければdefaultをそのまま返す。 | 期待O(log(N+2)) |
+| [`min()`](../../../ordered_set/TreapSet.py#L272) | method | 集合の最小値を取得する。 | なし | object — 最小の登録値。空の集合ではIndexError。 | 期待O(log(N+2)) |
+| [`max()`](../../../ordered_set/TreapSet.py#L275) | method | 集合の最大値を取得する。 | なし | object — 最大の登録値。空の集合ではIndexError。 | 期待O(log(N+2)) |
+| [`__contains__(key)`](../../../ordered_set/TreapSet.py#L278) | method | keyが登録されているかをkey in selfで調べる。 | `key`: 比較・格納に使うkey | bool — 存在すればTrue、なければFalse。 | 期待O(log(N+2)) |
+| [`__len__()`](../../../ordered_set/TreapSet.py#L281) | method | 現在の要素数を取得する。 | なし | int — 重複を数えない登録値の個数。空なら0。 | O(1) |
+| [`__iter__()`](../../../ordered_set/TreapSet.py#L285) | method | 登録値を昇順に一つずつ列挙する。 | なし | iterator[object] — 各登録値を1回ずつyieldする。空なら何もyieldしない。列挙中は集合を更新しない。 | 全要素でO(N)時間・期待O(log(N+2))追加空間 |
+| [`tolist()`](../../../ordered_set/TreapSet.py#L296) | method | 登録値を昇順listにまとめる。 | なし | list[object] — 長さlen(self)の新しいlist。result[i]はkth(i)と同じ値。list自体を変更しても集合は変わらないが、要素はコピーしない。 | O(N)時間・追加空間 |
+| [`__str__()`](../../../ordered_set/TreapSet.py#L300) | method | 昇順の登録値listを文字列にする。 | なし | str — tolist()と同じ内容の文字列表現。集合は変更しない。 | O(N+S)時間・追加空間。Sは出力文字数 |
+| [`__repr__()`](../../../ordered_set/TreapSet.py#L303) | method | 昇順の登録値listを型名付きで表示する。 | なし | str — TreapSet([...])の形式。集合は変更しない。 | O(N+S)時間・追加空間。Sは出力文字数 |

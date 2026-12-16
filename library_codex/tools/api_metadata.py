@@ -2655,6 +2655,7 @@ COMPLEXITY_BY_MODULE.update({
     },
     "ordered_set/TreapSet.py": {
         "TreapSet": "期待O(M log(N+2))時間・O(N)空間。Mは入力の個数、Nは重複除去後の個数",
+        "compact": "空きなしO(1)。詰め直しO(N+1)時間・追加空間。旧配列の解放を含めるとO(P+1)時間。Nは現在の要素数、Pは処理前の配列長",
         "add": "期待O(log(N+2))", "discard": "期待O(log(N+2))",
         "bisect_left": "期待O(log(N+2))", "bisect_right": "期待O(log(N+2))",
         "kth": "期待O(log(N+2))", "ge": "期待O(log(N+2))",
@@ -9027,8 +9028,8 @@ CLASS_DETAILS_BY_SYMBOL[(_interval_module, "IntervalMap")] = {
 }
 COMPLEXITY_BY_MODULE[_interval_module] = {
     "IntervalMap": "O(1)時間・空間",
-    "assign": "期待償却O((K+1)log(I+2))時間。Iは登録区間数、Kは変更で消す区間数。領域回収時は単発O(I log(I+2))。値の比較をO(1)とする",
-    "erase": "期待償却O((K+1)log(I+2))時間。Iは登録区間数、Kは消す区間数。領域回収時は単発O(I log(I+2))",
+    "assign": "期待償却O((K+1)log(I+2))時間。Iは操作前の区間数、Kは消す区間数。回収する回は別途O(I+1)時間・追加空間。値の比較はO(1)とする",
+    "erase": "期待償却O((K+1)log(I+2))時間。Iは操作前の区間数、Kは消す区間数。回収する回は別途O(I+1)時間・追加空間",
     "get": "期待O(log(I+2))時間",
     "items": "全件ならO(I)、範囲指定なら期待O((K+1)log(I+2))時間・O(K)追加空間。Kは返す区間数",
     "__len__": "O(1)時間",
@@ -9205,6 +9206,7 @@ CLASS_DETAILS_BY_SYMBOL[(_treap_module, "TreapSet")] = {
 for _method, _description, _format, _returns, _arguments in (
     ("add", "未登録の値を集合へ追加する。", "bool", "新たに追加したらTrue。既に同じ値があれば何も変えずFalse。", {}),
     ("discard", "指定した値を集合から削除する。", "bool", "削除したらTrue。存在しなければ何も変えずFalse。", {}),
+    ("compact", "大量削除後に残った空き枠を取り除き、内部配列を現在の要素数に詰め直す。", "None", "値は返さない。要素・順位・木の形は変わらない。空きがなければ何もしない。列挙中は呼ばない。", {}),
     ("bisect_left", "keyより小さい要素の個数を数える。", "int", "昇順でkey以上の値が初めて現れる位置。全要素がkey未満ならlen(self)、空なら0。値そのものではない。", {}),
     ("bisect_right", "key以下の要素の個数を数える。", "int", "昇順でkeyより大きい値が初めて現れる位置。全要素がkey以下ならlen(self)、空なら0。値そのものではない。", {}),
     ("kth", "昇順でindex番目にある値を取得する。", "object", "登録されている値そのもの。indexが範囲外ならIndexError。", {"index": "0 <= index < len(self)。負の添字は使えない。"}),

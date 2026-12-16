@@ -37,7 +37,7 @@ class IntervalMap:
 
     def _compact(self):
         if len(self._starts.key) > 2 * len(self._segments) + 64:
-            self._starts = TreapSet(self._starts)
+            self._starts.compact()
 
     def assign(self, left, right, value):
         """半開区間[left, right)をvalueで上書きし、隣接する同値区間を結合する。"""

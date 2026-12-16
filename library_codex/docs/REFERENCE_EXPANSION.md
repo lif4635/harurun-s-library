@@ -47,6 +47,8 @@ exp・冪の平方分割は次数の3乗に依存する。圧縮後の有効次�
 
 ## 前からの残件
 
+- 2026-12-16にTreapSetの配列縮小を明示的なcompact()として追加し、IntervalMapの既存の自動回収を再挿入から詰め直しに変更した。PyPy計100試行で、回収の起きる1区間削除は28.86→9.42ミリ秒、一括削除は58.31→44.90ミリ秒。即座に元の個数まで戻す場合は空き枠再利用より約43%遅く、配列縮小後もRSSが減らない場合があるため、TreapSetのdiscard自体には自動回収を入れない。PyPy関連51件とOrdered Set公式37ケースが成功し、遅い3ケース各5回を再測定した。[比較記録](TREAP_COMPACT_BENCHMARK.md)に条件と不利な入力を記載。次の候補はRangeSetの大量結合後に明示的な縮小を提供する価値の検証、TopKSumの個数辞書の割当調査、残る旧記事。Codon表記差は保留。
+
 WeightedUnionFindの説明整備は、概要の計算量欄の空値を通常testで検出して補正した後、Windows CPython 3.12の差分検査190件と各同期・説明検査も成功した。catalogで変更されたのは対象1moduleだけで、sourceCode・standaloneCodeは変更前と同一。全件test・性能比較は繰り返していない。
 
 - 2026-12-16にWeightedUnionFindを記事へ移行した。RollbackWeightedUnionFind.findの返り値を誤って整数とする説明を(root, offset)へ訂正。差の向き、mergeのTrueは新規併合ではなく整合性、矛盾の制約は不採用、weightは代表基準で変わることを明記した。rollbackは成功・重複・矛盾を含むmerge呼出しを数え、snapshotは永続版IDではないことを実行例で示す。同名methodのmetadata衝突で通常版までO(log N)になっていたため、class別に通常版の償却O(alpha(N))・巻き戻し版のO(log(N+1))を設定し、保守規約へ区別方法を追加。既存2testを専用fileへ移し、独立した差分グラフとのランダム照合・根の交換・自己制約・巨大整数・有理数・履歴・記事例・独立bundle・catalogを検査してPyPy 13件成功。実装・API・bundleは維持し、速度/RSS比較・公式ケース再実行は行わない。同じUnlicenseリポジトリの現行sourceと旧library/UnionFind/WeightedUnionFind.pyを参照した。旧版のdiffがboolと値の組を返すなどの既存差は今回変更しない。残る旧記事、Treap・TopKSumの領域縮小、Codon表記差は未完。普段使うWSLコピーは更新しない。
