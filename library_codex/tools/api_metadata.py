@@ -6804,16 +6804,67 @@ COMPLEXITY_BY_MODULE["graph_matching/GeneralWeightedMatching.py"] = {
     "run": "O(N³)時間、O(N²)領域。整数演算1回をO(1)とする",
 }
 
+_threshold = "range_query/StaticThresholdSearch.py"
+_threshold_name = "StaticThresholdSearch"
+SEARCH_TERMS_BY_MODULE[_threshold] = ("しきい値探索", "閾値探索", "境界探索", "next_ge", "prev_ge", "next_le", "prev_le")
+MODULE_CAPABILITIES[_threshold] = (
+    "指定位置から右または左へ、しきい値以上の値が初めて現れる添字を探す。",
+    "半開区間に限定した検索、しきい値以下の検索、等号を除いた検索にも対応する。",
+)
+CLASS_DETAILS_BY_SYMBOL[(_threshold, _threshold_name)] = {
+    "description": "固定配列をブロックに分け、しきい値と比較するための最大値または最小値を保持する。",
+    "argumentDescriptions": {
+        "values": "順に並べる値のiterable。要素としきい値の大小を < で一貫して比較できること。入力は浅くコピーする。",
+        "smaller": "Falseならしきい値以上、Trueならしきい値以下を探す。",
+    },
+    "constructorCreates": "nextで右へ、prevで左へ検索し、first・lastで半開区間内の最初・最後の位置を探せる。値の更新には対応しない。",
+}
+COMPLEXITY_BY_MODULE[_threshold] = {
+    _threshold_name: "O(N+1)時間・領域。Nは列の長さ、比較1回をO(1)とする",
+    "first": "O(log(N+2))時間・O(1)追加空間",
+    "last": "O(log(N+2))時間・O(1)追加空間",
+    "next": "O(log(N+2))時間・O(1)追加空間",
+    "prev": "O(log(N+2))時間・O(1)追加空間",
+    "__len__": "O(1)", "tolist": "O(N)時間・追加空間",
+    "__str__": "O(N)と各要素の文字列化", "__repr__": "O(N)と各要素の文字列化",
+}
+for _method, _span, _order in (
+    ("next", "[l, N)", "最小"), ("prev", "[0, r)", "最大"),
+    ("first", "[l, r)", "最小"), ("last", "[l, r)", "最大"),
+):
+    _args = {}
+    if _method != "prev":
+        _args["l"] = "検索に含める左端。0からNまで。"
+    if _method != "next":
+        _args["r"] = "検索に含めない右端。0からNまで。"
+    _args["x"] = "比較するしきい値。標準はx以上、smaller=Trueならx以下。"
+    _args["strict"] = "Trueなら等号を除き、標準はxより大きい値、smaller=Trueならx未満を探す。"
+    API_DETAILS_BY_SYMBOL[(_threshold, _threshold_name, _method)] = {
+        "description": f"半開区間 {_span} で比較条件を満たす{_order}の添字を探す。",
+        "argumentDescriptions": _args,
+        "returnFormat": "int",
+        "returnDescription": f"条件を満たす{_order}の添字。該当しないときは配列全体の長さN。範囲外の指定はIndexError。" + ("l > r もIndexError。" if _method in ("first", "last") else ""),
+    }
+for _method, _description, _format, _returns in (
+    ("__len__", "検索対象の配列の長さを返す。", "int", "入力要素数N。検索に失敗した場合の返り値と同じ。"),
+    ("tolist", "検索対象を入力順に取り出す。", "list[object]", "長さNの新しいlist。要素自体はコピーしない。"),
+    ("__str__", "検索対象の配列を表示する。", "str", "入力順のlistの文字列表現。"),
+    ("__repr__", "配列と比較方向を型名付きで表示する。", "str", "StaticThresholdSearch([...], smaller=False)などの形式。"),
+):
+    API_DETAILS_BY_SYMBOL[(_threshold, _threshold_name, _method)] = {
+        "description": _description, "returnFormat": _format, "returnDescription": _returns,
+    }
+
 SEARCH_TERMS_BY_MODULE["string/DequePalindromicTree.py"] = (
-    "両端回文木", "double-ended eertree", "回文の種類数", "回文接頭辞", "回文接尾辞",
+    "両端回文木", "double-ended eertree", "回文の種類数", "回文接頭辞", "回文接尾辞", "回文の総出現回数",
 )
 MODULE_CAPABILITIES["string/DequePalindromicTree.py"] = (
-    "列の両端へ要素を追加・削除しながら、回文となる異なる非空の連続部分列の種類数を保つ。",
+    "列の両端へ要素を追加・削除しながら、空でない回文の種類数と総出現回数を保つ。",
     "最長の回文接頭辞・接尾辞の長さをO(1)で取得する。",
 )
 CLASS_DETAILS_BY_SYMBOL[("string/DequePalindromicTree.py", "DequePalindromicTree")] = {
-    "description": "文字列や整数列の両端を更新し、現在含まれる異なる回文の数と最長回文接頭辞・接尾辞を保つ。回文は連続部分列に限る。",
-    "constructorCreates": "sequenceと同じ並びの列。append・appendleftで追加し、pop・popleftで削除する。queryは回文の種類数・最長接頭辞長・最長接尾辞長を返す。",
+    "description": "文字列や整数列の両端を更新し、回文の種類数・総出現回数と最長回文接頭辞・接尾辞を保つ。回文は空でない連続部分列に限る。",
+    "constructorCreates": "sequenceと同じ並びの列。append・appendleftで追加し、pop・popleftで削除する。query()で回文の種類数と最長回文接頭辞・接尾辞の長さ、palindrome_countで総出現回数を取得できる。",
     "argumentDescriptions": {"sequence": "hash可能な要素の反復可能オブジェクト。str・bytes・整数列など。省略時は空。入力は変更しない。"},
 }
 for _method, _description, _format, _returned in (
@@ -6822,6 +6873,7 @@ for _method, _description, _format, _returned in (
     ("pop", "末尾の1要素を削除し、回文の情報を更新する。", "object", "削除した末尾要素。空の列ではIndexError。"),
     ("popleft", "先頭の1要素を削除し、回文の情報を更新する。", "object", "削除した先頭要素。空の列ではIndexError。"),
     ("distinct_count", "現在の列に現れる、異なる非空回文の種類数を取得する。", "int", "同じ内容の回文は出現位置が違っても1種類と数える。空の列では0。"),
+    ("palindrome_count", "現在の列で回文になっている空でない区間を数える。", "int", "同じ文字列でも位置が違えば別々に数え、重なりも含む。abaならaが2回、bとabaが各1回で4。空の列では0。"),
     ("longest_prefix", "先頭から始まる最長の回文の長さを取得する。", "int", "回文となる接頭辞の最大の長さ。空の列では0。"),
     ("longest_suffix", "末尾で終わる最長の回文の長さを取得する。", "int", "回文となる接尾辞の最大の長さ。空の列では0。"),
     ("query", "回文の種類数と、最長回文接頭辞・接尾辞の長さをまとめて取得する。", "tuple[int, int, int]", "(count, prefix_length, suffix_length)。空の列では(0,0,0)。"),
@@ -6848,7 +6900,7 @@ COMPLEXITY_BY_MODULE["string/DequePalindromicTree.py"] = {
     "appendleft": "償却期待O(log(L+2))。Lはこれまでの列の最大長。hash・等値比較1回をO(1)とする",
     "pop": "償却期待O(1)。hash・等値比較1回をO(1)とする",
     "popleft": "償却期待O(1)。hash・等値比較1回をO(1)とする",
-    "distinct_count": "O(1)", "longest_prefix": "O(1)", "longest_suffix": "O(1)",
+    "distinct_count": "O(1)", "palindrome_count": "O(1)", "longest_prefix": "O(1)", "longest_suffix": "O(1)",
     "query": "O(1)", "__len__": "O(1)", "tolist": "O(N)。Nは現在の列の長さ",
     "__str__": "O(N)と各要素の文字列化。Nは現在の列の長さ",
     "__repr__": "O(N)と各要素の文字列化。Nは現在の列の長さ",
@@ -7853,6 +7905,7 @@ MODULE_CAPABILITIES["linear_algebra/Adjugate.py"] = (
     "階数N−1の行列では、非零の列から同次方程式の非零解を取り出せる。",
 )
 MODULE_OVERVIEWS = {
+    "range_query/StaticThresholdSearch.py": ("固定配列でしきい値を満たす最初・最後の添字を探す。", "構築O(N+1)、検索O(log(N+2))"),
     "algorithm/PermutationGroup.py": (
         "許された並べ替えから作れる置換を、点の移り先ごとの代表で表す。",
         "O(K N^2 + N^6)時間の保守的上界、O(N^3)追加領域。N=n、Kは入力の置換数",

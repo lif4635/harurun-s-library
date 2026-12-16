@@ -1,25 +1,25 @@
-"""両端で追加・削除する列の回文の種類数と最長回文接頭辞・接尾辞を保つ。"""
+"""両端を更新しながら回文の種類数・総出現回数と最長回文接頭辞・接尾辞の長さを保つ。"""
 
 
 class DequePalindromicTree:
     __slots__ = (
         "_data", "_prefix", "_suffix", "_head", "_size", "_mask",
-        "_length", "_link", "_quick", "_parent", "_count", "_children",
-        "_edges", "_free", "_distinct",
+        "_length", "_link", "_quick", "_parent", "_refs", "_depth",
+        "_edges", "_free", "_total",
     )
 
     def __init__(self, sequence=()):
         self._data = [None] * 8
         self._prefix = [1] * 8
         self._suffix = [1] * 8
-        self._head = self._size = self._distinct = 0
+        self._head = self._size = self._total = 0
         self._mask = 7
         self._length = [-1, 0]
         self._link = [0, 0]
+        self._depth = [0, 0]
         self._quick = [0, 0]
         self._parent = [0, 0]
-        self._count = [0, 0]
-        self._children = [0, 0]
+        self._refs = [0, 0]
         self._edges = {}
         self._free = []
         for symbol in sequence:
@@ -30,7 +30,11 @@ class DequePalindromicTree:
 
     @property
     def distinct_count(self):
-        return self._distinct
+        return len(self._edges)
+
+    @property
+    def palindrome_count(self):
+        return self._total
 
     @property
     def longest_prefix(self):
@@ -91,18 +95,18 @@ class DequePalindromicTree:
                 node = self._free.pop()
                 length[node] = length[parent] + 2
                 link[node] = suffix
+                self._depth[node] = self._depth[suffix] + 1
                 self._parent[node] = parent
             else:
                 node = len(length)
                 length.append(length[parent] + 2)
                 link.append(suffix)
+                self._depth.append(self._depth[suffix] + 1)
                 self._quick.append(0)
                 self._parent.append(parent)
-                self._count.append(0)
-                self._children.append(0)
-            self._children[suffix] += 1
+                self._refs.append(0)
+            self._refs[suffix] += 1
             self._edges[key] = node
-            self._distinct += 1
         else:
             suffix = link[node]
         if front:
@@ -135,7 +139,8 @@ class DequePalindromicTree:
             slot = (head + size - length[node] + length[suffix] - 1) & mask
             if length[suffix] and self._suffix[slot] == suffix:
                 self._suffix[slot] = 1
-        self._count[node] += 1
+        self._refs[node] += 1
+        self._total += self._depth[node]
 
     def append(self, symbol):
         self._push(symbol, False)
@@ -169,12 +174,12 @@ class DequePalindromicTree:
                 self._suffix[end] = self._prefix[start] = suffix
             else:
                 self._prefix[start] = 1
-        self._count[node] -= 1
-        if self._count[node] == 0 and self._children[node] == 0:
+        self._refs[node] -= 1
+        self._total -= self._depth[node]
+        if self._refs[node] == 0:
             del self._edges[self._parent[node], symbol]
-            self._children[suffix] -= 1
+            self._refs[suffix] -= 1
             self._free.append(node)
-            self._distinct -= 1
         self._data[slot] = None
         self._prefix[slot] = self._suffix[slot] = 1
         self._size -= 1
@@ -189,7 +194,7 @@ class DequePalindromicTree:
     def query(self):
         if not self._size:
             return 0, 0, 0
-        return self._distinct, self._length[self._prefix[self._head]], self._length[self._suffix[(self._head + self._size - 1) & self._mask]]
+        return len(self._edges), self._length[self._prefix[self._head]], self._length[self._suffix[(self._head + self._size - 1) & self._mask]]
 
     def tolist(self):
         return [self._data[(self._head + i) & self._mask] for i in range(self._size)]

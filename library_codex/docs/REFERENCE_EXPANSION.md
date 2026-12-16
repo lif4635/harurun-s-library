@@ -7,14 +7,14 @@
 3. 新規候補は既存の組み合わせも比較対象にする。前処理や制約が異なる場合は独立した実装を検討する。C++固有の定数や型の選択はそのまま移さない。
 4. 確認した範囲・差・採否の理由と比較記録へのリンクを残す。未検証の候補は実装済みと分け、次回は未確認の分野も選ぶ。仕様照合は正しさの検証やPyPyの速度比較とは区別する。
 
-## 分野別の候補
+## 分野別の比較
 
-2026-12-17に[qandori/cp-libraryの参照版](https://github.com/qandori/cp-library/tree/141ca313d713abb95bab42e5a6362bc30497f977)（[CC0-1.0](https://github.com/qandori/cp-library/blob/141ca313d713abb95bab42e5a6362bc30497f977/LICENSE)）で確認した差。以下は調査段階で、追加・計測は未実施。
+2026-12-17に[qandori/cp-libraryの参照版](https://github.com/qandori/cp-library/tree/141ca313d713abb95bab42e5a6362bc30497f977)（[CC0-1.0](https://github.com/qandori/cp-library/blob/141ca313d713abb95bab42e5a6362bc30497f977/LICENSE)）で確認した差。[PyPyでの比較](PALINDROME_THRESHOLD_BENCHMARK.md)は文字列と静的な列の2件。木は調査のみ。
 
 | 分野・参照ファイル | 手元の実装 | 判断と次の検証 |
 | --- | --- | --- |
-| 文字列 `string/double_ended_eertree.hpp` | [DequePalindromicTree](../string/DequePalindromicTree.py) | 現状は種類数と最長の回文接頭辞・接尾辞の長さを返す。総出現回数も求める候補。例：`aba` は3種類・4出現。既存の3値の返り値は維持し、両端の追加・削除時にリンクの深さを加減する方式を全列挙と照合する。 |
-| 静的な列 `data_structure/static_threshold_search.hpp` | [SegTree](../segment_tree/SegTree.py) | 指定位置以降でしきい値以上となる最初の添字は区間最大と `max_right` でも探せる。固定列専用にブロックの最大値だけを木に載せる案を、構築時間・検索時間・メモリで比較する。 |
+| 文字列 `string/double_ended_eertree.hpp` | [DequePalindromicTree](../string/DequePalindromicTree.py) | 既存の3値の返り値を維持し、リンクの深さを加減する `palindrome_count` を追加。総出現回数を毎回計算し直すより速く、出現の管理とリンクの参照数は1本の配列にまとめられる。 |
+| 静的な列 `data_structure/static_threshold_search.hpp` | [StaticThresholdSearch](../range_query/StaticThresholdSearch.py) | 更新不要なら16要素ごとの極値だけを木で管理する。左右両方向を同じ木で検索でき、比較条件は構築時と検索時に指定する。更新する場合は引き続きSegTreeを使う。 |
 | 木 `tree/lca.hpp` | [LCA](../tree/LCA.py)・[EulerTour](../tree/EulerTour.py) | 祖先判定は `lca(u, v) == u` で可能。部分木区間は行きがけ順と往復のEuler列で添字が違うため、同名の操作を増やす前に添字の対応を確認する。 |
 
 ## 初回調査の参照版（2026-11-16）

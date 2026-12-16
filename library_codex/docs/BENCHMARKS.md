@@ -17,6 +17,7 @@
 
 - [個数制限付き・半分全列挙ナップサック](KNAPSACK_BENCHMARK.md)
 - [最小回文分割・疎なLCS](STRING_DP_BENCHMARK.md)
+- [両端回文木の総出現回数と固定配列のしきい値探索](PALINDROME_THRESHOLD_BENCHMARK.md)
 
 - [編集距離・疎な微分方程式とDirichlet再測定](REFERENCE_EXPANSION_BENCHMARK.md)
 - [区間map・暗黙最短路・制約付き畳み込み](REFERENCE_ALGORITHMS_BENCHMARK.md)

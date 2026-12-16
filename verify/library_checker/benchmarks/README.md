@@ -130,7 +130,7 @@
 | [nim_product_64](nim_product_64.json) | 3 / 10 | 5 | 1.508 | 185.0 | 一致 |
 | [number_of_increasing_sequences_between_two_sequences](number_of_increasing_sequences_between_two_sequences.json) | 3 / 17 | 5 | 4.603 | 122.7 | 一致 |
 | [ordered_set](ordered_set.json) | 3 / 37 | 5 | 2.131 | 244.4 | 一致 |
-| [palindromes_in_deque](palindromes_in_deque.json) | 3 / 24 | 5 | 0.742 | 284.9 | 一致 |
+| [palindromes_in_deque](palindromes_in_deque.json) | 3 / 24 | 5 | 1.136 | 282.7 | 一致 |
 | [partition_function](partition_function.json) | 3 / 11 | 5 | 0.677 | 98.6 | 一致 |
 | [persistent_range_affine_range_sum](persistent_range_affine_range_sum.json) | 3 / 26 | 5 | 2.271 | 379.1 | 一致 |
 | [persistent_unionfind](persistent_unionfind.json) | 3 / 14 | 5 | 0.869 | 180.4 | 一致 |

@@ -50,7 +50,7 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [union_find](api/union_find/README.md) | Union-Findと連結成分管理 | 11 | 0 | 12 | 76 |
 | [ordered_set](api/ordered_set/README.md) | 順序集合・trie・rank・k番目 | 14 | 0 | 14 | 152 |
 | [sequence_structure](api/sequence_structure/README.md) | 動的列・queue・heap・SWAG | 14 | 3 | 12 | 108 |
-| [range_query](api/range_query/README.md) | 静的区間積・RMQ・Wavelet Matrix | 15 | 6 | 13 | 81 |
+| [range_query](api/range_query/README.md) | 静的区間積・RMQ・Wavelet Matrix | 16 | 6 | 14 | 89 |
 | [spatial_structure](api/spatial_structure/README.md) | 2次元クエリ・矩形・直線集合 | 16 | 1 | 16 | 67 |
 | [graph](api/graph/README.md) | グラフ表現・変換・基本走査 | 16 | 24 | 6 | 32 |
 | [shortest_path](api/shortest_path/README.md) | 単一始点・全点対・k本の最短路 | 13 | 17 | 3 | 11 |
@@ -67,7 +67,7 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [prime](api/prime/README.md) | 素数判定・素因数分解 | 2 | 13 | 1 | 2 |
 | [tree](api/tree/README.md) | 木アルゴリズム・動的木 | 24 | 23 | 28 | 151 |
 | [tree_query](api/tree_query/README.md) | path・部分木上の静的検索 | 3 | 0 | 3 | 15 |
-| [string](api/string/README.md) | 文字列アルゴリズム | 22 | 29 | 23 | 251 |
+| [string](api/string/README.md) | 文字列アルゴリズム | 22 | 29 | 23 | 252 |
 | [string_sequence](api/string_sequence/README.md) | 編集距離・巡回shift・Lyndon分解・共通substring | 4 | 6 | 0 | 0 |
 | [optimization](api/optimization/README.md) | 最適化・DP高速化 | 21 | 19 | 11 | 54 |
 | [geometry](api/geometry/README.md) | 幾何・2次元点 | 18 | 26 | 2 | 3 |
@@ -75,4 +75,4 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [heuristic](api/heuristic/README.md) | ヒューリスティック探索 | 4 | 0 | 5 | 9 |
 | [random](api/random/README.md) | 乱数・ランダムグラフ | 2 | 0 | 4 | 37 |
 
-合計: **423 modules / 554 functions / 250 classes / 1621 methods・properties**。
+合計: **424 modules / 554 functions / 251 classes / 1630 methods・properties**。
