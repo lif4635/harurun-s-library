@@ -5,24 +5,32 @@
 
 - 計算量の目安: $O(N\log N)$
 - source: [`algorithm/SequenceAlgorithms.py`](../../../algorithm/SequenceAlgorithms.py)
-- 公開API: function 4、class 0、method/property 0（Python protocol 0を含む）
+- 公開API: function 5、class 0、method/property 0（Python protocol 0を含む）
 
 ## できること
 
 - 列の転倒数と最長増加部分列を O(N log N) で求められる。
+- 最長増加部分列の添字と値を復元し、各位置で終わる場合の長さも求められる。
 - 値を大小関係を保つ順位へ圧縮し、重なる区間を併合できる。
 
 ## Import
 
 ```python
-from library_codex.algorithm.SequenceAlgorithms import inversion_count, lis, coordinate_compress, merge_intervals
+from library_codex.algorithm.SequenceAlgorithms import (
+    inversion_count,
+    lis_lengths,
+    lis,
+    coordinate_compress,
+    merge_intervals,
+)
 ```
 
 ## Functions
 
 | signature | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- |
-| [`inversion_count(values)`](../../../algorithm/SequenceAlgorithms.py#L6) | 列で i < j かつ values[i] > values[j] となる組数を求める。 | `values`: 初期値のiterable。整数ならsizeを表す場合がある | int — i < j かつ values[i] > values[j] となる組の個数 | O(N log N) |
-| [`lis(values, strict=True, restore=False)`](../../../algorithm/SequenceAlgorithms.py#L27) | 最長増加部分列の長さを求め、必要なら添字列と値列も復元する。 | `values`: 初期値のiterable。整数ならsizeを表す場合がある<br>`strict`: 狭義（等値を許さない）として扱うか。省略時: `True`<br>`restore`: 復元情報も計算するか。省略時: `False` | int — LIS長。restore=Trueなら (長さ, 元の添字list, 値list) | O(N log N) |
-| [`coordinate_compress(values)`](../../../algorithm/SequenceAlgorithms.py#L55) | 値の大小関係を保った0始まりの順位へ座標圧縮する。 | `values`: 初期値のiterable。整数ならsizeを表す場合がある | tuple[list[object], dict[object, int]] — 昇順の重複なし値列と、各値を0始まり順位へ写すdict | O(N log N) |
-| [`merge_intervals(intervals, merge_adjacent=True)`](../../../algorithm/SequenceAlgorithms.py#L62) | 半開区間 $[\mathrm{left},\mathrm{right})$ を左端順にまとめ、互いに重ならない半開区間列を返す。 | `intervals`: 各要素の2値が半開区間 $[\mathrm{left},\mathrm{right})$ を表すiterable。<br>`merge_adjacent`: Trueなら $[a,b)$ と $[b,c)$ のように端が接する区間も $[a,c)$ へ結合する。Falseなら重なる区間だけを結合する。省略時: `True` | list[tuple[number, number]] — 左端順に並んだ半開区間 $[\mathrm{left},\mathrm{right})$ の列。各要素は左端と右端の2値を格納するtupleで、区間の意味は半開。 | O(N log N) |
+| [`inversion_count(values)`](../../../algorithm/SequenceAlgorithms.py#L6) | 列で i < j かつ values[i] > values[j] となる組数を求める。 | `values`: 順序を比較でき、辞書のキーにできる値の列。 | int — 左の値が右の値より大きい添字の組数。同じ値の組は含めない。 | O(N log N) |
+| [`lis_lengths(values, strict=True)`](../../../algorithm/SequenceAlgorithms.py#L45) | 各位置を必ず末尾に使う増加部分列について、最大の長さを求める。 | `values`: 順序を比較できる値の列。<br>`strict`: False なら等しい値も続けて選べる。省略時: `True` | list[int] — 入力と同じ長さの列。答えの i 番目は位置 i で終わる部分列の最大の長さ。そこまでの区間全体の最大値とは限らない。 | O(N log(L+2))、追加空間 O(N+1)。L は最長の長さ |
+| [`lis(values, strict=True, restore=False)`](../../../algorithm/SequenceAlgorithms.py#L54) | 元の順序で値が増加するように選び、最大の長さを求める。 | `values`: 順序を比較できる値の列。<br>`strict`: True なら狭義増加。False なら同じ値を続けて選べる。省略時: `True`<br>`restore`: True なら最適な添字列と値列も1組復元する。省略時: `False` | int \| tuple[int, list[int], list[object]] — 最大の長さ。restore=True なら (最大の長さ, 元の添字列, 選んだ値の列) を返す。 | O(N log(L+2))、追加空間 O(L+1)、復元時 O(N+1)。L は答えの長さ |
+| [`coordinate_compress(values)`](../../../algorithm/SequenceAlgorithms.py#L73) | 値の大小関係を保った0始まりの順位へ座標圧縮する。 | `values`: 順序を比較でき、辞書のキーにできる値の列。 | tuple[list[object], dict[object, int]] — 重複を除いた昇順の列と、元の値をキーとしてその列の添字を引く辞書。 | O(N log N) |
+| [`merge_intervals(intervals, merge_adjacent=True)`](../../../algorithm/SequenceAlgorithms.py#L80) | 半開区間 $[\mathrm{left},\mathrm{right})$ を左端順にまとめ、互いに重ならない半開区間列を返す。 | `intervals`: 各要素の2値が半開区間 $[\mathrm{left},\mathrm{right})$ を表すiterable。<br>`merge_adjacent`: Trueなら $[a,b)$ と $[b,c)$ のように端が接する区間も $[a,c)$ へ結合する。Falseなら重なる区間だけを結合する。省略時: `True` | list[tuple[number, number]] — 左端順に並んだ半開区間 $[\mathrm{left},\mathrm{right})$ の列。各要素は左端と右端の2値を格納するtupleで、区間の意味は半開。 | O(N log N) |

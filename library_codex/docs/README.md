@@ -37,7 +37,7 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | category | 内容 | modules | functions | classes | methods |
 | --- | --- | ---: | ---: | ---: | ---: |
 | [debug](api/debug/README.md) | ローカル実行時の状態の可視化 | 1 | 4 | 0 | 0 |
-| [algorithm](api/algorithm/README.md) | 汎用アルゴリズム・列・順列 | 18 | 37 | 4 | 16 |
+| [algorithm](api/algorithm/README.md) | 汎用アルゴリズム・列・順列 | 18 | 38 | 4 | 16 |
 | [convolution](api/convolution/README.md) | 係数畳み込み・min-plus・DFT・NTT | 12 | 25 | 1 | 4 |
 | [arithmetic_convolution](api/arithmetic_convolution/README.md) | 約数・倍数・GCD・LCM・乗法群上の畳み込み | 3 | 8 | 0 | 0 |
 | [bitwise_convolution](api/bitwise_convolution/README.md) | OR・AND・XOR・subset変換と畳み込み | 1 | 14 | 1 | 9 |
@@ -60,8 +60,8 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [graph_spanning](api/graph_spanning/README.md) | 全域木・Steiner木・merge tree | 7 | 12 | 2 | 10 |
 | [graph_enumeration](api/graph_enumeration/README.md) | clique・cycle・彩色・部分集合DP | 12 | 20 | 1 | 4 |
 | [number_theory](api/number_theory/README.md) | 整数演算・合同式・乗法的関数 | 23 | 46 | 6 | 29 |
-| [combinatorics](api/combinatorics/README.md) | 二項係数・組合せ構成 | 17 | 19 | 9 | 31 |
-| [linear_algebra](api/linear_algebra/README.md) | 行列・線形方程式・線形基底 | 10 | 33 | 6 | 42 |
+| [combinatorics](api/combinatorics/README.md) | 二項係数・組合せ構成 | 18 | 20 | 10 | 36 |
+| [linear_algebra](api/linear_algebra/README.md) | 行列・線形方程式・線形基底 | 10 | 33 | 6 | 45 |
 | [rational](api/rational/README.md) | 有理数探索・有理級数・数値関数 | 6 | 4 | 3 | 28 |
 | [algebra](api/algebra/README.md) | 写像・累乗・SAT | 4 | 1 | 3 | 8 |
 | [prime](api/prime/README.md) | 素数判定・素因数分解 | 2 | 13 | 1 | 2 |
@@ -69,10 +69,10 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [tree_query](api/tree_query/README.md) | path・部分木上の静的検索 | 4 | 0 | 4 | 21 |
 | [string](api/string/README.md) | 文字列アルゴリズム | 22 | 29 | 23 | 252 |
 | [string_sequence](api/string_sequence/README.md) | 編集距離・巡回shift・Lyndon分解・共通substring | 4 | 6 | 0 | 0 |
-| [optimization](api/optimization/README.md) | 最適化・DP高速化 | 21 | 19 | 11 | 54 |
+| [optimization](api/optimization/README.md) | 最適化・DP高速化 | 22 | 21 | 11 | 54 |
 | [geometry](api/geometry/README.md) | 幾何・2次元点 | 18 | 26 | 2 | 3 |
 | [game](api/game/README.md) | 組合せゲーム | 6 | 8 | 7 | 43 |
 | [heuristic](api/heuristic/README.md) | ヒューリスティック探索 | 4 | 0 | 5 | 9 |
 | [random](api/random/README.md) | 乱数・ランダムグラフ | 2 | 0 | 4 | 37 |
 
-合計: **425 modules / 554 functions / 252 classes / 1639 methods・properties**。
+合計: **427 modules / 558 functions / 253 classes / 1647 methods・properties**。

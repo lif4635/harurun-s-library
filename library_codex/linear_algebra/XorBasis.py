@@ -1,4 +1,4 @@
-"""整数集合のxor線形基底を構築し、表現可能性や最大値を求める。"""
+"""部分集合の XOR で作れる値を、全列挙せずに数えたり昇順で探したりする。"""
 
 class XorBasis:
     """Reduced nonnegative integer XOR basis with ordered-value queries."""
@@ -89,6 +89,42 @@ class XorBasis:
                 reduced ^= basis
                 index |= 1 << i
         return index if reduced == 0 else -1
+
+    def count_less(self, value, xor=0):
+        if xor < 0:
+            raise ValueError("xor must be nonnegative")
+        current = self.minimum(xor) if xor else 0
+        if current >= value:
+            return 0
+        index = 0
+        for row in reversed(self.basis):
+            candidate = current ^ row
+            index <<= 1
+            if candidate < value:
+                current = candidate
+                index += 1
+        return index + 1
+
+    def _bounds(self, value, xor):
+        if xor < 0:
+            raise ValueError("xor must be nonnegative")
+        current = self.minimum(xor) if xor else 0
+        if current >= value:
+            return -1, current
+        upper = -1
+        for row in reversed(self.basis):
+            candidate = current ^ row
+            if candidate < value:
+                current = candidate
+            else:
+                upper = candidate
+        return current, upper
+
+    def lower_bound(self, value, xor=0):
+        return self._bounds(value, xor)[1]
+
+    def predecessor(self, value, xor=0):
+        return self._bounds(value, xor)[0]
 
     def intersection(self, other):
         """Return a new basis for values representable by both operands."""

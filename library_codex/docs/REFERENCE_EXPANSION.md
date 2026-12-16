@@ -18,6 +18,12 @@
 | 木 `tree/lca.hpp` | [LCA](../tree/LCA.py)・[EulerTour](../tree/EulerTour.py) | 祖先判定と行きがけ順の部分木区間を追加。往復列の出入りの時刻を流用し、行きがけ順専用の配列は持たない。 |
 | 親配列 `tree/subtree_index.hpp` | [SubtreeIndex](../tree_query/SubtreeIndex.py) | 距離や経路が不要なら親配列から直接構築。根が複数の森にも対応し、子・兄弟リンクと結果の配列を兼用する。 |
 | 区間辺 `graph/range_edge_graph.hpp` | [RangeEdgeGraph](../graph/RangeEdgeGraph.py) | 元の頂点だけに戻す original_path を追加。補助頂点の番号は固定せず、区間間の辺に必要な中継頂点を最大1個に抑える。 |
+| 数列 `sequence/lis.hpp` | [SequenceAlgorithms](../algorithm/SequenceAlgorithms.py) | `lis` の呼び方と復元時の3要素はそのまま。各位置を末尾にする長さを返す `lis_lengths` を追加。末尾が伸びる場合は二分探索を省略し、長さのみなら復元用配列を作らない。 |
+| 重み付きの数列 `sequence/weighted_lis.hpp` | [WeightedLIS](../optimization/WeightedLIS.py) | 最大重み、添字と値の復元、各位置で終わる最大重みに対応。空列禁止も指定できる。非正の重みは全体の最大値だけを求める際に省略できるが、各位置を末尾にするときは含める。 |
+| 線形代数 `math/xor_basis.hpp` | [XorBasis](../linear_algebra/XorBasis.py) | `count_less`、`lower_bound`、`predecessor` は XOR 後の値で比較する。手元では簡約基底を保持しているので、上位から直接たどり必要な値を取得する。該当しない値は既存の順位検索に合わせて -1。 |
+| 彩色 `math/polya.hpp`・`math/burnside.hpp` | [Polya](../combinatorics/Polya.py) | 置換群の巡回型を集計し、彩色数と巡回指標を計算する。余りは群の大きさを掛けた法で計算してから割る。円周だけなら全置換を作らずに済む `necklace` を追加。 |
+
+[LIS・XOR の境界探索・彩色の PyPy 比較](LIS_XOR_POLYA_BENCHMARK.md)
 
 ## 初回調査の参照版（2026-11-16）
 

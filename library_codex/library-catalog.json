@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-16T20:00:48+00:00",
+  "generatedAt": "2026-12-16T20:52:15+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "fb59040dc762a6a1d88a8ccb5b520dc9dc81bf51315aa2f80d9efc956a08083e",
-  "inputStamp": "4cd5f252b6c8b789b55d3466d92bfd07bd844ead3bbf3904201702c7fa54a467",
+  "sourceFingerprint": "80877ddabbd7f40729a8feacc69d7e169813c9d0335ba988c839896e9f30ad47",
+  "inputStamp": "11e11ef58cd590b69b7e67e4d7aba13045e5f6955f52a67eb18794996edf9c2d",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
-    "modules": 425,
-    "articles": 156,
-    "functions": 554,
-    "classes": 252,
-    "methods": 1639,
+    "modules": 427,
+    "articles": 159,
+    "functions": 558,
+    "classes": 253,
+    "methods": 1647,
     "tests": 1475
   },
   "categories": [
@@ -32,7 +32,7 @@
       "domain": "algorithm",
       "domainLabel": "Algorithms",
       "modules": 18,
-      "functions": 37,
+      "functions": 38,
       "classes": 4,
       "methods": 16
     },
@@ -261,10 +261,10 @@
       "label": "組合せ",
       "domain": "math",
       "domainLabel": "Math",
-      "modules": 17,
-      "functions": 19,
-      "classes": 9,
-      "methods": 31
+      "modules": 18,
+      "functions": 20,
+      "classes": 10,
+      "methods": 36
     },
     {
       "slug": "linear_algebra",
@@ -274,7 +274,7 @@
       "modules": 10,
       "functions": 33,
       "classes": 6,
-      "methods": 42
+      "methods": 45
     },
     {
       "slug": "rational",
@@ -351,8 +351,8 @@
       "label": "最適化・DP",
       "domain": "optimization",
       "domainLabel": "Optimization",
-      "modules": 21,
-      "functions": 19,
+      "modules": 22,
+      "functions": 21,
       "classes": 11,
       "methods": 54
     },
@@ -421,7 +421,7 @@
     {
       "slug": "math",
       "label": "Math",
-      "modules": 62
+      "modules": 63
     },
     {
       "slug": "tree",
@@ -436,7 +436,7 @@
     {
       "slug": "optimization",
       "label": "Optimization",
-      "modules": 21
+      "modules": 22
     },
     {
       "slug": "geometry",
@@ -2294,9 +2294,14 @@
       "summary": "転倒数・LIS・座標圧縮・区間併合。",
       "capabilities": [
         "列の転倒数と最長増加部分列を O(N log N) で求められる。",
+        "最長増加部分列の添字と値を復元し、各位置で終わる場合の長さも求められる。",
         "値を大小関係を保つ順位へ圧縮し、重なる区間を併合できる。"
       ],
-      "article": null,
+      "article": {
+        "title": "最長増加部分列の長さと復元",
+        "markdown": "## 主な機能\n\n元の順序のまま要素を選び、値が増え続ける部分列を作る。連続した区間でなくてもよい。\n\n- `lis(values)` で最長の長さを求める。`restore=True` なら、選んだ添字と値も分かる。\n- `lis_lengths(values)` で、各位置を必ず末尾にする場合の最長の長さを求める。\n- どちらも長さ N の入力に対して `O(N log(N+1))`。重みの合計を最大化したい場合は `weighted_lis` を使う。\n\n## 使い方\n\n```python\nfrom library_codex.algorithm.SequenceAlgorithms import lis, lis_lengths\n\na = [1, 3, 2, 4, 0]\nsize, indices, seq = lis(a, restore=True)\nassert size == 3\nassert indices == [0, 2, 3]\nassert seq == [1, 2, 4]\nassert lis_lengths(a) == [1, 2, 2, 3, 1]\n```\n\n- `indices`: 元の配列のどの位置を使ったか。最長になる選び方のうち1つを返す。\n- `seq`: その位置にある値を選んだ順に並べた列。\n- `lis_lengths(a)[4]`: 最後の 0 を必ず使うので 1。先頭からそこまでの最長の長さ 3 とは違う。\n\n## 山型の部分列\n\n右からも同じ処理をすると、その位置から右に向かって減少する部分列の長さが分かる。左右を足して、頂点を二重に数えた分を引く。\n\n```python\na = [1, 4, 2, 3, 2, 1]\nup = lis_lengths(a)\ndown = lis_lengths(reversed(a))[::-1]\nassert max(x + y - 1 for x, y in zip(up, down)) == 5\n```\n\n- 同じ値を続けて選ぶ場合は `strict=False`。例えば `lis([1, 1, 2], strict=False)` は 3。\n- 空列の長さは 0。山型の例で左右とも1回以上の増減が必要なら、両側の長さが 2 以上の位置だけを候補にする。\n\n## 転倒数・座標圧縮・区間併合\n\n```python\nfrom library_codex.algorithm.SequenceAlgorithms import coordinate_compress, inversion_count, merge_intervals\n\nassert inversion_count([3, 1, 1]) == 2\nkeys, rank = coordinate_compress([50, 10, 50])\nassert keys == [10, 50] and rank == {10: 0, 50: 1}\nassert merge_intervals([(1, 3), (3, 5)]) == [(1, 5)]\n```\n\n- 転倒数では同じ値の組は数えない。座標圧縮では同じ値に同じ順位が付く。\n- 区間は半開区間。例の `[1, 3)` と `[3, 5)` を分けたままにしたい場合は `merge_adjacent=False`。\n\n## 参考\n\n[qandori/cp-library の LIS](https://github.com/qandori/cp-library/blob/141ca313d713abb95bab42e5a6362bc30497f977/sequence/lis.hpp)",
+        "sourcePath": "library_codex/docs/articles/algorithm/SequenceAlgorithms.md"
+      },
       "searchTerms": [
         "SequenceAlgorithms",
         "Sequence Algorithms",
@@ -2307,13 +2312,13 @@
       ],
       "complexity": "O(Nlog  N)",
       "sourcePath": "library_codex/algorithm/SequenceAlgorithms.py",
-      "inputFingerprint": "1a40c67f2cfe912bcb59f189cf2eafb649258ba68201115ee37caddb6c6c4fd4",
-      "importCode": "from library_codex.algorithm.SequenceAlgorithms import inversion_count, lis, coordinate_compress, merge_intervals",
-      "sourceCode": "\"\"\"Ordering, compression, and interval operations for sequences.\"\"\"\n\nfrom bisect import bisect_left, bisect_right\n\n\ndef inversion_count(values):\n    \"\"\"Count pairs i < j with values[i] > values[j].\"\"\"\n    values = list(values)\n    compressed = {value: i for i, value in enumerate(sorted(set(values)))}\n    bit = [0] * (len(compressed) + 1)\n    answer = 0\n    for seen, value in enumerate(values):\n        index = compressed[value] + 1\n        prefix = 0\n        i = index\n        while i:\n            prefix += bit[i]\n            i &= i - 1\n        answer += seen - prefix\n        i = index\n        while i < len(bit):\n            bit[i] += 1\n            i += i & -i\n    return answer\n\n\ndef lis(values, strict=True, restore=False):\n    \"\"\"Return LIS length, or ``(length, indices, subsequence)``.\"\"\"\n    values = list(values)\n    tails = []\n    tail_index = []\n    parent = [-1] * len(values)\n    search = bisect_left if strict else bisect_right\n    for index, value in enumerate(values):\n        position = search(tails, value)\n        if position:\n            parent[index] = tail_index[position - 1]\n        if position == len(tails):\n            tails.append(value)\n            tail_index.append(index)\n        else:\n            tails[position] = value\n            tail_index[position] = index\n    if not restore:\n        return len(tails)\n    indices = []\n    index = tail_index[-1] if tail_index else -1\n    while index >= 0:\n        indices.append(index)\n        index = parent[index]\n    indices.reverse()\n    return len(tails), indices, [values[index] for index in indices]\n\n\ndef coordinate_compress(values):\n    \"\"\"Return sorted unique values and their 0-indexed ranks.\"\"\"\n    ordered = sorted(set(values))\n    mapping = {value: i for i, value in enumerate(ordered)}\n    return ordered, mapping\n\n\ndef merge_intervals(intervals, merge_adjacent=True):\n    \"\"\"Merge half-open intervals [left, right), optionally including adjacency.\"\"\"\n    intervals = sorted(intervals)\n    result = []\n    for left, right in intervals:\n        if left > right:\n            raise ValueError(\"interval endpoints are reversed\")\n        separated = result and (\n            left > result[-1][1] if merge_adjacent else left >= result[-1][1]\n        )\n        if not result or separated:\n            result.append([left, right])\n        elif right > result[-1][1]:\n            result[-1][1] = right\n    return [tuple(interval) for interval in result]\n",
-      "standaloneCode": "\"\"\"Ordering, compression, and interval operations for sequences.\"\"\"\n\nfrom bisect import bisect_left, bisect_right\n\n\ndef inversion_count(values):\n    \"\"\"Count pairs i < j with values[i] > values[j].\"\"\"\n    values = list(values)\n    compressed = {value: i for i, value in enumerate(sorted(set(values)))}\n    bit = [0] * (len(compressed) + 1)\n    answer = 0\n    for seen, value in enumerate(values):\n        index = compressed[value] + 1\n        prefix = 0\n        i = index\n        while i:\n            prefix += bit[i]\n            i &= i - 1\n        answer += seen - prefix\n        i = index\n        while i < len(bit):\n            bit[i] += 1\n            i += i & -i\n    return answer\n\n\ndef lis(values, strict=True, restore=False):\n    \"\"\"Return LIS length, or ``(length, indices, subsequence)``.\"\"\"\n    values = list(values)\n    tails = []\n    tail_index = []\n    parent = [-1] * len(values)\n    search = bisect_left if strict else bisect_right\n    for index, value in enumerate(values):\n        position = search(tails, value)\n        if position:\n            parent[index] = tail_index[position - 1]\n        if position == len(tails):\n            tails.append(value)\n            tail_index.append(index)\n        else:\n            tails[position] = value\n            tail_index[position] = index\n    if not restore:\n        return len(tails)\n    indices = []\n    index = tail_index[-1] if tail_index else -1\n    while index >= 0:\n        indices.append(index)\n        index = parent[index]\n    indices.reverse()\n    return len(tails), indices, [values[index] for index in indices]\n\n\ndef coordinate_compress(values):\n    \"\"\"Return sorted unique values and their 0-indexed ranks.\"\"\"\n    ordered = sorted(set(values))\n    mapping = {value: i for i, value in enumerate(ordered)}\n    return ordered, mapping\n\n\ndef merge_intervals(intervals, merge_adjacent=True):\n    \"\"\"Merge half-open intervals [left, right), optionally including adjacency.\"\"\"\n    intervals = sorted(intervals)\n    result = []\n    for left, right in intervals:\n        if left > right:\n            raise ValueError(\"interval endpoints are reversed\")\n        separated = result and (\n            left > result[-1][1] if merge_adjacent else left >= result[-1][1]\n        )\n        if not result or separated:\n            result.append([left, right])\n        elif right > result[-1][1]:\n            result[-1][1] = right\n    return [tuple(interval) for interval in result]\n",
+      "inputFingerprint": "0e54b3336eb4b5a42fde50a5bd2b4238d1d6bd4123240a65e46b55b19acb895b",
+      "importCode": "from library_codex.algorithm.SequenceAlgorithms import (\n    inversion_count,\n    lis_lengths,\n    lis,\n    coordinate_compress,\n    merge_intervals,\n)",
+      "sourceCode": "\"\"\"転倒数と最長増加部分列を求め、座標圧縮や区間の併合を行う。\"\"\"\n\nfrom bisect import bisect_left, bisect_right\n\n\ndef inversion_count(values):\n    \"\"\"Count pairs i < j with values[i] > values[j].\"\"\"\n    values = list(values)\n    compressed = {value: i for i, value in enumerate(sorted(set(values)))}\n    bit = [0] * (len(compressed) + 1)\n    answer = 0\n    for seen, value in enumerate(values):\n        index = compressed[value] + 1\n        prefix = 0\n        i = index\n        while i:\n            prefix += bit[i]\n            i &= i - 1\n        answer += seen - prefix\n        i = index\n        while i < len(bit):\n            bit[i] += 1\n            i += i & -i\n    return answer\n\n\ndef _lis_scan(values, strict, lengths):\n    tails = []\n    search = bisect_left if strict else bisect_right\n    i = 0\n    for value in values:\n        if not tails or (tails[-1] < value if strict else not value < tails[-1]):\n            tails.append(value)\n            length = len(tails)\n        else:\n            position = search(tails, value, 0, len(tails) - 1)\n            tails[position] = value\n            length = position + 1\n        if lengths is not None:\n            lengths[i] = length\n            i += 1\n    return len(tails)\n\n\ndef lis_lengths(values, strict=True):\n    \"\"\"各位置を末尾にする最長増加部分列の長さを入力順に返す。\"\"\"\n    if not isinstance(values, (list, tuple, range)):\n        values = list(values)\n    lengths = [0] * len(values)\n    _lis_scan(values, strict, lengths)\n    return lengths\n\n\ndef lis(values, strict=True, restore=False):\n    \"\"\"最長増加部分列の長さを求め、必要なら添字と値を復元する。\"\"\"\n    if not restore:\n        return _lis_scan(values, strict, None)\n    if not isinstance(values, (list, tuple)):\n        values = list(values)\n    lengths = [0] * len(values)\n    size = _lis_scan(values, strict, lengths)\n    indices = [0] * size\n    remaining = size\n    for i in range(len(values) - 1, -1, -1):\n        if lengths[i] == remaining:\n            remaining -= 1\n            indices[remaining] = i\n            if not remaining:\n                break\n    return size, indices, [values[i] for i in indices]\n\n\ndef coordinate_compress(values):\n    \"\"\"Return sorted unique values and their 0-indexed ranks.\"\"\"\n    ordered = sorted(set(values))\n    mapping = {value: i for i, value in enumerate(ordered)}\n    return ordered, mapping\n\n\ndef merge_intervals(intervals, merge_adjacent=True):\n    \"\"\"Merge half-open intervals [left, right), optionally including adjacency.\"\"\"\n    intervals = sorted(intervals)\n    result = []\n    for left, right in intervals:\n        if left > right:\n            raise ValueError(\"interval endpoints are reversed\")\n        separated = result and (\n            left > result[-1][1] if merge_adjacent else left >= result[-1][1]\n        )\n        if not result or separated:\n            result.append([left, right])\n        elif right > result[-1][1]:\n            result[-1][1] = right\n    return [tuple(interval) for interval in result]\n",
+      "standaloneCode": "\"\"\"転倒数と最長増加部分列を求め、座標圧縮や区間の併合を行う。\"\"\"\n\nfrom bisect import bisect_left, bisect_right\n\n\ndef inversion_count(values):\n    \"\"\"Count pairs i < j with values[i] > values[j].\"\"\"\n    values = list(values)\n    compressed = {value: i for i, value in enumerate(sorted(set(values)))}\n    bit = [0] * (len(compressed) + 1)\n    answer = 0\n    for seen, value in enumerate(values):\n        index = compressed[value] + 1\n        prefix = 0\n        i = index\n        while i:\n            prefix += bit[i]\n            i &= i - 1\n        answer += seen - prefix\n        i = index\n        while i < len(bit):\n            bit[i] += 1\n            i += i & -i\n    return answer\n\n\ndef _lis_scan(values, strict, lengths):\n    tails = []\n    search = bisect_left if strict else bisect_right\n    i = 0\n    for value in values:\n        if not tails or (tails[-1] < value if strict else not value < tails[-1]):\n            tails.append(value)\n            length = len(tails)\n        else:\n            position = search(tails, value, 0, len(tails) - 1)\n            tails[position] = value\n            length = position + 1\n        if lengths is not None:\n            lengths[i] = length\n            i += 1\n    return len(tails)\n\n\ndef lis_lengths(values, strict=True):\n    \"\"\"各位置を末尾にする最長増加部分列の長さを入力順に返す。\"\"\"\n    if not isinstance(values, (list, tuple, range)):\n        values = list(values)\n    lengths = [0] * len(values)\n    _lis_scan(values, strict, lengths)\n    return lengths\n\n\ndef lis(values, strict=True, restore=False):\n    \"\"\"最長増加部分列の長さを求め、必要なら添字と値を復元する。\"\"\"\n    if not restore:\n        return _lis_scan(values, strict, None)\n    if not isinstance(values, (list, tuple)):\n        values = list(values)\n    lengths = [0] * len(values)\n    size = _lis_scan(values, strict, lengths)\n    indices = [0] * size\n    remaining = size\n    for i in range(len(values) - 1, -1, -1):\n        if lengths[i] == remaining:\n            remaining -= 1\n            indices[remaining] = i\n            if not remaining:\n                break\n    return size, indices, [values[i] for i in indices]\n\n\ndef coordinate_compress(values):\n    \"\"\"Return sorted unique values and their 0-indexed ranks.\"\"\"\n    ordered = sorted(set(values))\n    mapping = {value: i for i, value in enumerate(ordered)}\n    return ordered, mapping\n\n\ndef merge_intervals(intervals, merge_adjacent=True):\n    \"\"\"Merge half-open intervals [left, right), optionally including adjacency.\"\"\"\n    intervals = sorted(intervals)\n    result = []\n    for left, right in intervals:\n        if left > right:\n            raise ValueError(\"interval endpoints are reversed\")\n        separated = result and (\n            left > result[-1][1] if merge_adjacent else left >= result[-1][1]\n        )\n        if not result or separated:\n            result.append([left, right])\n        elif right > result[-1][1]:\n            result[-1][1] = right\n    return [tuple(interval) for interval in result]\n",
       "bundledDependencies": [],
       "counts": {
-        "functions": 4,
+        "functions": 5,
         "classes": 0,
         "methods": 0
       },
@@ -2329,49 +2334,97 @@
             "inversion count",
             "inversion_count(values)"
           ],
-          "arguments": "values: 初期値のiterable。整数ならsizeを表す場合がある",
+          "arguments": "values: 順序を比較でき、辞書のキーにできる値の列。",
           "argumentDetails": [
             {
               "name": "values",
-              "description": "初期値の反復可能オブジェクト。整数ならsizeを表す場合がある"
+              "description": "順序を比較でき、辞書のキーにできる値の列。"
             }
           ],
-          "returns": "int — i < j かつ values[i] > values[j] となる組の個数",
+          "returns": "int — 左の値が右の値より大きい添字の組数。同じ値の組は含めない。",
           "returnFormat": "int",
-          "returnDescription": "i < j かつ values[i] > values[j] となる組の個数",
+          "returnDescription": "左の値が右の値より大きい添字の組数。同じ値の組は含めない。",
           "complexity": "O(N log N)",
           "sourceLine": 6
+        },
+        {
+          "name": "lis_lengths",
+          "kind": "function",
+          "signature": "lis_lengths(values, strict=True)",
+          "summary": "各位置を必ず末尾に使う増加部分列について、最大の長さを求める。",
+          "description": "各位置を必ず末尾に使う増加部分列について、最大の長さを求める。",
+          "searchTerms": [
+            "lis_lengths",
+            "lis lengths",
+            "lis_lengths(values, strict=True)",
+            "山型部分列",
+            "各位置のLIS",
+            "最長増加部分列"
+          ],
+          "arguments": "values: 順序を比較できる値の列。 · strict: False なら等しい値も続けて選べる。",
+          "argumentDetails": [
+            {
+              "name": "values",
+              "description": "順序を比較できる値の列。"
+            },
+            {
+              "name": "strict",
+              "description": "False なら等しい値も続けて選べる。"
+            }
+          ],
+          "returns": "list[int] — 入力と同じ長さの列。答えの i 番目は位置 i で終わる部分列の最大の長さ。そこまでの区間全体の最大値とは限らない。",
+          "returnFormat": "list[int]",
+          "returnDescription": "入力と同じ長さの列。答えの i 番目は位置 i で終わる部分列の最大の長さ。そこまでの区間全体の最大値とは限らない。",
+          "complexity": "O(N log(L+2))、追加空間 O(N+1)。L は最長の長さ",
+          "sourceLine": 45
         },
         {
           "name": "lis",
           "kind": "function",
           "signature": "lis(values, strict=True, restore=False)",
-          "summary": "最長増加部分列の長さを求め、必要なら添字列と値列も復元する。",
-          "description": "最長増加部分列の長さを求め、必要なら添字列と値列も復元する。",
+          "summary": "元の順序で値が増加するように選び、最大の長さを求める。",
+          "description": "元の順序で値が増加するように選び、最大の長さを求める。",
           "searchTerms": [
             "lis",
             "lis(values, strict=True, restore=False)"
           ],
-          "arguments": "values: 初期値のiterable。整数ならsizeを表す場合がある · strict: 狭義（等値を許さない）として扱うか。省略時: True · restore: 復元情報も計算するか。省略時: False",
+          "arguments": "values: 順序を比較できる値の列。 · strict: True なら狭義増加。False なら同じ値を続けて選べる。 · restore: True なら最適な添字列と値列も1組復元する。",
           "argumentDetails": [
             {
               "name": "values",
-              "description": "初期値の反復可能オブジェクト。整数ならsizeを表す場合がある"
+              "description": "順序を比較できる値の列。"
             },
             {
               "name": "strict",
-              "description": "狭義（等値を許さない）として扱うか。省略時は True"
+              "description": "True なら狭義増加。False なら同じ値を続けて選べる。"
             },
             {
               "name": "restore",
-              "description": "復元情報も計算するか。省略時は False"
+              "description": "True なら最適な添字列と値列も1組復元する。"
             }
           ],
-          "returns": "int — LIS長。restore=Trueなら (長さ, 元の添字list, 値list)",
-          "returnFormat": "int",
-          "returnDescription": "LIS長。restore=Trueなら (長さ, 元の添字list, 値list)",
-          "complexity": "O(N log N)",
-          "sourceLine": 27
+          "returns": "int | tuple[int, list[int], list[object]] — 最大の長さ。restore=True なら (最大の長さ, 元の添字列, 選んだ値の列) を返す。",
+          "returnFormat": "int | tuple[int, list[int], list[object]]",
+          "returnDescription": "最大の長さ。restore=True なら (最大の長さ, 元の添字列, 選んだ値の列) を返す。",
+          "complexity": "O(N log(L+2))、追加空間 O(L+1)、復元時 O(N+1)。L は答えの長さ",
+          "sourceLine": 54,
+          "returnParts": [
+            {
+              "name": "length",
+              "format": "int",
+              "description": "最大の長さ。"
+            },
+            {
+              "name": "indices",
+              "format": "list[int]",
+              "description": "選んだ元の添字を小さい順に並べた列。"
+            },
+            {
+              "name": "seq",
+              "format": "list[object]",
+              "description": "選んだ値の列。seq[j] は values[indices[j]]。"
+            }
+          ]
         },
         {
           "name": "coordinate_compress",
@@ -2384,18 +2437,30 @@
             "coordinate compress",
             "coordinate_compress(values)"
           ],
-          "arguments": "values: 初期値のiterable。整数ならsizeを表す場合がある",
+          "arguments": "values: 順序を比較でき、辞書のキーにできる値の列。",
           "argumentDetails": [
             {
               "name": "values",
-              "description": "初期値の反復可能オブジェクト。整数ならsizeを表す場合がある"
+              "description": "順序を比較でき、辞書のキーにできる値の列。"
             }
           ],
-          "returns": "tuple[list[object], dict[object, int]] — 昇順の重複なし値列と、各値を0始まり順位へ写すdict",
+          "returns": "tuple[list[object], dict[object, int]] — 重複を除いた昇順の列と、元の値をキーとしてその列の添字を引く辞書。",
           "returnFormat": "tuple[list[object], dict[object, int]]",
-          "returnDescription": "昇順の重複なし値列と、各値を0始まり順位へ写すdict",
+          "returnDescription": "重複を除いた昇順の列と、元の値をキーとしてその列の添字を引く辞書。",
           "complexity": "O(N log N)",
-          "sourceLine": 55
+          "sourceLine": 73,
+          "returnParts": [
+            {
+              "name": "keys",
+              "format": "list[object]",
+              "description": "異なる値を昇順に並べた列。"
+            },
+            {
+              "name": "rank",
+              "format": "dict[object, int]",
+              "description": "rank[x] は keys の中での x の位置。"
+            }
+          ]
         },
         {
           "name": "merge_intervals",
@@ -2423,7 +2488,7 @@
           "returnFormat": "list[tuple[number, number]]",
           "returnDescription": "左端順に並んだ半開区間 $[\\mathrm{left},\\mathrm{right})$ の列。各要素は左端と右端の2値を格納するtupleで、区間の意味は半開。",
           "complexity": "O(N log N)",
-          "sourceLine": 62
+          "sourceLine": 80
         }
       ],
       "classes": []
@@ -52662,6 +52727,221 @@
       "categoryLabel": "組合せ",
       "domain": "math",
       "domainLabel": "Math",
+      "name": "Polya",
+      "modulePath": "library_codex.combinatorics.Polya",
+      "summary": "回転や反転などの対称操作で一致する彩色を、まとめて1通りと数える。",
+      "capabilities": [
+        "輪の玉を塗るとき、回転や反転で一致する塗り方をまとめて数える。",
+        "指定した置換群で一致する彩色の数や、重みの合計を求める。"
+      ],
+      "article": {
+        "title": "回転や裏返しで一致する塗り方をまとめて数える",
+        "markdown": "## 主な機能\n\n- `necklace(n, colors)` は、輪に並ぶ玉を塗るとき、回して一致する塗り方を1通りと数える。裏返しも許すなら `flip=True` を指定する。玉ごとの置換を作らず、約数を使って計算する。\n- `Polya(group)` は、どの位置を入れ替えてよいかを自分で指定する。例えば、一直線に並ぶ玉の左右反転だけを許す場合に使う。色数を変えて繰り返し数えられる。\n\n## 使い方\n\n玉3個を3色で塗る。各色は何回使ってもよく、使わない色があってもよい。\n\n```python\nfrom library_codex.combinatorics.Polya import Polya, necklace\n\nassert necklace(3, 3) == 11\nassert necklace(3, 3, flip=True) == 10\nassert necklace(3, 3, flip=True, mod=6) == 4\n\nrow = Polya([[0, 1, 2], [2, 1, 0]])\nassert row.count(3) == 18\nassert row.count(2) == 6\n```\n\n- 輪では、赤青緑と青緑赤は回して一致する。赤緑青は裏返しを許したときだけ同じになる。\n- 直線では、何もしない置換と左右反転の2通りを渡す。3色で塗ると全部で27通りあり、左右の色が同じ9通りは反転しても変わらない。残る18通りを2つずつまとめるので、答えは `9 + 18 // 2 = 18`。\n\n## 色に重みを付ける\n\n直線の玉を白と黒で塗る。黒い玉1個ごとに重みを2倍にして、異なる塗り方の重みの合計を求める。\n\n```python\nfrom library_codex.combinatorics.Polya import Polya\n\nrow = Polya([[0, 1, 2], [2, 1, 0]])\nassert row.cycle_index([3, 5, 9]) == 21\nassert row.items() == [(((1, 3),), 1), (((1, 1), (2, 1)), 1)]\n```\n\n- `weights[i-1]` は、長さ i のサイクル全体を同じ色に塗るときの重みの和。白なら1、黒なら `2**i` なので、長さ1、2、3に対して `[3, 5, 9]` を渡す。\n- `items()` は巡回型とその出現回数を初出順に返す。何もしない置換は長さ1が3個、左右反転は長さ1が1個と長さ2が1個。\n- 置換ごとにサイクルの重みを掛け、平均を取る。この例では `(3**3 + 3 * 5) // 2 = 21`。任意の重みで平均が整数にならない場合は `Fraction` が返る。\n\n## 注意点\n\n- `group` には生成元だけでなく、何もしない置換を含めて群の全要素を1回ずつ渡す。置換 `p` の `p[i]` は位置 i の移動先。各列が置換かどうかは検査するが、全体が群をなすかは検査しない。\n- `necklace` の玉は1個以上。色数は0以上の整数。`mod` を指定しないときは個数をそのまま返す。大きな答えの余りだけが必要なら `mod` に正の整数を指定する。群の大きさと互いに素でなくてもよい。\n- `necklace` は試し割りを使い、約数の個数を D として `O(√n + D log(n+1))`。一般の置換群は位置数 N、置換数 G に対し `Polya` の構築が期待 `O(G(N+1))`。大きな整数の演算コストは別途かかる。\n\n## 参考\n\n[qandori/cp-library の PolyaEnumeration](https://github.com/qandori/cp-library/blob/141ca313d713abb95bab42e5a6362bc30497f977/math/polya.hpp)・[Burnside の補題](https://github.com/qandori/cp-library/blob/141ca313d713abb95bab42e5a6362bc30497f977/math/burnside.hpp)",
+        "sourcePath": "library_codex/docs/articles/combinatorics/Polya.md"
+      },
+      "searchTerms": [
+        "Polya",
+        "library_codex.combinatorics.Polya",
+        "library codex combinatorics Polya",
+        "combinatorics/Polya.py",
+        "組合せ",
+        "バーンサイドの補題",
+        "ポリアの数え上げ",
+        "首飾り",
+        "数珠",
+        "ブレスレット",
+        "巡回指標",
+        "Burnside"
+      ],
+      "complexity": "実装依存",
+      "sourcePath": "library_codex/combinatorics/Polya.py",
+      "inputFingerprint": "7d05a489f0b7903ed5540a698b50f4ca7df8d90df0f0a773952b632319a92227",
+      "importCode": "from library_codex.combinatorics.Polya import necklace, Polya",
+      "sourceCode": "\"\"\"回転や反転などの対称操作で一致する彩色を、まとめて1通りと数える。\"\"\"\n\n\ndef _color_sum(terms, colors, order, mod):\n    if colors < 0 or (mod is not None and mod <= 0):\n        raise ValueError(\"colors must be nonnegative and mod must be positive\")\n    if mod is None:\n        return sum(freq * colors ** cycles for cycles, freq in terms) // order\n    modulus = order * mod\n    colors %= modulus\n    total = sum(freq * pow(colors, cycles, modulus) for cycles, freq in terms)\n    return total % modulus // order\n\n\nclass Polya:\n    \"\"\"置換群の巡回型を集計し、色数を変えながら異なる彩色を数える。\"\"\"\n\n    __slots__ = (\"_n\", \"_size\", \"_terms\", \"_counts\")\n\n    def __init__(self, group):\n        n = None\n        size = 0\n        terms = {}\n        counts = {}\n        for p in group:\n            if n is None:\n                n = len(p)\n            if len(p) != n:\n                raise ValueError(\"permutations must have the same length\")\n            seen = bytearray(n)\n            lengths = {}\n            cycles = 0\n            for i in range(n):\n                if seen[i]:\n                    continue\n                j = i\n                length = 0\n                while not seen[j]:\n                    seen[j] = 1\n                    length += 1\n                    j = p[j]\n                    if not 0 <= j < n:\n                        raise ValueError(\"permutation index out of range\")\n                if j != i:\n                    raise ValueError(\"not a permutation\")\n                lengths[length] = lengths.get(length, 0) + 1\n                cycles += 1\n            term = tuple(sorted(lengths.items()))\n            terms[term] = terms.get(term, 0) + 1\n            counts[cycles] = counts.get(cycles, 0) + 1\n            size += 1\n        if not size:\n            raise ValueError(\"empty group\")\n        self._n = n\n        self._size = size\n        self._terms = terms\n        self._counts = counts\n\n    def count(self, colors, mod=None):\n        \"\"\"各位置を colors 色から自由に選んだときの彩色数を返す。\"\"\"\n        return _color_sum(self._counts.items(), colors, self._size, mod)\n\n    def cycle_index(self, weights):\n        \"\"\"各置換について長さ i のサイクルごとに weights[i-1] を掛け、その平均を返す。\"\"\"\n        from fractions import Fraction\n\n        if len(weights) != self._n:\n            raise ValueError(\"one weight per cycle length required\")\n        total = 0\n        for term, freq in self._terms.items():\n            value = freq\n            for length, count in term:\n                value *= weights[length - 1] ** count\n            total += value\n        result = Fraction(total, self._size)\n        return result.numerator if result.denominator == 1 else result\n\n    def items(self):\n        \"\"\"巡回型と出現数の組を初出順に返す。\"\"\"\n        return list(self._terms.items())\n\n    def __str__(self):\n        return str(self.items())\n\n    def __repr__(self):\n        return f\"Polya({self.items()})\"\n\n\ndef _rotations(n, flip):\n    divisors = [(1, 1)]\n    rest = n\n    p = 2\n    while rest > 1:\n        if p * p > rest:\n            p = rest\n        if rest % p == 0:\n            size = len(divisors)\n            power = 1\n            while rest % p == 0:\n                rest //= p\n                phi = power * (p - 1)\n                power *= p\n                for i in range(size):\n                    d, freq = divisors[i]\n                    divisors.append((d * power, freq * phi))\n        p = 3 if p == 2 else p + 2\n    for d, freq in divisors:\n        yield n // d, freq\n    if flip:\n        if n & 1:\n            yield n // 2 + 1, n\n        else:\n            yield n // 2, n // 2\n            yield n // 2 + 1, n // 2\n\n\ndef necklace(n, colors, flip=False, mod=None):\n    \"\"\"円周上の n 個の玉を塗る。回転を同一視し、flip=True なら裏返しも同一視する。\"\"\"\n    if n < 1:\n        raise ValueError(\"n must be positive\")\n    return _color_sum(_rotations(n, flip), colors, 2 * n if flip else n, mod)\n",
+      "standaloneCode": "\"\"\"回転や反転などの対称操作で一致する彩色を、まとめて1通りと数える。\"\"\"\n\n\ndef _color_sum(terms, colors, order, mod):\n    if colors < 0 or (mod is not None and mod <= 0):\n        raise ValueError(\"colors must be nonnegative and mod must be positive\")\n    if mod is None:\n        return sum(freq * colors ** cycles for cycles, freq in terms) // order\n    modulus = order * mod\n    colors %= modulus\n    total = sum(freq * pow(colors, cycles, modulus) for cycles, freq in terms)\n    return total % modulus // order\n\n\nclass Polya:\n    \"\"\"置換群の巡回型を集計し、色数を変えながら異なる彩色を数える。\"\"\"\n\n    __slots__ = (\"_n\", \"_size\", \"_terms\", \"_counts\")\n\n    def __init__(self, group):\n        n = None\n        size = 0\n        terms = {}\n        counts = {}\n        for p in group:\n            if n is None:\n                n = len(p)\n            if len(p) != n:\n                raise ValueError(\"permutations must have the same length\")\n            seen = bytearray(n)\n            lengths = {}\n            cycles = 0\n            for i in range(n):\n                if seen[i]:\n                    continue\n                j = i\n                length = 0\n                while not seen[j]:\n                    seen[j] = 1\n                    length += 1\n                    j = p[j]\n                    if not 0 <= j < n:\n                        raise ValueError(\"permutation index out of range\")\n                if j != i:\n                    raise ValueError(\"not a permutation\")\n                lengths[length] = lengths.get(length, 0) + 1\n                cycles += 1\n            term = tuple(sorted(lengths.items()))\n            terms[term] = terms.get(term, 0) + 1\n            counts[cycles] = counts.get(cycles, 0) + 1\n            size += 1\n        if not size:\n            raise ValueError(\"empty group\")\n        self._n = n\n        self._size = size\n        self._terms = terms\n        self._counts = counts\n\n    def count(self, colors, mod=None):\n        \"\"\"各位置を colors 色から自由に選んだときの彩色数を返す。\"\"\"\n        return _color_sum(self._counts.items(), colors, self._size, mod)\n\n    def cycle_index(self, weights):\n        \"\"\"各置換について長さ i のサイクルごとに weights[i-1] を掛け、その平均を返す。\"\"\"\n        from fractions import Fraction\n\n        if len(weights) != self._n:\n            raise ValueError(\"one weight per cycle length required\")\n        total = 0\n        for term, freq in self._terms.items():\n            value = freq\n            for length, count in term:\n                value *= weights[length - 1] ** count\n            total += value\n        result = Fraction(total, self._size)\n        return result.numerator if result.denominator == 1 else result\n\n    def items(self):\n        \"\"\"巡回型と出現数の組を初出順に返す。\"\"\"\n        return list(self._terms.items())\n\n    def __str__(self):\n        return str(self.items())\n\n    def __repr__(self):\n        return f\"Polya({self.items()})\"\n\n\ndef _rotations(n, flip):\n    divisors = [(1, 1)]\n    rest = n\n    p = 2\n    while rest > 1:\n        if p * p > rest:\n            p = rest\n        if rest % p == 0:\n            size = len(divisors)\n            power = 1\n            while rest % p == 0:\n                rest //= p\n                phi = power * (p - 1)\n                power *= p\n                for i in range(size):\n                    d, freq = divisors[i]\n                    divisors.append((d * power, freq * phi))\n        p = 3 if p == 2 else p + 2\n    for d, freq in divisors:\n        yield n // d, freq\n    if flip:\n        if n & 1:\n            yield n // 2 + 1, n\n        else:\n            yield n // 2, n // 2\n            yield n // 2 + 1, n // 2\n\n\ndef necklace(n, colors, flip=False, mod=None):\n    \"\"\"円周上の n 個の玉を塗る。回転を同一視し、flip=True なら裏返しも同一視する。\"\"\"\n    if n < 1:\n        raise ValueError(\"n must be positive\")\n    return _color_sum(_rotations(n, flip), colors, 2 * n if flip else n, mod)\n",
+      "bundledDependencies": [],
+      "counts": {
+        "functions": 1,
+        "classes": 1,
+        "methods": 5
+      },
+      "functions": [
+        {
+          "name": "necklace",
+          "kind": "function",
+          "signature": "necklace(n, colors, flip=False, mod=None)",
+          "summary": "輪に並べた玉の塗り方を、回転で一致するものを同じとみなして数える。",
+          "description": "輪に並べた玉の塗り方を、回転で一致するものを同じとみなして数える。",
+          "searchTerms": [
+            "necklace",
+            "necklace(n, colors, flip=False, mod=None)"
+          ],
+          "arguments": "n: 玉の個数。1 以上。 · colors: 使える色数。0 以上の整数。全色を使わなくてもよい。 · flip: True なら裏返して一致する塗り方も同じとみなす。 · mod: None なら正確な個数。正整数ならその余り。合成数でもよい。",
+          "argumentDetails": [
+            {
+              "name": "n",
+              "description": "玉の個数。1 以上。"
+            },
+            {
+              "name": "colors",
+              "description": "使える色数。0 以上の整数。全色を使わなくてもよい。"
+            },
+            {
+              "name": "flip",
+              "description": "True なら裏返して一致する塗り方も同じとみなす。"
+            },
+            {
+              "name": "mod",
+              "description": "None なら正確な個数。正整数ならその余り。合成数でもよい。"
+            }
+          ],
+          "returns": "int — 区別できる塗り方の個数。mod を指定したときはその余り。",
+          "returnFormat": "int",
+          "returnDescription": "区別できる塗り方の個数。mod を指定したときはその余り。",
+          "complexity": "O(√n + D log(n+1))、追加空間 O(D)。D は n の約数の個数。多倍長演算のコストは別",
+          "sourceLine": 117
+        }
+      ],
+      "classes": [
+        {
+          "name": "Polya",
+          "summary": "同じ対称性のもとで、色数や重みを変えて彩色を数える。",
+          "description": "同じ対称性のもとで、色数や重みを変えて彩色を数える。",
+          "searchTerms": [
+            "Polya",
+            "Polya(group)"
+          ],
+          "constructor": "Polya(group)",
+          "constructorArguments": "group: 同じ長さの置換の列。p[i] は位置 i の移動先。恒等置換を含む群の全要素を重複なく渡す。生成元だけでは不可。",
+          "constructorArgumentDetails": [
+            {
+              "name": "group",
+              "description": "同じ長さの置換の列。p[i] は位置 i の移動先。恒等置換を含む群の全要素を重複なく渡す。生成元だけでは不可"
+            }
+          ],
+          "constructorReturns": "Polya instance",
+          "constructorReturnFormat": "Polya",
+          "constructorReturnDescription": "置換をサイクルの長さと個数で分類する。count で彩色数、cycle_index で巡回指標の値を求められる。",
+          "constructorCreates": "置換をサイクルの長さと個数で分類する。count で彩色数、cycle_index で巡回指標の値を求められる。",
+          "constructorComplexity": "期待 O(G(N+1))。G は置換数、N は位置数",
+          "constructorSourceLine": 20,
+          "methods": [
+            {
+              "name": "count",
+              "kind": "method",
+              "signature": "count(colors, mod=None)",
+              "summary": "群のいずれかの置換で一致する塗り方を1通りとして数える。",
+              "description": "群のいずれかの置換で一致する塗り方を1通りとして数える。",
+              "searchTerms": [
+                "count",
+                "count(colors, mod=None)"
+              ],
+              "arguments": "colors: 使える色数。0 以上の整数。全色を使わなくてもよい。 · mod: None なら正確な個数。正整数ならその余り。合成数でもよい。",
+              "argumentDetails": [
+                {
+                  "name": "colors",
+                  "description": "使える色数。0 以上の整数。全色を使わなくてもよい。"
+                },
+                {
+                  "name": "mod",
+                  "description": "None なら正確な個数。正整数ならその余り。合成数でもよい。"
+                }
+              ],
+              "returns": "int — 異なる塗り方の個数。mod を指定したときはその余り。",
+              "returnFormat": "int",
+              "returnDescription": "異なる塗り方の個数。mod を指定したときはその余り。",
+              "complexity": "O(D log(N+2))。D は異なるサイクル総数の種類数、N は位置数。多倍長演算のコストは別",
+              "sourceLine": 59
+            },
+            {
+              "name": "cycle_index",
+              "kind": "method",
+              "signature": "cycle_index(weights)",
+              "summary": "各置換のサイクルの重みを掛け合わせ、その積を群全体で平均する。",
+              "description": "各置換のサイクルの重みを掛け合わせ、その積を群全体で平均する。",
+              "searchTerms": [
+                "cycle_index",
+                "cycle index",
+                "cycle_index(weights)"
+              ],
+              "arguments": "weights: 位置数と同じ長さの整数または Fraction の列。長さ i のサイクル1個には weights[i-1] を使う。",
+              "argumentDetails": [
+                {
+                  "name": "weights",
+                  "description": "位置数と同じ長さの整数または Fraction の列。長さ i のサイクル1個には weights[i-1] を使う。"
+                }
+              ],
+              "returns": "int | Fraction — 平均が整数なら int、それ以外なら既約分数。全要素を同じ色数にすると count と一致する。",
+              "returnFormat": "int | Fraction",
+              "returnDescription": "平均が整数なら int、それ以外なら既約分数。全要素を同じ色数にすると count と一致する。",
+              "complexity": "O(1+K log(N+2))。K は各巡回型に含まれる長さの種類数の総和、N は位置数。多倍長演算のコストは別",
+              "sourceLine": 63
+            },
+            {
+              "name": "items",
+              "kind": "method",
+              "signature": "items()",
+              "summary": "置換を巡回型でまとめ、出現数とともに取り出す。",
+              "description": "置換を巡回型でまとめ、出現数とともに取り出す。",
+              "searchTerms": [
+                "items",
+                "items()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "list[tuple[tuple[tuple[int, int], ...], int]] — 各要素は (巡回型, 出現数)。巡回型は (サイクル長, 個数) を長さの昇順に並べた組。巡回型の初出順の新しいリスト。",
+              "returnFormat": "list[tuple[tuple[tuple[int, int], ...], int]]",
+              "returnDescription": "各要素は (巡回型, 出現数)。巡回型は (サイクル長, 個数) を長さの昇順に並べた組。巡回型の初出順の新しいリスト。",
+              "complexity": "O(T)。T は巡回型の種類数",
+              "sourceLine": 78
+            },
+            {
+              "name": "__str__",
+              "kind": "method",
+              "signature": "__str__()",
+              "summary": "巡回型の内訳を表示する。",
+              "description": "巡回型の内訳を表示する。",
+              "searchTerms": [
+                "__str__",
+                "str",
+                "__str__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — items() と同じ内容の文字列。",
+              "returnFormat": "str",
+              "returnDescription": "items() と同じ内容の文字列。",
+              "complexity": "O(T+出力文字数)。T は巡回型の種類数",
+              "sourceLine": 82
+            },
+            {
+              "name": "__repr__",
+              "kind": "method",
+              "signature": "__repr__()",
+              "summary": "巡回型の内訳を型名付きで表示する。",
+              "description": "巡回型の内訳を型名付きで表示する。",
+              "searchTerms": [
+                "__repr__",
+                "repr",
+                "__repr__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — Polya([...]) の形式の文字列。",
+              "returnFormat": "str",
+              "returnDescription": "Polya([...]) の形式の文字列。",
+              "complexity": "O(T+出力文字数)。T は巡回型の種類数",
+              "sourceLine": 85
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "combinatorics",
+      "categoryLabel": "組合せ",
+      "domain": "math",
+      "domainLabel": "Math",
       "name": "QBinomial",
       "modulePath": "library_codex.combinatorics.QBinomial",
       "summary": "固定したqと素数の法で、q二項係数を繰り返し求める。",
@@ -55636,15 +55916,16 @@
       "domainLabel": "Math",
       "name": "XorBasis",
       "modulePath": "library_codex.linear_algebra.XorBasis",
-      "summary": "整数集合のxor線形基底を構築し、表現可能性や最大値を求める。",
+      "summary": "部分集合の XOR で作れる値を、全列挙せずに数えたり昇順で探したりする。",
       "capabilities": [
         "整数をいくつか選んでXORしたとき、指定値を作れるかを判定する。",
         "作れる値の最小・最大・k番目・昇順位置を、全列挙せずに求める。",
+        "指定した値以上の最小値、未満の最大値と個数を、基底をたどって直接求める。",
         "2つの集合の両方でXORによって作れる値を、新しい基底で表す。"
       ],
       "article": {
-        "title": "XORで作れる値の集合",
-        "markdown": "整数をいくつか選んでXORしたとき、どの値を作れるかを基底で管理する。\n\n## 主な機能\n\n- `XorBasis(values)` — 非負整数の列から構築するclass。重複・0・ほかの値のXORで作れる値は、独立した基底として数えない。\n- `insert(value)` — 作れる値の集合へvalueを追加する。集合が広がったときだけTrue。\n- `contains(value)` — 登録値そのものに限らず、それらのXORで作れるかを判定する。\n- `kth_smallest(index)`・`rank(value)` — 作れる値を昇順に並べたときの値・位置を取得する。\n- `intersection(other)` — 両方で作れる値だけを表す、新しいXorBasisを返す。\n\n基底数D、整数のビット幅B、多倍長整数の1桁の幅wに対し、通常の検索・追加は `O(D ceil(B/w))`。集合の共通部分は基底数D₁、D₂に対し `O((D₁+D₂)^2 ceil(B/w))`。作れる値の個数は2のD乗でも、全列挙はしない。\n\n## 使い方\n\n```python\nfrom library_codex.linear_algebra.XorBasis import XorBasis\n\na = XorBasis([3, 5])\nb = XorBasis([6, 8])\ncommon = a.intersection(b)\nassert a.contains(6)\nassert common.tolist() == [6]\nassert len(common) == 1\nassert [common.kth_smallest(i) for i in range(2)] == [0, 6]\nassert common.rank(6) == 1\n```\n\n- aで作れる値: 0, 3, 5, 6。\n- bで作れる値: 0, 6, 8, 14。\n- 共通部分: 0, 6。返り値の基底は6だけで、0は基底へ入れない。\n- `len(common)`: 作れる値の個数ではなく、独立な基底の本数。\n- `tolist()`: 基底を昇順で返すコピー。作れる値すべての列ではない。\n\n## 注意点\n\n- `intersection`は両方の入力を変更しない。返り値には通常の検索・追加も使える。\n- `rank(value)`は値の昇順での位置。空間の次元を知りたいときは `len(basis)`。\n- 作れない値のrank、範囲外のkthは-1。共通部分が0だけなら空の基底になる。\n- `minimum(xor)`・`maximum(xor)`・`xor_kth(xor, index)`は、作れる各値にxorを掛けた集合での検索。",
+        "title": "部分集合の XOR で作れる値を数える・探す",
+        "markdown": "## 主な機能\n\n非負整数の列から好きな要素を選び、XOR を取る。「4 以上で作れる最小値は？」「2 以上 7 未満の値は何種類？」といった問いに、すべての組み合わせを列挙せずに答えられる。何も選ばないときの 0 も含み、同じ値は一度だけ数える。\n\n基底の本数を D とすると、作れる値は `2**D` 種類。整数の演算を定数時間とすると、N 個の値からの構築は `O(ND)`、1 個の追加や境界の検索は `O(D)`。\n\n## 使い方\n\n```python\nfrom library_codex.linear_algebra.XorBasis import XorBasis\n\na = XorBasis([3, 5, 3])\nassert a.contains(6)\nassert a.count_less(4) == 2\nassert a.lower_bound(4) == 5\nassert a.predecessor(4) == 3\nassert a.count_less(7) - a.count_less(2) == 3\n```\n\n作れる値は昇順に `[0, 3, 5, 6]`。6 は `3 ^ 5` で作れる。\n\n- `count_less(4)` は 4 未満の個数。4 自体は作れないため `rank(4)` は `-1` になる。\n- `lower_bound(4)` は 4 以上の最小値。`lower_bound(5)` でも 5 を返す。\n- `predecessor(4)` は 4 未満の最大値。`predecessor(5)` でも 3 を返す。\n- 半開区間 `[2, 7)` には 3、5、6 の 3 種類が入る。\n\n## 最初に持っている値があるとき\n\n`xor=2` を指定すると、各候補に 2 を XOR した後の集合 `[1, 2, 4, 7]` を検索する。返るのは変換後の値で、元の基底は変わらない。\n\n```python\nassert a.count_less(4, xor=2) == 2\nassert a.lower_bound(4, xor=2) == 4\nassert a.predecessor(4, xor=2) == 2\nassert a.lower_bound(8, xor=2) == -1\n```\n\n## 2 つの列のどちらからでも作れる値\n\n```python\nb = XorBasis([6, 8])\ncommon = a.intersection(b)\nassert common.tolist() == [6]\nassert len(common) == 1\nassert [common.kth_smallest(i) for i in range(2)] == [0, 6]\nassert common.rank(6) == 1\n```\n\n- `b` で作れる値は `[0, 6, 8, 14]`。共通部分は `[0, 6]`。\n- `intersection` は新しい基底を返し、両方の入力を変更しない。基底の本数が D、E のとき `O((D+E)^2)`。\n- `len(common)` は基底の本数。`tolist()` は基底だけを昇順に並べたコピーなので、0 は含まない。\n\n## 注意点\n\n- `insert(value)` は作れる値の集合が広がったときだけ `True` を返す。\n- 条件を満たす値がない場合、`lower_bound` と `predecessor` は `-1` を返す。\n- 検索の境界は負でもよい。`xor` には非負整数を指定する。\n- 空の基底からも 0 は作れる。`xor` を指定した検索では、その値だけが候補になる。\n- 大きな整数では、ビット幅を B、整数の 1 桁のビット数を w として、各演算に最大 `O(1 + ceil(B/w))` かかる。\n\n## 参考\n\n[qandori/cp-library の XorBasis](https://github.com/qandori/cp-library/blob/141ca313d713abb95bab42e5a6362bc30497f977/math/xor_basis.hpp)",
         "sourcePath": "library_codex/docs/articles/linear_algebra/XorBasis.md"
       },
       "searchTerms": [
@@ -55657,15 +55938,15 @@
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/linear_algebra/XorBasis.py",
-      "inputFingerprint": "0b9ceecab80378be07a389a20f8364790d88e5fe71eb29a13396531d22f6dea6",
+      "inputFingerprint": "a0606a01f8293a581abd5a03f0de98d7e6d2b90da5b30aa24f1cceacf7063dee",
       "importCode": "from library_codex.linear_algebra.XorBasis import XorBasis",
-      "sourceCode": "\"\"\"整数集合のxor線形基底を構築し、表現可能性や最大値を求める。\"\"\"\n\nclass XorBasis:\n    \"\"\"Reduced nonnegative integer XOR basis with ordered-value queries.\"\"\"\n\n    __slots__ = (\"basis\",)\n\n    def __init__(self, values=()):\n        basis = []\n        for value in values:\n            for previous in basis:\n                candidate = value ^ previous\n                if candidate < value:\n                    value = candidate\n            if value:\n                basis.append(value)\n        basis.sort()\n        for i in range(len(basis)):\n            value = basis[i]\n            for j in range(i):\n                candidate = value ^ basis[j]\n                if candidate < value:\n                    value = candidate\n            basis[i] = value\n        self.basis = basis\n\n    def insert(self, value):\n        reduced = value\n        for basis in self.basis:\n            if reduced ^ basis < reduced:\n                reduced ^= basis\n        if reduced == 0:\n            return False\n        for i, basis in enumerate(self.basis):\n            if basis ^ reduced < basis:\n                self.basis[i] = basis ^ reduced\n        self.basis.append(reduced)\n        self.basis.sort()\n        return True\n\n    add = insert\n\n    def __len__(self):\n        return len(self.basis)\n\n    def contains(self, value):\n        for basis in reversed(self.basis):\n            if value ^ basis < value:\n                value ^= basis\n        return value == 0\n\n    can_make = contains\n\n    def kth_smallest(self, index):\n        if not 0 <= index < 1 << len(self.basis):\n            return -1\n        result = 0\n        for i, basis in enumerate(self.basis):\n            if index >> i & 1:\n                result ^= basis\n        return result\n\n    def maximum(self, xor=0):\n        result = xor\n        for basis in reversed(self.basis):\n            if result ^ basis > result:\n                result ^= basis\n        return result\n\n    def minimum(self, xor=0):\n        result = xor\n        for basis in reversed(self.basis):\n            if result ^ basis < result:\n                result ^= basis\n        return result\n\n    def xor_kth(self, xor, index):\n        if not 0 <= index < 1 << len(self.basis):\n            return -1\n        return self.minimum(xor) ^ self.kth_smallest(index)\n\n    def rank(self, value):\n        \"\"\"Index in sorted representable values, or -1 if unrepresentable.\"\"\"\n        index = 0\n        reduced = value\n        for i in range(len(self.basis) - 1, -1, -1):\n            basis = self.basis[i]\n            if reduced ^ basis < reduced:\n                reduced ^= basis\n                index |= 1 << i\n        return index if reduced == 0 else -1\n\n    def intersection(self, other):\n        \"\"\"Return a new basis for values representable by both operands.\"\"\"\n        if self.basis == other.basis:\n            result = XorBasis()\n            result.basis = self.basis[:]\n            return result\n        residuals = []\n        tags = []\n        common = []\n        for value in other.basis:\n            residual = self.minimum(value)\n            tag = value ^ residual\n            for previous, previous_tag in zip(residuals, tags):\n                candidate = residual ^ previous\n                if candidate < residual:\n                    residual = candidate\n                    tag ^= previous_tag\n            if residual:\n                residuals.append(residual)\n                tags.append(tag)\n            else:\n                common.append(tag)\n        return XorBasis(common)\n\n    def tolist(self):\n        return self.basis[:]\n\n    def __str__(self):\n        return str(self.basis)\n\n    def __repr__(self):\n        return \"XorBasis(\" + str(self.basis) + \")\"\n",
-      "standaloneCode": "\"\"\"整数集合のxor線形基底を構築し、表現可能性や最大値を求める。\"\"\"\n\nclass XorBasis:\n    \"\"\"Reduced nonnegative integer XOR basis with ordered-value queries.\"\"\"\n\n    __slots__ = (\"basis\",)\n\n    def __init__(self, values=()):\n        basis = []\n        for value in values:\n            for previous in basis:\n                candidate = value ^ previous\n                if candidate < value:\n                    value = candidate\n            if value:\n                basis.append(value)\n        basis.sort()\n        for i in range(len(basis)):\n            value = basis[i]\n            for j in range(i):\n                candidate = value ^ basis[j]\n                if candidate < value:\n                    value = candidate\n            basis[i] = value\n        self.basis = basis\n\n    def insert(self, value):\n        reduced = value\n        for basis in self.basis:\n            if reduced ^ basis < reduced:\n                reduced ^= basis\n        if reduced == 0:\n            return False\n        for i, basis in enumerate(self.basis):\n            if basis ^ reduced < basis:\n                self.basis[i] = basis ^ reduced\n        self.basis.append(reduced)\n        self.basis.sort()\n        return True\n\n    add = insert\n\n    def __len__(self):\n        return len(self.basis)\n\n    def contains(self, value):\n        for basis in reversed(self.basis):\n            if value ^ basis < value:\n                value ^= basis\n        return value == 0\n\n    can_make = contains\n\n    def kth_smallest(self, index):\n        if not 0 <= index < 1 << len(self.basis):\n            return -1\n        result = 0\n        for i, basis in enumerate(self.basis):\n            if index >> i & 1:\n                result ^= basis\n        return result\n\n    def maximum(self, xor=0):\n        result = xor\n        for basis in reversed(self.basis):\n            if result ^ basis > result:\n                result ^= basis\n        return result\n\n    def minimum(self, xor=0):\n        result = xor\n        for basis in reversed(self.basis):\n            if result ^ basis < result:\n                result ^= basis\n        return result\n\n    def xor_kth(self, xor, index):\n        if not 0 <= index < 1 << len(self.basis):\n            return -1\n        return self.minimum(xor) ^ self.kth_smallest(index)\n\n    def rank(self, value):\n        \"\"\"Index in sorted representable values, or -1 if unrepresentable.\"\"\"\n        index = 0\n        reduced = value\n        for i in range(len(self.basis) - 1, -1, -1):\n            basis = self.basis[i]\n            if reduced ^ basis < reduced:\n                reduced ^= basis\n                index |= 1 << i\n        return index if reduced == 0 else -1\n\n    def intersection(self, other):\n        \"\"\"Return a new basis for values representable by both operands.\"\"\"\n        if self.basis == other.basis:\n            result = XorBasis()\n            result.basis = self.basis[:]\n            return result\n        residuals = []\n        tags = []\n        common = []\n        for value in other.basis:\n            residual = self.minimum(value)\n            tag = value ^ residual\n            for previous, previous_tag in zip(residuals, tags):\n                candidate = residual ^ previous\n                if candidate < residual:\n                    residual = candidate\n                    tag ^= previous_tag\n            if residual:\n                residuals.append(residual)\n                tags.append(tag)\n            else:\n                common.append(tag)\n        return XorBasis(common)\n\n    def tolist(self):\n        return self.basis[:]\n\n    def __str__(self):\n        return str(self.basis)\n\n    def __repr__(self):\n        return \"XorBasis(\" + str(self.basis) + \")\"\n",
+      "sourceCode": "\"\"\"部分集合の XOR で作れる値を、全列挙せずに数えたり昇順で探したりする。\"\"\"\n\nclass XorBasis:\n    \"\"\"Reduced nonnegative integer XOR basis with ordered-value queries.\"\"\"\n\n    __slots__ = (\"basis\",)\n\n    def __init__(self, values=()):\n        basis = []\n        for value in values:\n            for previous in basis:\n                candidate = value ^ previous\n                if candidate < value:\n                    value = candidate\n            if value:\n                basis.append(value)\n        basis.sort()\n        for i in range(len(basis)):\n            value = basis[i]\n            for j in range(i):\n                candidate = value ^ basis[j]\n                if candidate < value:\n                    value = candidate\n            basis[i] = value\n        self.basis = basis\n\n    def insert(self, value):\n        reduced = value\n        for basis in self.basis:\n            if reduced ^ basis < reduced:\n                reduced ^= basis\n        if reduced == 0:\n            return False\n        for i, basis in enumerate(self.basis):\n            if basis ^ reduced < basis:\n                self.basis[i] = basis ^ reduced\n        self.basis.append(reduced)\n        self.basis.sort()\n        return True\n\n    add = insert\n\n    def __len__(self):\n        return len(self.basis)\n\n    def contains(self, value):\n        for basis in reversed(self.basis):\n            if value ^ basis < value:\n                value ^= basis\n        return value == 0\n\n    can_make = contains\n\n    def kth_smallest(self, index):\n        if not 0 <= index < 1 << len(self.basis):\n            return -1\n        result = 0\n        for i, basis in enumerate(self.basis):\n            if index >> i & 1:\n                result ^= basis\n        return result\n\n    def maximum(self, xor=0):\n        result = xor\n        for basis in reversed(self.basis):\n            if result ^ basis > result:\n                result ^= basis\n        return result\n\n    def minimum(self, xor=0):\n        result = xor\n        for basis in reversed(self.basis):\n            if result ^ basis < result:\n                result ^= basis\n        return result\n\n    def xor_kth(self, xor, index):\n        if not 0 <= index < 1 << len(self.basis):\n            return -1\n        return self.minimum(xor) ^ self.kth_smallest(index)\n\n    def rank(self, value):\n        \"\"\"Index in sorted representable values, or -1 if unrepresentable.\"\"\"\n        index = 0\n        reduced = value\n        for i in range(len(self.basis) - 1, -1, -1):\n            basis = self.basis[i]\n            if reduced ^ basis < reduced:\n                reduced ^= basis\n                index |= 1 << i\n        return index if reduced == 0 else -1\n\n    def count_less(self, value, xor=0):\n        if xor < 0:\n            raise ValueError(\"xor must be nonnegative\")\n        current = self.minimum(xor) if xor else 0\n        if current >= value:\n            return 0\n        index = 0\n        for row in reversed(self.basis):\n            candidate = current ^ row\n            index <<= 1\n            if candidate < value:\n                current = candidate\n                index += 1\n        return index + 1\n\n    def _bounds(self, value, xor):\n        if xor < 0:\n            raise ValueError(\"xor must be nonnegative\")\n        current = self.minimum(xor) if xor else 0\n        if current >= value:\n            return -1, current\n        upper = -1\n        for row in reversed(self.basis):\n            candidate = current ^ row\n            if candidate < value:\n                current = candidate\n            else:\n                upper = candidate\n        return current, upper\n\n    def lower_bound(self, value, xor=0):\n        return self._bounds(value, xor)[1]\n\n    def predecessor(self, value, xor=0):\n        return self._bounds(value, xor)[0]\n\n    def intersection(self, other):\n        \"\"\"Return a new basis for values representable by both operands.\"\"\"\n        if self.basis == other.basis:\n            result = XorBasis()\n            result.basis = self.basis[:]\n            return result\n        residuals = []\n        tags = []\n        common = []\n        for value in other.basis:\n            residual = self.minimum(value)\n            tag = value ^ residual\n            for previous, previous_tag in zip(residuals, tags):\n                candidate = residual ^ previous\n                if candidate < residual:\n                    residual = candidate\n                    tag ^= previous_tag\n            if residual:\n                residuals.append(residual)\n                tags.append(tag)\n            else:\n                common.append(tag)\n        return XorBasis(common)\n\n    def tolist(self):\n        return self.basis[:]\n\n    def __str__(self):\n        return str(self.basis)\n\n    def __repr__(self):\n        return \"XorBasis(\" + str(self.basis) + \")\"\n",
+      "standaloneCode": "\"\"\"部分集合の XOR で作れる値を、全列挙せずに数えたり昇順で探したりする。\"\"\"\n\nclass XorBasis:\n    \"\"\"Reduced nonnegative integer XOR basis with ordered-value queries.\"\"\"\n\n    __slots__ = (\"basis\",)\n\n    def __init__(self, values=()):\n        basis = []\n        for value in values:\n            for previous in basis:\n                candidate = value ^ previous\n                if candidate < value:\n                    value = candidate\n            if value:\n                basis.append(value)\n        basis.sort()\n        for i in range(len(basis)):\n            value = basis[i]\n            for j in range(i):\n                candidate = value ^ basis[j]\n                if candidate < value:\n                    value = candidate\n            basis[i] = value\n        self.basis = basis\n\n    def insert(self, value):\n        reduced = value\n        for basis in self.basis:\n            if reduced ^ basis < reduced:\n                reduced ^= basis\n        if reduced == 0:\n            return False\n        for i, basis in enumerate(self.basis):\n            if basis ^ reduced < basis:\n                self.basis[i] = basis ^ reduced\n        self.basis.append(reduced)\n        self.basis.sort()\n        return True\n\n    add = insert\n\n    def __len__(self):\n        return len(self.basis)\n\n    def contains(self, value):\n        for basis in reversed(self.basis):\n            if value ^ basis < value:\n                value ^= basis\n        return value == 0\n\n    can_make = contains\n\n    def kth_smallest(self, index):\n        if not 0 <= index < 1 << len(self.basis):\n            return -1\n        result = 0\n        for i, basis in enumerate(self.basis):\n            if index >> i & 1:\n                result ^= basis\n        return result\n\n    def maximum(self, xor=0):\n        result = xor\n        for basis in reversed(self.basis):\n            if result ^ basis > result:\n                result ^= basis\n        return result\n\n    def minimum(self, xor=0):\n        result = xor\n        for basis in reversed(self.basis):\n            if result ^ basis < result:\n                result ^= basis\n        return result\n\n    def xor_kth(self, xor, index):\n        if not 0 <= index < 1 << len(self.basis):\n            return -1\n        return self.minimum(xor) ^ self.kth_smallest(index)\n\n    def rank(self, value):\n        \"\"\"Index in sorted representable values, or -1 if unrepresentable.\"\"\"\n        index = 0\n        reduced = value\n        for i in range(len(self.basis) - 1, -1, -1):\n            basis = self.basis[i]\n            if reduced ^ basis < reduced:\n                reduced ^= basis\n                index |= 1 << i\n        return index if reduced == 0 else -1\n\n    def count_less(self, value, xor=0):\n        if xor < 0:\n            raise ValueError(\"xor must be nonnegative\")\n        current = self.minimum(xor) if xor else 0\n        if current >= value:\n            return 0\n        index = 0\n        for row in reversed(self.basis):\n            candidate = current ^ row\n            index <<= 1\n            if candidate < value:\n                current = candidate\n                index += 1\n        return index + 1\n\n    def _bounds(self, value, xor):\n        if xor < 0:\n            raise ValueError(\"xor must be nonnegative\")\n        current = self.minimum(xor) if xor else 0\n        if current >= value:\n            return -1, current\n        upper = -1\n        for row in reversed(self.basis):\n            candidate = current ^ row\n            if candidate < value:\n                current = candidate\n            else:\n                upper = candidate\n        return current, upper\n\n    def lower_bound(self, value, xor=0):\n        return self._bounds(value, xor)[1]\n\n    def predecessor(self, value, xor=0):\n        return self._bounds(value, xor)[0]\n\n    def intersection(self, other):\n        \"\"\"Return a new basis for values representable by both operands.\"\"\"\n        if self.basis == other.basis:\n            result = XorBasis()\n            result.basis = self.basis[:]\n            return result\n        residuals = []\n        tags = []\n        common = []\n        for value in other.basis:\n            residual = self.minimum(value)\n            tag = value ^ residual\n            for previous, previous_tag in zip(residuals, tags):\n                candidate = residual ^ previous\n                if candidate < residual:\n                    residual = candidate\n                    tag ^= previous_tag\n            if residual:\n                residuals.append(residual)\n                tags.append(tag)\n            else:\n                common.append(tag)\n        return XorBasis(common)\n\n    def tolist(self):\n        return self.basis[:]\n\n    def __str__(self):\n        return str(self.basis)\n\n    def __repr__(self):\n        return \"XorBasis(\" + str(self.basis) + \")\"\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 0,
         "classes": 1,
-        "methods": 12
+        "methods": 15
       },
       "functions": [],
       "classes": [
@@ -55880,6 +56161,93 @@
               "sourceLine": 82
             },
             {
+              "name": "count_less",
+              "kind": "method",
+              "signature": "count_less(value, xor=0)",
+              "summary": "作れる値のうち value 未満のものを数える。",
+              "description": "作れる値のうち value 未満のものを数える。",
+              "searchTerms": [
+                "count_less",
+                "count less",
+                "count_less(value, xor=0)"
+              ],
+              "arguments": "value: 探索の境界。負の値も指定できる。 · xor: 各値とこの非負整数の XOR を取った後に比較する。",
+              "argumentDetails": [
+                {
+                  "name": "value",
+                  "description": "探索の境界。負の値も指定できる。"
+                },
+                {
+                  "name": "xor",
+                  "description": "各値とこの非負整数の XOR を取った後に比較する。"
+                }
+              ],
+              "returns": "int — 重複を除いた個数。value 自身は含めない。",
+              "returnFormat": "int",
+              "returnDescription": "重複を除いた個数。value 自身は含めない。",
+              "complexity": "O(D*(1+ceil(B/w)))。Dは基底数、Bは整数のbit幅、wは整数の1桁のbit数",
+              "sourceLine": 93
+            },
+            {
+              "name": "lower_bound",
+              "kind": "method",
+              "signature": "lower_bound(value, xor=0)",
+              "summary": "作れる値のうち value 以上の最小値を探す。",
+              "description": "作れる値のうち value 以上の最小値を探す。",
+              "searchTerms": [
+                "lower_bound",
+                "lower bound",
+                "lower_bound(value, xor=0)",
+                "後続値",
+                "XOR境界探索"
+              ],
+              "arguments": "value: 探索の境界。負の値も指定できる。 · xor: 各値とこの非負整数の XOR を取った後に比較する。",
+              "argumentDetails": [
+                {
+                  "name": "value",
+                  "description": "探索の境界。負の値も指定できる。"
+                },
+                {
+                  "name": "xor",
+                  "description": "各値とこの非負整数の XOR を取った後に比較する。"
+                }
+              ],
+              "returns": "int — 該当する値。value と一致する値も含む。見つからなければ -1。",
+              "returnFormat": "int",
+              "returnDescription": "該当する値。value と一致する値も含む。見つからなければ -1。",
+              "complexity": "O(D*(1+ceil(B/w)))。Dは基底数、Bは整数のbit幅、wは整数の1桁のbit数",
+              "sourceLine": 123
+            },
+            {
+              "name": "predecessor",
+              "kind": "method",
+              "signature": "predecessor(value, xor=0)",
+              "summary": "作れる値のうち value 未満の最大値を探す。",
+              "description": "作れる値のうち value 未満の最大値を探す。",
+              "searchTerms": [
+                "predecessor",
+                "predecessor(value, xor=0)",
+                "直前の値",
+                "前駆値"
+              ],
+              "arguments": "value: 探索の境界。負の値も指定できる。 · xor: 各値とこの非負整数の XOR を取った後に比較する。",
+              "argumentDetails": [
+                {
+                  "name": "value",
+                  "description": "探索の境界。負の値も指定できる。"
+                },
+                {
+                  "name": "xor",
+                  "description": "各値とこの非負整数の XOR を取った後に比較する。"
+                }
+              ],
+              "returns": "int — 該当する値。value 自身は含めず、見つからなければ -1。",
+              "returnFormat": "int",
+              "returnDescription": "該当する値。value 自身は含めず、見つからなければ -1。",
+              "complexity": "O(D*(1+ceil(B/w)))。Dは基底数、Bは整数のbit幅、wは整数の1桁のbit数",
+              "sourceLine": 126
+            },
+            {
               "name": "intersection",
               "kind": "method",
               "signature": "intersection(other)",
@@ -55900,7 +56268,7 @@
               "returnFormat": "XorBasis",
               "returnDescription": "共通部分を表す独立したXorBasis。contains・kth_smallestなどをそのまま使える。0しか共通しなければlen(result)=0。",
               "complexity": "O((D1+D2)^2*(1+ceil(B/w)))。D1,D2は各基底数、Bは整数のbit幅、wは整数の1桁のbit数",
-              "sourceLine": 93
+              "sourceLine": 129
             },
             {
               "name": "tolist",
@@ -55918,7 +56286,7 @@
               "returnFormat": "list[int]",
               "returnDescription": "長さDの独立な非負整数列。全組合せで作れる値の列ではない。変更しても元の基底は変わらない。",
               "complexity": "O(D)。Dは基底数",
-              "sourceLine": 117
+              "sourceLine": 153
             },
             {
               "name": "__str__",
@@ -55937,7 +56305,7 @@
               "returnFormat": "str",
               "returnDescription": "tolist()と同じ基底を文字列化する。",
               "complexity": "O(D)と基底の整数文字列化",
-              "sourceLine": 120
+              "sourceLine": 156
             },
             {
               "name": "__repr__",
@@ -55956,7 +56324,7 @@
               "returnFormat": "str",
               "returnDescription": "XorBasis([...])の形。表示後も状態は変わらない。",
               "complexity": "O(D)と基底の整数文字列化",
-              "sourceLine": 123
+              "sourceLine": 159
             }
           ]
         }
@@ -77122,6 +77490,140 @@
           "returnDescription": "row数と同じ長さのcounts。counts[row]は選ばれた要素がそのrowのprefixに何個あるかを表す。同値ではrow番号、次にcolumn番号が小さい方を優先し、sum(counts)=k。",
           "complexity": "O((R+C) log D + R log C) time、O(R) memory（D=max(matrix)-min(matrix)+1）",
           "sourceLine": 43
+        }
+      ],
+      "classes": []
+    },
+    {
+      "category": "optimization",
+      "categoryLabel": "最適化・DP",
+      "domain": "optimization",
+      "domainLabel": "Optimization",
+      "name": "WeightedLIS",
+      "modulePath": "library_codex.optimization.WeightedLIS",
+      "summary": "元の順序で値が増加するように要素を選び、重みの合計を最大にする。",
+      "capabilities": [
+        "値の増加条件を満たす部分列で重みの合計を最大化し、選んだ位置を復元する。",
+        "各要素を必ず末尾に選ぶ場合の最大重みをまとめて求める。"
+      ],
+      "article": {
+        "title": "重みの合計が最大になる増加部分列",
+        "markdown": "## 主な機能\n\n左から順に花を選び、高さが増えていくようにしたい。各花に点数があるとき、合計点の最大値と、どの花を選ぶとよいかを求める。\n\n長さを最大にする通常の LIS と違い、少ない本数で高得点になるならそちらを選ぶ。高さと点数の列を渡すと、次のどちらも要素数 N に対して期待 `O(N log(N+1))` 時間で求められる。\n\n- `weighted_lis(values, weights)`: どこで終えてもよいときの最高点。\n- `weighted_lis_values(values, weights)`: 各花を必ず最後に選ぶときの最高点の列。\n\n## 使い方\n\n```python\nfrom library_codex.optimization.WeightedLIS import weighted_lis, weighted_lis_values\n\nheights = [1, 4, 2, 2, 3, 5]\npoints = [3, 9, 5, 6, 2, 4]\nscore, indices, chosen = weighted_lis(heights, points, restore=True)\nassert (score, indices, chosen) == (16, [0, 1, 5], [1, 4, 5])\nassert weighted_lis(heights, points, strict=False) == 20\nassert weighted_lis_values(heights, points) == [3, 12, 8, 9, 11, 16]\nassert weighted_lis_values([1, 2, 3], [3, -2, 5]) == [3, 1, 8]\nassert weighted_lis([1, 2], [-5, -2]) == 0\nassert weighted_lis([1, 2], [-5, -2], allow_empty=False) == -2\n```\n\n`restore=True` なら次の3つを返す。省略すると合計点だけを返す。\n\n- `score`: 選んだ花の合計点。例では `3 + 9 + 4 = 16`。\n- `indices`: 選んだ花の元の添字。例では `[0, 1, 5]`。\n- `chosen`: その順に並べた高さ。例では `[1, 4, 5]`。\n\n高さ `[1, 2, 3, 5]` の4本を選べるが、最大でも15点。高さ4の花を残した3本のほうが1点高い。`strict=False` では同じ高さが続いてもよく、`[1, 2, 2, 3, 5]` で20点になる。\n\n`weighted_lis_values` の結果の `i` 番目は「添字 `i` までの最高点」ではなく「添字 `i` の花で終わる最高点」。点数が `[3, -2, 5]` の例では、2本目で終わるには必ず2点を失うので1点。3本目で終わるときは2本目を飛ばして8点になる。\n\n## 仕組み\n\n高さを座標圧縮し、各高さで終わる部分列の最高点を BIT に保存する。左から花を1本ずつ見て、それより低い高さまでの最高点に今の点数を足す。`strict=False` なら同じ高さまでを調べる。\n\n0点以下の花は途中から取り除いても順序を保てるので、BIT の更新は正の点数の花だけでよい。`weighted_lis` で合計だけを求める場合は、正の点数が付いた高さの種類数を U として追加空間は `O(U+1)`。選び方を復元する場合や各末尾の答えを求める場合は `O(N+1)` になる。\n\n## 注意点\n\n- `allow_empty=True` では全ての点数が0以下なら何も選ばない。`False` なら最も点数の高い花を1本選ぶ。\n- 高さと点数の個数が違う場合や、空の入力で `allow_empty=False` を指定した場合は `ValueError`。\n- 最高点になる選び方が複数ある場合はそのうち1つを返す。\n\n## 参考\n\n[qandori/cp-library の Weighted LIS](https://github.com/qandori/cp-library/blob/141ca313d713abb95bab42e5a6362bc30497f977/sequence/weighted_lis.hpp)",
+        "sourcePath": "library_codex/docs/articles/optimization/WeightedLIS.md"
+      },
+      "searchTerms": [
+        "WeightedLIS",
+        "Weighted LIS",
+        "library_codex.optimization.WeightedLIS",
+        "library codex optimization Weighted LIS",
+        "optimization/WeightedLIS.py",
+        "最適化・DP",
+        "重み付きLIS",
+        "最大和増加部分列",
+        "重み付き最長増加部分列",
+        "Flowers"
+      ],
+      "complexity": "実装依存",
+      "sourcePath": "library_codex/optimization/WeightedLIS.py",
+      "inputFingerprint": "bc7bfd89f3fc916e4afb91185171d92e6b4e8af30dc778e6c0260a74b63fe14c",
+      "importCode": "from library_codex.optimization.WeightedLIS import weighted_lis, weighted_lis_values",
+      "sourceCode": "\"\"\"元の順序で値が増加するように要素を選び、重みの合計を最大にする。\"\"\"\n\n\ndef weighted_lis(values, weights, strict=True, restore=False, allow_empty=True):\n    \"\"\"増加部分列の最大重みを求め、必要なら選んだ添字と値の列も返す。\"\"\"\n    return _weighted_lis(values, weights, strict, restore, allow_empty, False)\n\n\ndef weighted_lis_values(values, weights, strict=True):\n    \"\"\"各位置を必ず末尾に選んだ増加部分列の最大重みを、元の添字順に返す。\"\"\"\n    return _weighted_lis(values, weights, strict, False, True, True)\n\n\ndef _weighted_lis(values, weights, strict, restore, allow_empty, per_end):\n    n = len(values)\n    if n != len(weights):\n        raise ValueError(\"values and weights must have the same length\")\n    if not n and not allow_empty:\n        raise ValueError(\"cannot select an element from an empty sequence\")\n\n    if per_end:\n        keys = set(values)\n        result = [0] * n\n    else:\n        keys = {values[i] for i in range(n) if weights[i] > 0}\n    if not per_end and not keys:\n        if allow_empty:\n            return (0, [], []) if restore else 0\n        best = max(weights)\n        if not restore:\n            return best\n        last = next(i for i in range(n) if weights[i] == best)\n        return best, [last], [values[last]]\n\n    ranks = {x: i for i, x in enumerate(sorted(keys), 1)}\n    del keys\n    size = len(ranks) + 1\n    scores = [0] * size\n    if restore:\n        ends = [-1] * size\n        parent = [-1] * n\n    best = 0\n    last = -1\n    offset = 1 if strict else 0\n    for i, weight in enumerate(weights):\n        if not per_end and weight <= 0:\n            continue\n        r = ranks[values[i]]\n        j = r - offset\n        score = 0\n        prev = -1\n        while j:\n            if scores[j] > score:\n                score = scores[j]\n                if restore:\n                    prev = ends[j]\n            j &= j - 1\n        score += weight\n        if per_end:\n            result[i] = score\n            if weight <= 0:\n                continue\n        elif score > best:\n            best = score\n            last = i\n        if restore:\n            parent[i] = prev\n        while r < size and scores[r] < score:\n            scores[r] = score\n            if restore:\n                ends[r] = i\n            r += r & -r\n\n    if per_end:\n        return result\n    if not restore:\n        return best\n    indices = []\n    while last >= 0:\n        indices.append(last)\n        last = parent[last]\n    indices.reverse()\n    return best, indices, [values[i] for i in indices]\n",
+      "standaloneCode": "\"\"\"元の順序で値が増加するように要素を選び、重みの合計を最大にする。\"\"\"\n\n\ndef weighted_lis(values, weights, strict=True, restore=False, allow_empty=True):\n    \"\"\"増加部分列の最大重みを求め、必要なら選んだ添字と値の列も返す。\"\"\"\n    return _weighted_lis(values, weights, strict, restore, allow_empty, False)\n\n\ndef weighted_lis_values(values, weights, strict=True):\n    \"\"\"各位置を必ず末尾に選んだ増加部分列の最大重みを、元の添字順に返す。\"\"\"\n    return _weighted_lis(values, weights, strict, False, True, True)\n\n\ndef _weighted_lis(values, weights, strict, restore, allow_empty, per_end):\n    n = len(values)\n    if n != len(weights):\n        raise ValueError(\"values and weights must have the same length\")\n    if not n and not allow_empty:\n        raise ValueError(\"cannot select an element from an empty sequence\")\n\n    if per_end:\n        keys = set(values)\n        result = [0] * n\n    else:\n        keys = {values[i] for i in range(n) if weights[i] > 0}\n    if not per_end and not keys:\n        if allow_empty:\n            return (0, [], []) if restore else 0\n        best = max(weights)\n        if not restore:\n            return best\n        last = next(i for i in range(n) if weights[i] == best)\n        return best, [last], [values[last]]\n\n    ranks = {x: i for i, x in enumerate(sorted(keys), 1)}\n    del keys\n    size = len(ranks) + 1\n    scores = [0] * size\n    if restore:\n        ends = [-1] * size\n        parent = [-1] * n\n    best = 0\n    last = -1\n    offset = 1 if strict else 0\n    for i, weight in enumerate(weights):\n        if not per_end and weight <= 0:\n            continue\n        r = ranks[values[i]]\n        j = r - offset\n        score = 0\n        prev = -1\n        while j:\n            if scores[j] > score:\n                score = scores[j]\n                if restore:\n                    prev = ends[j]\n            j &= j - 1\n        score += weight\n        if per_end:\n            result[i] = score\n            if weight <= 0:\n                continue\n        elif score > best:\n            best = score\n            last = i\n        if restore:\n            parent[i] = prev\n        while r < size and scores[r] < score:\n            scores[r] = score\n            if restore:\n                ends[r] = i\n            r += r & -r\n\n    if per_end:\n        return result\n    if not restore:\n        return best\n    indices = []\n    while last >= 0:\n        indices.append(last)\n        last = parent[last]\n    indices.reverse()\n    return best, indices, [values[i] for i in indices]\n",
+      "bundledDependencies": [],
+      "counts": {
+        "functions": 2,
+        "classes": 0,
+        "methods": 0
+      },
+      "functions": [
+        {
+          "name": "weighted_lis",
+          "kind": "function",
+          "signature": "weighted_lis(values, weights, strict=True, restore=False, allow_empty=True)",
+          "summary": "元の順序で値が増加するように選び、重みの合計の最大値を求める。",
+          "description": "元の順序で値が増加するように選び、重みの合計の最大値を求める。",
+          "searchTerms": [
+            "weighted_lis",
+            "weighted lis",
+            "weighted_lis(values, weights, strict=True, restore=False, allow_empty=True)"
+          ],
+          "arguments": "values: 増加条件を判定する整数列。 · weights: values と同じ長さの整数列。weights[i] は位置 i を選ぶときの得点。負でもよい。 · strict: True なら狭義増加。False なら同じ値を続けて選べる。 · restore: True なら最適な添字列と値列も1組復元する。 · allow_empty: True なら何も選ばずに 0 点にできる。False なら1つ以上選ぶ必要があり、空入力は ValueError。",
+          "argumentDetails": [
+            {
+              "name": "values",
+              "description": "増加条件を判定する整数列。"
+            },
+            {
+              "name": "weights",
+              "description": "values と同じ長さの整数列。weights[i] は位置 i を選ぶときの得点。負でもよい。"
+            },
+            {
+              "name": "strict",
+              "description": "True なら狭義増加。False なら同じ値を続けて選べる。"
+            },
+            {
+              "name": "restore",
+              "description": "True なら最適な添字列と値列も1組復元する。"
+            },
+            {
+              "name": "allow_empty",
+              "description": "True なら何も選ばずに 0 点にできる。False なら1つ以上選ぶ必要があり、空入力は ValueError。"
+            }
+          ],
+          "returns": "int | tuple[int, list[int], list[int]] — 重みの合計の最大値。restore=True なら (重みの合計の最大値, 元の添字列, 選んだ値の列) を返す。",
+          "returnFormat": "int | tuple[int, list[int], list[int]]",
+          "returnDescription": "重みの合計の最大値。restore=True なら (重みの合計の最大値, 元の添字列, 選んだ値の列) を返す。",
+          "complexity": "期待 O(N log(U+2))、追加空間 O(U+1)、復元時 O(N+1)。U は正の重みを持つ値の種類数",
+          "sourceLine": 4,
+          "returnParts": [
+            {
+              "name": "score",
+              "format": "int",
+              "description": "重みの合計の最大値。"
+            },
+            {
+              "name": "indices",
+              "format": "list[int]",
+              "description": "選んだ元の添字を小さい順に並べた列。"
+            },
+            {
+              "name": "seq",
+              "format": "list[int]",
+              "description": "選んだ値の列。seq[j] は values[indices[j]]。"
+            }
+          ]
+        },
+        {
+          "name": "weighted_lis_values",
+          "kind": "function",
+          "signature": "weighted_lis_values(values, weights, strict=True)",
+          "summary": "各位置を必ず末尾に使う増加部分列について、重みの合計の最大値を求める。",
+          "description": "各位置を必ず末尾に使う増加部分列について、重みの合計の最大値を求める。",
+          "searchTerms": [
+            "weighted_lis_values",
+            "weighted lis values",
+            "weighted_lis_values(values, weights, strict=True)"
+          ],
+          "arguments": "values: 増加条件を判定する整数列。 · weights: values と同じ長さの整数列。weights[i] は位置 i を選ぶときの得点。負でもよい。 · strict: False なら等しい値も続けて選べる。",
+          "argumentDetails": [
+            {
+              "name": "values",
+              "description": "増加条件を判定する整数列。"
+            },
+            {
+              "name": "weights",
+              "description": "values と同じ長さの整数列。weights[i] は位置 i を選ぶときの得点。負でもよい。"
+            },
+            {
+              "name": "strict",
+              "description": "False なら等しい値も続けて選べる。"
+            }
+          ],
+          "returns": "list[int] — 入力と同じ長さの列。答えの i 番目は位置 i で終わる部分列の重みの合計の最大値。末尾の重みが負なら答えも負になり得る。",
+          "returnFormat": "list[int]",
+          "returnDescription": "入力と同じ長さの列。答えの i 番目は位置 i で終わる部分列の重みの合計の最大値。末尾の重みが負なら答えも負になり得る。",
+          "complexity": "期待 O(N log(U+2))、追加空間 O(N+1)。U は値の種類数",
+          "sourceLine": 9
         }
       ],
       "classes": []

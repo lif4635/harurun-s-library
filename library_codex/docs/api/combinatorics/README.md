@@ -17,6 +17,7 @@
 | [`IntegerPartitions`](IntegerPartitions.md) | 加法的整数分割の列挙 | 2 | 0 | 0 |
 | [`Langford`](Langford.md) | 通常・穴ありLangford列の構築 | 1 | 0 | 0 |
 | [`PisanoPeriod`](PisanoPeriod.md) | Fibonacci数列を法としたときの周期を求める。 | 2 | 0 | 0 |
+| [`Polya`](Polya.md) | 回転や反転などの対称操作で一致する彩色を、まとめて1通りと数える。 | 1 | 1 | 5 |
 | [`QBinomial`](QBinomial.md) | 固定したqと素数の法で、q二項係数を繰り返し求める。 | 0 | 1 | 1 |
 | [`RationalBinomial`](RationalBinomial.md) | 有理数として二項係数を正確に計算する。 | 0 | 1 | 7 |
 | [`SetPartitions`](SetPartitions.md) | 有限列の集合分割を重複なく列挙する。 | 1 | 0 | 0 |

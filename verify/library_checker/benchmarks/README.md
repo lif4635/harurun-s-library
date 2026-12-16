@@ -80,7 +80,7 @@
 | [hafnian_of_matrix](hafnian_of_matrix.json) | 3 / 11 | 5 | 3.946 | 91.0 | 一致 |
 | [incremental_minimum_spanning_forest](incremental_minimum_spanning_forest.json) | 3 / 17 | 5 | 2.467 | 153.7 | 一致 |
 | [incremental_scc](incremental_scc.json) | 3 / 23 | 5 | 1.913 | 370.2 | 要再測定 |
-| [intersection_of_f2_vector_spaces](intersection_of_f2_vector_spaces.json) | 3 / 17 | 5 | 2.225 | 120.9 | 一致 |
+| [intersection_of_f2_vector_spaces](intersection_of_f2_vector_spaces.json) | 3 / 17 | 5 | 3.777 | 121.3 | 一致 |
 | [inv_of_formal_power_series](inv_of_formal_power_series.json) | 3 / 25 | 5 | 0.873 | 127.8 | 一致 |
 | [inv_of_formal_power_series_2d](inv_of_formal_power_series_2d.json) | 3 / 28 | 5 | 1.900 | 137.8 | 一致 |
 | [inv_of_formal_power_series_sparse](inv_of_formal_power_series_sparse.json) | 3 / 24 | 5 | 0.279 | 105.8 | 一致 |
@@ -94,7 +94,7 @@
 | [log_of_formal_power_series](log_of_formal_power_series.json) | 3 / 25 | 5 | 1.314 | 130.3 | 一致 |
 | [log_of_formal_power_series_sparse](log_of_formal_power_series_sparse.json) | 3 / 24 | 5 | 0.404 | 140.0 | 一致 |
 | [log_of_set_power_series](log_of_set_power_series.json) | 3 / 12 | 5 | 5.744 | 387.3 | 一致 |
-| [longest_increasing_subsequence](longest_increasing_subsequence.json) | 3 / 19 | 5 | 0.256 | 118.3 | 一致 |
+| [longest_increasing_subsequence](longest_increasing_subsequence.json) | 3 / 19 | 5 | 0.348 | 124.7 | 一致 |
 | [lyndon_factorization](lyndon_factorization.json) | 3 / 23 | 5 | 0.175 | 107.6 | 一致 |
 | [majority_voting](majority_voting.json) | 3 / 12 | 5 | 2.673 | 197.7 | 一致 |
 | [manhattanmst](manhattanmst.json) | 3 / 16 | 5 | 3.376 | 232.9 | 一致 |

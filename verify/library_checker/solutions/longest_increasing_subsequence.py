@@ -1,4 +1,4 @@
-"""Ordering, compression, and interval operations for sequences."""
+"""転倒数と最長増加部分列を求め、座標圧縮や区間の併合を行う。"""
 from bisect import bisect_left, bisect_right
 
 def inversion_count(values):
@@ -21,32 +21,48 @@ def inversion_count(values):
             i += i & -i
     return answer
 
-def lis(values, strict=True, restore=False):
-    """Return LIS length, or ``(length, indices, subsequence)``."""
-    values = list(values)
+def _algorithm_sequence_algorithms_lis_scan(values, strict, lengths):
     tails = []
-    tail_index = []
-    parent = [-1] * len(values)
     search = bisect_left if strict else bisect_right
-    for (index, value) in enumerate(values):
-        position = search(tails, value)
-        if position:
-            parent[index] = tail_index[position - 1]
-        if position == len(tails):
+    i = 0
+    for value in values:
+        if not tails or (tails[-1] < value if strict else not value < tails[-1]):
             tails.append(value)
-            tail_index.append(index)
+            length = len(tails)
         else:
+            position = search(tails, value, 0, len(tails) - 1)
             tails[position] = value
-            tail_index[position] = index
+            length = position + 1
+        if lengths is not None:
+            lengths[i] = length
+            i += 1
+    return len(tails)
+
+def lis_lengths(values, strict=True):
+    """各位置を末尾にする最長増加部分列の長さを入力順に返す。"""
+    if not isinstance(values, (list, tuple, range)):
+        values = list(values)
+    lengths = [0] * len(values)
+    _algorithm_sequence_algorithms_lis_scan(values, strict, lengths)
+    return lengths
+
+def lis(values, strict=True, restore=False):
+    """最長増加部分列の長さを求め、必要なら添字と値を復元する。"""
     if not restore:
-        return len(tails)
-    indices = []
-    index = tail_index[-1] if tail_index else -1
-    while index >= 0:
-        indices.append(index)
-        index = parent[index]
-    indices.reverse()
-    return (len(tails), indices, [values[index] for index in indices])
+        return _algorithm_sequence_algorithms_lis_scan(values, strict, None)
+    if not isinstance(values, (list, tuple)):
+        values = list(values)
+    lengths = [0] * len(values)
+    size = _algorithm_sequence_algorithms_lis_scan(values, strict, lengths)
+    indices = [0] * size
+    remaining = size
+    for i in range(len(values) - 1, -1, -1):
+        if lengths[i] == remaining:
+            remaining -= 1
+            indices[remaining] = i
+            if not remaining:
+                break
+    return (size, indices, [values[i] for i in indices])
 
 def coordinate_compress(values):
     """Return sorted unique values and their 0-indexed ranks."""

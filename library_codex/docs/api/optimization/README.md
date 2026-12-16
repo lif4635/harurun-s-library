@@ -26,3 +26,4 @@
 | [`SlopeTrick`](SlopeTrick.md) | 重み付きSlope Trick・shift/slide/chmin/merge/eval | 0 | 1 | 14 |
 | [`SortedListsSelection`](SortedListsSelection.md) | 複数の昇順listをmergeしたときの先頭k要素を、全体をmergeせず選ぶ。 | 2 | 0 | 0 |
 | [`SortedMatrixSelection`](SortedMatrixSelection.md) | 行・列とも昇順の整数matrixから、順位で要素を選ぶ。 | 2 | 0 | 0 |
+| [`WeightedLIS`](WeightedLIS.md) | 元の順序で値が増加するように要素を選び、重みの合計を最大にする。 | 2 | 0 | 0 |

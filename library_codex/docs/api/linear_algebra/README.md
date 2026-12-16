@@ -14,4 +14,4 @@
 | [`PolynomialMatrix`](PolynomialMatrix.md) | 多項式行列式・$\det(A+xB)$・多項式行列prefix積・多項式Matrix-Tree | 4 | 0 | 0 |
 | [`Semiring`](Semiring.md) | 任意の加法・乗法を指定した半環上で行列演算と線形漸化式を計算する。 | 3 | 1 | 3 |
 | [`Strassen`](Strassen.md) | 任意長方形行列の反復Strassen積 | 1 | 0 | 0 |
-| [`XorBasis`](XorBasis.md) | 整数集合のxor線形基底を構築し、表現可能性や最大値を求める。 | 0 | 1 | 12 |
+| [`XorBasis`](XorBasis.md) | 部分集合の XOR で作れる値を、全列挙せずに数えたり昇順で探したりする。 | 0 | 1 | 15 |

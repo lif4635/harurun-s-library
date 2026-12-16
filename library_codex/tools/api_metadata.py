@@ -124,6 +124,7 @@ MODULE_CAPABILITIES = {
     ),
     "algorithm/SequenceAlgorithms.py": (
         "列の転倒数と最長増加部分列を O(N log N) で求められる。",
+        "最長増加部分列の添字と値を復元し、各位置で終わる場合の長さも求められる。",
         "値を大小関係を保つ順位へ圧縮し、重なる区間を併合できる。",
     ),
     "random/Random.py": (
@@ -2373,7 +2374,8 @@ COMPLEXITY_BY_MODULE = {
     },
     "algorithm/SequenceAlgorithms.py": {
         "inversion_count": "O(N log N)",
-        "lis": "O(N log N)",
+        "lis": "O(N log(L+2))、追加空間 O(L+1)、復元時 O(N+1)。L は答えの長さ",
+        "lis_lengths": "O(N log(L+2))、追加空間 O(N+1)。L は最長の長さ",
         "coordinate_compress": "O(N log N)",
         "merge_intervals": "O(N log N)",
     },
@@ -7356,6 +7358,7 @@ CLASS_DETAILS_BY_SYMBOL[("linear_algebra/XorBasis.py", "XorBasis")] = {
 MODULE_CAPABILITIES["linear_algebra/XorBasis.py"] = (
     "整数をいくつか選んでXORしたとき、指定値を作れるかを判定する。",
     "作れる値の最小・最大・k番目・昇順位置を、全列挙せずに求める。",
+    "指定した値以上の最小値、未満の最大値と個数を、基底をたどって直接求める。",
     "2つの集合の両方でXORによって作れる値を、新しい基底で表す。",
 )
 for _method, _description, _format, _returns in (
@@ -7383,7 +7386,7 @@ API_DETAILS_BY_SYMBOL[("linear_algebra/XorBasis.py", "XorBasis", "intersection")
 COMPLEXITY_BY_MODULE["linear_algebra/XorBasis.py"] = {
     "XorBasis": "O(N*D*(1+ceil(B/w)))。Nは入力数、Dは基底数、Bは整数のbit幅、wは整数の1桁のbit数",
     **{name: "O(D*(1+ceil(B/w)))。Dは基底数、Bは整数のbit幅、wは整数の1桁のbit数"
-       for name in ("insert", "contains", "kth_smallest", "minimum", "maximum", "xor_kth", "rank")},
+       for name in ("insert", "contains", "kth_smallest", "minimum", "maximum", "xor_kth", "rank", "count_less", "lower_bound", "predecessor")},
     "intersection": "O((D1+D2)^2*(1+ceil(B/w)))。D1,D2は各基底数、Bは整数のbit幅、wは整数の1桁のbit数",
     "__len__": "O(1)", "tolist": "O(D)。Dは基底数",
     "__str__": "O(D)と基底の整数文字列化", "__repr__": "O(D)と基底の整数文字列化",
@@ -9330,6 +9333,112 @@ for _method, _description, _format, _returns, _arguments in (
 ):
     API_DETAILS_BY_SYMBOL[(_treap_module, "TreapSet", _method)] = {
         "description": _description, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": _arguments,
+    }
+
+_lis_module = "algorithm/SequenceAlgorithms.py"
+_weighted_lis_module = "optimization/WeightedLIS.py"
+API_DETAILS_BY_SYMBOL[(_lis_module, None, "inversion_count")] = {
+    "argumentDescriptions": {"values": "順序を比較でき、辞書のキーにできる値の列。"},
+    "returnFormat": "int", "returnDescription": "左の値が右の値より大きい添字の組数。同じ値の組は含めない。",
+}
+API_DETAILS_BY_SYMBOL[(_lis_module, None, "coordinate_compress")] = {
+    "argumentDescriptions": {"values": "順序を比較でき、辞書のキーにできる値の列。"},
+    "returnFormat": "tuple[list[object], dict[object, int]]",
+    "returnDescription": "重複を除いた昇順の列と、元の値をキーとしてその列の添字を引く辞書。",
+    "returnParts": (
+        {"name": "keys", "format": "list[object]", "description": "異なる値を昇順に並べた列。"},
+        {"name": "rank", "format": "dict[object, int]", "description": "rank[x] は keys の中での x の位置。"},
+    ),
+}
+SEARCH_TERMS_BY_SYMBOL[(_lis_module, "lis_lengths")] = ("山型部分列", "各位置のLIS", "最長増加部分列")
+SEARCH_TERMS_BY_MODULE[_weighted_lis_module] = ("重み付きLIS", "最大和増加部分列", "重み付き最長増加部分列", "Flowers")
+MODULE_CAPABILITIES[_weighted_lis_module] = (
+    "値の増加条件を満たす部分列で重みの合計を最大化し、選んだ位置を復元する。",
+    "各要素を必ず末尾に選ぶ場合の最大重みをまとめて求める。",
+)
+COMPLEXITY_BY_MODULE[_weighted_lis_module] = {
+    "weighted_lis": "期待 O(N log(U+2))、追加空間 O(U+1)、復元時 O(N+1)。U は正の重みを持つ値の種類数",
+    "weighted_lis_values": "期待 O(N log(U+2))、追加空間 O(N+1)。U は値の種類数",
+}
+for _module, _name, _score, _values, _args in (
+    (_lis_module, "lis", "最大の長さ", "順序を比較できる値の列。", {}),
+    (_weighted_lis_module, "weighted_lis", "重みの合計の最大値", "増加条件を判定する整数列。", {
+        "weights": "values と同じ長さの整数列。weights[i] は位置 i を選ぶときの得点。負でもよい。",
+        "allow_empty": "True なら何も選ばずに 0 点にできる。False なら1つ以上選ぶ必要があり、空入力は ValueError。",
+    }),
+):
+    API_DETAILS_BY_SYMBOL[(_module, None, _name)] = {
+        "description": "元の順序で値が増加するように選び、" + _score + "を求める。",
+        "argumentDescriptions": {
+            "values": _values, **_args,
+            "strict": "True なら狭義増加。False なら同じ値を続けて選べる。",
+            "restore": "True なら最適な添字列と値列も1組復元する。",
+        },
+        "returnFormat": "int | tuple[int, list[int], list[" + ("object" if _name == "lis" else "int") + "]]",
+        "returnDescription": _score + "。restore=True なら (" + _score + ", 元の添字列, 選んだ値の列) を返す。",
+        "returnParts": (
+            {"name": "length" if _name == "lis" else "score", "format": "int", "description": _score + "。"},
+            {"name": "indices", "format": "list[int]", "description": "選んだ元の添字を小さい順に並べた列。"},
+            {"name": "seq", "format": "list[object]" if _name == "lis" else "list[int]", "description": "選んだ値の列。seq[j] は values[indices[j]]。"},
+        ),
+    }
+    API_DETAILS_BY_SYMBOL[(_module, None, "lis_lengths" if _name == "lis" else "weighted_lis_values")] = {
+        "description": "各位置を必ず末尾に使う増加部分列について、" + _score + "を求める。",
+        "argumentDescriptions": {"values": _values, "strict": "False なら等しい値も続けて選べる。",
+                                 **({"weights": _args["weights"]} if _args else {})},
+        "returnFormat": "list[int]",
+        "returnDescription": "入力と同じ長さの列。答えの i 番目は位置 i で終わる部分列の" + _score
+                             + ("。そこまでの区間全体の最大値とは限らない。" if _name == "lis" else "。末尾の重みが負なら答えも負になり得る。"),
+    }
+
+for _method, _description, _returns in (
+    ("count_less", "作れる値のうち value 未満のものを数える。", "重複を除いた個数。value 自身は含めない。"),
+    ("lower_bound", "作れる値のうち value 以上の最小値を探す。", "該当する値。value と一致する値も含む。見つからなければ -1。"),
+    ("predecessor", "作れる値のうち value 未満の最大値を探す。", "該当する値。value 自身は含めず、見つからなければ -1。"),
+):
+    API_DETAILS_BY_SYMBOL[("linear_algebra/XorBasis.py", "XorBasis", _method)] = {
+        "description": _description, "returnFormat": "int", "returnDescription": _returns,
+        "argumentDescriptions": {"value": "探索の境界。負の値も指定できる。", "xor": "各値とこの非負整数の XOR を取った後に比較する。"},
+    }
+SEARCH_TERMS_BY_SYMBOL[("linear_algebra/XorBasis.py", "lower_bound")] = ("後続値", "XOR境界探索")
+SEARCH_TERMS_BY_SYMBOL[("linear_algebra/XorBasis.py", "predecessor")] = ("直前の値", "前駆値")
+
+_polya_module = "combinatorics/Polya.py"
+SEARCH_TERMS_BY_MODULE[_polya_module] = ("バーンサイドの補題", "ポリアの数え上げ", "首飾り", "数珠", "ブレスレット", "巡回指標", "Burnside")
+MODULE_CAPABILITIES[_polya_module] = (
+    "輪の玉を塗るとき、回転や反転で一致する塗り方をまとめて数える。",
+    "指定した置換群で一致する彩色の数や、重みの合計を求める。",
+)
+CLASS_DETAILS_BY_SYMBOL[(_polya_module, "Polya")] = {
+    "description": "同じ対称性のもとで、色数や重みを変えて彩色を数える。",
+    "constructorCreates": "置換をサイクルの長さと個数で分類する。count で彩色数、cycle_index で巡回指標の値を求められる。",
+    "argumentDescriptions": {"group": "同じ長さの置換の列。p[i] は位置 i の移動先。恒等置換を含む群の全要素を重複なく渡す。生成元だけでは不可。"},
+}
+COMPLEXITY_BY_MODULE[_polya_module] = {
+    "Polya": "期待 O(G(N+1))。G は置換数、N は位置数",
+    "count": "O(D log(N+2))。D は異なるサイクル総数の種類数、N は位置数。多倍長演算のコストは別",
+    "cycle_index": "O(1+K log(N+2))。K は各巡回型に含まれる長さの種類数の総和、N は位置数。多倍長演算のコストは別",
+    "items": "O(T)。T は巡回型の種類数",
+    "__str__": "O(T+出力文字数)。T は巡回型の種類数",
+    "__repr__": "O(T+出力文字数)。T は巡回型の種類数",
+    "necklace": "O(√n + D log(n+1))、追加空間 O(D)。D は n の約数の個数。多倍長演算のコストは別",
+}
+_color_args = {"colors": "使える色数。0 以上の整数。全色を使わなくてもよい。",
+               "mod": "None なら正確な個数。正整数ならその余り。合成数でもよい。"}
+API_DETAILS_BY_SYMBOL[(_polya_module, None, "necklace")] = {
+    "description": "輪に並べた玉の塗り方を、回転で一致するものを同じとみなして数える。",
+    "argumentDescriptions": {"n": "玉の個数。1 以上。", **_color_args, "flip": "True なら裏返して一致する塗り方も同じとみなす。"},
+    "returnFormat": "int", "returnDescription": "区別できる塗り方の個数。mod を指定したときはその余り。",
+}
+for _method, _description, _fmt, _returns, _args in (
+    ("count", "群のいずれかの置換で一致する塗り方を1通りとして数える。", "int", "異なる塗り方の個数。mod を指定したときはその余り。", _color_args),
+    ("cycle_index", "各置換のサイクルの重みを掛け合わせ、その積を群全体で平均する。", "int | Fraction", "平均が整数なら int、それ以外なら既約分数。全要素を同じ色数にすると count と一致する。", {"weights": "位置数と同じ長さの整数または Fraction の列。長さ i のサイクル1個には weights[i-1] を使う。"}),
+    ("items", "置換を巡回型でまとめ、出現数とともに取り出す。", "list[tuple[tuple[tuple[int, int], ...], int]]", "各要素は (巡回型, 出現数)。巡回型は (サイクル長, 個数) を長さの昇順に並べた組。巡回型の初出順の新しいリスト。", {}),
+    ("__str__", "巡回型の内訳を表示する。", "str", "items() と同じ内容の文字列。", {}),
+    ("__repr__", "巡回型の内訳を型名付きで表示する。", "str", "Polya([...]) の形式の文字列。", {}),
+):
+    API_DETAILS_BY_SYMBOL[(_polya_module, "Polya", _method)] = {
+        "description": _description, "returnFormat": _fmt, "returnDescription": _returns, "argumentDescriptions": _args,
     }
 
 _subtree = "tree_query/SubtreeIndex.py"
