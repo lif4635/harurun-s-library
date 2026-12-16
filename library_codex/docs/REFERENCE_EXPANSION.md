@@ -1,15 +1,30 @@
 # 参照ライブラリとの機能比較
 
-2026-11-16の調査。既存APIへ追加できる操作は既存moduleへまとめる。参照先の存在や説明だけでは、正しさやPyPyでの高速性を確認したことにはしない。
+## 既存実装の見直しと新規追加
 
-## 参照版
+1. 分野を問わず、まず[qandoriの索引](https://qandori.github.io/cp-library/)で対応する機能と周辺の機能を探す。[ソース](https://github.com/qandori/cp-library)の該当ファイル・版・ライセンスを確認する。該当なしと取得できなかった場合を区別し、必要なら他の一次資料も調べる。
+2. 既存機能は入力形式・返り値・境界・計算量・保持する配列を比較する。別名で実現できる操作を重ねず、同じ内部表現で自然に使える操作は既存APIへの追加を優先する。
+3. 新規候補は既存の組み合わせも比較対象にする。前処理や制約が異なる場合は独立した実装を検討する。C++固有の定数や型の選択はそのまま移さない。
+4. 確認した範囲・差・採否の理由と比較記録へのリンクを残す。未検証の候補は実装済みと分け、次回は未確認の分野も選ぶ。仕様照合は正しさの検証やPyPyの速度比較とは区別する。
+
+## 分野別の候補
+
+2026-12-17に[qandori/cp-libraryの参照版](https://github.com/qandori/cp-library/tree/141ca313d713abb95bab42e5a6362bc30497f977)（[CC0-1.0](https://github.com/qandori/cp-library/blob/141ca313d713abb95bab42e5a6362bc30497f977/LICENSE)）で確認した差。以下は調査段階で、追加・計測は未実施。
+
+| 分野・参照ファイル | 手元の実装 | 判断と次の検証 |
+| --- | --- | --- |
+| 文字列 `string/double_ended_eertree.hpp` | [DequePalindromicTree](../string/DequePalindromicTree.py) | 現状は種類数と最長の回文接頭辞・接尾辞の長さを返す。総出現回数も求める候補。例：`aba` は3種類・4出現。既存の3値の返り値は維持し、両端の追加・削除時にリンクの深さを加減する方式を全列挙と照合する。 |
+| 静的な列 `data_structure/static_threshold_search.hpp` | [SegTree](../segment_tree/SegTree.py) | 指定位置以降でしきい値以上となる最初の添字は区間最大と `max_right` でも探せる。固定列専用にブロックの最大値だけを木に載せる案を、構築時間・検索時間・メモリで比較する。 |
+| 木 `tree/lca.hpp` | [LCA](../tree/LCA.py)・[EulerTour](../tree/EulerTour.py) | 祖先判定は `lca(u, v) == u` で可能。部分木区間は行きがけ順と往復のEuler列で添字が違うため、同名の操作を増やす前に添字の対応を確認する。 |
+
+## 初回調査の参照版（2026-11-16）
 
 - [kemuniku/cplib](https://github.com/kemuniku/cplib/tree/f835598fec8e14039cf654a67f0244e0a654d035): `f835598fec8e14039cf654a67f0244e0a654d035`、Nim、CC0-1.0。
 - [qandori/cp-library](https://github.com/qandori/cp-library/tree/ceec97a52d734d23f762b9c5e322b2b53df0cf9e): `ceec97a52d734d23f762b9c5e322b2b53df0cf9e`、C++、CC0-1.0。
 
 全ソースの実装監査や、C++/Nim版との実行時間比較は未完了。以下は仕様を照合した機能単位の記録。
 
-## 今回の対象
+## 対応する機能
 
 | 参照機能 | 対応先 | 方針 |
 | --- | --- | --- |
