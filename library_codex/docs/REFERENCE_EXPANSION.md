@@ -18,6 +18,7 @@
 | qand `graph/difference_constraints.hpp` | `shortest_path/DifferenceConstraints.py` | 解復元と差の上下限。負辺を扱い、解のpotentialでDijkstra用の非負辺へ変換 |
 | qand `math/linear_diophantine.hpp` | `number_theory/LinearDiophantine.py` | 半開長方形内の解の個数とk番目。全解listを保持しない |
 | 既存の対数微分復元の未採用メモ | `fps/SparseFormalPowerSeries.py` | B F'=A Fの係数比較を既存moduleへ追加 |
+| [qandori IntervalSet](https://qandori.github.io/cp-library/data_structure/interval_set.hpp.html) | `ordered_set/RangeSet.py` | 指定値を含む前後検索と、半開区間の全包含・交差判定。点のcontainsと区間のcoversを区別 |
 | qand `data_structure/interval_map.hpp` | `ordered_set/IntervalMap.py` | 半開区間への値の代入、削除、取得、同値結合。既存TreapSetを使い、削除済み領域を定期回収 |
 | qand `math/fixed_size_subset_sum.hpp` | `optimization/FixedSizeSubsetSum.py` | 異なる値をk個選んだ和の集合。補集合・gcd圧縮・等差数列を利用。一般部分は多法NTTではなくbitset DP |
 | qand `convolution/ordered_convolution.hpp` | `convolution/OrderedConvolution.py` | i<jの寄与のみ。既存NTT998による分割統治を再帰なしで実装 |
@@ -46,6 +47,8 @@ exp・冪の平方分割は次数の3乗に依存する。圧縮後の有効次�
 - 静的k番目を、名前だけで更新付きの候補へ分類していた点を訂正した。追加したOfflineRangeKthも静的配列用で、更新付きではない。
 
 ## 前からの残件
+
+- 2026-12-17にRangeSetの更新と明示的なcompactを検証。PyPyの混合更新は3.14→1.95秒。直後の再分割は回収すると約16%遅く自動化しない。[測定・初案・参照元](RANGE_SET_BENCHMARK.md)。次は指定されたqandoriのIntervalSetにある未整列区間からの一括構築を逐次追加と比較する候補。区間内の個数を対数時間で返すには部分木の被覆長が必要で、通常のTreapSetには未導入。TopKSumの辞書割当と旧記事も未完。
 
 - 2026-12-16にTreapSetの配列縮小を明示的なcompact()として追加し、IntervalMapの既存の自動回収を再挿入から詰め直しに変更した。PyPy計100試行で、回収の起きる1区間削除は28.86→9.42ミリ秒、一括削除は58.31→44.90ミリ秒。即座に元の個数まで戻す場合は空き枠再利用より約43%遅く、配列縮小後もRSSが減らない場合があるため、TreapSetのdiscard自体には自動回収を入れない。PyPy関連51件とOrdered Set公式37ケースが成功し、遅い3ケース各5回を再測定した。[比較記録](TREAP_COMPACT_BENCHMARK.md)に条件と不利な入力を記載。次の候補はRangeSetの大量結合後に明示的な縮小を提供する価値の検証、TopKSumの個数辞書の割当調査、残る旧記事。Codon表記差は保留。
 

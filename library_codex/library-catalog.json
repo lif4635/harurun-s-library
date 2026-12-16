@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-16T10:03:36+00:00",
+  "generatedAt": "2026-12-16T18:11:52+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "906341ce82d3b51e15afa45382be1c18a46f176d4e17faded6afd1105684006f",
-  "inputStamp": "d91dd2d5f359eafc302968d898c78e1fb99f5c6284e5985852f0f1c0b35594cf",
+  "sourceFingerprint": "d2a2c2773ed81e1772659200ff6e7bc008b95e88f6cbcdc2b05a23ab0b453c36",
+  "inputStamp": "83560b4edfbd05cccdcf64ded324b5d4205d0cf5a62bc05b595ceff6028b3341",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
@@ -12,7 +12,7 @@
     "articles": 152,
     "functions": 554,
     "classes": 250,
-    "methods": 1614,
+    "methods": 1621,
     "tests": 1475
   },
   "categories": [
@@ -144,7 +144,7 @@
       "modules": 14,
       "functions": 0,
       "classes": 14,
-      "methods": 145
+      "methods": 152
     },
     {
       "slug": "sequence_structure",
@@ -24428,11 +24428,12 @@
       "summary": "整数集合を互いに交わらない半開区間で保持するRangeSet。",
       "capabilities": [
         "整数集合を、互いに交わらない半開区間 $[\\mathrm{left},\\mathrm{right})$ の列として保持できる。",
-        "半開区間の一括追加・一括削除、1点の包含判定、指定値以上のmexを処理できる。"
+        "半開区間を一括更新し、全体が登録済みか、1個でも登録済みかを判定できる。",
+        "指定値の前後の登録済み整数と、指定値以上の最初の空き番号を探せる。"
       ],
       "article": {
         "title": "整数の連続区間をまとめて追加・削除する",
-        "markdown": "## 主な機能\n\n`RangeSet`は、登録済みの整数を連続区間にまとめて保持するclass。たとえば使用中の番号を区間ごとに追加・削除し、指定した番号以上で最初に空いている番号を`mex`で求められる。10億個の連続した整数でも、1個ずつ登録する必要はない。\n\nすべて半開区間`[left, right)`で、leftを含みrightを含まない。重なる区間だけでなく、端点が接する区間も結合する。値を重複して追加しても個数は増えない。\n\n保持区間数をIとすると、包含判定とmexは期待O(log(I+2))。追加・削除は処理する区間数をKとして期待O((K+1) log(I+2))。区間幅には比例しないが、多くの区間をまとめる操作はO(log I)だけでは終わらない。\n\n## 使い方\n\n```python\nfrom library_codex.ordered_set.RangeSet import RangeSet\n\nused = RangeSet()\nadded_first = used.add(2, 6)\nadded_second = used.add(5, 9)\nmerged = used.intervals()\nremoved = used.discard(4, 7)\nremaining = used.intervals()\ncount = used.covered_length\npieces = len(used)\nnext_free = used.mex(3)\nhas_right_end = used.contains(9)\n```\n\n- `added_first`は4。整数2・3・4・5を追加する。\n- `added_second`は3。すでにある5は数えず、6・7・8だけが増える。\n- `merged`は`[(2, 9)]`。要素の2値は半開区間`[2, 9)`の両端。\n- `removed`は3。整数4・5・6を削除する。\n- `remaining`は`[(2, 4), (7, 9)]`。半開区間`[2, 4)`と`[7, 9)`を左端の昇順に返す。\n- `count`は4で、整数の個数。`pieces`は2で、区間の本数。\n- `next_free`は4。指定した3以上で最初に登録されていない整数。\n- `has_right_end`はFalse。右端9は含まれない。\n\n## 接する区間と空区間\n\n```python\nranges = RangeSet()\nranges.add(-3, 0)\nranges.add(0, 2)\njoined = ranges.intervals()\nfrom_negative = ranges.mex(-2)\nempty_added = ranges.add(2, 2)\n```\n\n- `joined`は`[(-3, 2)]`で、半開区間`[-3, 2)`。整数の隙間がないため1区間になる。\n- `from_negative`は2。mexの開始位置には負数も渡せる。\n- `empty_added`は0。`left >= right`の追加・削除は何も変えず0を返す。\n\n## 注意点\n\n- 端点と検索値は整数を渡す。実数の区間集合や、同じ値を複数回数える多重集合ではない。\n- `intervals()`は端点の組を並べた新しいlist。整数を全部展開したlistではない。\n- `covered_length`を読むだけならO(1)、`intervals()`はO(I)。\n- `starts`・`ends`・`covered_length`を直接書き換えない。更新には`add`・`discard`を使う。\n- 内部Treapは削除したノードの領域を次の追加で再利用する。内部配列の長さは、これまで同時に保持した開始点の最大数まで。削除だけでは配列を縮めないため、一度大きく増えた分の領域は残る。",
+        "markdown": "## 主な機能\n\n`RangeSet`は、登録済みの整数を連続区間にまとめて保持するclass。たとえば使用中の番号を区間ごとに追加・削除し、指定した番号以上で最初に空いている番号を`mex`で求められる。10億個の連続した整数でも、1個ずつ登録する必要はない。\n\nすべて半開区間`[left, right)`で、leftを含みrightを含まない。重なる区間だけでなく、端点が接する区間も結合する。値を重複して追加しても個数は増えない。\n\n保持区間数をIとすると、包含判定とmexは期待O(log(I+2))。追加・削除は処理する区間数をKとして期待O((K+1) log(I+2))。区間幅には比例しないが、多くの区間をまとめる操作はO(log I)だけでは終わらない。\n\n## 使い方\n\n```python\nfrom library_codex.ordered_set.RangeSet import RangeSet\n\nused = RangeSet()\nadded_first = used.add(2, 6)\nadded_second = used.add(5, 9)\nmerged = used.intervals()\nremoved = used.discard(4, 7)\nremaining = used.intervals()\ncount = used.covered_length\npieces = len(used)\nnext_free = used.mex(3)\nhas_right_end = used.contains(9)\n```\n\n- `added_first`は4。整数2・3・4・5を追加する。\n- `added_second`は3。すでにある5は数えず、6・7・8だけが増える。\n- `merged`は`[(2, 9)]`。要素の2値は半開区間`[2, 9)`の両端。\n- `removed`は3。整数4・5・6を削除する。\n- `remaining`は`[(2, 4), (7, 9)]`。半開区間`[2, 4)`と`[7, 9)`を左端の昇順に返す。\n- `count`は4で、整数の個数。`pieces`は2で、区間の本数。\n- `next_free`は4。指定した3以上で最初に登録されていない整数。\n- `has_right_end`はFalse。右端9は含まれない。\n\n## 登録済みの番号を探す\n\n先ほどの `used` には 2, 3, 7, 8 が入っている。5 の近くで使用中の番号を探すなら `prev` と `next`、空き番号を探すなら `mex` を使う。\n\n```python\nassert used.prev(5) == 3\nassert used.next(5) == 7\nassert used.mex(5) == 5\nassert used.prev(7) == used.next(7) == 7\nassert used.next(9) is None\nassert used.covers(2, 4)\nassert not used.covers(3, 8)\nassert used.intersects(3, 8)\nassert not used.intersects(4, 7)\n```\n\n- `prev` と `next` は指定値自身も候補にし、見つからなければ `None` を返す。\n- `covers` は区間内の全整数が登録済みか、`intersects` は1個でも登録済みかを返す。空区間なら順に `True` と `False`。\n- どの検索も期待O(log(I+2))。区間内の整数を列挙しない。\n\n## 接する区間と空区間\n\n```python\nranges = RangeSet()\nranges.add(-3, 0)\nranges.add(0, 2)\njoined = ranges.intervals()\nfrom_negative = ranges.mex(-2)\nempty_added = ranges.add(2, 2)\n```\n\n- `joined`は`[(-3, 2)]`で、半開区間`[-3, 2)`。整数の隙間がないため1区間になる。\n- `from_negative`は2。mexの開始位置には負数も渡せる。\n- `empty_added`は0。`left >= right`の追加・削除は何も変えず0を返す。\n\n## 大量に結合したあとのメモリ\n\n```python\nids = RangeSet()\nfor x in range(0, 20, 2):\n    ids.add(x, x + 1)\nids.add(0, 19)\nids.compact()\nreduced = ids.intervals()\n```\n\n10本が1本にまとまり、`reduced` は `[(0, 19)]` になる。`compact()` は残った区間に合わせて配列と辞書を詰め直す。すぐに区間が増えるなら、呼ばずに空き枠を再利用する方がよい。プロセスの使用メモリが必ず減るわけではない。\n\n## 注意点\n\n- 端点と検索値は整数を渡す。実数の区間集合や、同じ値を複数回数える多重集合ではない。\n- `intervals()`は端点の組を並べた新しいlist。整数を全部展開したlistではない。\n- `covered_length`を読むだけならO(1)、`intervals()`はO(I)。\n- `starts`・`ends`・`covered_length`を直接書き換えない。更新には`add`・`discard`を使う。\n- 内部Treapは削除したノードの領域を次の追加で再利用する。削除だけでは配列を縮めない。配列の長さは直近の`compact()`以降に同時に保持した区間数の最大値まで。",
         "sourcePath": "library_codex/docs/articles/ordered_set/RangeSet.md"
       },
       "searchTerms": [
@@ -24445,17 +24446,17 @@
       ],
       "complexity": "contains・mex O(log I)、add・discard O((K+1) log I)",
       "sourcePath": "library_codex/ordered_set/RangeSet.py",
-      "inputFingerprint": "1decdc61cef026b54b83e6076f9fb029c9c3092b6e284f7f6767e31832235075",
+      "inputFingerprint": "73d0f045f6b9848c299158e2d0105ff48ef64a5087074485270338a5cbd596f0",
       "importCode": "from library_codex.ordered_set.RangeSet import RangeSet",
-      "sourceCode": "\"\"\"整数集合を互いに交わらない半開区間 $[left, right)$ で保持する。\"\"\"\n\nfrom library_codex.ordered_set.TreapSet import TreapSet\n\nclass RangeSet:\n    \"\"\"A set of integers stored as disjoint half-open intervals.\"\"\"\n    __slots__ = (\"starts\", \"ends\", \"covered_length\")\n\n    def __init__(self):\n        self.starts = TreapSet()\n        self.ends = {}\n        self.covered_length = 0\n\n    def add(self, left, right):\n        \"\"\"Add every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        previously_covered = 0\n        start = starts.le(left)\n        if start is not None and ends[start] >= left:\n            left = start\n            right = max(right, ends[start])\n            length = ends.pop(start) - start\n            previously_covered += length\n            self.covered_length -= length\n            starts.discard(start)\n        start = starts.ge(left)\n        while start is not None and start <= right:\n            right = max(right, ends[start])\n            length = ends.pop(start) - start\n            previously_covered += length\n            self.covered_length -= length\n            starts.discard(start)\n            start = starts.ge(left)\n        starts.add(left)\n        ends[left] = right\n        merged_length = right - left\n        self.covered_length += merged_length\n        return merged_length - previously_covered\n\n    def discard(self, left, right):\n        \"\"\"Remove every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        overlaps = []\n        start = self.starts.le(left)\n        if start is None or self.ends[start] <= left:\n            start = self.starts.ge(left)\n        while start is not None and start < right:\n            overlaps.append((start, self.ends[start]))\n            start = self.starts.gt(start)\n        removed = 0\n        for start, end in overlaps:\n            self.starts.discard(start)\n            del self.ends[start]\n            overlap = max(0, min(end, right) - max(start, left))\n            removed += overlap\n            self.covered_length -= end - start\n            if start < left:\n                self.starts.add(start)\n                self.ends[start] = left\n                self.covered_length += left - start\n            if right < end:\n                self.starts.add(right)\n                self.ends[right] = end\n                self.covered_length += end - right\n        return removed\n\n    erase = discard\n\n    def contains(self, value):\n        \"\"\"Return whether value belongs to one of the stored intervals.\"\"\"\n        start = self.starts.le(value)\n        return start is not None and value < self.ends[start]\n\n    def mex(self, value=0):\n        \"\"\"Return the smallest integer at least value that is not stored.\"\"\"\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return self.ends[start]\n        return value\n\n    def intervals(self):\n        \"\"\"Return disjoint half-open intervals [left, right) by left endpoint.\"\"\"\n        return [(start, self.ends[start]) for start in self.starts]\n\n    def __len__(self):\n        \"\"\"Return the number of disjoint intervals, not covered integers.\"\"\"\n        return len(self.starts)\n",
-      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: ordered_set/TreapSet.py\n\"\"\"順序・k番目・前後要素を対数時間で扱う乱択平衡二分探索木。\"\"\"\nfrom operator import add\n\nclass TreapSet:\n    __slots__ = ('root', 'key', 'priority', 'left', 'right', 'parent', 'size', 'state', '_free')\n\n    def __init__(self, values=()):\n        self.root = -1\n        self.key = []\n        self.priority = []\n        self.left = []\n        self.right = []\n        self.parent = []\n        self.size = []\n        self.state = 11400714819323198485\n        self._free = -1\n        for value in values:\n            self.add(value)\n\n    def _random(self):\n        value = self.state\n        value ^= value << 7 & (1 << 64) - 1\n        value ^= value >> 9\n        self.state = value\n        return value\n\n    def _new(self, key):\n        node = self._free\n        if node >= 0:\n            self._free = self.parent[node]\n            self.key[node] = key\n            self.priority[node] = self._random()\n            self.parent[node] = -1\n            self.size[node] = 1\n            return node\n        node = len(self.key)\n        self.key.append(key)\n        self.priority.append(self._random())\n        self.left.append(-1)\n        self.right.append(-1)\n        self.parent.append(-1)\n        self.size.append(1)\n        return node\n\n    def _update(self, node):\n        left = self.left[node]\n        right = self.right[node]\n        self.size[node] = 1 + (self.size[left] if left >= 0 else 0) + (self.size[right] if right >= 0 else 0)\n\n    def _update_up(self, node):\n        while node >= 0:\n            self._update(node)\n            node = self.parent[node]\n\n    def _rotate(self, node):\n        parent = self.parent[node]\n        grandparent = self.parent[parent]\n        if self.left[parent] == node:\n            middle = self.right[node]\n            self.right[node] = parent\n            self.left[parent] = middle\n        else:\n            middle = self.left[node]\n            self.left[node] = parent\n            self.right[parent] = middle\n        if middle >= 0:\n            self.parent[middle] = parent\n        self.parent[parent] = node\n        self.parent[node] = grandparent\n        if grandparent < 0:\n            self.root = node\n        elif self.left[grandparent] == parent:\n            self.left[grandparent] = node\n        else:\n            self.right[grandparent] = node\n        self._update(parent)\n        self._update(node)\n\n    def _find(self, key):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if key == current:\n                return node\n            node = self.left[node] if key < current else self.right[node]\n        return -1\n\n    def add(self, key):\n        if self.root < 0:\n            self.root = self._new(key)\n            return True\n        node = self.root\n        while True:\n            current = self.key[node]\n            if key == current:\n                return False\n            if key < current:\n                child = self.left[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.left[node] = child\n                    self.parent[child] = node\n                    break\n            else:\n                child = self.right[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.right[node] = child\n                    self.parent[child] = node\n                    break\n            node = child\n        self._update_up(node)\n        while self.parent[child] >= 0 and self.priority[child] < self.priority[self.parent[child]]:\n            self._rotate(child)\n        self._update_up(self.parent[child])\n        return True\n    insert = add\n\n    def discard(self, key):\n        node = self._find(key)\n        if node < 0:\n            return False\n        while self.left[node] >= 0 and self.right[node] >= 0:\n            left = self.left[node]\n            right = self.right[node]\n            if self.priority[left] < self.priority[right]:\n                self._rotate(left)\n            else:\n                self._rotate(right)\n        parent = self.parent[node]\n        child = self.left[node] if self.left[node] >= 0 else self.right[node]\n        if child >= 0:\n            self.parent[child] = parent\n        if parent < 0:\n            self.root = child\n        elif self.left[parent] == node:\n            self.left[parent] = child\n        else:\n            self.right[parent] = child\n        self._update_up(parent)\n        self.left[node] = self.right[node] = -1\n        self.key[node] = 0\n        self.size[node] = 0\n        self.parent[node] = self._free\n        self._free = node\n        return True\n    erase = discard\n\n    def compact(self):\n        if self._free < 0:\n            return\n        n = len(self)\n        nodes = [self.root] if n else []\n        left = [-1] * n\n        right = [-1] * n\n        parent = [-1] * n\n        for i, node in enumerate(nodes):\n            child = self.left[node]\n            if child >= 0:\n                left[i] = len(nodes)\n                parent[len(nodes)] = i\n                nodes.append(child)\n            child = self.right[node]\n            if child >= 0:\n                right[i] = len(nodes)\n                parent[len(nodes)] = i\n                nodes.append(child)\n        key = [self.key[node] for node in nodes]\n        priority = [self.priority[node] for node in nodes]\n        size = [self.size[node] for node in nodes]\n        self.key, self.priority, self.size = (key, priority, size)\n        self.left, self.right, self.parent = (left, right, parent)\n        self.root = 0 if n else -1\n        self._free = -1\n\n    def bisect_left(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] < key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n    lower_bound = bisect_left\n\n    def bisect_right(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] <= key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n    upper_bound = bisect_right\n\n    def kth(self, index):\n        if index < 0 or index >= len(self):\n            raise IndexError('kth index out of range')\n        node = self.root\n        while True:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if index < left_size:\n                node = left\n            elif index == left_size:\n                return self.key[node]\n            else:\n                index -= left_size + 1\n                node = self.right[node]\n\n    def ge(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current < key:\n                node = self.right[node]\n            else:\n                default = current\n                node = self.left[node]\n        return default\n\n    def gt(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current <= key:\n                node = self.right[node]\n            else:\n                default = current\n                node = self.left[node]\n        return default\n\n    def le(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current <= key:\n                default = current\n                node = self.right[node]\n            else:\n                node = self.left[node]\n        return default\n\n    def lt(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current < key:\n                default = current\n                node = self.right[node]\n            else:\n                node = self.left[node]\n        return default\n\n    def min(self):\n        return self.kth(0)\n\n    def max(self):\n        return self.kth(len(self) - 1)\n\n    def __contains__(self, key):\n        return self._find(key) >= 0\n\n    def __len__(self):\n        root = self.root\n        return self.size[root] if root >= 0 else 0\n\n    def __iter__(self):\n        stack = []\n        node = self.root\n        while stack or node >= 0:\n            while node >= 0:\n                stack.append(node)\n                node = self.left[node]\n            node = stack.pop()\n            yield self.key[node]\n            node = self.right[node]\n\n    def tolist(self):\n        \"\"\"保持するkeyを昇順listで返す。O(N)。\"\"\"\n        return list(self)\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'TreapSet(%r)' % self.tolist()\n\n# 本体\n\"\"\"整数集合を互いに交わらない半開区間 $[left, right)$ で保持する。\"\"\"\n\nclass RangeSet:\n    \"\"\"A set of integers stored as disjoint half-open intervals.\"\"\"\n    __slots__ = ('starts', 'ends', 'covered_length')\n\n    def __init__(self):\n        self.starts = TreapSet()\n        self.ends = {}\n        self.covered_length = 0\n\n    def add(self, left, right):\n        \"\"\"Add every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        previously_covered = 0\n        start = starts.le(left)\n        if start is not None and ends[start] >= left:\n            left = start\n            right = max(right, ends[start])\n            length = ends.pop(start) - start\n            previously_covered += length\n            self.covered_length -= length\n            starts.discard(start)\n        start = starts.ge(left)\n        while start is not None and start <= right:\n            right = max(right, ends[start])\n            length = ends.pop(start) - start\n            previously_covered += length\n            self.covered_length -= length\n            starts.discard(start)\n            start = starts.ge(left)\n        starts.add(left)\n        ends[left] = right\n        merged_length = right - left\n        self.covered_length += merged_length\n        return merged_length - previously_covered\n\n    def discard(self, left, right):\n        \"\"\"Remove every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        overlaps = []\n        start = self.starts.le(left)\n        if start is None or self.ends[start] <= left:\n            start = self.starts.ge(left)\n        while start is not None and start < right:\n            overlaps.append((start, self.ends[start]))\n            start = self.starts.gt(start)\n        removed = 0\n        for start, end in overlaps:\n            self.starts.discard(start)\n            del self.ends[start]\n            overlap = max(0, min(end, right) - max(start, left))\n            removed += overlap\n            self.covered_length -= end - start\n            if start < left:\n                self.starts.add(start)\n                self.ends[start] = left\n                self.covered_length += left - start\n            if right < end:\n                self.starts.add(right)\n                self.ends[right] = end\n                self.covered_length += end - right\n        return removed\n    erase = discard\n\n    def contains(self, value):\n        \"\"\"Return whether value belongs to one of the stored intervals.\"\"\"\n        start = self.starts.le(value)\n        return start is not None and value < self.ends[start]\n\n    def mex(self, value=0):\n        \"\"\"Return the smallest integer at least value that is not stored.\"\"\"\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return self.ends[start]\n        return value\n\n    def intervals(self):\n        \"\"\"Return disjoint half-open intervals [left, right) by left endpoint.\"\"\"\n        return [(start, self.ends[start]) for start in self.starts]\n\n    def __len__(self):\n        \"\"\"Return the number of disjoint intervals, not covered integers.\"\"\"\n        return len(self.starts)\n",
+      "sourceCode": "\"\"\"整数集合を互いに交わらない半開区間 $[left, right)$ で保持する。\"\"\"\n\nfrom library_codex.ordered_set.TreapSet import TreapSet\n\nclass RangeSet:\n    \"\"\"A set of integers stored as disjoint half-open intervals.\"\"\"\n    __slots__ = (\"starts\", \"ends\", \"covered_length\")\n\n    def __init__(self):\n        self.starts = TreapSet()\n        self.ends = {}\n        self.covered_length = 0\n\n    def add(self, left, right):\n        \"\"\"Add every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        start = starts.le(left)\n        if start is not None and ends[start] >= left:\n            if ends[start] >= right:\n                return 0\n            left = start\n            covered = ends[start] - start\n        else:\n            covered = 0\n        start = starts.gt(left)\n        if covered and start is not None and ends[start] < right:\n            starts.discard(left)\n            del ends[left]\n        while start is not None and start <= right:\n            end = ends.pop(start)\n            covered += end - start\n            starts.discard(start)\n            if end >= right:\n                right = end\n                break\n            start = starts.ge(left)\n        if left not in ends:\n            starts.add(left)\n        ends[left] = right\n        added = right - left - covered\n        self.covered_length += added\n        return added\n\n    def discard(self, left, right):\n        \"\"\"Remove every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        removed = 0\n        start = starts.le(left)\n        if start is not None and start < left and ends[start] > left:\n            end = ends[start]\n            ends[start] = left\n            if end >= right:\n                if end > right:\n                    starts.add(right)\n                    ends[right] = end\n                self.covered_length -= right - left\n                return right - left\n            removed = end - left\n        if start != left:\n            start = starts.ge(left)\n        while start is not None and start < right:\n            end = ends.pop(start)\n            starts.discard(start)\n            if end > right:\n                starts.add(right)\n                ends[right] = end\n                removed += right - start\n                break\n            removed += end - start\n            start = starts.ge(left)\n        self.covered_length -= removed\n        return removed\n\n    erase = discard\n\n    def compact(self):\n        self.starts.compact()\n        self.ends = {start: self.ends[start] for start in self.starts}\n\n    def contains(self, value):\n        \"\"\"Return whether value belongs to one of the stored intervals.\"\"\"\n        start = self.starts.le(value)\n        return start is not None and value < self.ends[start]\n\n    def covers(self, left, right):\n        if left >= right:\n            return True\n        start = self.starts.le(left)\n        return start is not None and self.ends[start] >= right\n\n    def intersects(self, left, right):\n        if left >= right:\n            return False\n        start = self.starts.lt(right)\n        return start is not None and self.ends[start] > left\n\n    def next(self, value):\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return value\n        return self.starts.gt(value)\n\n    def prev(self, value):\n        start = self.starts.le(value)\n        if start is not None:\n            return min(value, self.ends[start] - 1)\n        return None\n\n    def mex(self, value=0):\n        \"\"\"Return the smallest integer at least value that is not stored.\"\"\"\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return self.ends[start]\n        return value\n\n    def intervals(self):\n        \"\"\"Return disjoint half-open intervals [left, right) by left endpoint.\"\"\"\n        return [(start, self.ends[start]) for start in self.starts]\n\n    def __len__(self):\n        \"\"\"Return the number of disjoint intervals, not covered integers.\"\"\"\n        return len(self.starts)\n\n    def __str__(self):\n        return str(self.intervals())\n\n    def __repr__(self):\n        return \"RangeSet(%r)\" % self.intervals()\n",
+      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: ordered_set/TreapSet.py\n\"\"\"順序・k番目・前後要素を対数時間で扱う乱択平衡二分探索木。\"\"\"\nfrom operator import add\n\nclass TreapSet:\n    __slots__ = ('root', 'key', 'priority', 'left', 'right', 'parent', 'size', 'state', '_free')\n\n    def __init__(self, values=()):\n        self.root = -1\n        self.key = []\n        self.priority = []\n        self.left = []\n        self.right = []\n        self.parent = []\n        self.size = []\n        self.state = 11400714819323198485\n        self._free = -1\n        for value in values:\n            self.add(value)\n\n    def _random(self):\n        value = self.state\n        value ^= value << 7 & (1 << 64) - 1\n        value ^= value >> 9\n        self.state = value\n        return value\n\n    def _new(self, key):\n        node = self._free\n        if node >= 0:\n            self._free = self.parent[node]\n            self.key[node] = key\n            self.priority[node] = self._random()\n            self.parent[node] = -1\n            self.size[node] = 1\n            return node\n        node = len(self.key)\n        self.key.append(key)\n        self.priority.append(self._random())\n        self.left.append(-1)\n        self.right.append(-1)\n        self.parent.append(-1)\n        self.size.append(1)\n        return node\n\n    def _update(self, node):\n        left = self.left[node]\n        right = self.right[node]\n        self.size[node] = 1 + (self.size[left] if left >= 0 else 0) + (self.size[right] if right >= 0 else 0)\n\n    def _update_up(self, node):\n        while node >= 0:\n            self._update(node)\n            node = self.parent[node]\n\n    def _rotate(self, node):\n        parent = self.parent[node]\n        grandparent = self.parent[parent]\n        if self.left[parent] == node:\n            middle = self.right[node]\n            self.right[node] = parent\n            self.left[parent] = middle\n        else:\n            middle = self.left[node]\n            self.left[node] = parent\n            self.right[parent] = middle\n        if middle >= 0:\n            self.parent[middle] = parent\n        self.parent[parent] = node\n        self.parent[node] = grandparent\n        if grandparent < 0:\n            self.root = node\n        elif self.left[grandparent] == parent:\n            self.left[grandparent] = node\n        else:\n            self.right[grandparent] = node\n        self._update(parent)\n        self._update(node)\n\n    def _find(self, key):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if key == current:\n                return node\n            node = self.left[node] if key < current else self.right[node]\n        return -1\n\n    def add(self, key):\n        if self.root < 0:\n            self.root = self._new(key)\n            return True\n        node = self.root\n        while True:\n            current = self.key[node]\n            if key == current:\n                return False\n            if key < current:\n                child = self.left[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.left[node] = child\n                    self.parent[child] = node\n                    break\n            else:\n                child = self.right[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.right[node] = child\n                    self.parent[child] = node\n                    break\n            node = child\n        self._update_up(node)\n        while self.parent[child] >= 0 and self.priority[child] < self.priority[self.parent[child]]:\n            self._rotate(child)\n        self._update_up(self.parent[child])\n        return True\n    insert = add\n\n    def discard(self, key):\n        node = self._find(key)\n        if node < 0:\n            return False\n        while self.left[node] >= 0 and self.right[node] >= 0:\n            left = self.left[node]\n            right = self.right[node]\n            if self.priority[left] < self.priority[right]:\n                self._rotate(left)\n            else:\n                self._rotate(right)\n        parent = self.parent[node]\n        child = self.left[node] if self.left[node] >= 0 else self.right[node]\n        if child >= 0:\n            self.parent[child] = parent\n        if parent < 0:\n            self.root = child\n        elif self.left[parent] == node:\n            self.left[parent] = child\n        else:\n            self.right[parent] = child\n        self._update_up(parent)\n        self.left[node] = self.right[node] = -1\n        self.key[node] = 0\n        self.size[node] = 0\n        self.parent[node] = self._free\n        self._free = node\n        return True\n    erase = discard\n\n    def compact(self):\n        if self._free < 0:\n            return\n        n = len(self)\n        nodes = [self.root] if n else []\n        left = [-1] * n\n        right = [-1] * n\n        parent = [-1] * n\n        for i, node in enumerate(nodes):\n            child = self.left[node]\n            if child >= 0:\n                left[i] = len(nodes)\n                parent[len(nodes)] = i\n                nodes.append(child)\n            child = self.right[node]\n            if child >= 0:\n                right[i] = len(nodes)\n                parent[len(nodes)] = i\n                nodes.append(child)\n        key = [self.key[node] for node in nodes]\n        priority = [self.priority[node] for node in nodes]\n        size = [self.size[node] for node in nodes]\n        self.key, self.priority, self.size = (key, priority, size)\n        self.left, self.right, self.parent = (left, right, parent)\n        self.root = 0 if n else -1\n        self._free = -1\n\n    def bisect_left(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] < key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n    lower_bound = bisect_left\n\n    def bisect_right(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] <= key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n    upper_bound = bisect_right\n\n    def kth(self, index):\n        if index < 0 or index >= len(self):\n            raise IndexError('kth index out of range')\n        node = self.root\n        while True:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if index < left_size:\n                node = left\n            elif index == left_size:\n                return self.key[node]\n            else:\n                index -= left_size + 1\n                node = self.right[node]\n\n    def ge(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current < key:\n                node = self.right[node]\n            else:\n                default = current\n                node = self.left[node]\n        return default\n\n    def gt(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current <= key:\n                node = self.right[node]\n            else:\n                default = current\n                node = self.left[node]\n        return default\n\n    def le(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current <= key:\n                default = current\n                node = self.right[node]\n            else:\n                node = self.left[node]\n        return default\n\n    def lt(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current < key:\n                default = current\n                node = self.right[node]\n            else:\n                node = self.left[node]\n        return default\n\n    def min(self):\n        return self.kth(0)\n\n    def max(self):\n        return self.kth(len(self) - 1)\n\n    def __contains__(self, key):\n        return self._find(key) >= 0\n\n    def __len__(self):\n        root = self.root\n        return self.size[root] if root >= 0 else 0\n\n    def __iter__(self):\n        stack = []\n        node = self.root\n        while stack or node >= 0:\n            while node >= 0:\n                stack.append(node)\n                node = self.left[node]\n            node = stack.pop()\n            yield self.key[node]\n            node = self.right[node]\n\n    def tolist(self):\n        \"\"\"保持するkeyを昇順listで返す。O(N)。\"\"\"\n        return list(self)\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'TreapSet(%r)' % self.tolist()\n\n# 本体\n\"\"\"整数集合を互いに交わらない半開区間 $[left, right)$ で保持する。\"\"\"\n\nclass RangeSet:\n    \"\"\"A set of integers stored as disjoint half-open intervals.\"\"\"\n    __slots__ = ('starts', 'ends', 'covered_length')\n\n    def __init__(self):\n        self.starts = TreapSet()\n        self.ends = {}\n        self.covered_length = 0\n\n    def add(self, left, right):\n        \"\"\"Add every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        start = starts.le(left)\n        if start is not None and ends[start] >= left:\n            if ends[start] >= right:\n                return 0\n            left = start\n            covered = ends[start] - start\n        else:\n            covered = 0\n        start = starts.gt(left)\n        if covered and start is not None and (ends[start] < right):\n            starts.discard(left)\n            del ends[left]\n        while start is not None and start <= right:\n            end = ends.pop(start)\n            covered += end - start\n            starts.discard(start)\n            if end >= right:\n                right = end\n                break\n            start = starts.ge(left)\n        if left not in ends:\n            starts.add(left)\n        ends[left] = right\n        added = right - left - covered\n        self.covered_length += added\n        return added\n\n    def discard(self, left, right):\n        \"\"\"Remove every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        removed = 0\n        start = starts.le(left)\n        if start is not None and start < left and (ends[start] > left):\n            end = ends[start]\n            ends[start] = left\n            if end >= right:\n                if end > right:\n                    starts.add(right)\n                    ends[right] = end\n                self.covered_length -= right - left\n                return right - left\n            removed = end - left\n        if start != left:\n            start = starts.ge(left)\n        while start is not None and start < right:\n            end = ends.pop(start)\n            starts.discard(start)\n            if end > right:\n                starts.add(right)\n                ends[right] = end\n                removed += right - start\n                break\n            removed += end - start\n            start = starts.ge(left)\n        self.covered_length -= removed\n        return removed\n    erase = discard\n\n    def compact(self):\n        self.starts.compact()\n        self.ends = {start: self.ends[start] for start in self.starts}\n\n    def contains(self, value):\n        \"\"\"Return whether value belongs to one of the stored intervals.\"\"\"\n        start = self.starts.le(value)\n        return start is not None and value < self.ends[start]\n\n    def covers(self, left, right):\n        if left >= right:\n            return True\n        start = self.starts.le(left)\n        return start is not None and self.ends[start] >= right\n\n    def intersects(self, left, right):\n        if left >= right:\n            return False\n        start = self.starts.lt(right)\n        return start is not None and self.ends[start] > left\n\n    def next(self, value):\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return value\n        return self.starts.gt(value)\n\n    def prev(self, value):\n        start = self.starts.le(value)\n        if start is not None:\n            return min(value, self.ends[start] - 1)\n        return None\n\n    def mex(self, value=0):\n        \"\"\"Return the smallest integer at least value that is not stored.\"\"\"\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return self.ends[start]\n        return value\n\n    def intervals(self):\n        \"\"\"Return disjoint half-open intervals [left, right) by left endpoint.\"\"\"\n        return [(start, self.ends[start]) for start in self.starts]\n\n    def __len__(self):\n        \"\"\"Return the number of disjoint intervals, not covered integers.\"\"\"\n        return len(self.starts)\n\n    def __str__(self):\n        return str(self.intervals())\n\n    def __repr__(self):\n        return 'RangeSet(%r)' % self.intervals()\n",
       "bundledDependencies": [
         "library_codex.ordered_set.TreapSet"
       ],
       "counts": {
         "functions": 0,
         "classes": 1,
-        "methods": 6
+        "methods": 13
       },
       "functions": [],
       "classes": [
@@ -24473,8 +24474,8 @@
           "constructorArgumentDetails": [],
           "constructorReturns": "RangeSet instance",
           "constructorReturnFormat": "RangeSet",
-          "constructorReturnDescription": "空の整数集合を作る。add・discardは半開区間を一括更新し、contains・mex・intervalsで現在の集合を調べられる。",
-          "constructorCreates": "空の整数集合を作る。add・discardは半開区間を一括更新し、contains・mex・intervalsで現在の集合を調べられる。",
+          "constructorReturnDescription": "空の整数集合を作る。add・discardは半開区間を一括更新し、containsで1点、covers・intersectsで区間を調べる。prev・nextは登録済みの番号、mexは空き番号を探す。",
+          "constructorCreates": "空の整数集合を作る。add・discardは半開区間を一括更新し、containsで1点、covers・intersectsで区間を調べる。prev・nextは登録済みの番号、mexは空き番号を探す。",
           "constructorComplexity": "O(1)",
           "constructorSourceLine": 9,
           "methods": [
@@ -24530,7 +24531,25 @@
               "returnFormat": "int",
               "returnDescription": "今回の操作で集合から実際に削除された整数の個数。空区間なら0。",
               "complexity": "期待O((K+1) log(I+2))。Kは交わる区間数、Iは操作前の保持区間数",
-              "sourceLine": 43
+              "sourceLine": 47
+            },
+            {
+              "name": "compact",
+              "kind": "method",
+              "signature": "compact()",
+              "summary": "大量の結合や削除で余った木の配列を詰め、右端の辞書を作り直す。",
+              "description": "大量の結合や削除で余った木の配列を詰め、右端の辞書を作り直す。",
+              "searchTerms": [
+                "compact",
+                "compact()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "None — 値は返さない。保持区間と整数の個数は変わらず、引き続き更新できる。",
+              "returnFormat": "None",
+              "returnDescription": "値は返さない。保持区間と整数の個数は変わらず、引き続き更新できる。",
+              "complexity": "期待O(I+1)時間・追加空間。旧領域の解放込みで期待O(P+D+1)時間。Iは区間数、Pは元の配列長、Dは元の辞書容量",
+              "sourceLine": 82
             },
             {
               "name": "contains",
@@ -24553,7 +24572,107 @@
               "returnFormat": "bool",
               "returnDescription": "valueが保持中の半開区間のどれかに含まれればTrue。",
               "complexity": "期待O(log(I+2))。Iは保持区間数",
-              "sourceLine": 73
+              "sourceLine": 86
+            },
+            {
+              "name": "covers",
+              "kind": "method",
+              "signature": "covers(left, right)",
+              "summary": "半開区間 [left, right) の整数がすべて登録済みか調べる。",
+              "description": "半開区間 [left, right) の整数がすべて登録済みか調べる。",
+              "searchTerms": [
+                "covers",
+                "covers(left, right)"
+              ],
+              "arguments": "left: 含める左端。 · right: 含めない右端。",
+              "argumentDetails": [
+                {
+                  "name": "left",
+                  "description": "含める左端。"
+                },
+                {
+                  "name": "right",
+                  "description": "含めない右端。"
+                }
+              ],
+              "returns": "bool — 未登録の整数がなければTrue。left >= right の空区間もTrue。",
+              "returnFormat": "bool",
+              "returnDescription": "未登録の整数がなければTrue。left >= right の空区間もTrue。",
+              "complexity": "期待O(log(I+2))。Iは保持区間数",
+              "sourceLine": 91
+            },
+            {
+              "name": "intersects",
+              "kind": "method",
+              "signature": "intersects(left, right)",
+              "summary": "半開区間 [left, right) に登録済みの整数があるか調べる。",
+              "description": "半開区間 [left, right) に登録済みの整数があるか調べる。",
+              "searchTerms": [
+                "intersects",
+                "intersects(left, right)"
+              ],
+              "arguments": "left: 含める左端。 · right: 含めない右端。",
+              "argumentDetails": [
+                {
+                  "name": "left",
+                  "description": "含める左端。"
+                },
+                {
+                  "name": "right",
+                  "description": "含めない右端。"
+                }
+              ],
+              "returns": "bool — 1個でもあればTrue。端が接するだけの場合と空区間はFalse。",
+              "returnFormat": "bool",
+              "returnDescription": "1個でもあればTrue。端が接するだけの場合と空区間はFalse。",
+              "complexity": "期待O(log(I+2))。Iは保持区間数",
+              "sourceLine": 97
+            },
+            {
+              "name": "next",
+              "kind": "method",
+              "signature": "next(value)",
+              "summary": "value以上で最小の登録済み整数を探す。",
+              "description": "value以上で最小の登録済み整数を探す。",
+              "searchTerms": [
+                "next",
+                "next(value)"
+              ],
+              "arguments": "value: 探索を始める整数。自身を含む。",
+              "argumentDetails": [
+                {
+                  "name": "value",
+                  "description": "探索を始める整数。自身を含む。"
+                }
+              ],
+              "returns": "int | None — valueが登録済みならその値。未登録なら次の区間の左端。該当しなければNone。",
+              "returnFormat": "int | None",
+              "returnDescription": "valueが登録済みならその値。未登録なら次の区間の左端。該当しなければNone。",
+              "complexity": "期待O(log(I+2))。Iは保持区間数",
+              "sourceLine": 103
+            },
+            {
+              "name": "prev",
+              "kind": "method",
+              "signature": "prev(value)",
+              "summary": "value以下で最大の登録済み整数を探す。",
+              "description": "value以下で最大の登録済み整数を探す。",
+              "searchTerms": [
+                "prev",
+                "prev(value)"
+              ],
+              "arguments": "value: 探索を始める整数。自身を含む。",
+              "argumentDetails": [
+                {
+                  "name": "value",
+                  "description": "探索を始める整数。自身を含む。"
+                }
+              ],
+              "returns": "int | None — valueが登録済みならその値。未登録なら直前の区間の右端から1を引いた値。該当しなければNone。",
+              "returnFormat": "int | None",
+              "returnDescription": "valueが登録済みならその値。未登録なら直前の区間の右端から1を引いた値。該当しなければNone。",
+              "complexity": "期待O(log(I+2))。Iは保持区間数",
+              "sourceLine": 109
             },
             {
               "name": "mex",
@@ -24576,7 +24695,7 @@
               "returnFormat": "int",
               "returnDescription": "value以上で保持中のどの半開区間にも含まれない最小の整数。",
               "complexity": "期待O(log(I+2))。Iは保持区間数",
-              "sourceLine": 78
+              "sourceLine": 115
             },
             {
               "name": "intervals",
@@ -24594,7 +24713,7 @@
               "returnFormat": "list[tuple[int, int]]",
               "returnDescription": "各2値が半開区間 $[\\mathrm{left},\\mathrm{right})$ を表す列。tupleは端点を格納する形式であり、数学的な開区間を意味しない。",
               "complexity": "O(I)",
-              "sourceLine": 85
+              "sourceLine": 122
             },
             {
               "name": "__len__",
@@ -24613,7 +24732,45 @@
               "returnFormat": "int",
               "returnDescription": "保持区間数。集合に含まれる整数の個数ではない。整数の個数はcovered_lengthで取得する。",
               "complexity": "O(1)",
-              "sourceLine": 89
+              "sourceLine": 126
+            },
+            {
+              "name": "__str__",
+              "kind": "method",
+              "signature": "__str__()",
+              "summary": "保持中の半開区間を左端の昇順に表示する。",
+              "description": "保持中の半開区間を左端の昇順に表示する。",
+              "searchTerms": [
+                "__str__",
+                "str",
+                "__str__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — intervals()と同じ端点の組を並べた文字列。空なら[]。",
+              "returnFormat": "str",
+              "returnDescription": "intervals()と同じ端点の組を並べた文字列。空なら[]。",
+              "complexity": "O(I+L)時間・追加空間。Iは区間数、Lは出力長。整数の文字列化を除く",
+              "sourceLine": 130
+            },
+            {
+              "name": "__repr__",
+              "kind": "method",
+              "signature": "__repr__()",
+              "summary": "半開区間の一覧に型名を付けて表示する。",
+              "description": "半開区間の一覧に型名を付けて表示する。",
+              "searchTerms": [
+                "__repr__",
+                "repr",
+                "__repr__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — RangeSet([...])の形式。各組は左端と、含めない右端。",
+              "returnFormat": "str",
+              "returnDescription": "RangeSet([...])の形式。各組は左端と、含めない右端。",
+              "complexity": "O(I+L)時間・追加空間。Iは区間数、Lは出力長。整数の文字列化を除く",
+              "sourceLine": 133
             }
           ]
         }

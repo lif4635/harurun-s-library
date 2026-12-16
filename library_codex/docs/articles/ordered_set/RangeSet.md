@@ -34,6 +34,26 @@ has_right_end = used.contains(9)
 - `next_free`は4。指定した3以上で最初に登録されていない整数。
 - `has_right_end`はFalse。右端9は含まれない。
 
+## 登録済みの番号を探す
+
+先ほどの `used` には 2, 3, 7, 8 が入っている。5 の近くで使用中の番号を探すなら `prev` と `next`、空き番号を探すなら `mex` を使う。
+
+```python
+assert used.prev(5) == 3
+assert used.next(5) == 7
+assert used.mex(5) == 5
+assert used.prev(7) == used.next(7) == 7
+assert used.next(9) is None
+assert used.covers(2, 4)
+assert not used.covers(3, 8)
+assert used.intersects(3, 8)
+assert not used.intersects(4, 7)
+```
+
+- `prev` と `next` は指定値自身も候補にし、見つからなければ `None` を返す。
+- `covers` は区間内の全整数が登録済みか、`intersects` は1個でも登録済みかを返す。空区間なら順に `True` と `False`。
+- どの検索も期待O(log(I+2))。区間内の整数を列挙しない。
+
 ## 接する区間と空区間
 
 ```python
@@ -49,10 +69,23 @@ empty_added = ranges.add(2, 2)
 - `from_negative`は2。mexの開始位置には負数も渡せる。
 - `empty_added`は0。`left >= right`の追加・削除は何も変えず0を返す。
 
+## 大量に結合したあとのメモリ
+
+```python
+ids = RangeSet()
+for x in range(0, 20, 2):
+    ids.add(x, x + 1)
+ids.add(0, 19)
+ids.compact()
+reduced = ids.intervals()
+```
+
+10本が1本にまとまり、`reduced` は `[(0, 19)]` になる。`compact()` は残った区間に合わせて配列と辞書を詰め直す。すぐに区間が増えるなら、呼ばずに空き枠を再利用する方がよい。プロセスの使用メモリが必ず減るわけではない。
+
 ## 注意点
 
 - 端点と検索値は整数を渡す。実数の区間集合や、同じ値を複数回数える多重集合ではない。
 - `intervals()`は端点の組を並べた新しいlist。整数を全部展開したlistではない。
 - `covered_length`を読むだけならO(1)、`intervals()`はO(I)。
 - `starts`・`ends`・`covered_length`を直接書き換えない。更新には`add`・`discard`を使う。
-- 内部Treapは削除したノードの領域を次の追加で再利用する。内部配列の長さは、これまで同時に保持した開始点の最大数まで。削除だけでは配列を縮めないため、一度大きく増えた分の領域は残る。
+- 内部Treapは削除したノードの領域を次の追加で再利用する。削除だけでは配列を縮めない。配列の長さは直近の`compact()`以降に同時に保持した区間数の最大値まで。

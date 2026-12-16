@@ -1,6 +1,8 @@
 from pathlib import Path
 import random
 import re
+import subprocess
+import sys
 
 from library_codex.ordered_set.RangeSet import RangeSet
 
@@ -24,6 +26,10 @@ def test_range_set_random_boolean_universe():
         assert solver.covered_length == sum(present)
         value = rng.randrange(size)
         assert solver.contains(value) == present[value]
+        assert solver.prev(value) == next((i for i in range(value, -1, -1) if present[i]), None)
+        assert solver.next(value) == next((i for i in range(value, size) if present[i]), None)
+        assert solver.intersects(value, right) == any(present[value:right])
+        assert solver.covers(value, right) == all(present[value:right])
         expected = value
         while expected < size and present[expected]:
             expected += 1
@@ -45,6 +51,11 @@ def test_negative_large_endpoints_and_adjacency():
     assert ranges.mex(-bound) == bound
     assert ranges.mex(-bound - 1) == -bound - 1
     assert not ranges.contains(bound)
+    assert ranges.prev(bound) == bound - 1
+    assert ranges.next(-bound - 1) == -bound
+    assert ranges.prev(-bound - 1) is ranges.next(bound) is None
+    assert ranges.covers(-bound, bound)
+    assert not ranges.intersects(bound, bound + 1)
     assert ranges.discard(-1, 1) == 2
     assert ranges.intervals() == [(-bound, -1), (1, bound)]
     assert ranges.covered_length == 2 * bound - 2
@@ -75,7 +86,61 @@ def test_repeated_split_merge_reuses_storage():
     assert len(ranges.starts.key) == 2
 
 
-def test_article_examples_and_standalone():
+def test_all_small_interval_updates():
+    for mask in range(64):
+        original = {i for i in range(6) if mask >> i & 1}
+        for left in range(-1, 8):
+            for right in range(-1, 8):
+                span = set(range(left, right))
+                for insert in (False, True):
+                    ranges = RangeSet()
+                    for x in sorted(original):
+                        ranges.add(x, x + 1)
+                    assert ranges.covers(left, right) == (span <= original)
+                    assert ranges.intersects(left, right) == bool(span & original)
+                    assert ranges.prev(left) == max((x for x in original if x <= left), default=None)
+                    assert ranges.next(left) == min((x for x in original if x >= left), default=None)
+                    expected = original | span if insert else original - span
+                    update = ranges.add if insert else ranges.discard
+                    assert update(left, right) == len(original ^ expected)
+                    assert ranges.covered_length == len(expected)
+                    assert ranges.intervals() == list(zip(
+                        sorted(x for x in expected if x - 1 not in expected),
+                        sorted(x + 1 for x in expected if x + 1 not in expected),
+                    ))
+
+
+def test_compact_and_refill():
+    ranges = RangeSet()
+    for i in range(4096):
+        ranges.add(2 * i, 2 * i + 1)
+    assert ranges.add(0, 8000) == 4000
+    saved = ranges.intervals()
+    state = ranges.starts.state
+    assert ranges.add(13, 8000) == 0
+    assert ranges.starts.state == state
+    assert len(ranges.starts.key) == 4096
+    for _ in range(2):
+        assert ranges.compact() is None
+        assert len(ranges.starts.key) == len(ranges) == len(saved)
+        assert ranges.intervals() == saved
+        assert str(ranges) == str(saved)
+        assert repr(ranges) == f"RangeSet({saved})"
+        assert ranges.covered_length == 8096
+        assert ranges.mex(13) == 8001
+        assert ranges.next(8001) == 8002
+        assert ranges.prev(8001) == 8000
+    for i in range(4000):
+        assert ranges.discard(2 * i + 1, 2 * i + 2) == 1
+    assert ranges.intervals() == [(2 * i, 2 * i + 1) for i in range(4096)]
+    assert ranges.discard(-1, 8192) == 4096
+    ranges.compact()
+    assert not ranges.starts.key and not ranges.ends
+    assert ranges.add(-2, 1) == 3
+    assert ranges.intervals() == [(-2, 1)]
+
+
+def test_article_examples_and_standalone(tmp_path):
     from library_codex.tools.build_library_catalog import build_standalone_code
 
     root = Path(__file__).resolve().parents[2]
@@ -92,6 +157,11 @@ def test_article_examples_and_standalone():
     assert namespace["empty_added"] == 0
     source, _ = build_standalone_code(root / "ordered_set/RangeSet.py", root)
     assert "from library_codex" not in source
+    script = tmp_path / "ranges.py"
+    examples = "\n".join(re.findall(r"```python\n(.*?)```", article, re.S))
+    script.write_text(source + "\n" + re.sub(r"(?m)^from library_codex.*$", "", examples)
+                      + "\nassert reduced == [(0, 19)]\n", encoding="utf-8")
+    subprocess.run([sys.executable, "-I", str(script)], cwd=tmp_path, check=True, timeout=30)
     standalone = {}
     exec(source, standalone)
     ranges = standalone["RangeSet"]()

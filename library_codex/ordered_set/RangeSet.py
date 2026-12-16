@@ -17,63 +17,100 @@ class RangeSet:
             return 0
         starts = self.starts
         ends = self.ends
-        previously_covered = 0
         start = starts.le(left)
         if start is not None and ends[start] >= left:
+            if ends[start] >= right:
+                return 0
             left = start
-            right = max(right, ends[start])
-            length = ends.pop(start) - start
-            previously_covered += length
-            self.covered_length -= length
-            starts.discard(start)
-        start = starts.ge(left)
+            covered = ends[start] - start
+        else:
+            covered = 0
+        start = starts.gt(left)
+        if covered and start is not None and ends[start] < right:
+            starts.discard(left)
+            del ends[left]
         while start is not None and start <= right:
-            right = max(right, ends[start])
-            length = ends.pop(start) - start
-            previously_covered += length
-            self.covered_length -= length
+            end = ends.pop(start)
+            covered += end - start
             starts.discard(start)
+            if end >= right:
+                right = end
+                break
             start = starts.ge(left)
-        starts.add(left)
+        if left not in ends:
+            starts.add(left)
         ends[left] = right
-        merged_length = right - left
-        self.covered_length += merged_length
-        return merged_length - previously_covered
+        added = right - left - covered
+        self.covered_length += added
+        return added
 
     def discard(self, left, right):
         """Remove every integer in the half-open interval [left, right)."""
         if left >= right:
             return 0
-        overlaps = []
-        start = self.starts.le(left)
-        if start is None or self.ends[start] <= left:
-            start = self.starts.ge(left)
-        while start is not None and start < right:
-            overlaps.append((start, self.ends[start]))
-            start = self.starts.gt(start)
+        starts = self.starts
+        ends = self.ends
         removed = 0
-        for start, end in overlaps:
-            self.starts.discard(start)
-            del self.ends[start]
-            overlap = max(0, min(end, right) - max(start, left))
-            removed += overlap
-            self.covered_length -= end - start
-            if start < left:
-                self.starts.add(start)
-                self.ends[start] = left
-                self.covered_length += left - start
-            if right < end:
-                self.starts.add(right)
-                self.ends[right] = end
-                self.covered_length += end - right
+        start = starts.le(left)
+        if start is not None and start < left and ends[start] > left:
+            end = ends[start]
+            ends[start] = left
+            if end >= right:
+                if end > right:
+                    starts.add(right)
+                    ends[right] = end
+                self.covered_length -= right - left
+                return right - left
+            removed = end - left
+        if start != left:
+            start = starts.ge(left)
+        while start is not None and start < right:
+            end = ends.pop(start)
+            starts.discard(start)
+            if end > right:
+                starts.add(right)
+                ends[right] = end
+                removed += right - start
+                break
+            removed += end - start
+            start = starts.ge(left)
+        self.covered_length -= removed
         return removed
 
     erase = discard
+
+    def compact(self):
+        self.starts.compact()
+        self.ends = {start: self.ends[start] for start in self.starts}
 
     def contains(self, value):
         """Return whether value belongs to one of the stored intervals."""
         start = self.starts.le(value)
         return start is not None and value < self.ends[start]
+
+    def covers(self, left, right):
+        if left >= right:
+            return True
+        start = self.starts.le(left)
+        return start is not None and self.ends[start] >= right
+
+    def intersects(self, left, right):
+        if left >= right:
+            return False
+        start = self.starts.lt(right)
+        return start is not None and self.ends[start] > left
+
+    def next(self, value):
+        start = self.starts.le(value)
+        if start is not None and value < self.ends[start]:
+            return value
+        return self.starts.gt(value)
+
+    def prev(self, value):
+        start = self.starts.le(value)
+        if start is not None:
+            return min(value, self.ends[start] - 1)
+        return None
 
     def mex(self, value=0):
         """Return the smallest integer at least value that is not stored."""
@@ -89,3 +126,9 @@ class RangeSet:
     def __len__(self):
         """Return the number of disjoint intervals, not covered integers."""
         return len(self.starts)
+
+    def __str__(self):
+        return str(self.intervals())
+
+    def __repr__(self):
+        return "RangeSet(%r)" % self.intervals()

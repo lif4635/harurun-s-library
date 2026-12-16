@@ -301,7 +301,8 @@ MODULE_CAPABILITIES.update({
     ),
     "ordered_set/RangeSet.py": (
         r"整数集合を、互いに交わらない半開区間 $[\mathrm{left},\mathrm{right})$ の列として保持できる。",
-        "半開区間の一括追加・一括削除、1点の包含判定、指定値以上のmexを処理できる。",
+        "半開区間を一括更新し、全体が登録済みか、1個でも登録済みかを判定できる。",
+        "指定値の前後の登録済み整数と、指定値以上の最初の空き番号を探せる。",
     ),
     "algorithm/IntegerUtilities.py": (
         "非負整数の整数n乗根を、浮動小数点数を使わず正確に求められる。",
@@ -2123,6 +2124,45 @@ API_DETAILS_BY_SYMBOL.update({
         "returnFormat": "int",
         "returnDescription": "今回の操作で集合から実際に削除された整数の個数。空区間なら0。",
     },
+    ("ordered_set/RangeSet.py", "RangeSet", "compact"): {
+        "description": "大量の結合や削除で余った木の配列を詰め、右端の辞書を作り直す。",
+        "returnFormat": "None",
+        "returnDescription": "値は返さない。保持区間と整数の個数は変わらず、引き続き更新できる。",
+    },
+    ("ordered_set/RangeSet.py", "RangeSet", "covers"): {
+        "description": "半開区間 [left, right) の整数がすべて登録済みか調べる。",
+        "argumentDescriptions": {"left": "含める左端。", "right": "含めない右端。"},
+        "returnFormat": "bool",
+        "returnDescription": "未登録の整数がなければTrue。left >= right の空区間もTrue。",
+    },
+    ("ordered_set/RangeSet.py", "RangeSet", "intersects"): {
+        "description": "半開区間 [left, right) に登録済みの整数があるか調べる。",
+        "argumentDescriptions": {"left": "含める左端。", "right": "含めない右端。"},
+        "returnFormat": "bool",
+        "returnDescription": "1個でもあればTrue。端が接するだけの場合と空区間はFalse。",
+    },
+    ("ordered_set/RangeSet.py", "RangeSet", "next"): {
+        "description": "value以上で最小の登録済み整数を探す。",
+        "argumentDescriptions": {"value": "探索を始める整数。自身を含む。"},
+        "returnFormat": "int | None",
+        "returnDescription": "valueが登録済みならその値。未登録なら次の区間の左端。該当しなければNone。",
+    },
+    ("ordered_set/RangeSet.py", "RangeSet", "prev"): {
+        "description": "value以下で最大の登録済み整数を探す。",
+        "argumentDescriptions": {"value": "探索を始める整数。自身を含む。"},
+        "returnFormat": "int | None",
+        "returnDescription": "valueが登録済みならその値。未登録なら直前の区間の右端から1を引いた値。該当しなければNone。",
+    },
+    ("ordered_set/RangeSet.py", "RangeSet", "__str__"): {
+        "description": "保持中の半開区間を左端の昇順に表示する。",
+        "returnFormat": "str",
+        "returnDescription": "intervals()と同じ端点の組を並べた文字列。空なら[]。",
+    },
+    ("ordered_set/RangeSet.py", "RangeSet", "__repr__"): {
+        "description": "半開区間の一覧に型名を付けて表示する。",
+        "returnFormat": "str",
+        "returnDescription": "RangeSet([...])の形式。各組は左端と、含めない右端。",
+    },
     ("ordered_set/RangeSet.py", "RangeSet", "contains"): {
         "description": "整数valueが現在の集合に含まれるか判定する。",
         "argumentDescriptions": {"value": "包含を調べる整数。"},
@@ -2212,7 +2252,7 @@ CLASS_DETAILS_BY_SYMBOL = {
         ),
         "constructorCreates": (
             "空の整数集合を作る。add・discardは半開区間を一括更新し、"
-            "contains・mex・intervalsで現在の集合を調べられる。"
+            "containsで1点、covers・intersectsで区間を調べる。prev・nextは登録済みの番号、mexは空き番号を探す。"
         ),
     },
     ("tree/AuxiliaryTree.py", "AuxiliaryTree"): {
@@ -2370,6 +2410,13 @@ COMPLEXITY_BY_MODULE = {
     },
     "ordered_set/RangeSet.py": {
         "RangeSet": "O(1)",
+        "compact": "期待O(I+1)時間・追加空間。旧領域の解放込みで期待O(P+D+1)時間。Iは区間数、Pは元の配列長、Dは元の辞書容量",
+        "covers": "期待O(log(I+2))。Iは保持区間数",
+        "intersects": "期待O(log(I+2))。Iは保持区間数",
+        "next": "期待O(log(I+2))。Iは保持区間数",
+        "prev": "期待O(log(I+2))。Iは保持区間数",
+        "__str__": "O(I+L)時間・追加空間。Iは区間数、Lは出力長。整数の文字列化を除く",
+        "__repr__": "O(I+L)時間・追加空間。Iは区間数、Lは出力長。整数の文字列化を除く",
         "add": "期待O((K+1) log(I+2))。Kは結合する区間数、Iは操作前の保持区間数",
         "discard": "期待O((K+1) log(I+2))。Kは交わる区間数、Iは操作前の保持区間数",
         "contains": "期待O(log(I+2))。Iは保持区間数",

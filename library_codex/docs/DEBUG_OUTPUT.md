@@ -40,6 +40,7 @@ segment         # SegTree([1, 2, 3])
 | Implicit Treap・Dynamic Wavelet Matrix | 現在の列 | `tolist()` |
 | SortableArray | 現在の配列順の`(key, value)`のlist。O(N)時間で状態を変えない | `tolist()` |
 | TreapSet | keyの昇順list | `tolist()` |
+| RangeSet | 半開区間の端点の組を左端の昇順に並べたlist | `intervals()` |
 | PointSetRangeFrequency | 更新後の列を添字順に並べたlist | `tolist()` |
 | RangeMajority | 更新後の列を添字順に並べたlist。O(N)時間・追加領域 | `tolist()` |
 | OrderedMap | key順のdict | `items()` |
