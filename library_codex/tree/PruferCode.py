@@ -18,47 +18,45 @@ def _parent_order(tree, root):
     return parent, order
 
 
-def prufer_decode_edges(code, n=None):
-    code = list(code)
+def _decode(code, n, adjacency):
+    if not isinstance(code, (list, tuple)):
+        code = list(code)
     if n is None:
         n = len(code) + 2
     assert n >= 0 and len(code) == max(0, n - 2)
-    assert all(0 <= vertex < n for vertex in code)
     if n <= 1:
-        return []
+        return [[]] if n and adjacency else []
     degree = [1] * n
     for vertex in code:
+        assert 0 <= vertex < n
         degree[vertex] += 1
-    extended = code + [n - 1]
-    pointer = 0
-    leaf = -1
-    edges = []
-    for vertex in extended:
-        if leaf == -1:
-            while degree[pointer] != 1:
-                pointer += 1
-            leaf = pointer
-        edges.append((leaf, vertex))
-        degree[leaf] -= 1
+    result = [[] for _ in range(n)] if adjacency else []
+    pointer = leaf = degree.index(1)
+    for vertex in code:
+        if adjacency:
+            result[leaf].append(vertex)
+            result[vertex].append(leaf)
+        else:
+            result.append((leaf, vertex))
         degree[vertex] -= 1
         if vertex < pointer and degree[vertex] == 1:
             leaf = vertex
         else:
-            leaf = -1
-    return edges
+            pointer = leaf = degree.index(1, pointer + 1)
+    if adjacency:
+        result[leaf].append(n - 1)
+        result[n - 1].append(leaf)
+    else:
+        result.append((leaf, n - 1))
+    return result
+
+
+def prufer_decode_edges(code, n=None):
+    return _decode(code, n, False)
 
 
 def prufer_decode(code, n=None):
-    if n is None:
-        code = list(code)
-        n = len(code) + 2
-    else:
-        code = list(code)
-    tree = [[] for _ in range(n)]
-    for u, v in prufer_decode_edges(code, n):
-        tree[u].append(v)
-        tree[v].append(u)
-    return tree
+    return _decode(code, n, True)
 
 
 def prufer_encode(tree):
@@ -102,8 +100,9 @@ def prufer_decode_extended(code):
     if code == [0]:
         return [[]]
     n = len(code) + 1
-    assert code[-1] == n - 1
-    return prufer_decode(code[:-1], n)
+    last = code.pop()
+    assert last == n - 1
+    return prufer_decode(code, n)
 
 
 encode_prufer = prufer_encode

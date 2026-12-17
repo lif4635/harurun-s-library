@@ -9,6 +9,16 @@
 
 ## 分野別の比較
 
+### 次数を満たす木と Prüfer 列
+
+2026-12-18に [qandori の索引](https://qandori.github.io/cp-library/) と [参照版 c8f3cd4 の CC0-1.0](https://github.com/qandori/cp-library/blob/c8f3cd4e551b6c07af050c3dad7dbfe3cdb06626/LICENSE) を確認。旧 `library` には対応する公開 API が見当たらなかった。[PyPy 比較・採用しなかった案](TREE_CONSTRUCTION_BENCHMARK.md)
+
+- [tree/prufer_code.hpp](https://github.com/qandori/cp-library/blob/c8f3cd4e551b6c07af050c3dad7dbfe3cdb06626/tree/prufer_code.hpp) と[仕様](https://github.com/qandori/cp-library/blob/c8f3cd4e551b6c07af050c3dad7dbfe3cdb06626/docs/prufer_code.md) は最小の葉を外す線形の符号化・復号で、標準形式の空列は頂点数の指定で区別する。こちらも復号先の隣接リストに直接追加し、最後の辺を別に扱う。葉の探索は PyPy で開始位置つきの `index` を採用。既存の辺リスト出力と拡張形式も残す。符号化は参照版の隣接頂点の XOR への置換を見送り、連結性も調べる既存の親配列を維持した。
+- [construction](https://github.com/qandori/cp-library/tree/c8f3cd4e551b6c07af050c3dad7dbfe3cdb06626/construction) と索引に、次数を指定して直径最大の木を作る専用操作は見当たらなかった。一般グラフの `realize` は連結性を保証しない。次数2以上の頂点を道でつなぎ、両端と各頂点の不足分に葉を付ける `realize_tree` を [DegreeSequence](../graph/DegreeSequence.py) に追加した。符号列を介さず、リスト・タプル入力は出力以外の領域が一定。
+- [CP-Algorithms の解説](https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/pruefer_code.md)（[本文 CC BY-SA 4.0](https://cp-algorithms.com/graph/pruefer_code.html)）では次数と符号の出現回数の関係を照合した。記述やソースの転用はせず、比較用に番号順の符号を生成した。
+
+次の候補は別分野の TopKSum の個数辞書の割り当て。木では、符号化時に入力検査を維持したまま親配列と走査順の領域を減らせるかが未検証。
+
 ### 未整列の半開区間と整列済みのキーの一括構築
 
 2026-12-17に [qandori の索引](https://qandori.github.io/cp-library/) と [参照版 85324ab の CC0-1.0](https://github.com/qandori/cp-library/blob/85324ab3a80df64d5f2e614b1b3f5af152f00c3c/LICENSE) を確認。旧 `library` には同名の API がなく、既存の `RangeSet` と `TreapSet` のコンストラクタに統合した。[PyPy 比較と不利な条件](INTERVAL_BUILD_BENCHMARK.md)
@@ -24,7 +34,7 @@
 - [construction/gale_ryser.hpp](https://github.com/qandori/cp-library/blob/34d651419641262a381a249de1cee68f81988aed/construction/gale_ryser.hpp) は行全体を確保し、残り列和の順序を回転で保つ。こちらは左右合計と Gale–Ryser の条件で `O(L + R)` 判定し、同じ次数順の配列で1の位置だけを `O(L + R + M)` で構築。左右の番号は独立。行列を常に作る案は疎な入力で領域が大きく採用しない。
 - [maspypy の graph/degree_sequence.hpp](https://github.com/maspypy/library/blob/ede5df59c235e19937893bff5fc59c6f94aa06d4/graph/degree_sequence.hpp) は次数順のグループを使い、選択後に個数をまとめて変更する。参照版にライセンスの明示が見つからず、操作と計算量の照合に限った。こちらは接続先を次数の小さい方から処理し、各グループの先頭を即時に更新する。木に限定した構築は今回の対象外。
 
-次の候補は、次数を指定した木の構築と既存の Prüfer 列の復号の比較。
+次数を指定した木は [Prüfer 列の復号と比較済み](TREE_CONSTRUCTION_BENCHMARK.md)。
 
 ### 数列・文字列・木・線形代数と彩色
 

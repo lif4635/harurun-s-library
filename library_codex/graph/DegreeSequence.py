@@ -1,4 +1,4 @@
-"""指定した次数を満たす単純無向グラフや二部グラフの存在を判定し、辺を構成する。"""
+"""各頂点の次数を指定して、単純無向グラフ・直径最大の木・二部グラフを作る。"""
 
 
 def is_graphical(degrees):
@@ -13,6 +13,29 @@ def realize(degrees):
     if counts is None:
         return None
     return _edges(degree, counts, None)
+
+
+def realize_tree(degrees):
+    """指定した次数を満たす木のうち直径が最大のものを1つ作る。"""
+    if not isinstance(degrees, (list, tuple)):
+        degrees = list(degrees)
+    n = len(degrees)
+    if n == 1:
+        return [] if degrees[0] == 0 else None
+    if not n or sum(degrees) != 2 * n - 2 or min(degrees) < 1:
+        return None
+    leaf = prev = degrees.index(1)
+    edges = []
+    for v, d in enumerate(degrees):
+        if d == 1:
+            continue
+        edges.append((prev, v))
+        prev = v
+        for _ in range(d - 2):
+            leaf = degrees.index(1, leaf + 1)
+            edges.append((v, leaf))
+    edges.append((prev, degrees.index(1, leaf + 1)))
+    return edges
 
 
 def is_bigraphical(left, right):

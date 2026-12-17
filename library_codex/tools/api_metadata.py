@@ -1431,9 +1431,6 @@ API_DETAILS_BY_SYMBOL.update({
     ("combinatorial_series/PowerSums.py", None, "power_sums"): {
         "returnFormat": "list[int]", "returnDescription": "result[k]=sum(value^k for value in values) mod modとなるlist。",
     },
-    ("tree/PruferCode.py", None, "prufer_encode_extended"): {
-        "returnFormat": "list[int]", "returnDescription": "通常のPruefer列の末尾へroot n-1を加えた長さn-1の列。",
-    },
     ("string/Manacher.py", None, "enumerate_palindrome_lengths"): {
         "returnFormat": "list[int]", "returnDescription": "各中心の最長回文長を、文字中心と隙間中心の順に並べたlist。",
     },
@@ -3402,7 +3399,9 @@ SEARCH_TERMS_BY_MODULE.update({
     ),
     "graph/DegreeSequence.py": (
         "次数列", "Erdos Gallai", "Havel Hakimi", "Gale Ryser", "二部グラフの構築", "行和", "列和", "0-1行列",
+        "次数指定木", "最大直径",
     ),
+    "tree/PruferCode.py": ("プリューファー列", "Pruefer", "木の全列挙", "ラベル付き木"),
     "algorithm/AllButOne.py": (
         "1要素除外積", "all but one products", "prefix suffix product",
     ),
@@ -3423,7 +3422,12 @@ MODULE_CAPABILITIES.update({
     ),
     "graph/DegreeSequence.py": (
         "各頂点の次数を指定して、自己ループも多重辺もない無向グラフを作る。",
+        "指定した次数を満たす木の中から直径が最大のものを1つ作る。",
         "左右の次数を指定して二部グラフを作る。行和と列和を指定した0–1行列の構築にも使える。",
+    ),
+    "tree/PruferCode.py": (
+        "木の隣接リストを頂点番号の列に変換し、辺の一覧または隣接リストとして復元する。",
+        "長さ N−2 の列を順に復号すると、N 頂点の番号付きの木を重複なく全列挙できる（N は2以上）。",
     ),
     "algorithm/AllButOne.py": (
         "各位置について、その要素だけを除いた残り全要素の積をO(N)でまとめて求められる。",
@@ -3468,6 +3472,48 @@ API_DETAILS_BY_SYMBOL.update({
         "returnFormat": "list[int]",
         "returnDescription": "最大反鎖に選んだ頂点番号を昇順に並べた列。任意の異なる2頂点u, vについて、uからvにもvからuにも到達できない。",
     },
+    ("tree/PruferCode.py", None, "prufer_encode"): {
+        "description": "番号が最小の葉を繰り返し取り除き、その隣の頂点を記録する。",
+        "argumentDescriptions": {
+            "tree": "無向木の隣接リスト。各辺を両方向に1回ずつ入れる。隣接頂点の順序は任意。",
+        },
+        "returnFormat": "list[int]",
+        "returnDescription": "葉を取り除いた順に、隣の頂点番号を並べた長さ N−2 の列。2頂点以下は `[]`。",
+    },
+    ("tree/PruferCode.py", None, "prufer_decode_edges"): {
+        "description": "Prüfer 列から木を復元して、無向辺を1本ずつ返す。",
+        "argumentDescriptions": {
+            "code": "頂点番号を並べた長さ N−2 の列。番号の重複可。2頂点以下は空列。",
+            "n": "頂点数 N。省略時は列の長さに2を足す。空列で0・1頂点を表すときは指定する。",
+        },
+        "returnFormat": "list[tuple[int, int]]",
+        "returnDescription": "葉を外す順に `(葉, 隣の頂点)` を並べ、最後に残った2頂点の辺を加えた N−1 本のリスト。1頂点以下では `[]`。",
+    },
+    ("tree/PruferCode.py", None, "prufer_decode"): {
+        "description": "Prüfer 列から木の隣接リストを復元する。",
+        "argumentDescriptions": {
+            "code": "頂点番号を並べた長さ N−2 の列。番号の重複可。2頂点以下は空列。",
+            "n": "頂点数 N。省略時は列の長さに2を足す。空列で0・1頂点を表すときは指定する。",
+        },
+        "returnFormat": "list[list[int]]",
+        "returnDescription": "長さ N の隣接リスト。tree[v] は頂点 v と辺で結ばれた頂点の一覧で、昇順とは限らない。0頂点では `[]`、1頂点では `[[]]`。",
+    },
+    ("tree/PruferCode.py", None, "prufer_encode_extended"): {
+        "description": "頂点数が2以下でも区別できるように、標準の Prüfer 列に末尾の番号を加える。",
+        "argumentDescriptions": {
+            "tree": "各辺を両方向に1回ずつ入れた無向木の隣接リスト。",
+        },
+        "returnFormat": "list[int]",
+        "returnDescription": "標準の列の末尾に最大の頂点番号 N−1 を加えた列。0・1・2頂点では順に `[]`、`[0]`、`[1]`。",
+    },
+    ("tree/PruferCode.py", None, "prufer_decode_extended"): {
+        "description": "末尾に最大の頂点番号を加えた拡張形式から木を復元する。",
+        "argumentDescriptions": {
+            "code": "`prufer_encode_extended` と同じ形式。標準の列に N−1 を付ける。0頂点は空列。",
+        },
+        "returnFormat": "list[list[int]]",
+        "returnDescription": "長さ N の隣接リスト。tree[v] に v と辺で結ばれた頂点を並べる。`[]` は0頂点、`[0]` は1頂点の木に戻る。",
+    },
     ("graph/DegreeSequence.py", None, "is_graphical"): {
         "description": "Erdős–Gallai条件により、指定した次数をもつ単純無向グラフが存在するか判定する。",
         "argumentDescriptions": {
@@ -3483,6 +3529,14 @@ API_DETAILS_BY_SYMBOL.update({
         },
         "returnFormat": "list[tuple[int, int]] | None",
         "returnDescription": "無向辺を1本につき1組の `(u, v)` で表したリスト。構築不能なら `None`、辺が不要なら `[]`。辺の順序と向きは不定。",
+    },
+    ("graph/DegreeSequence.py", None, "realize_tree"): {
+        "description": "全頂点の次数を満たし、最も離れた2頂点間の距離が最大になる木を1つ作る。",
+        "argumentDescriptions": {
+            "degrees": "頂点 v に接続する辺の本数を degrees[v] とする整数列。2頂点以上なら全て正で合計が 2N−2 のときだけ作れる。",
+        },
+        "returnFormat": "list[tuple[int, int]] | None",
+        "returnDescription": "無向辺を1本ずつ `(u, v)` で表す長さ N−1 のリスト。辺の順序と向きは不定。1頂点の `[0]` には `[]`、空列や構築不能な次数列には `None` を返す。",
     },
     ("graph/DegreeSequence.py", None, "is_bigraphical"): {
         "description": "左右の次数を同時に満たす単純二部グラフが存在するか、辺を作らずに判定する。",
@@ -3524,9 +3578,17 @@ COMPLEXITY_BY_MODULE.update({
     "graph/DAGAntichain.py": {
         "maximum_antichain": "O((V + E) ceil(V / W) + R sqrt(V)) time、O(V ceil(V / W) + R) memory（Rは到達可能な異なる頂点pair数、Wはbitsetの機械語幅）",
     },
+    "tree/PruferCode.py": {
+        "prufer_encode": "O(N) 時間・空間（Nは頂点数）",
+        "prufer_decode_edges": "O(N) 時間・空間（Nは頂点数）",
+        "prufer_decode": "O(N) 時間・空間（Nは頂点数）",
+        "prufer_encode_extended": "O(N) 時間・空間（Nは頂点数）",
+        "prufer_decode_extended": "O(N) 時間・空間（Nは頂点数）",
+    },
     "graph/DegreeSequence.py": {
         "is_graphical": "O(N)（Nは頂点数）",
         "realize": "O(N + M)（Nは頂点数、Mは出力する辺数）",
+        "realize_tree": "O(N) 時間・出力を含めて O(N) 空間（Nは頂点数）",
         "is_bigraphical": "O(L + R)（L, Rは左右の頂点数）",
         "realize_bipartite": "O(L + R + M)（L, Rは左右の頂点数、Mは出力する辺数）",
     },
@@ -8045,7 +8107,7 @@ MODULE_OVERVIEWS = {
     "tree/DynamicDiameter.py": ("Static Top Treeによる固定木の動的重み付き直径", "構築 $O(N\\log N)$、辺更新 $O(\\log N)$"),
     "tree/HeavyLightDecomposition.py": ("木のパスと部分木を配列上の区間に変換する", "構築 $O(N)$、パス分解 $O(\\log N)$、部分木区間 $O(1)$"),
     "tree/LinkCutTree.py": ("Link-Cut Tree（非可換path積・遅延作用・可換群部分木積・部分木加算和）", "各操作 amortized $O(\\log N)$"),
-    "tree/PruferCode.py": ("Prüfer列の線形encode/decode（標準・拡張形式）", "$O(N)$"),
+    "tree/PruferCode.py": ("番号付きの木と頂点番号の列を相互変換する Prüfer 列", "$O(N)$"),
     "tree/Rerooting.py": ("非可換monoid・辺/頂点変換対応の全方位木DP", "$O(N)$"),
     "tree/StaticTopTree.py": ("辺/頂点cluster Static Top Tree・動的tree DP・reroot DP", "構築 $O(N\\log N)$、更新 $O(\\log N)$"),
     "tree/TreeDistanceFrequency.py": ("木の全頂点対距離の度数分布", "centroid＋整数NTT $O(N\\log^2N)$"),

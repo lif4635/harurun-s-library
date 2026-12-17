@@ -1,16 +1,16 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-17T10:15:05+00:00",
+  "generatedAt": "2026-12-17T18:12:49+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "e11ef2d1018ba46790adcbaf0df574a614aeeb59cd0f43d4d8f192d6479038e8",
-  "inputStamp": "b7e0d4b5c2d80bbbb10cf13cbfdc999e25a222ed8b3d4a7dd62c727e6cf5432e",
+  "sourceFingerprint": "e5a2d06553119a49fe3b177041274226a7a4154f04dbfc70f4c7123b26369051",
+  "inputStamp": "8b8345752d5b3695af5830c035a7562c3269e906b96c67971d6de4988be03a37",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 427,
-    "articles": 160,
-    "functions": 560,
+    "articles": 161,
+    "functions": 561,
     "classes": 253,
     "methods": 1647,
     "tests": 1475
@@ -182,7 +182,7 @@
       "domain": "graph",
       "domainLabel": "Graph",
       "modules": 16,
-      "functions": 26,
+      "functions": 27,
       "classes": 6,
       "methods": 33
     },
@@ -36471,14 +36471,15 @@
       "domainLabel": "Graph",
       "name": "DegreeSequence",
       "modulePath": "library_codex.graph.DegreeSequence",
-      "summary": "指定した次数を満たす単純無向グラフや二部グラフの存在を判定し、辺を構成する。",
+      "summary": "各頂点の次数を指定して、単純無向グラフ・直径最大の木・二部グラフを作る。",
       "capabilities": [
         "各頂点の次数を指定して、自己ループも多重辺もない無向グラフを作る。",
+        "指定した次数を満たす木の中から直径が最大のものを1つ作る。",
         "左右の次数を指定して二部グラフを作る。行和と列和を指定した0–1行列の構築にも使える。"
       ],
       "article": {
         "title": "次数を指定してグラフを作る",
-        "markdown": "## 主な機能\n\n- `realize(degrees)` は、各頂点から出る辺の本数を指定して、自己ループも多重辺もない無向グラフを1つ作る。\n- `realize_bipartite(left, right)` は、左と右の頂点の次数を別々に指定して二部グラフを作る。行和と列和を指定した0–1行列なら、1を置くマスの一覧が得られる。\n\nどちらも頂点の総数を N、出力する辺の本数を M として `O(N + M)` 時間。存在するかだけなら `is_graphical` と `is_bigraphical` で `O(N)` 時間で判定できる。\n\n## 使い方\n\n4人がそれぞれ3人、1人、1人、1人と対戦する。組み合わせを重複させない場合、最初の人が残りの3人全員と対戦するしかない。\n\n```python\nfrom library_codex.graph.DegreeSequence import is_graphical, realize\n\nedges = realize([3, 1, 1, 1])\nassert {tuple(sorted(e)) for e in edges} == {(0, 1), (0, 2), (0, 3)}\nassert not is_graphical([3, 3, 1, 1])\n```\n\n次は3人に2日間の当番を割り当てる。担当日数は順に1日、2日、1日で、初日に3人、翌日に1人必要とする。\n\n```python\nfrom library_codex.graph.DegreeSequence import is_bigraphical, realize_bipartite\n\ndays = [1, 2, 1]\nstaff = [3, 1]\nedges = realize_bipartite(days, staff)\nassert edges is not None\nassert set(edges) == {(0, 0), (1, 0), (1, 1), (2, 0)}\n\ntable = [[0] * len(staff) for _ in days]\nfor i, j in edges:\n    table[i][j] = 1\nassert table == [[1, 0], [1, 1], [1, 0]]\nassert not is_bigraphical([2, 2, 0], [3, 1])\n```\n\n- `(i, j)` は人 `i` が日 `j` を担当することを示す。左右は別々に番号を振るので `(0, 0)` も使える。\n- `[2, 2, 0]` では初日に出られる人が2人しかいない。合計は4で一致しても、3人必要な日は埋まらない。\n- 構築できないときは `None`。全員の希望が0なら `[]` なので、失敗の判定には `edges is None` を使う。\n\n## 仕組み\n\n二部グラフでは、担当日数が多い順に k 人選んだとき、この人たちが日 j に担当できるのは最大でも次の人数になる。\n\n$$\\min(k,\\mathrm{staff}_j)$$\n\nどの k についても希望日数の合計がこの上限の総和以下で、全体の合計も一致すれば構築できる（Gale–Ryser の定理）。通常のグラフでは Erdős–Gallai の条件を使う。どちらも次数ごとの人数を数えて判定し、不可能な場合は辺を作らない。\n\n構築時は残りの次数の小さい順に頂点を並べ、必要な本数だけ末尾側から接続先の次数を選ぶ。同じ次数の頂点ならそのグループの先頭を使うと、次数を1減らすだけで前のグループに移る。頂点を並べ直す必要はない。\n\n## 注意点\n\n- どちらも整数列を渡す。負の次数や相手の数を超える次数は実現できない。\n- 辺の順番や、複数の解のうちどれが選ばれるかは指定できない。通常のグラフでは連結性も保証しない。\n- 特定の人と日を禁止するような制約は扱わない。その場合は許された組だけを辺にした最大流を使う。\n- 行列全体に展開する場合は、別途、行数と列数の積に比例する時間と領域が必要。",
+        "markdown": "## 主な機能\n\n- `realize(degrees)` は、各頂点から出る辺の本数を指定して、自己ループも多重辺もない無向グラフを1つ作る。\n- `realize_tree(degrees)` は、同じ指定で木を作る。複数の木が作れるなら、直径が最大のものを1つ返す。\n- `realize_bipartite(left, right)` は、左と右の頂点の次数を別々に指定して二部グラフを作る。行和と列和を指定した0–1行列なら、1を置くマスの一覧が得られる。\n\n頂点の総数を N、出力する辺の本数を M として、構築は `O(N + M)` 時間。木なら `O(N)` 時間。単純無向グラフと二部グラフは、それぞれ `is_graphical` と `is_bigraphical` で存在だけを `O(N)` 時間で判定できる。\n\n## 使い方\n\n4人がそれぞれ3人、1人、1人、1人と対戦する。組み合わせを重複させない場合、最初の人が残りの3人全員と対戦するしかない。\n\n```python\nfrom library_codex.graph.DegreeSequence import is_graphical, realize\n\nedges = realize([3, 1, 1, 1])\nassert {tuple(sorted(e)) for e in edges} == {(0, 1), (0, 2), (0, 3)}\nassert not is_graphical([3, 3, 1, 1])\n```\n\n## 次数を指定して木を作る\n\n頂点0から3本、頂点1から2本、残りの3頂点から1本ずつ辺を出したい。全頂点をつなぐには、まず0と1を結び、0に葉を2個、1に葉を1個付ければよい。\n\n```python\nfrom library_codex.graph.DegreeSequence import realize_tree\n\nedges = realize_tree([3, 2, 1, 1, 1])\nassert edges is not None and len(edges) == 4\nassert realize_tree([0]) == []\nassert realize_tree([2, 2, 2]) is None\n```\n\n- 返り値の例は `[(2, 0), (0, 3), (0, 1), (1, 4)]`。最長経路の1つは `2, 0, 1, 4` で、直径は3辺。\n- 1頂点なら次数0だけが可能。空列は `None`。2頂点以上なら全ての次数が正で、合計が次の値なら必ず作れる。\n\n$$\\sum_{v=0}^{N-1} d_v = 2(N-1)$$\n\n次数が2以上の頂点を一本道に並べ、その両端に葉を1つずつ付ける。あとは各頂点の不足分だけ葉を付ける。葉は経路の途中には置けないので、次数が2以上の頂点が K 個なら直径は最大でも K+1 辺。この構築でその上限に届く。2頂点なら葉同士を結ぶ。\n\n葉は次数列の先頭から順に探す。次の検索は前に見つけた葉の直後から始めるので、全体で `O(N)` 時間。`list` か `tuple` を渡すと出力以外の追加領域は `O(1)`。イテレータは最初にリストにする。\n\n## 行和と列和を指定して0–1行列を作る\n\n3人に2日間の当番を割り当てる。担当日数は順に1日、2日、1日で、初日に3人、翌日に1人必要とする。\n\n```python\nfrom library_codex.graph.DegreeSequence import is_bigraphical, realize_bipartite\n\ndays = [1, 2, 1]\nstaff = [3, 1]\nedges = realize_bipartite(days, staff)\nassert edges is not None\nassert set(edges) == {(0, 0), (1, 0), (1, 1), (2, 0)}\n\ntable = [[0] * len(staff) for _ in days]\nfor i, j in edges:\n    table[i][j] = 1\nassert table == [[1, 0], [1, 1], [1, 0]]\nassert not is_bigraphical([2, 2, 0], [3, 1])\n```\n\n- `(i, j)` は人 `i` が日 `j` を担当することを示す。左右は別々に番号を振るので `(0, 0)` も使える。\n- `[2, 2, 0]` では初日に出られる人が2人しかいない。合計は4で一致しても、3人必要な日は埋まらない。\n- 構築できないときは `None`。全員の希望が0なら `[]` なので、失敗の判定には `edges is None` を使う。\n\n## 仕組み\n\n二部グラフでは、担当日数が多い順に k 人選んだとき、この人たちが日 j に担当できるのは最大でも次の人数になる。\n\n$$\\min(k,\\mathrm{staff}_j)$$\n\nどの k についても希望日数の合計がこの上限の総和以下で、全体の合計も一致すれば構築できる（Gale–Ryser の定理）。通常のグラフでは Erdős–Gallai の条件を使う。どちらも次数ごとの人数を数えて判定し、不可能な場合は辺を作らない。\n\n構築時は残りの次数の小さい順に頂点を並べ、必要な本数だけ末尾側から接続先の次数を選ぶ。同じ次数の頂点ならそのグループの先頭を使うと、次数を1減らすだけで前のグループに移る。頂点を並べ直す必要はない。\n\n## 注意点\n\n- 次数は整数列で渡す。負の次数や相手の数を超える次数は実現できない。\n- 辺の順番や、複数の解のうちどれが選ばれるかは指定できない。通常のグラフでは連結性も保証しない。\n- 特定の人と日を禁止するような制約は扱わない。その場合は許された組だけを辺にした最大流を使う。\n- 行列全体に展開する場合は、別途、行数と列数の積に比例する時間と領域が必要。",
         "sourcePath": "library_codex/docs/articles/graph/DegreeSequence.md"
       },
       "searchTerms": [
@@ -36495,17 +36496,19 @@
         "二部グラフの構築",
         "行和",
         "列和",
-        "0-1行列"
+        "0-1行列",
+        "次数指定木",
+        "最大直径"
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/graph/DegreeSequence.py",
-      "inputFingerprint": "42e58b4ad3d746de5870db883a895285670d98649005c838d5d1fed76c53be95",
-      "importCode": "from library_codex.graph.DegreeSequence import is_graphical, realize, is_bigraphical, realize_bipartite",
-      "sourceCode": "\"\"\"指定した次数を満たす単純無向グラフや二部グラフの存在を判定し、辺を構成する。\"\"\"\n\n\ndef is_graphical(degrees):\n    \"\"\"degreesを次数列にもつ単純無向グラフが存在するか返す。\"\"\"\n    return _simple_counts(list(degrees)) is not None\n\n\ndef realize(degrees):\n    \"\"\"degreesを実現する単純無向グラフの辺listを返す。\"\"\"\n    degree = list(degrees)\n    counts = _simple_counts(degree)\n    if counts is None:\n        return None\n    return _edges(degree, counts, None)\n\n\ndef is_bigraphical(left, right):\n    \"\"\"左右の次数を同時に満たす単純二部グラフが存在するか返す。\"\"\"\n    return _bipartite_counts(list(left), list(right)) is not None\n\n\ndef realize_bipartite(left, right):\n    \"\"\"指定した行和と列和を持つ0–1行列で、1になる位置を辺として返す。\"\"\"\n    left = list(left)\n    if not any(left):\n        return None if any(right) else []\n    right = list(right)\n    counts = _bipartite_counts(left, right)\n    if counts is None:\n        return None\n    return _edges(right, counts, left)\n\n\ndef _counts(degrees, size):\n    counts = [0] * size\n    for d in degrees:\n        if d < 0 or d >= size:\n            return None\n        counts[d] += 1\n    return counts\n\n\ndef _simple_counts(degrees):\n    n = len(degrees)\n    counts = _counts(degrees, n)\n    if counts is None or sum(degrees) & 1:\n        return None\n    return _feasible_counts(counts, counts, n, True)\n\n\ndef _bipartite_counts(left, right):\n    if sum(left) != sum(right):\n        return None\n    rows = _counts(left, len(right) + 1)\n    cols = _counts(right, len(left) + 1)\n    if rows is None or cols is None:\n        return None\n    return _feasible_counts(rows, cols, len(right), False)\n\n\ndef _feasible_counts(rows, cols, active, simple):\n    d = len(rows)\n    remaining = demand = supply = 0\n    for k in range(1, len(cols)):\n        active -= cols[k - 1]\n        if active < (k if simple else 1):\n            break\n        while not remaining:\n            d -= 1\n            remaining = rows[d]\n        remaining -= 1\n        demand += d\n        supply += active - simple\n        if demand > supply:\n            return None\n    return cols\n\n\ndef _edges(degree, first, left):\n    top = len(degree)\n    for d in range(1, len(first)):\n        first[d] += first[d - 1]\n    order = [0] * top\n    for v, d in enumerate(degree):\n        first[d] -= 1\n        order[first[d]] = v\n    edges = []\n    for i in range(top if left is None else len(left)):\n        if left is None:\n            top -= 1\n            u = order[top]\n            need = degree[u]\n            if not need:\n                break\n        else:\n            u = i\n            need = left[i]\n        for j in range(top - need, top):\n            d = degree[order[j]]\n            p = first[d]\n            v = order[p]\n            first[d] = p + 1\n            degree[v] = d - 1\n            edges.append((u, v))\n    return edges\n",
-      "standaloneCode": "\"\"\"指定した次数を満たす単純無向グラフや二部グラフの存在を判定し、辺を構成する。\"\"\"\n\n\ndef is_graphical(degrees):\n    \"\"\"degreesを次数列にもつ単純無向グラフが存在するか返す。\"\"\"\n    return _simple_counts(list(degrees)) is not None\n\n\ndef realize(degrees):\n    \"\"\"degreesを実現する単純無向グラフの辺listを返す。\"\"\"\n    degree = list(degrees)\n    counts = _simple_counts(degree)\n    if counts is None:\n        return None\n    return _edges(degree, counts, None)\n\n\ndef is_bigraphical(left, right):\n    \"\"\"左右の次数を同時に満たす単純二部グラフが存在するか返す。\"\"\"\n    return _bipartite_counts(list(left), list(right)) is not None\n\n\ndef realize_bipartite(left, right):\n    \"\"\"指定した行和と列和を持つ0–1行列で、1になる位置を辺として返す。\"\"\"\n    left = list(left)\n    if not any(left):\n        return None if any(right) else []\n    right = list(right)\n    counts = _bipartite_counts(left, right)\n    if counts is None:\n        return None\n    return _edges(right, counts, left)\n\n\ndef _counts(degrees, size):\n    counts = [0] * size\n    for d in degrees:\n        if d < 0 or d >= size:\n            return None\n        counts[d] += 1\n    return counts\n\n\ndef _simple_counts(degrees):\n    n = len(degrees)\n    counts = _counts(degrees, n)\n    if counts is None or sum(degrees) & 1:\n        return None\n    return _feasible_counts(counts, counts, n, True)\n\n\ndef _bipartite_counts(left, right):\n    if sum(left) != sum(right):\n        return None\n    rows = _counts(left, len(right) + 1)\n    cols = _counts(right, len(left) + 1)\n    if rows is None or cols is None:\n        return None\n    return _feasible_counts(rows, cols, len(right), False)\n\n\ndef _feasible_counts(rows, cols, active, simple):\n    d = len(rows)\n    remaining = demand = supply = 0\n    for k in range(1, len(cols)):\n        active -= cols[k - 1]\n        if active < (k if simple else 1):\n            break\n        while not remaining:\n            d -= 1\n            remaining = rows[d]\n        remaining -= 1\n        demand += d\n        supply += active - simple\n        if demand > supply:\n            return None\n    return cols\n\n\ndef _edges(degree, first, left):\n    top = len(degree)\n    for d in range(1, len(first)):\n        first[d] += first[d - 1]\n    order = [0] * top\n    for v, d in enumerate(degree):\n        first[d] -= 1\n        order[first[d]] = v\n    edges = []\n    for i in range(top if left is None else len(left)):\n        if left is None:\n            top -= 1\n            u = order[top]\n            need = degree[u]\n            if not need:\n                break\n        else:\n            u = i\n            need = left[i]\n        for j in range(top - need, top):\n            d = degree[order[j]]\n            p = first[d]\n            v = order[p]\n            first[d] = p + 1\n            degree[v] = d - 1\n            edges.append((u, v))\n    return edges\n",
+      "inputFingerprint": "79e7d219168ccb885d2830bf13e78ae2c8b57a7561c4097d76187da431652552",
+      "importCode": "from library_codex.graph.DegreeSequence import (\n    is_graphical,\n    realize,\n    realize_tree,\n    is_bigraphical,\n    realize_bipartite,\n)",
+      "sourceCode": "\"\"\"各頂点の次数を指定して、単純無向グラフ・直径最大の木・二部グラフを作る。\"\"\"\n\n\ndef is_graphical(degrees):\n    \"\"\"degreesを次数列にもつ単純無向グラフが存在するか返す。\"\"\"\n    return _simple_counts(list(degrees)) is not None\n\n\ndef realize(degrees):\n    \"\"\"degreesを実現する単純無向グラフの辺listを返す。\"\"\"\n    degree = list(degrees)\n    counts = _simple_counts(degree)\n    if counts is None:\n        return None\n    return _edges(degree, counts, None)\n\n\ndef realize_tree(degrees):\n    \"\"\"指定した次数を満たす木のうち直径が最大のものを1つ作る。\"\"\"\n    if not isinstance(degrees, (list, tuple)):\n        degrees = list(degrees)\n    n = len(degrees)\n    if n == 1:\n        return [] if degrees[0] == 0 else None\n    if not n or sum(degrees) != 2 * n - 2 or min(degrees) < 1:\n        return None\n    leaf = prev = degrees.index(1)\n    edges = []\n    for v, d in enumerate(degrees):\n        if d == 1:\n            continue\n        edges.append((prev, v))\n        prev = v\n        for _ in range(d - 2):\n            leaf = degrees.index(1, leaf + 1)\n            edges.append((v, leaf))\n    edges.append((prev, degrees.index(1, leaf + 1)))\n    return edges\n\n\ndef is_bigraphical(left, right):\n    \"\"\"左右の次数を同時に満たす単純二部グラフが存在するか返す。\"\"\"\n    return _bipartite_counts(list(left), list(right)) is not None\n\n\ndef realize_bipartite(left, right):\n    \"\"\"指定した行和と列和を持つ0–1行列で、1になる位置を辺として返す。\"\"\"\n    left = list(left)\n    if not any(left):\n        return None if any(right) else []\n    right = list(right)\n    counts = _bipartite_counts(left, right)\n    if counts is None:\n        return None\n    return _edges(right, counts, left)\n\n\ndef _counts(degrees, size):\n    counts = [0] * size\n    for d in degrees:\n        if d < 0 or d >= size:\n            return None\n        counts[d] += 1\n    return counts\n\n\ndef _simple_counts(degrees):\n    n = len(degrees)\n    counts = _counts(degrees, n)\n    if counts is None or sum(degrees) & 1:\n        return None\n    return _feasible_counts(counts, counts, n, True)\n\n\ndef _bipartite_counts(left, right):\n    if sum(left) != sum(right):\n        return None\n    rows = _counts(left, len(right) + 1)\n    cols = _counts(right, len(left) + 1)\n    if rows is None or cols is None:\n        return None\n    return _feasible_counts(rows, cols, len(right), False)\n\n\ndef _feasible_counts(rows, cols, active, simple):\n    d = len(rows)\n    remaining = demand = supply = 0\n    for k in range(1, len(cols)):\n        active -= cols[k - 1]\n        if active < (k if simple else 1):\n            break\n        while not remaining:\n            d -= 1\n            remaining = rows[d]\n        remaining -= 1\n        demand += d\n        supply += active - simple\n        if demand > supply:\n            return None\n    return cols\n\n\ndef _edges(degree, first, left):\n    top = len(degree)\n    for d in range(1, len(first)):\n        first[d] += first[d - 1]\n    order = [0] * top\n    for v, d in enumerate(degree):\n        first[d] -= 1\n        order[first[d]] = v\n    edges = []\n    for i in range(top if left is None else len(left)):\n        if left is None:\n            top -= 1\n            u = order[top]\n            need = degree[u]\n            if not need:\n                break\n        else:\n            u = i\n            need = left[i]\n        for j in range(top - need, top):\n            d = degree[order[j]]\n            p = first[d]\n            v = order[p]\n            first[d] = p + 1\n            degree[v] = d - 1\n            edges.append((u, v))\n    return edges\n",
+      "standaloneCode": "\"\"\"各頂点の次数を指定して、単純無向グラフ・直径最大の木・二部グラフを作る。\"\"\"\n\n\ndef is_graphical(degrees):\n    \"\"\"degreesを次数列にもつ単純無向グラフが存在するか返す。\"\"\"\n    return _simple_counts(list(degrees)) is not None\n\n\ndef realize(degrees):\n    \"\"\"degreesを実現する単純無向グラフの辺listを返す。\"\"\"\n    degree = list(degrees)\n    counts = _simple_counts(degree)\n    if counts is None:\n        return None\n    return _edges(degree, counts, None)\n\n\ndef realize_tree(degrees):\n    \"\"\"指定した次数を満たす木のうち直径が最大のものを1つ作る。\"\"\"\n    if not isinstance(degrees, (list, tuple)):\n        degrees = list(degrees)\n    n = len(degrees)\n    if n == 1:\n        return [] if degrees[0] == 0 else None\n    if not n or sum(degrees) != 2 * n - 2 or min(degrees) < 1:\n        return None\n    leaf = prev = degrees.index(1)\n    edges = []\n    for v, d in enumerate(degrees):\n        if d == 1:\n            continue\n        edges.append((prev, v))\n        prev = v\n        for _ in range(d - 2):\n            leaf = degrees.index(1, leaf + 1)\n            edges.append((v, leaf))\n    edges.append((prev, degrees.index(1, leaf + 1)))\n    return edges\n\n\ndef is_bigraphical(left, right):\n    \"\"\"左右の次数を同時に満たす単純二部グラフが存在するか返す。\"\"\"\n    return _bipartite_counts(list(left), list(right)) is not None\n\n\ndef realize_bipartite(left, right):\n    \"\"\"指定した行和と列和を持つ0–1行列で、1になる位置を辺として返す。\"\"\"\n    left = list(left)\n    if not any(left):\n        return None if any(right) else []\n    right = list(right)\n    counts = _bipartite_counts(left, right)\n    if counts is None:\n        return None\n    return _edges(right, counts, left)\n\n\ndef _counts(degrees, size):\n    counts = [0] * size\n    for d in degrees:\n        if d < 0 or d >= size:\n            return None\n        counts[d] += 1\n    return counts\n\n\ndef _simple_counts(degrees):\n    n = len(degrees)\n    counts = _counts(degrees, n)\n    if counts is None or sum(degrees) & 1:\n        return None\n    return _feasible_counts(counts, counts, n, True)\n\n\ndef _bipartite_counts(left, right):\n    if sum(left) != sum(right):\n        return None\n    rows = _counts(left, len(right) + 1)\n    cols = _counts(right, len(left) + 1)\n    if rows is None or cols is None:\n        return None\n    return _feasible_counts(rows, cols, len(right), False)\n\n\ndef _feasible_counts(rows, cols, active, simple):\n    d = len(rows)\n    remaining = demand = supply = 0\n    for k in range(1, len(cols)):\n        active -= cols[k - 1]\n        if active < (k if simple else 1):\n            break\n        while not remaining:\n            d -= 1\n            remaining = rows[d]\n        remaining -= 1\n        demand += d\n        supply += active - simple\n        if demand > supply:\n            return None\n    return cols\n\n\ndef _edges(degree, first, left):\n    top = len(degree)\n    for d in range(1, len(first)):\n        first[d] += first[d - 1]\n    order = [0] * top\n    for v, d in enumerate(degree):\n        first[d] -= 1\n        order[first[d]] = v\n    edges = []\n    for i in range(top if left is None else len(left)):\n        if left is None:\n            top -= 1\n            u = order[top]\n            need = degree[u]\n            if not need:\n                break\n        else:\n            u = i\n            need = left[i]\n        for j in range(top - need, top):\n            d = degree[order[j]]\n            p = first[d]\n            v = order[p]\n            first[d] = p + 1\n            degree[v] = d - 1\n            edges.append((u, v))\n    return edges\n",
       "bundledDependencies": [],
       "counts": {
-        "functions": 4,
+        "functions": 5,
         "classes": 0,
         "methods": 0
       },
@@ -36558,6 +36561,30 @@
           "sourceLine": 9
         },
         {
+          "name": "realize_tree",
+          "kind": "function",
+          "signature": "realize_tree(degrees)",
+          "summary": "全頂点の次数を満たし、最も離れた2頂点間の距離が最大になる木を1つ作る。",
+          "description": "全頂点の次数を満たし、最も離れた2頂点間の距離が最大になる木を1つ作る。",
+          "searchTerms": [
+            "realize_tree",
+            "realize tree",
+            "realize_tree(degrees)"
+          ],
+          "arguments": "degrees: 頂点 v に接続する辺の本数を degrees[v] とする整数列。2頂点以上なら全て正で合計が 2N−2 のときだけ作れる。",
+          "argumentDetails": [
+            {
+              "name": "degrees",
+              "description": "頂点 v に接続する辺の本数を degrees[v] とする整数列。2頂点以上なら全て正で合計が 2N−2 のときだけ作れる。"
+            }
+          ],
+          "returns": "list[tuple[int, int]] | None — 無向辺を1本ずつ (u, v) で表す長さ N−1 のリスト。辺の順序と向きは不定。1頂点の [0] には []、空列や構築不能な次数列には None を返す。",
+          "returnFormat": "list[tuple[int, int]] | None",
+          "returnDescription": "無向辺を1本ずつ (u, v) で表す長さ N−1 のリスト。辺の順序と向きは不定。1頂点の [0] には []、空列や構築不能な次数列には None を返す。",
+          "complexity": "O(N) 時間・出力を含めて O(N) 空間（Nは頂点数）",
+          "sourceLine": 18
+        },
+        {
           "name": "is_bigraphical",
           "kind": "function",
           "signature": "is_bigraphical(left, right)",
@@ -36583,7 +36610,7 @@
           "returnFormat": "bool",
           "returnDescription": "同じ組を2回使わずに左右の全ての次数を満たせるならTrue。左右の合計が一致するだけでは足りない。",
           "complexity": "O(L + R)（L, Rは左右の頂点数）",
-          "sourceLine": 18
+          "sourceLine": 41
         },
         {
           "name": "realize_bipartite",
@@ -36611,7 +36638,7 @@
           "returnFormat": "list[tuple[int, int]] | None",
           "returnDescription": "各辺を左の番号と右の番号の組 (i, j) で表したリスト。左右の番号は独立なので (0, 0) も有効。構築不能なら None、辺が不要なら []。",
           "complexity": "O(L + R + M)（L, Rは左右の頂点数、Mは出力する辺数）",
-          "sourceLine": 23
+          "sourceLine": 46
         }
       ],
       "classes": []
@@ -63052,28 +63079,34 @@
       "domainLabel": "Tree",
       "name": "PruferCode",
       "modulePath": "library_codex.tree.PruferCode",
-      "summary": "Prüfer列の線形encode/decode（標準・拡張形式）。",
+      "summary": "番号付きの木と頂点番号の列を相互変換する Prüfer 列。",
       "capabilities": [
-        "prufer_decode_edges: prufer decode edgesを求める。",
-        "prufer_decode: prufer decodeを求める。",
-        "prufer_encode: prufer encodeを求める。",
-        "prufer_encode_extended: prufer encode extendedを求める。"
+        "木の隣接リストを頂点番号の列に変換し、辺の一覧または隣接リストとして復元する。",
+        "長さ N−2 の列を順に復号すると、N 頂点の番号付きの木を重複なく全列挙できる（N は2以上）。"
       ],
-      "article": null,
+      "article": {
+        "title": "木を頂点番号の列で表す",
+        "markdown": "## 主な機能\n\n番号付きの木を短い整数列に変換し、その列から同じ辺を復元できる。頂点数が N で2以上なら、長さ N−2 の頂点番号の列と木が一対一に対応する。小さな木を重複なく全列挙したいときや、ランダムテスト用の木を作りたいときに使う。符号化も復号も `O(N)` 時間。\n\n## 使い方\n\n頂点1を中心に0、2、3がつながる星を考える。葉のうち番号が最小の0を外して、その隣の1を記録する。次に葉の2を外して、また1を記録する。2頂点だけ残ったところで止めると、符号は `[1, 1]` になる。\n\n```python\nfrom library_codex.tree.PruferCode import prufer_encode, prufer_decode, prufer_decode_edges\n\ntree = [[1], [0, 2, 3], [1], [1]]\ncode = prufer_encode(tree)\nassert code == [1, 1]\nassert prufer_decode(code) == tree\nassert prufer_decode_edges(code) == [(0, 1), (2, 1), (1, 3)]\n```\n\n- `prufer_decode(code)` は各辺を両方向に入れた隣接リストを返す。隣接頂点の順番は元の木と違うことがある。\n- `prufer_decode_edges(code)` は葉を外す順の辺に、最後の2頂点を結ぶ辺を加えて返す。各辺は1回だけ現れる。\n- 頂点 v の次数は、符号に v が現れた回数に1を足した値。例えば `[1, 1]` なら頂点1の次数は3で、他の頂点はすべて葉。\n\n## 木を全列挙する\n\n```python\nfrom itertools import product\nfrom library_codex.tree.PruferCode import prufer_decode_edges\n\ntrees = [prufer_decode_edges(code) for code in product(range(4), repeat=2)]\nassert len(trees) == 16\n```\n\n各位置にどの頂点番号を置いてもよい。全列挙の代わりに各位置を独立に一様に選ぶと、番号付きの木も一様に選べる。\n\n## 復号の仕組み\n\n列に残っている各番号の出現回数に1を足すと、残っている木での次数が分かる。次に外すのは次数1のうち最小の頂点。隣の頂点が新たに葉になり、探索位置よりも番号が小さければ次はその頂点を使う。それ以外では探索位置を右に進めればよく、先頭から探し直す必要はない。\n\n## 0・1・2頂点の区別\n\n標準形式はどの場合も空列になる。頂点数を省略した `prufer_decode([])` は2頂点と解釈する。頂点数を別に保存したくない場合は、末尾に最大の頂点番号を付ける拡張形式を使う。\n\n```python\nfrom library_codex.tree.PruferCode import prufer_decode, prufer_encode_extended, prufer_decode_extended\n\nassert prufer_decode([], n=0) == []\nassert prufer_decode([], n=1) == [[]]\nassert prufer_decode([]) == [[1], [0]]\nassert prufer_encode_extended([[]]) == [0]\nassert prufer_decode_extended([1]) == [[1], [0]]\nassert prufer_decode_extended([1, 1, 3]) == [[1], [0, 2, 3], [1], [1]]\n```\n\n- 拡張形式では、0頂点は `[]`、1頂点は `[0]`、2頂点は `[1]`。\n- 標準形式と拡張形式では同じ列の意味が違う。拡張形式の復号には必ず `prufer_decode_extended` を使う。",
+        "sourcePath": "library_codex/docs/articles/tree/PruferCode.md"
+      },
       "searchTerms": [
         "PruferCode",
         "Prufer Code",
         "library_codex.tree.PruferCode",
         "library codex tree Prufer Code",
         "tree/PruferCode.py",
-        "木"
+        "木",
+        "プリューファー列",
+        "Pruefer",
+        "木の全列挙",
+        "ラベル付き木"
       ],
       "complexity": "O(N)",
       "sourcePath": "library_codex/tree/PruferCode.py",
-      "inputFingerprint": "b796715fd3d0d2fdc40f4460f137adbe8500c3bb8afcdc22447462abc444e516",
+      "inputFingerprint": "cd92467bf59bfc8b830fe9565153b68863c5e4e5d49bc92b28c4d29646a3d1d9",
       "importCode": "from library_codex.tree.PruferCode import (\n    prufer_decode_edges,\n    prufer_decode,\n    prufer_encode,\n    prufer_encode_extended,\n    prufer_decode_extended,\n)",
-      "sourceCode": "def _parent_order(tree, root):\n    n = len(tree)\n    if not 0 <= root < n:\n        raise IndexError(\"root is out of range\")\n    parent = [-2] * n\n    parent[root] = -1\n    order = [root]\n    for vertex in order:\n        for other in tree[vertex]:\n            if other == parent[vertex]:\n                continue\n            if not 0 <= other < n or parent[other] != -2:\n                raise ValueError(\"graph must be a tree\")\n            parent[other] = vertex\n            order.append(other)\n    if len(order) != n:\n        raise ValueError(\"graph must be connected\")\n    return parent, order\n\n\ndef prufer_decode_edges(code, n=None):\n    code = list(code)\n    if n is None:\n        n = len(code) + 2\n    assert n >= 0 and len(code) == max(0, n - 2)\n    assert all(0 <= vertex < n for vertex in code)\n    if n <= 1:\n        return []\n    degree = [1] * n\n    for vertex in code:\n        degree[vertex] += 1\n    extended = code + [n - 1]\n    pointer = 0\n    leaf = -1\n    edges = []\n    for vertex in extended:\n        if leaf == -1:\n            while degree[pointer] != 1:\n                pointer += 1\n            leaf = pointer\n        edges.append((leaf, vertex))\n        degree[leaf] -= 1\n        degree[vertex] -= 1\n        if vertex < pointer and degree[vertex] == 1:\n            leaf = vertex\n        else:\n            leaf = -1\n    return edges\n\n\ndef prufer_decode(code, n=None):\n    if n is None:\n        code = list(code)\n        n = len(code) + 2\n    else:\n        code = list(code)\n    tree = [[] for _ in range(n)]\n    for u, v in prufer_decode_edges(code, n):\n        tree[u].append(v)\n        tree[v].append(u)\n    return tree\n\n\ndef prufer_encode(tree):\n    n = len(tree)\n    if n <= 1:\n        if n == 1 and tree[0]:\n            raise ValueError(\"the graph must be a tree\")\n        return []\n    parent, _ = _parent_order(tree, n - 1)\n    degree = list(map(len, tree))\n    pointer = 0\n    leaf = -1\n    code = []\n    for _ in range(n - 2):\n        if leaf == -1:\n            while degree[pointer] != 1:\n                pointer += 1\n            leaf = pointer\n        vertex = parent[leaf]\n        code.append(vertex)\n        degree[leaf] -= 1\n        degree[vertex] -= 1\n        if vertex < pointer and degree[vertex] == 1:\n            leaf = vertex\n        else:\n            leaf = -1\n    return code\n\n\ndef prufer_encode_extended(tree):\n    n = len(tree)\n    if n == 0:\n        return []\n    return prufer_encode(tree) + [n - 1]\n\n\ndef prufer_decode_extended(code):\n    code = list(code)\n    if not code:\n        return []\n    if code == [0]:\n        return [[]]\n    n = len(code) + 1\n    assert code[-1] == n - 1\n    return prufer_decode(code[:-1], n)\n\n\nencode_prufer = prufer_encode\ndecode_prufer = prufer_decode\n",
-      "standaloneCode": "def _parent_order(tree, root):\n    n = len(tree)\n    if not 0 <= root < n:\n        raise IndexError(\"root is out of range\")\n    parent = [-2] * n\n    parent[root] = -1\n    order = [root]\n    for vertex in order:\n        for other in tree[vertex]:\n            if other == parent[vertex]:\n                continue\n            if not 0 <= other < n or parent[other] != -2:\n                raise ValueError(\"graph must be a tree\")\n            parent[other] = vertex\n            order.append(other)\n    if len(order) != n:\n        raise ValueError(\"graph must be connected\")\n    return parent, order\n\n\ndef prufer_decode_edges(code, n=None):\n    code = list(code)\n    if n is None:\n        n = len(code) + 2\n    assert n >= 0 and len(code) == max(0, n - 2)\n    assert all(0 <= vertex < n for vertex in code)\n    if n <= 1:\n        return []\n    degree = [1] * n\n    for vertex in code:\n        degree[vertex] += 1\n    extended = code + [n - 1]\n    pointer = 0\n    leaf = -1\n    edges = []\n    for vertex in extended:\n        if leaf == -1:\n            while degree[pointer] != 1:\n                pointer += 1\n            leaf = pointer\n        edges.append((leaf, vertex))\n        degree[leaf] -= 1\n        degree[vertex] -= 1\n        if vertex < pointer and degree[vertex] == 1:\n            leaf = vertex\n        else:\n            leaf = -1\n    return edges\n\n\ndef prufer_decode(code, n=None):\n    if n is None:\n        code = list(code)\n        n = len(code) + 2\n    else:\n        code = list(code)\n    tree = [[] for _ in range(n)]\n    for u, v in prufer_decode_edges(code, n):\n        tree[u].append(v)\n        tree[v].append(u)\n    return tree\n\n\ndef prufer_encode(tree):\n    n = len(tree)\n    if n <= 1:\n        if n == 1 and tree[0]:\n            raise ValueError(\"the graph must be a tree\")\n        return []\n    parent, _ = _parent_order(tree, n - 1)\n    degree = list(map(len, tree))\n    pointer = 0\n    leaf = -1\n    code = []\n    for _ in range(n - 2):\n        if leaf == -1:\n            while degree[pointer] != 1:\n                pointer += 1\n            leaf = pointer\n        vertex = parent[leaf]\n        code.append(vertex)\n        degree[leaf] -= 1\n        degree[vertex] -= 1\n        if vertex < pointer and degree[vertex] == 1:\n            leaf = vertex\n        else:\n            leaf = -1\n    return code\n\n\ndef prufer_encode_extended(tree):\n    n = len(tree)\n    if n == 0:\n        return []\n    return prufer_encode(tree) + [n - 1]\n\n\ndef prufer_decode_extended(code):\n    code = list(code)\n    if not code:\n        return []\n    if code == [0]:\n        return [[]]\n    n = len(code) + 1\n    assert code[-1] == n - 1\n    return prufer_decode(code[:-1], n)\n\n\nencode_prufer = prufer_encode\ndecode_prufer = prufer_decode\n",
+      "sourceCode": "def _parent_order(tree, root):\n    n = len(tree)\n    if not 0 <= root < n:\n        raise IndexError(\"root is out of range\")\n    parent = [-2] * n\n    parent[root] = -1\n    order = [root]\n    for vertex in order:\n        for other in tree[vertex]:\n            if other == parent[vertex]:\n                continue\n            if not 0 <= other < n or parent[other] != -2:\n                raise ValueError(\"graph must be a tree\")\n            parent[other] = vertex\n            order.append(other)\n    if len(order) != n:\n        raise ValueError(\"graph must be connected\")\n    return parent, order\n\n\ndef _decode(code, n, adjacency):\n    if not isinstance(code, (list, tuple)):\n        code = list(code)\n    if n is None:\n        n = len(code) + 2\n    assert n >= 0 and len(code) == max(0, n - 2)\n    if n <= 1:\n        return [[]] if n and adjacency else []\n    degree = [1] * n\n    for vertex in code:\n        assert 0 <= vertex < n\n        degree[vertex] += 1\n    result = [[] for _ in range(n)] if adjacency else []\n    pointer = leaf = degree.index(1)\n    for vertex in code:\n        if adjacency:\n            result[leaf].append(vertex)\n            result[vertex].append(leaf)\n        else:\n            result.append((leaf, vertex))\n        degree[vertex] -= 1\n        if vertex < pointer and degree[vertex] == 1:\n            leaf = vertex\n        else:\n            pointer = leaf = degree.index(1, pointer + 1)\n    if adjacency:\n        result[leaf].append(n - 1)\n        result[n - 1].append(leaf)\n    else:\n        result.append((leaf, n - 1))\n    return result\n\n\ndef prufer_decode_edges(code, n=None):\n    return _decode(code, n, False)\n\n\ndef prufer_decode(code, n=None):\n    return _decode(code, n, True)\n\n\ndef prufer_encode(tree):\n    n = len(tree)\n    if n <= 1:\n        if n == 1 and tree[0]:\n            raise ValueError(\"the graph must be a tree\")\n        return []\n    parent, _ = _parent_order(tree, n - 1)\n    degree = list(map(len, tree))\n    pointer = 0\n    leaf = -1\n    code = []\n    for _ in range(n - 2):\n        if leaf == -1:\n            while degree[pointer] != 1:\n                pointer += 1\n            leaf = pointer\n        vertex = parent[leaf]\n        code.append(vertex)\n        degree[leaf] -= 1\n        degree[vertex] -= 1\n        if vertex < pointer and degree[vertex] == 1:\n            leaf = vertex\n        else:\n            leaf = -1\n    return code\n\n\ndef prufer_encode_extended(tree):\n    n = len(tree)\n    if n == 0:\n        return []\n    return prufer_encode(tree) + [n - 1]\n\n\ndef prufer_decode_extended(code):\n    code = list(code)\n    if not code:\n        return []\n    if code == [0]:\n        return [[]]\n    n = len(code) + 1\n    last = code.pop()\n    assert last == n - 1\n    return prufer_decode(code, n)\n\n\nencode_prufer = prufer_encode\ndecode_prufer = prufer_decode\n",
+      "standaloneCode": "def _parent_order(tree, root):\n    n = len(tree)\n    if not 0 <= root < n:\n        raise IndexError(\"root is out of range\")\n    parent = [-2] * n\n    parent[root] = -1\n    order = [root]\n    for vertex in order:\n        for other in tree[vertex]:\n            if other == parent[vertex]:\n                continue\n            if not 0 <= other < n or parent[other] != -2:\n                raise ValueError(\"graph must be a tree\")\n            parent[other] = vertex\n            order.append(other)\n    if len(order) != n:\n        raise ValueError(\"graph must be connected\")\n    return parent, order\n\n\ndef _decode(code, n, adjacency):\n    if not isinstance(code, (list, tuple)):\n        code = list(code)\n    if n is None:\n        n = len(code) + 2\n    assert n >= 0 and len(code) == max(0, n - 2)\n    if n <= 1:\n        return [[]] if n and adjacency else []\n    degree = [1] * n\n    for vertex in code:\n        assert 0 <= vertex < n\n        degree[vertex] += 1\n    result = [[] for _ in range(n)] if adjacency else []\n    pointer = leaf = degree.index(1)\n    for vertex in code:\n        if adjacency:\n            result[leaf].append(vertex)\n            result[vertex].append(leaf)\n        else:\n            result.append((leaf, vertex))\n        degree[vertex] -= 1\n        if vertex < pointer and degree[vertex] == 1:\n            leaf = vertex\n        else:\n            pointer = leaf = degree.index(1, pointer + 1)\n    if adjacency:\n        result[leaf].append(n - 1)\n        result[n - 1].append(leaf)\n    else:\n        result.append((leaf, n - 1))\n    return result\n\n\ndef prufer_decode_edges(code, n=None):\n    return _decode(code, n, False)\n\n\ndef prufer_decode(code, n=None):\n    return _decode(code, n, True)\n\n\ndef prufer_encode(tree):\n    n = len(tree)\n    if n <= 1:\n        if n == 1 and tree[0]:\n            raise ValueError(\"the graph must be a tree\")\n        return []\n    parent, _ = _parent_order(tree, n - 1)\n    degree = list(map(len, tree))\n    pointer = 0\n    leaf = -1\n    code = []\n    for _ in range(n - 2):\n        if leaf == -1:\n            while degree[pointer] != 1:\n                pointer += 1\n            leaf = pointer\n        vertex = parent[leaf]\n        code.append(vertex)\n        degree[leaf] -= 1\n        degree[vertex] -= 1\n        if vertex < pointer and degree[vertex] == 1:\n            leaf = vertex\n        else:\n            leaf = -1\n    return code\n\n\ndef prufer_encode_extended(tree):\n    n = len(tree)\n    if n == 0:\n        return []\n    return prufer_encode(tree) + [n - 1]\n\n\ndef prufer_decode_extended(code):\n    code = list(code)\n    if not code:\n        return []\n    if code == [0]:\n        return [[]]\n    n = len(code) + 1\n    last = code.pop()\n    assert last == n - 1\n    return prufer_decode(code, n)\n\n\nencode_prufer = prufer_encode\ndecode_prufer = prufer_decode\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 5,
@@ -63085,129 +63118,129 @@
           "name": "prufer_decode_edges",
           "kind": "function",
           "signature": "prufer_decode_edges(code, n=None)",
-          "summary": "prufer decode edgesを求める。",
-          "description": "prufer decode edgesを求める。",
+          "summary": "Prüfer 列から木を復元して、無向辺を1本ずつ返す。",
+          "description": "Prüfer 列から木を復元して、無向辺を1本ずつ返す。",
           "searchTerms": [
             "prufer_decode_edges",
             "prufer decode edges",
             "prufer_decode_edges(code, n=None)"
           ],
-          "arguments": "code: 符号列・Prüfer列 · n: 要素数・頂点数・次数。省略時: None",
+          "arguments": "code: 頂点番号を並べた長さ N−2 の列。番号の重複可。2頂点以下は空列。 · n: 頂点数 N。省略時は列の長さに2を足す。空列で0・1頂点を表すときは指定する。",
           "argumentDetails": [
             {
               "name": "code",
-              "description": "符号列・Prüfer列"
+              "description": "頂点番号を並べた長さ N−2 の列。番号の重複可。2頂点以下は空列。"
             },
             {
               "name": "n",
-              "description": "要素数・頂点数・次数。省略時は None"
+              "description": "頂点数 N。省略時は列の長さに2を足す。空列で0・1頂点を表すときは指定する。"
             }
           ],
-          "returns": "list[object] — 用途欄に示した結果を1要素ずつ並べた列 / list[オブジェクト] — 辺のlist",
-          "returnFormat": "list[object]",
-          "returnDescription": "用途欄に示した結果を1要素ずつ並べた列 / list[オブジェクト] — 辺のlist",
-          "complexity": "O(N)",
-          "sourceLine": 21
+          "returns": "list[tuple[int, int]] — 葉を外す順に (葉, 隣の頂点) を並べ、最後に残った2頂点の辺を加えた N−1 本のリスト。1頂点以下では []。",
+          "returnFormat": "list[tuple[int, int]]",
+          "returnDescription": "葉を外す順に (葉, 隣の頂点) を並べ、最後に残った2頂点の辺を加えた N−1 本のリスト。1頂点以下では []。",
+          "complexity": "O(N) 時間・空間（Nは頂点数）",
+          "sourceLine": 54
         },
         {
           "name": "prufer_decode",
           "kind": "function",
           "signature": "prufer_decode(code, n=None)",
-          "summary": "prufer decodeを求める。",
-          "description": "prufer decodeを求める。",
+          "summary": "Prüfer 列から木の隣接リストを復元する。",
+          "description": "Prüfer 列から木の隣接リストを復元する。",
           "searchTerms": [
             "prufer_decode",
             "prufer decode",
             "prufer_decode(code, n=None)"
           ],
-          "arguments": "code: 符号列・Prüfer列 · n: 要素数・頂点数・次数。省略時: None",
+          "arguments": "code: 頂点番号を並べた長さ N−2 の列。番号の重複可。2頂点以下は空列。 · n: 頂点数 N。省略時は列の長さに2を足す。空列で0・1頂点を表すときは指定する。",
           "argumentDetails": [
             {
               "name": "code",
-              "description": "符号列・Prüfer列"
+              "description": "頂点番号を並べた長さ N−2 の列。番号の重複可。2頂点以下は空列。"
             },
             {
               "name": "n",
-              "description": "要素数・頂点数・次数。省略時は None"
+              "description": "頂点数 N。省略時は列の長さに2を足す。空列で0・1頂点を表すときは指定する。"
             }
           ],
-          "returns": "list[object] — 用途欄に示した結果を1要素ずつ並べた列",
-          "returnFormat": "list[object]",
-          "returnDescription": "用途欄に示した結果を1要素ずつ並べた列",
-          "complexity": "O(N)",
-          "sourceLine": 51
+          "returns": "list[list[int]] — 長さ N の隣接リスト。tree[v] は頂点 v と辺で結ばれた頂点の一覧で、昇順とは限らない。0頂点では []、1頂点では [[]]。",
+          "returnFormat": "list[list[int]]",
+          "returnDescription": "長さ N の隣接リスト。tree[v] は頂点 v と辺で結ばれた頂点の一覧で、昇順とは限らない。0頂点では []、1頂点では [[]]。",
+          "complexity": "O(N) 時間・空間（Nは頂点数）",
+          "sourceLine": 58
         },
         {
           "name": "prufer_encode",
           "kind": "function",
           "signature": "prufer_encode(tree)",
-          "summary": "prufer encodeを求める。",
-          "description": "prufer encodeを求める。",
+          "summary": "番号が最小の葉を繰り返し取り除き、その隣の頂点を記録する。",
+          "description": "番号が最小の葉を繰り返し取り除き、その隣の頂点を記録する。",
           "searchTerms": [
             "prufer_encode",
             "prufer encode",
             "prufer_encode(tree)"
           ],
-          "arguments": "tree: 木の隣接list",
+          "arguments": "tree: 無向木の隣接リスト。各辺を両方向に1回ずつ入れる。隣接頂点の順序は任意。",
           "argumentDetails": [
             {
               "name": "tree",
-              "description": "木の隣接リスト"
+              "description": "無向木の隣接リスト。各辺を両方向に1回ずつ入れる。隣接頂点の順序は任意。"
             }
           ],
-          "returns": "list[object] — 用途欄に示した結果を1要素ずつ並べた列",
-          "returnFormat": "list[object]",
-          "returnDescription": "用途欄に示した結果を1要素ずつ並べた列",
-          "complexity": "O(N)",
-          "sourceLine": 64
+          "returns": "list[int] — 葉を取り除いた順に、隣の頂点番号を並べた長さ N−2 の列。2頂点以下は []。",
+          "returnFormat": "list[int]",
+          "returnDescription": "葉を取り除いた順に、隣の頂点番号を並べた長さ N−2 の列。2頂点以下は []。",
+          "complexity": "O(N) 時間・空間（Nは頂点数）",
+          "sourceLine": 62
         },
         {
           "name": "prufer_encode_extended",
           "kind": "function",
           "signature": "prufer_encode_extended(tree)",
-          "summary": "prufer encode extendedを求める。",
-          "description": "prufer encode extendedを求める。",
+          "summary": "頂点数が2以下でも区別できるように、標準の Prüfer 列に末尾の番号を加える。",
+          "description": "頂点数が2以下でも区別できるように、標準の Prüfer 列に末尾の番号を加える。",
           "searchTerms": [
             "prufer_encode_extended",
             "prufer encode extended",
             "prufer_encode_extended(tree)"
           ],
-          "arguments": "tree: 木の隣接list",
+          "arguments": "tree: 各辺を両方向に1回ずつ入れた無向木の隣接リスト。",
           "argumentDetails": [
             {
               "name": "tree",
-              "description": "木の隣接リスト"
+              "description": "各辺を両方向に1回ずつ入れた無向木の隣接リスト。"
             }
           ],
-          "returns": "list[int] — 通常のPruefer列の末尾へroot n-1を加えた長さn-1の列。",
+          "returns": "list[int] — 標準の列の末尾に最大の頂点番号 N−1 を加えた列。0・1・2頂点では順に []、[0]、[1]。",
           "returnFormat": "list[int]",
-          "returnDescription": "通常のPruefer列の末尾へroot n-1を加えた長さn-1の列。",
-          "complexity": "O(N)",
-          "sourceLine": 91
+          "returnDescription": "標準の列の末尾に最大の頂点番号 N−1 を加えた列。0・1・2頂点では順に []、[0]、[1]。",
+          "complexity": "O(N) 時間・空間（Nは頂点数）",
+          "sourceLine": 89
         },
         {
           "name": "prufer_decode_extended",
           "kind": "function",
           "signature": "prufer_decode_extended(code)",
-          "summary": "prufer decode extendedを求める。",
-          "description": "prufer decode extendedを求める。",
+          "summary": "末尾に最大の頂点番号を加えた拡張形式から木を復元する。",
+          "description": "末尾に最大の頂点番号を加えた拡張形式から木を復元する。",
           "searchTerms": [
             "prufer_decode_extended",
             "prufer decode extended",
             "prufer_decode_extended(code)"
           ],
-          "arguments": "code: 符号列・Prüfer列",
+          "arguments": "code: prufer_encode_extended と同じ形式。標準の列に N−1 を付ける。0頂点は空列。",
           "argumentDetails": [
             {
               "name": "code",
-              "description": "符号列・Prüfer列"
+              "description": "prufer_encode_extended と同じ形式。標準の列に N−1 を付ける。0頂点は空列。"
             }
           ],
-          "returns": "list[object] — 用途欄に示した結果を1要素ずつ並べた列 / prufer_decode(code[:-1], n)",
-          "returnFormat": "list[object]",
-          "returnDescription": "用途欄に示した結果を1要素ずつ並べた列 / prufer_decode(code[:-1], n)",
-          "complexity": "O(N)",
-          "sourceLine": 98
+          "returns": "list[list[int]] — 長さ N の隣接リスト。tree[v] に v と辺で結ばれた頂点を並べる。[] は0頂点、[0] は1頂点の木に戻る。",
+          "returnFormat": "list[list[int]]",
+          "returnDescription": "長さ N の隣接リスト。tree[v] に v と辺で結ばれた頂点を並べる。[] は0頂点、[0] は1頂点の木に戻る。",
+          "complexity": "O(N) 時間・空間（Nは頂点数）",
+          "sourceLine": 96
         }
       ],
       "classes": []

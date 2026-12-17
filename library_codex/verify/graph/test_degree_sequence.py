@@ -11,6 +11,7 @@ from library_codex.graph.DegreeSequence import (
     is_graphical,
     realize,
     realize_bipartite,
+    realize_tree,
 )
 from library_codex.tools.build_library_catalog import build_standalone_code
 
@@ -65,6 +66,88 @@ def test_simple_boundaries_and_iterators():
     assert is_graphical(degrees=iter([1, 0, 1]))
     edges = realize(degrees=iter([1, 0, 1]))
     assert len(edges) == 1 and set(edges[0]) == {0, 2}
+
+
+def _tree_diameter(n, edges):
+    graph = [[] for _ in range(n)]
+    for u, v in edges:
+        graph[u].append(v)
+        graph[v].append(u)
+    start = 0
+    for _ in range(2):
+        dist = [-1] * n
+        dist[start] = 0
+        queue = [start]
+        for u in queue:
+            for v in graph[u]:
+                if dist[v] == -1:
+                    dist[v] = dist[u] + 1
+                    queue.append(v)
+        if len(queue) != n:
+            return None
+        start = queue[-1]
+    return dist[start]
+
+
+def _check_tree(degrees, diameter):
+    original = list(degrees)
+    edges = realize_tree(degrees=degrees)
+    assert list(degrees) == original
+    if diameter is None:
+        assert edges is None
+        return
+    n = len(original)
+    assert isinstance(edges, list) and len(edges) == n - 1
+    actual = [0] * n
+    for edge in edges:
+        assert isinstance(edge, tuple)
+        u, v = edge
+        assert 0 <= u < n and 0 <= v < n and u != v
+        actual[u] += 1
+        actual[v] += 1
+    assert actual == original
+    assert _tree_diameter(n, edges) == diameter
+
+
+def test_tree_matches_maximum_diameter_of_all_small_labeled_trees():
+    for n in range(1, 7):
+        best = {}
+        for edges in combinations(combinations(range(n), 2), n - 1):
+            diameter = _tree_diameter(n, edges)
+            if diameter is None:
+                continue
+            degrees = [0] * n
+            for u, v in edges:
+                degrees[u] += 1
+                degrees[v] += 1
+            key = tuple(degrees)
+            best[key] = max(best.get(key, -1), diameter)
+        for degrees in product(range(n), repeat=n):
+            _check_tree(degrees, best.get(degrees))
+
+
+def test_tree_random_degree_sequences_and_invalid_sums():
+    rng = Random(13027)
+    for _ in range(150):
+        n = rng.randint(2, 300)
+        degrees = [1] * n
+        for _ in range(n - 2):
+            degrees[rng.randrange(n)] += 1
+        _check_tree(degrees, 1 + sum(d > 1 for d in degrees))
+        degrees[rng.randrange(n)] += 1
+        _check_tree(degrees, None)
+
+
+def test_tree_boundaries_iterators_and_long_path():
+    for degrees in ([], [1], [0, 2, 2, 2], [-1, 3, 2, 2], [10**100, 1]):
+        _check_tree(degrees, None)
+    _check_tree([0], 0)
+    _check_tree([1, 1], 1)
+    _check_tree([3, 2, 2, 2, 1, 1, 1], 5)
+    _check_tree([1] * 10000 + [10000], 2)
+    _check_tree([1] + [2] * 10000 + [1], 10001)
+    edges = realize_tree(iter([1, 3, 1, 1]))
+    assert {tuple(sorted(edge)) for edge in edges} == {(0, 1), (1, 2), (1, 3)}
 
 
 def _check_bipartite(left, right, expected):
@@ -132,6 +215,7 @@ def test_article_catalog_and_standalone(tmp_path):
     article = (root / "docs/articles/graph/DegreeSequence.md").read_text(encoding="utf-8")
     example = "\n".join(re.findall(r"```python\n(.*?)```", article, re.S))
     assert "realize_bipartite" in example and "realize(" in example
+    assert "realize_tree(" in example
     exec(example, {})
     source, dependencies = build_standalone_code(root / "graph/DegreeSequence.py", root)
     assert dependencies == []
@@ -140,6 +224,8 @@ def test_article_catalog_and_standalone(tmp_path):
     assert item["standaloneCode"] == source
     methods = {f["name"]: f for f in item["functions"]}
     assert methods["realize"]["complexity"].startswith("O(N + M)")
+    assert methods["realize_tree"]["complexity"].startswith("O(N)")
+    assert "None" in methods["realize_tree"]["returnDescription"]
     assert "None" in methods["realize_bipartite"]["returnDescription"]
     assert methods["is_bigraphical"]["returnFormat"] == "bool"
     script = tmp_path / "main.py"
