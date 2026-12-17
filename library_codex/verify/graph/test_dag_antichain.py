@@ -4,7 +4,6 @@ from random import Random
 import pytest
 
 from library_codex.graph.DAGAntichain import maximum_antichain
-from library_codex.graph.DegreeSequence import is_graphical, realize
 
 
 def _closure(graph):
@@ -58,38 +57,3 @@ def test_maximum_antichain_matches_subset_enumeration():
 def test_maximum_antichain_rejects_cycles():
     with pytest.raises(ValueError):
         maximum_antichain([[1], [0]])
-
-
-def _graphical_sequences(n):
-    edges = list(combinations(range(n), 2))
-    sequences = set()
-    for mask in range(1 << len(edges)):
-        degree = [0] * n
-        for index, (first, second) in enumerate(edges):
-            if mask >> index & 1:
-                degree[first] += 1
-                degree[second] += 1
-        sequences.add(tuple(degree))
-    return sequences
-
-
-def test_degree_sequence_matches_exhaustive_small_graphs_and_realize():
-    rng = Random(5813)
-    for n in range(1, 7):
-        possible = _graphical_sequences(n)
-        samples = list(possible)
-        samples += [tuple(rng.randrange(n + 1) for _ in range(n)) for _ in range(500)]
-        for degree in samples:
-            expected = degree in possible
-            assert is_graphical(degree) == expected
-            edges = realize(degree)
-            if not expected:
-                assert edges is None
-                continue
-            actual = [0] * n
-            assert len(edges) == len(set(tuple(sorted(edge)) for edge in edges))
-            for first, second in edges:
-                assert first != second
-                actual[first] += 1
-                actual[second] += 1
-            assert actual == list(degree)

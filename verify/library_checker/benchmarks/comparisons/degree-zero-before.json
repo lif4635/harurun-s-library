@@ -1,0 +1,141 @@
+{
+  "baseline": "85e93581c04eccef98982b0d371e86ae46377605",
+  "command": [
+    "/usr/bin/pypy3",
+    "library_codex/benchmarks/compare_degree_sequence.py",
+    "--repeat",
+    "5",
+    "--case",
+    "zero",
+    "--output",
+    "../../outputs/degree-zero-before.json"
+  ],
+  "seed": 261217,
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "python": "3.11.11 (7.3.19+dfsg-1~ppa1~ubuntu24.04, Feb 26 2025, 21:45:06)\n[PyPy 7.3.19 with GCC 13.3.0]",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "scriptSha256": "d529c2fd3e57f0ed3cd6adbd117717c00466fb96bee4edc750c50cfbffd35a9a",
+  "sources": {
+    "old": "\"\"\"次数列が単純無向グラフとして実現可能か判定し、辺を構成する。\"\"\"\n\nimport heapq\n\n\ndef is_graphical(degrees):\n    \"\"\"degreesを次数列にもつ単純無向グラフが存在するか返す。\"\"\"\n    degree = list(degrees)\n    n = len(degree)\n    counts = [0] * n\n    total_degree = 0\n    for value in degree:\n        if value < 0 or value >= n:\n            return False\n        counts[value] += 1\n        total_degree += value\n    if total_degree & 1:\n        return False\n    degree = []\n    for value in range(n - 1, -1, -1):\n        degree.extend([value] * counts[value])\n    prefix = [0] * (n + 1)\n    for index, value in enumerate(degree):\n        prefix[index + 1] = prefix[index] + value\n\n    boundary = 0\n    total = prefix[n]\n    for size in range(n, 0, -1):\n        while boundary < n and degree[boundary] >= size:\n            boundary += 1\n        if boundary < size:\n            right = size * (size - 1) + total - prefix[size]\n        else:\n            right = (\n                size * (size - 1)\n                + (boundary - size) * size\n                + total - prefix[boundary]\n            )\n        if prefix[size] > right:\n            return False\n    return True\n\n\ndef realize(degrees):\n    \"\"\"degreesを実現する単純無向グラフの辺listを返す。\"\"\"\n    degree = list(degrees)\n    if not is_graphical(degree):\n        return None\n    heap = [(-value, vertex) for vertex, value in enumerate(degree) if value]\n    heapq.heapify(heap)\n    edges = []\n    while heap:\n        negative, vertex = heapq.heappop(heap)\n        need = -negative\n        selected = []\n        if need > len(heap):\n            return None\n        for _ in range(need):\n            other_negative, other = heapq.heappop(heap)\n            edges.append((vertex, other))\n            other_negative += 1\n            if other_negative:\n                selected.append((other_negative, other))\n        for entry in selected:\n            heapq.heappush(heap, entry)\n    return edges\n",
+    "new": "\"\"\"指定した次数を満たす単純無向グラフや二部グラフの存在を判定し、辺を構成する。\"\"\"\n\n\ndef is_graphical(degrees):\n    \"\"\"degreesを次数列にもつ単純無向グラフが存在するか返す。\"\"\"\n    return _simple_counts(list(degrees)) is not None\n\n\ndef realize(degrees):\n    \"\"\"degreesを実現する単純無向グラフの辺listを返す。\"\"\"\n    degree = list(degrees)\n    counts = _simple_counts(degree)\n    if counts is None:\n        return None\n    return _edges(degree, counts, None)\n\n\ndef is_bigraphical(left, right):\n    \"\"\"左右の次数を同時に満たす単純二部グラフが存在するか返す。\"\"\"\n    return _bipartite_counts(list(left), list(right)) is not None\n\n\ndef realize_bipartite(left, right):\n    \"\"\"指定した行和と列和を持つ0–1行列で、1になる位置を辺として返す。\"\"\"\n    left = list(left)\n    right = list(right)\n    counts = _bipartite_counts(left, right)\n    if counts is None:\n        return None\n    return _edges(right, counts, left)\n\n\ndef _counts(degrees, size):\n    counts = [0] * size\n    for d in degrees:\n        if d < 0 or d >= size:\n            return None\n        counts[d] += 1\n    return counts\n\n\ndef _simple_counts(degrees):\n    n = len(degrees)\n    counts = _counts(degrees, n)\n    if counts is None or sum(degrees) & 1:\n        return None\n    return _feasible_counts(counts, counts, n, True)\n\n\ndef _bipartite_counts(left, right):\n    if sum(left) != sum(right):\n        return None\n    rows = _counts(left, len(right) + 1)\n    cols = _counts(right, len(left) + 1)\n    if rows is None or cols is None:\n        return None\n    return _feasible_counts(rows, cols, len(right), False)\n\n\ndef _feasible_counts(rows, cols, active, simple):\n    d = len(rows)\n    remaining = demand = supply = 0\n    for k in range(1, len(cols)):\n        active -= cols[k - 1]\n        if active < (k if simple else 1):\n            break\n        while not remaining:\n            d -= 1\n            remaining = rows[d]\n        remaining -= 1\n        demand += d\n        supply += active - simple\n        if demand > supply:\n            return None\n    return cols\n\n\ndef _edges(degree, first, left):\n    top = len(degree)\n    for d in range(1, len(first)):\n        first[d] += first[d - 1]\n    order = [0] * top\n    for v, d in enumerate(degree):\n        first[d] -= 1\n        order[first[d]] = v\n    edges = []\n    for i in range(top if left is None else len(left)):\n        if left is None:\n            top -= 1\n            u = order[top]\n            need = degree[u]\n            if not need:\n                break\n        else:\n            u = i\n            need = left[i]\n        for j in range(top - need, top):\n            d = degree[order[j]]\n            p = first[d]\n            v = order[p]\n            first[d] = p + 1\n            degree[v] = d - 1\n            edges.append((u, v))\n    return edges\n"
+  },
+  "sha256": {
+    "old": "5a83ab683b87b1cc2721447ec6e967d283072cba88b2faf62231d16ba97c8238",
+    "new": "a1931be1198a22ee758fbdb8de98e968abd301c78aada9cc3304bcab2fad733e"
+  },
+  "cases": {
+    "zero": {
+      "n": 30000,
+      "m": 500000,
+      "degree": 0,
+      "order": [
+        "new",
+        "heap",
+        "new",
+        "heap",
+        "heap",
+        "new",
+        "new",
+        "heap",
+        "new",
+        "heap"
+      ],
+      "runs": {
+        "heap": [
+          {
+            "seconds": 0.0048643310000073825,
+            "peakKiB": 96280,
+            "inputSha256": "c6dbcd5d3c2e49de36945fb08e230c31f65d24ae997ccc9cfd27f1e4e87a4d89",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "loops": 1,
+            "verified": true
+          },
+          {
+            "seconds": 0.004595736999988276,
+            "peakKiB": 96412,
+            "inputSha256": "c6dbcd5d3c2e49de36945fb08e230c31f65d24ae997ccc9cfd27f1e4e87a4d89",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "loops": 1,
+            "verified": true
+          },
+          {
+            "seconds": 0.004719207999997366,
+            "peakKiB": 96464,
+            "inputSha256": "c6dbcd5d3c2e49de36945fb08e230c31f65d24ae997ccc9cfd27f1e4e87a4d89",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "loops": 1,
+            "verified": true
+          },
+          {
+            "seconds": 0.00613990399999409,
+            "peakKiB": 96348,
+            "inputSha256": "c6dbcd5d3c2e49de36945fb08e230c31f65d24ae997ccc9cfd27f1e4e87a4d89",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "loops": 1,
+            "verified": true
+          },
+          {
+            "seconds": 0.004830605999998738,
+            "peakKiB": 96372,
+            "inputSha256": "c6dbcd5d3c2e49de36945fb08e230c31f65d24ae997ccc9cfd27f1e4e87a4d89",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "loops": 1,
+            "verified": true
+          }
+        ],
+        "new": [
+          {
+            "seconds": 0.016605163999997785,
+            "peakKiB": 102988,
+            "inputSha256": "c6dbcd5d3c2e49de36945fb08e230c31f65d24ae997ccc9cfd27f1e4e87a4d89",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "loops": 1,
+            "verified": true
+          },
+          {
+            "seconds": 0.016183503000007704,
+            "peakKiB": 103000,
+            "inputSha256": "c6dbcd5d3c2e49de36945fb08e230c31f65d24ae997ccc9cfd27f1e4e87a4d89",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "loops": 1,
+            "verified": true
+          },
+          {
+            "seconds": 0.019483953999994696,
+            "peakKiB": 103008,
+            "inputSha256": "c6dbcd5d3c2e49de36945fb08e230c31f65d24ae997ccc9cfd27f1e4e87a4d89",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "loops": 1,
+            "verified": true
+          },
+          {
+            "seconds": 0.01841078799999707,
+            "peakKiB": 103132,
+            "inputSha256": "c6dbcd5d3c2e49de36945fb08e230c31f65d24ae997ccc9cfd27f1e4e87a4d89",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "loops": 1,
+            "verified": true
+          },
+          {
+            "seconds": 0.01594645599999467,
+            "peakKiB": 103208,
+            "inputSha256": "c6dbcd5d3c2e49de36945fb08e230c31f65d24ae997ccc9cfd27f1e4e87a4d89",
+            "outputSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+            "loops": 1,
+            "verified": true
+          }
+        ]
+      },
+      "medians": {
+        "heap": {
+          "seconds": 0.004830605999998738,
+          "peakKiB": 96372
+        },
+        "new": {
+          "seconds": 0.016605163999997785,
+          "peakKiB": 103008
+        }
+      }
+    }
+  }
+}

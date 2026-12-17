@@ -5,6 +5,7 @@
 以下は測定時点の記録。比較には各文書の入力、実行環境、source revisionを使い、現在の実装の速度と混同しない。
 
 - [差分検査の対象選択](CHECK_PLANNING_BENCHMARK.md)
+- [次数列の判定・単純無向グラフと二部グラフの構築](DEGREE_SEQUENCE_BENCHMARK.md)
 - [部分木の区間・LCAと経路の共通部分・区間辺の構築と最短路](TREE_INDEX_BENCHMARK.md)
 - [LIS・重み付き LIS・XOR の境界探索・対称性のある彩色](LIS_XOR_POLYA_BENCHMARK.md)
 - [module追加・削除時のcatalog生成](CATALOG_INCREMENTAL_BENCHMARK.md)

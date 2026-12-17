@@ -9,6 +9,18 @@
 
 ## 分野別の比較
 
+### 次数列と0–1行列の構築
+
+2026-12-17に [qandori の索引](https://qandori.github.io/cp-library/) と [参照版 34d6514 の CC0-1.0](https://github.com/qandori/cp-library/blob/34d651419641262a381a249de1cee68f81988aed/LICENSE) を確認。[DegreeSequence](../graph/DegreeSequence.py) の判定と構築で次数の度数表を共有する。旧 `library` に対応する公開関数は見つからなかった。[PyPy 比較](DEGREE_SEQUENCE_BENCHMARK.md)
+
+- [construction/havel_hakimi.hpp](https://github.com/qandori/cp-library/blob/34d651419641262a381a249de1cee68f81988aed/construction/havel_hakimi.hpp) は次数ごとの連結リストから頂点を抜き、選んだ組を再走査して戻す。こちらは既存の `is_graphical` で使う Erdős–Gallai の条件を先に検査し、不可能なら辺を作らない。次数順の配列で、同次数の先頭から選ぶことで再挿入を省いた。構築は `O(N + M)`。辺の組合せと順序は旧ヒープ版と異なり得る。
+- [construction/gale_ryser.hpp](https://github.com/qandori/cp-library/blob/34d651419641262a381a249de1cee68f81988aed/construction/gale_ryser.hpp) は行全体を確保し、残り列和の順序を回転で保つ。こちらは左右合計と Gale–Ryser の条件で `O(L + R)` 判定し、同じ次数順の配列で1の位置だけを `O(L + R + M)` で構築。左右の番号は独立。行列を常に作る案は疎な入力で領域が大きく採用しない。
+- [maspypy の graph/degree_sequence.hpp](https://github.com/maspypy/library/blob/ede5df59c235e19937893bff5fc59c6f94aa06d4/graph/degree_sequence.hpp) は次数順のグループを使い、選択後に個数をまとめて変更する。参照版にライセンスの明示が見つからず、操作と計算量の照合に限った。こちらは接続先を次数の小さい方から処理し、各グループの先頭を即時に更新する。木に限定した構築は今回の対象外。
+
+次の候補は、次数を指定した木の構築と既存の Prüfer 列の復号の比較。未整列区間からの RangeSet 一括構築も未検証。
+
+### 数列・文字列・木・線形代数と彩色
+
 2026-12-17に[qandori/cp-libraryの参照版](https://github.com/qandori/cp-library/tree/141ca313d713abb95bab42e5a6362bc30497f977)（[CC0-1.0](https://github.com/qandori/cp-library/blob/141ca313d713abb95bab42e5a6362bc30497f977/LICENSE)）で確認した差。PyPyでの比較：[文字列と静的な列](PALINDROME_THRESHOLD_BENCHMARK.md)・[木と区間辺](TREE_INDEX_BENCHMARK.md)。
 
 | 分野・参照ファイル | 手元の実装 | 判断と次の検証 |

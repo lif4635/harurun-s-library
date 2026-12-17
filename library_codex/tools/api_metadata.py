@@ -3397,7 +3397,7 @@ SEARCH_TERMS_BY_MODULE.update({
         "最大反鎖", "maximum antichain", "Dilworth",
     ),
     "graph/DegreeSequence.py": (
-        "次数列", "Erdos Gallai", "Havel Hakimi",
+        "次数列", "Erdos Gallai", "Havel Hakimi", "Gale Ryser", "二部グラフの構築", "行和", "列和", "0-1行列",
     ),
     "algorithm/AllButOne.py": (
         "1要素除外積", "all but one products", "prefix suffix product",
@@ -3418,8 +3418,8 @@ MODULE_CAPABILITIES.update({
         "利用側で推移閉包や比較可能性graphを作らず、通常のDAG隣接listをそのまま渡せる。",
     ),
     "graph/DegreeSequence.py": (
-        "整数列が単純無向グラフの次数列として実現可能か判定できる。",
-        "実現可能なとき、自己loopと平行辺を含まない具体的な辺listを1つ構成できる。",
+        "各頂点の次数を指定して、自己ループも多重辺もない無向グラフを作る。",
+        "左右の次数を指定して二部グラフを作る。行和と列和を指定した0–1行列の構築にも使える。",
     ),
     "algorithm/AllButOne.py": (
         "各位置について、その要素だけを除いた残り全要素の積をO(N)でまとめて求められる。",
@@ -3470,7 +3470,7 @@ API_DETAILS_BY_SYMBOL.update({
             "degrees": "頂点番号順の非負整数列。degrees[v]を頂点vの希望次数とする。",
         },
         "returnFormat": "bool",
-        "returnDescription": "自己loopと平行辺を使わず、全頂点vの次数をdegrees[v]にできるならTrue。",
+        "returnDescription": "自己ループや多重辺を使わずに全頂点の次数を満たせるならTrue。空列もTrue。",
     },
     ("graph/DegreeSequence.py", None, "realize"): {
         "description": "Havel–Hakimi法により、指定した次数列を実現する単純無向グラフを1つ構成する。",
@@ -3478,7 +3478,25 @@ API_DETAILS_BY_SYMBOL.update({
             "degrees": "頂点番号順の非負整数列。degrees[v]を頂点vの希望次数とする。",
         },
         "returnFormat": "list[tuple[int, int]] | None",
-        "returnDescription": "実現可能なら無向辺(first, second)を1回ずつ並べた列。各pairはfirst != secondで、同じ無向辺は重複しない。実現不能ならNone。",
+        "returnDescription": "無向辺を1本につき1組の `(u, v)` で表したリスト。構築不能なら `None`、辺が不要なら `[]`。辺の順序と向きは不定。",
+    },
+    ("graph/DegreeSequence.py", None, "is_bigraphical"): {
+        "description": "左右の次数を同時に満たす単純二部グラフが存在するか、辺を作らずに判定する。",
+        "argumentDescriptions": {
+            "left": "左の頂点ごとの次数。行列なら各行の1の個数。",
+            "right": "右の頂点ごとの次数。行列なら各列の1の個数。",
+        },
+        "returnFormat": "bool",
+        "returnDescription": "同じ組を2回使わずに左右の全ての次数を満たせるならTrue。左右の合計が一致するだけでは足りない。",
+    },
+    ("graph/DegreeSequence.py", None, "realize_bipartite"): {
+        "description": "左右の次数を満たす単純二部グラフを1つ構成する。0–1行列を作る場合は1になる位置だけを返す。",
+        "argumentDescriptions": {
+            "left": "左の頂点ごとの次数。行列なら各行の1の個数。",
+            "right": "右の頂点ごとの次数。行列なら各列の1の個数。",
+        },
+        "returnFormat": "list[tuple[int, int]] | None",
+        "returnDescription": "各辺を左の番号と右の番号の組 `(i, j)` で表したリスト。左右の番号は独立なので `(0, 0)` も有効。構築不能なら `None`、辺が不要なら `[]`。",
     },
     ("algorithm/AllButOne.py", None, "all_but_one"): {
         "description": "prefix積とsuffix積を組み合わせ、各位置の要素だけを除いた積を除算なしで求める。",
@@ -3503,8 +3521,10 @@ COMPLEXITY_BY_MODULE.update({
         "maximum_antichain": "O((V + E) ceil(V / W) + R sqrt(V)) time、O(V ceil(V / W) + R) memory（Rは到達可能な異なる頂点pair数、Wはbitsetの機械語幅）",
     },
     "graph/DegreeSequence.py": {
-        "is_graphical": "O(N) time、O(N) memory",
-        "realize": "O(N + M log N) time、O(N + M) memory（Mは構成する辺数）",
+        "is_graphical": "O(N)（Nは頂点数）",
+        "realize": "O(N + M)（Nは頂点数、Mは出力する辺数）",
+        "is_bigraphical": "O(L + R)（L, Rは左右の頂点数）",
+        "realize_bipartite": "O(L + R + M)（L, Rは左右の頂点数、Mは出力する辺数）",
     },
     "algorithm/AllButOne.py": {
         "all_but_one": "O(N) time、O(N) memory、opを2N回呼ぶ",
