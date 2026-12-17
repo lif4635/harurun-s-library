@@ -14,8 +14,42 @@ class TreapSet:
         self.size = []
         self.state = 11400714819323198485
         self._free = -1
-        for value in values:
-            self.add(value)
+        tail = -1
+        descending = None
+        it = iter(values)
+        for value in it:
+            if tail < 0:
+                self.root = tail = self._new(value)
+                continue
+            previous = self.key[tail]
+            if previous == value:
+                continue
+            if descending is None:
+                descending = value < previous
+                (outer, inner) = (self.left, self.right) if descending else (self.right, self.left)
+            elif (value < previous) != descending:
+                self._update_up(tail)
+                self.add(value)
+                for key in it:
+                    self.add(key)
+                return
+            node = self._new(value)
+            child = -1
+            while tail >= 0 and self.priority[node] < self.priority[tail]:
+                self._update(tail)
+                child = tail
+                tail = self.parent[tail]
+            if child >= 0:
+                inner[node] = child
+                self.parent[child] = node
+            if tail < 0:
+                self.root = node
+            else:
+                outer[tail] = node
+                self.parent[node] = tail
+            tail = node
+        if tail >= 0:
+            self._update_up(tail)
 
     def _random(self):
         value = self.state
@@ -154,7 +188,7 @@ class TreapSet:
         left = [-1] * n
         right = [-1] * n
         parent = [-1] * n
-        for i, node in enumerate(nodes):
+        for (i, node) in enumerate(nodes):
             child = self.left[node]
             if child >= 0:
                 left[i] = len(nodes)
@@ -168,8 +202,8 @@ class TreapSet:
         key = [self.key[node] for node in nodes]
         priority = [self.priority[node] for node in nodes]
         size = [self.size[node] for node in nodes]
-        self.key, self.priority, self.size = (key, priority, size)
-        self.left, self.right, self.parent = (left, right, parent)
+        (self.key, self.priority, self.size) = (key, priority, size)
+        (self.left, self.right, self.parent) = (left, right, parent)
         self.root = 0 if n else -1
         self._free = -1
 
@@ -297,11 +331,11 @@ import sys
 
 def main():
     read = sys.stdin.buffer.readline
-    n, q = map(int, read().split())
+    (n, q) = map(int, read().split())
     tree = TreapSet(map(int, read().split()))
     answer = []
     for _ in range(q):
-        kind, value = map(int, read().split())
+        (kind, value) = map(int, read().split())
         if kind == 0:
             tree.add(value)
         elif kind == 1:

@@ -17,8 +17,42 @@ class TreapSet:
         self.size = []
         self.state = 0x9E3779B97F4A7C15
         self._free = -1
-        for value in values:
-            self.add(value)
+        tail = -1
+        descending = None
+        it = iter(values)
+        for value in it:
+            if tail < 0:
+                self.root = tail = self._new(value)
+                continue
+            previous = self.key[tail]
+            if previous == value:
+                continue
+            if descending is None:
+                descending = value < previous
+                outer, inner = (self.left, self.right) if descending else (self.right, self.left)
+            elif (value < previous) != descending:
+                self._update_up(tail)
+                self.add(value)
+                for key in it:
+                    self.add(key)
+                return
+            node = self._new(value)
+            child = -1
+            while tail >= 0 and self.priority[node] < self.priority[tail]:
+                self._update(tail)
+                child = tail
+                tail = self.parent[tail]
+            if child >= 0:
+                inner[node] = child
+                self.parent[child] = node
+            if tail < 0:
+                self.root = node
+            else:
+                outer[tail] = node
+                self.parent[node] = tail
+            tail = node
+        if tail >= 0:
+            self._update_up(tail)
 
     def _random(self):
         value = self.state

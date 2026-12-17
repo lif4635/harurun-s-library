@@ -7,6 +7,83 @@ import sys
 from library_codex.ordered_set.RangeSet import RangeSet
 
 
+def test_bulk_empty_and_unsorted_intervals():
+    for source in ([], iter(()), [(0, 0), (4, -8)]):
+        ranges = RangeSet(source)
+        assert ranges.intervals() == []
+        assert ranges.covered_length == len(ranges) == 0
+        assert ranges.add(0, 1) == 1
+        assert ranges.intervals() == [(0, 1)]
+
+    spans = [[7, 9], [2, 5], [12, 13], [5, 8], [2, 4], [7, 9], [6, 6], [12, 9]]
+    saved = [pair[:] for pair in spans]
+    ranges = RangeSet(intervals=spans)
+    assert spans == saved
+    spans[0][1] = 99
+    spans.clear()
+    assert ranges.intervals() == [(2, 9), (12, 13)]
+    assert ranges.covered_length == 8
+    assert len(ranges) == 2
+    assert str(ranges) == "[(2, 9), (12, 13)]"
+    assert repr(ranges) == "RangeSet([(2, 9), (12, 13)])"
+    assert ranges.mex(2) == 9
+    assert ranges.prev(9) == 8
+    assert ranges.next(9) == 12
+    assert ranges.add(9, 12) == 3
+    ranges.compact()
+    assert ranges.discard(3, 12) == 9
+    assert ranges.intervals() == [(2, 3), (12, 13)]
+
+
+def test_bulk_huge_endpoints_and_single_pass():
+    bound = 10**50
+    spans = [(1, bound), (-bound, -1), (0, 1), (2, 3), (-bound, -2)]
+    ranges = RangeSet((l, r) for l, r in spans)
+    assert ranges.intervals() == [(-bound, -1), (0, bound)]
+    assert ranges.covered_length == 2 * bound - 1
+    assert ranges.mex(-bound) == -1
+    assert ranges.add(-1, 0) == 1
+    assert ranges.intervals() == [(-bound, bound)]
+    assert ranges.discard(-bound, bound) == 2 * bound
+
+
+def test_bulk_and_followup_updates_against_integer_set():
+    rng = random.Random(470816)
+    for _ in range(120):
+        starts = [rng.randrange(-40, 41) for _ in range(rng.randrange(40))]
+        spans = [(x, x + rng.randrange(-2, 7)) for x in starts]
+        present = {x for l, r in spans for x in range(l, r)}
+        ranges = RangeSet(iter(spans))
+        for step in range(30):
+            expected = list(zip(
+                sorted(x for x in present if x - 1 not in present),
+                sorted(x + 1 for x in present if x + 1 not in present),
+            ))
+            assert ranges.intervals() == expected
+            assert ranges.covered_length == len(present)
+            assert len(ranges) == len(expected)
+            x = rng.randrange(-45, 46)
+            y = x + rng.randrange(-2, 10)
+            span = set(range(x, y))
+            assert ranges.contains(x) == (x in present)
+            assert ranges.covers(x, y) == (span <= present)
+            assert ranges.intersects(x, y) == bool(span & present)
+            assert ranges.next(x) == min((i for i in present if i >= x), default=None)
+            assert ranges.prev(x) == max((i for i in present if i <= x), default=None)
+            missing = x
+            while missing in present:
+                missing += 1
+            assert ranges.mex(x) == missing
+            if step % 5 == 0:
+                ranges.compact()
+            if rng.randrange(2):
+                assert ranges.add(x, y) == len(span - present)
+                present |= span
+            else:
+                assert ranges.discard(x, y) == len(span & present)
+                present -= span
+
+
 def test_range_set_random_boolean_universe():
     rng = random.Random(731028)
     size = 300
@@ -164,6 +241,9 @@ def test_article_examples_and_standalone(tmp_path):
     subprocess.run([sys.executable, "-I", str(script)], cwd=tmp_path, check=True, timeout=30)
     standalone = {}
     exec(source, standalone)
+    built = standalone["RangeSet"]([(4, 8), (0, 2), (2, 4)])
+    assert built.intervals() == [(0, 8)]
+    assert built.covered_length == 8
     ranges = standalone["RangeSet"]()
     assert ranges.add(-3, 2) == 5
     assert ranges.discard(-1, 1) == 2

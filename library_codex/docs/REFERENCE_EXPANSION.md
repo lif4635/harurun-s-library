@@ -9,6 +9,13 @@
 
 ## 分野別の比較
 
+### 未整列の半開区間と整列済みのキーの一括構築
+
+2026-12-17に [qandori の索引](https://qandori.github.io/cp-library/) と [参照版 85324ab の CC0-1.0](https://github.com/qandori/cp-library/blob/85324ab3a80df64d5f2e614b1b3f5af152f00c3c/LICENSE) を確認。旧 `library` には同名の API がなく、既存の `RangeSet` と `TreapSet` のコンストラクタに統合した。[PyPy 比較と不利な条件](INTERVAL_BUILD_BENCHMARK.md)
+
+- [interval_set.hpp](https://github.com/qandori/cp-library/blob/85324ab3a80df64d5f2e614b1b3f5af152f00c3c/data_structure/interval_set.hpp) は左端で基数ソートし、接する区間も結合する。[interval_tree.hpp](https://github.com/qandori/cp-library/blob/85324ab3a80df64d5f2e614b1b3f5af152f00c3c/components/interval_tree.hpp) は整列済みの列を中央で分け、部分木の被覆長を持つ。こちらは整数の幅を制限せず、入力中に連続して重なる区間をまとめ、必要なときだけ残った組を左端でソートする。逆向きの区間は参照版の表明と異なり、従来の `add` と同様に無視する。区間内の被覆長の高速取得は通常の集合にも追加領域が必要となるので保留。
+- [lazy_reversible_treap.hpp](https://github.com/qandori/cp-library/blob/85324ab3a80df64d5f2e614b1b3f5af152f00c3c/data_structure/lazy_reversible_treap.hpp) は列を優先度順のスタックで構築する。キー集合では昇順・降順の間だけ同じ原理を使い、スタックには既存の親配列を使う。重複を読み飛ばし、順番が崩れた時点でサイズを確定して通常の追加に戻す。全件のコピーも再帰も不要。
+
 ### 次数列と0–1行列の構築
 
 2026-12-17に [qandori の索引](https://qandori.github.io/cp-library/) と [参照版 34d6514 の CC0-1.0](https://github.com/qandori/cp-library/blob/34d651419641262a381a249de1cee68f81988aed/LICENSE) を確認。[DegreeSequence](../graph/DegreeSequence.py) の判定と構築で次数の度数表を共有する。旧 `library` に対応する公開関数は見つからなかった。[PyPy 比較](DEGREE_SEQUENCE_BENCHMARK.md)
@@ -17,7 +24,7 @@
 - [construction/gale_ryser.hpp](https://github.com/qandori/cp-library/blob/34d651419641262a381a249de1cee68f81988aed/construction/gale_ryser.hpp) は行全体を確保し、残り列和の順序を回転で保つ。こちらは左右合計と Gale–Ryser の条件で `O(L + R)` 判定し、同じ次数順の配列で1の位置だけを `O(L + R + M)` で構築。左右の番号は独立。行列を常に作る案は疎な入力で領域が大きく採用しない。
 - [maspypy の graph/degree_sequence.hpp](https://github.com/maspypy/library/blob/ede5df59c235e19937893bff5fc59c6f94aa06d4/graph/degree_sequence.hpp) は次数順のグループを使い、選択後に個数をまとめて変更する。参照版にライセンスの明示が見つからず、操作と計算量の照合に限った。こちらは接続先を次数の小さい方から処理し、各グループの先頭を即時に更新する。木に限定した構築は今回の対象外。
 
-次の候補は、次数を指定した木の構築と既存の Prüfer 列の復号の比較。未整列区間からの RangeSet 一括構築も未検証。
+次の候補は、次数を指定した木の構築と既存の Prüfer 列の復号の比較。
 
 ### 数列・文字列・木・線形代数と彩色
 
@@ -83,7 +90,7 @@ exp・冪の平方分割は次数の3乗に依存する。圧縮後の有効次�
 
 ## 前からの残件
 
-- 2026-12-17にRangeSetの更新と明示的なcompactを検証。PyPyの混合更新は3.14→1.95秒。直後の再分割は回収すると約16%遅く自動化しない。[測定・初案・参照元](RANGE_SET_BENCHMARK.md)。次は指定されたqandoriのIntervalSetにある未整列区間からの一括構築を逐次追加と比較する候補。区間内の個数を対数時間で返すには部分木の被覆長が必要で、通常のTreapSetには未導入。TopKSumの辞書割当と旧記事も未完。
+- 2026-12-17にRangeSetの更新と明示的なcompactを検証。PyPyの混合更新は3.14→1.95秒。直後の再分割は回収すると約16%遅く自動化しない。[更新の測定](RANGE_SET_BENCHMARK.md)・[未整列区間からの一括構築](INTERVAL_BUILD_BENCHMARK.md)。区間内の個数を対数時間で返すには部分木の被覆長が必要で、通常のTreapSetには未導入。TopKSumの辞書割当と旧記事も未完。
 
 - 2026-12-16にTreapSetの配列縮小を明示的なcompact()として追加し、IntervalMapの既存の自動回収を再挿入から詰め直しに変更した。PyPy計100試行で、回収の起きる1区間削除は28.86→9.42ミリ秒、一括削除は58.31→44.90ミリ秒。即座に元の個数まで戻す場合は空き枠再利用より約43%遅く、配列縮小後もRSSが減らない場合があるため、TreapSetのdiscard自体には自動回収を入れない。PyPy関連51件とOrdered Set公式37ケースが成功し、遅い3ケース各5回を再測定した。[比較記録](TREAP_COMPACT_BENCHMARK.md)に条件と不利な入力を記載。次の候補はRangeSetの大量結合後に明示的な縮小を提供する価値の検証、TopKSumの個数辞書の割当調査、残る旧記事。Codon表記差は保留。
 

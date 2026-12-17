@@ -10,6 +10,7 @@
 ## できること
 
 - 整数集合を、互いに交わらない半開区間 $[\mathrm{left},\mathrm{right})$ の列として保持できる。
+- 順不同の初期区間をまとめて渡すと、重なる区間や端点が接する区間を結合してから保持する。
 - 半開区間を一括更新し、全体が登録済みか、1個でも登録済みかを判定できる。
 - 指定値の前後の登録済み整数と、指定値以上の最初の空き番号を探せる。
 
@@ -23,24 +24,24 @@ from library_codex.ordered_set.RangeSet import RangeSet
 
 整数集合を、互いに交わらない半開区間 $[\mathrm{left},\mathrm{right})$ の列へまとめて保持する。長い連続区間を1整数ずつ保存せずに扱える。
 
-- constructor: [`RangeSet()`](../../../ordered_set/RangeSet.py#L9)
-- 引数: なし
+- constructor: [`RangeSet(intervals=())`](../../../ordered_set/RangeSet.py#L9)
+- 引数: `intervals`: 半開区間 `[left, right)` の両端を整数の組で渡す。順不同・重複可。省略すると空集合。左端が右端以上なら無視する。省略時: `()`
 - 返り値: `RangeSet` instance
-- 計算量: O(1)
-- 作成後: 空の整数集合を作る。add・discardは半開区間を一括更新し、containsで1点、covers・intersectsで区間を調べる。prev・nextは登録済みの番号、mexは空き番号を探す。
+- 計算量: 引数なしはO(1)。入力M本で期待O(M log(M+2))、左端が昇順なら期待O(M)。作業領域O(M)
+- 作成後: 指定した区間の和集合を作る。add・discardは半開区間を一括更新し、containsで1点、covers・intersectsで区間を調べる。prev・nextは登録済みの番号、mexは空き番号を探す。
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
-| [`add(left, right)`](../../../ordered_set/RangeSet.py#L14) | method | 半開区間 $[\mathrm{left},\mathrm{right})$ に含まれる整数をすべて追加する。 | `left`: 追加する半開区間の左端。この値を含む。<br>`right`: 追加する半開区間の右端。この値を含まない。 | int — 今回の操作で集合へ新しく加わった整数の個数。空区間なら0。 | 期待O((K+1) log(I+2))。Kは結合する区間数、Iは操作前の保持区間数 |
-| [`discard(left, right)`](../../../ordered_set/RangeSet.py#L47) | method | 半開区間 $[\mathrm{left},\mathrm{right})$ に含まれる整数をすべて削除する。 | `left`: 削除する半開区間の左端。この値を含む。<br>`right`: 削除する半開区間の右端。この値を含まない。 | int — 今回の操作で集合から実際に削除された整数の個数。空区間なら0。 | 期待O((K+1) log(I+2))。Kは交わる区間数、Iは操作前の保持区間数 |
-| [`compact()`](../../../ordered_set/RangeSet.py#L82) | method | 大量の結合や削除で余った木の配列を詰め、右端の辞書を作り直す。 | なし | None — 値は返さない。保持区間と整数の個数は変わらず、引き続き更新できる。 | 期待O(I+1)時間・追加空間。旧領域の解放込みで期待O(P+D+1)時間。Iは区間数、Pは元の配列長、Dは元の辞書容量 |
-| [`contains(value)`](../../../ordered_set/RangeSet.py#L86) | method | 整数valueが現在の集合に含まれるか判定する。 | `value`: 包含を調べる整数。 | bool — valueが保持中の半開区間のどれかに含まれればTrue。 | 期待O(log(I+2))。Iは保持区間数 |
-| [`covers(left, right)`](../../../ordered_set/RangeSet.py#L91) | method | 半開区間 [left, right) の整数がすべて登録済みか調べる。 | `left`: 含める左端。<br>`right`: 含めない右端。 | bool — 未登録の整数がなければTrue。left >= right の空区間もTrue。 | 期待O(log(I+2))。Iは保持区間数 |
-| [`intersects(left, right)`](../../../ordered_set/RangeSet.py#L97) | method | 半開区間 [left, right) に登録済みの整数があるか調べる。 | `left`: 含める左端。<br>`right`: 含めない右端。 | bool — 1個でもあればTrue。端が接するだけの場合と空区間はFalse。 | 期待O(log(I+2))。Iは保持区間数 |
-| [`next(value)`](../../../ordered_set/RangeSet.py#L103) | method | value以上で最小の登録済み整数を探す。 | `value`: 探索を始める整数。自身を含む。 | int \| None — valueが登録済みならその値。未登録なら次の区間の左端。該当しなければNone。 | 期待O(log(I+2))。Iは保持区間数 |
-| [`prev(value)`](../../../ordered_set/RangeSet.py#L109) | method | value以下で最大の登録済み整数を探す。 | `value`: 探索を始める整数。自身を含む。 | int \| None — valueが登録済みならその値。未登録なら直前の区間の右端から1を引いた値。該当しなければNone。 | 期待O(log(I+2))。Iは保持区間数 |
-| [`mex(value=0)`](../../../ordered_set/RangeSet.py#L115) | method | value以上で、現在の集合に含まれない最小の整数を返す。 | `value`: 探索を始める整数。省略時: `0` | int — value以上で保持中のどの半開区間にも含まれない最小の整数。 | 期待O(log(I+2))。Iは保持区間数 |
-| [`intervals()`](../../../ordered_set/RangeSet.py#L122) | method | 現在の整数集合を表す、互いに交わらない半開区間を左端順に列挙する。 | なし | list[tuple[int, int]] — 各2値が半開区間 $[\mathrm{left},\mathrm{right})$ を表す列。tupleは端点を格納する形式であり、数学的な開区間を意味しない。 | O(I) |
-| [`__len__()`](../../../ordered_set/RangeSet.py#L126) | method | 現在保持している、互いに交わらない半開区間の本数を返す。 | なし | int — 保持区間数。集合に含まれる整数の個数ではない。整数の個数はcovered_lengthで取得する。 | O(1) |
-| [`__str__()`](../../../ordered_set/RangeSet.py#L130) | method | 保持中の半開区間を左端の昇順に表示する。 | なし | str — intervals()と同じ端点の組を並べた文字列。空なら[]。 | O(I+L)時間・追加空間。Iは区間数、Lは出力長。整数の文字列化を除く |
-| [`__repr__()`](../../../ordered_set/RangeSet.py#L133) | method | 半開区間の一覧に型名を付けて表示する。 | なし | str — RangeSet([...])の形式。各組は左端と、含めない右端。 | O(I+L)時間・追加空間。Iは区間数、Lは出力長。整数の文字列化を除く |
+| [`add(left, right)`](../../../ordered_set/RangeSet.py#L50) | method | 半開区間 $[\mathrm{left},\mathrm{right})$ に含まれる整数をすべて追加する。 | `left`: 追加する半開区間の左端。この値を含む。<br>`right`: 追加する半開区間の右端。この値を含まない。 | int — 今回の操作で集合へ新しく加わった整数の個数。空区間なら0。 | 期待O((K+1) log(I+2))。Kは結合する区間数、Iは操作前の保持区間数 |
+| [`discard(left, right)`](../../../ordered_set/RangeSet.py#L83) | method | 半開区間 $[\mathrm{left},\mathrm{right})$ に含まれる整数をすべて削除する。 | `left`: 削除する半開区間の左端。この値を含む。<br>`right`: 削除する半開区間の右端。この値を含まない。 | int — 今回の操作で集合から実際に削除された整数の個数。空区間なら0。 | 期待O((K+1) log(I+2))。Kは交わる区間数、Iは操作前の保持区間数 |
+| [`compact()`](../../../ordered_set/RangeSet.py#L118) | method | 大量の結合や削除で余った木の配列を詰め、右端の辞書を作り直す。 | なし | None — 値は返さない。保持区間と整数の個数は変わらず、引き続き更新できる。 | 期待O(I+1)時間・追加空間。旧領域の解放込みで期待O(P+D+1)時間。Iは区間数、Pは元の配列長、Dは元の辞書容量 |
+| [`contains(value)`](../../../ordered_set/RangeSet.py#L122) | method | 整数valueが現在の集合に含まれるか判定する。 | `value`: 包含を調べる整数。 | bool — valueが保持中の半開区間のどれかに含まれればTrue。 | 期待O(log(I+2))。Iは保持区間数 |
+| [`covers(left, right)`](../../../ordered_set/RangeSet.py#L127) | method | 半開区間 [left, right) の整数がすべて登録済みか調べる。 | `left`: 含める左端。<br>`right`: 含めない右端。 | bool — 未登録の整数がなければTrue。left >= right の空区間もTrue。 | 期待O(log(I+2))。Iは保持区間数 |
+| [`intersects(left, right)`](../../../ordered_set/RangeSet.py#L133) | method | 半開区間 [left, right) に登録済みの整数があるか調べる。 | `left`: 含める左端。<br>`right`: 含めない右端。 | bool — 1個でもあればTrue。端が接するだけの場合と空区間はFalse。 | 期待O(log(I+2))。Iは保持区間数 |
+| [`next(value)`](../../../ordered_set/RangeSet.py#L139) | method | value以上で最小の登録済み整数を探す。 | `value`: 探索を始める整数。自身を含む。 | int \| None — valueが登録済みならその値。未登録なら次の区間の左端。該当しなければNone。 | 期待O(log(I+2))。Iは保持区間数 |
+| [`prev(value)`](../../../ordered_set/RangeSet.py#L145) | method | value以下で最大の登録済み整数を探す。 | `value`: 探索を始める整数。自身を含む。 | int \| None — valueが登録済みならその値。未登録なら直前の区間の右端から1を引いた値。該当しなければNone。 | 期待O(log(I+2))。Iは保持区間数 |
+| [`mex(value=0)`](../../../ordered_set/RangeSet.py#L151) | method | value以上で、現在の集合に含まれない最小の整数を返す。 | `value`: 探索を始める整数。省略時: `0` | int — value以上で保持中のどの半開区間にも含まれない最小の整数。 | 期待O(log(I+2))。Iは保持区間数 |
+| [`intervals()`](../../../ordered_set/RangeSet.py#L158) | method | 現在の整数集合を表す、互いに交わらない半開区間を左端順に列挙する。 | なし | list[tuple[int, int]] — 各2値が半開区間 $[\mathrm{left},\mathrm{right})$ を表す列。tupleは端点を格納する形式であり、数学的な開区間を意味しない。 | O(I) |
+| [`__len__()`](../../../ordered_set/RangeSet.py#L162) | method | 現在保持している、互いに交わらない半開区間の本数を返す。 | なし | int — 保持区間数。集合に含まれる整数の個数ではない。整数の個数はcovered_lengthで取得する。 | O(1) |
+| [`__str__()`](../../../ordered_set/RangeSet.py#L166) | method | 保持中の半開区間を左端の昇順に表示する。 | なし | str — intervals()と同じ端点の組を並べた文字列。空なら[]。 | O(I+L)時間・追加空間。Iは区間数、Lは出力長。整数の文字列化を除く |
+| [`__repr__()`](../../../ordered_set/RangeSet.py#L169) | method | 半開区間の一覧に型名を付けて表示する。 | なし | str — RangeSet([...])の形式。各組は左端と、含めない右端。 | O(I+L)時間・追加空間。Iは区間数、Lは出力長。整数の文字列化を除く |

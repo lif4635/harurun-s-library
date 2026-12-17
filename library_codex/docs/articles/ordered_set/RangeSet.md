@@ -10,6 +10,29 @@
 
 ## 使い方
 
+最初から使用中の区間が分かっているときは、順不同でまとめて渡せる。
+
+```python
+from library_codex.ordered_set.RangeSet import RangeSet
+
+initial = [(7, 9), (2, 5), (12, 13), (5, 8), (2, 4)]
+booked = RangeSet(initial)
+assert booked.intervals() == [(2, 9), (12, 13)]
+assert booked.covered_length == 8
+assert len(booked) == 2
+assert booked.mex(3) == 9
+assert booked.add(9, 12) == 3
+assert booked.intervals() == [(2, 13)]
+```
+
+最初の4本のうち、`[5, 8)` が `[2, 5)` と `[7, 9)` をつなぐ。`[2, 4)` はすでに含まれるので、登録されるのは2から8までと12の計8個。空きの `[9, 12)` を追加すると1本になる。
+
+- 各要素は半開区間の両端。リストでもジェネレータでもよく、入力のリストは並べ替えない。
+- `add` と同じく `left >= right` の組は無視する。
+- 入力がM本なら期待O(M log(M+2))時間。左端が昇順ならソートが不要で期待O(M)時間。構築中は最大O(M)の作業領域を使う。
+
+## 空集合から更新する
+
 ```python
 from library_codex.ordered_set.RangeSet import RangeSet
 

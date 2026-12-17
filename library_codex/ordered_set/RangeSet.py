@@ -6,10 +6,46 @@ class RangeSet:
     """A set of integers stored as disjoint half-open intervals."""
     __slots__ = ("starts", "ends", "covered_length")
 
-    def __init__(self):
-        self.starts = TreapSet()
+    def __init__(self, intervals=()):
         self.ends = {}
         self.covered_length = 0
+        pairs = []
+        left = right = None
+        ordered = True
+        for l, r in intervals:
+            if l >= r:
+                continue
+            if right is None:
+                left, right = l, r
+            elif l > right or r < left:
+                if r < left:
+                    ordered = False
+                pairs.append((left, right))
+                left, right = l, r
+            else:
+                if l < left:
+                    left = l
+                    ordered = False
+                if r > right:
+                    right = r
+        if right is None:
+            self.starts = TreapSet()
+            return
+        pairs.append((left, right))
+        if not ordered:
+            pairs.sort(key=lambda p: p[0])
+        left, right = pairs[0]
+        total = 0
+        for l, r in pairs:
+            if l > right:
+                self.ends[left] = right
+                total += right - left
+                left, right = l, r
+            elif r > right:
+                right = r
+        self.ends[left] = right
+        self.covered_length = total + right - left
+        self.starts = TreapSet(self.ends)
 
     def add(self, left, right):
         """Add every integer in the half-open interval [left, right)."""

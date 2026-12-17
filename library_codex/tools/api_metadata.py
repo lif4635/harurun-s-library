@@ -302,6 +302,7 @@ MODULE_CAPABILITIES.update({
     ),
     "ordered_set/RangeSet.py": (
         r"整数集合を、互いに交わらない半開区間 $[\mathrm{left},\mathrm{right})$ の列として保持できる。",
+        "順不同の初期区間をまとめて渡すと、重なる区間や端点が接する区間を結合してから保持する。",
         "半開区間を一括更新し、全体が登録済みか、1個でも登録済みかを判定できる。",
         "指定値の前後の登録済み整数と、指定値以上の最初の空き番号を探せる。",
     ),
@@ -2253,8 +2254,11 @@ CLASS_DETAILS_BY_SYMBOL = {
             r"整数集合を、互いに交わらない半開区間 $[\mathrm{left},\mathrm{right})$ "
             "の列へまとめて保持する。長い連続区間を1整数ずつ保存せずに扱える。"
         ),
+        "argumentDescriptions": {
+            "intervals": "半開区間 `[left, right)` の両端を整数の組で渡す。順不同・重複可。省略すると空集合。左端が右端以上なら無視する。",
+        },
         "constructorCreates": (
-            "空の整数集合を作る。add・discardは半開区間を一括更新し、"
+            "指定した区間の和集合を作る。add・discardは半開区間を一括更新し、"
             "containsで1点、covers・intersectsで区間を調べる。prev・nextは登録済みの番号、mexは空き番号を探す。"
         ),
     },
@@ -2414,7 +2418,7 @@ COMPLEXITY_BY_MODULE = {
         "max_interval_segment_tree": "O(N)時間・空間。Nは要素数",
     },
     "ordered_set/RangeSet.py": {
-        "RangeSet": "O(1)",
+        "RangeSet": "引数なしはO(1)。入力M本で期待O(M log(M+2))、左端が昇順なら期待O(M)。作業領域O(M)",
         "compact": "期待O(I+1)時間・追加空間。旧領域の解放込みで期待O(P+D+1)時間。Iは区間数、Pは元の配列長、Dは元の辞書容量",
         "covers": "期待O(log(I+2))。Iは保持区間数",
         "intersects": "期待O(log(I+2))。Iは保持区間数",
@@ -2706,7 +2710,7 @@ COMPLEXITY_BY_MODULE.update({
         "sum": "O(1)時間・追加空間。更新時に保持した合計を返す",
     },
     "ordered_set/TreapSet.py": {
-        "TreapSet": "期待O(M log(N+2))時間・O(N)空間。Mは入力の個数、Nは重複除去後の個数",
+        "TreapSet": "昇順・降順ならO(M+1)、一般には期待O(M log(N+2))時間・O(N)空間。Mは入力数、Nは重複除去後の個数",
         "compact": "空きなしO(1)。詰め直しO(N+1)時間・追加空間。旧配列の解放を含めるとO(P+1)時間。Nは現在の要素数、Pは処理前の配列長",
         "add": "期待O(log(N+2))", "discard": "期待O(log(N+2))",
         "bisect_left": "期待O(log(N+2))", "bisect_right": "期待O(log(N+2))",

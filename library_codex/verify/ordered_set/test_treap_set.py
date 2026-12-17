@@ -41,6 +41,38 @@ def check_storage(tree):
     assert len(active) == len(tree)
 
 
+def test_bulk_structure_matches_sequential_insertion():
+    rng = random.Random(123485)
+    for reverse in (False, True):
+        for n in (0, 1, 2, 50, 4096):
+            values = sorted((rng.randrange(n) for _ in range(n)), reverse=reverse)
+            for suffix in ([], [0, n + 1, -2, 1, n + 1]):
+                seq = values + suffix
+                tree = TreapSet(iter(seq))
+                reference = TreapSet()
+                for key in seq:
+                    reference.add(key)
+                check_storage(tree)
+                assert tree.tolist() == sorted(set(seq))
+                for attr in TreapSet.__slots__:
+                    assert getattr(tree, attr) == getattr(reference, attr)
+                assert tree.add(-7) and tree.discard(-7)
+                tree.compact()
+                check_storage(tree)
+
+
+def test_bulk_monotone_priorities_and_ties():
+    class Chain(TreapSet):
+        def _random(self):
+            return 1
+
+    for values in (range(10000), range(9999, -1, -1)):
+        tree = Chain(values)
+        assert tree.root == 0
+        assert tree.kth(5000) == 5000
+        check_storage(tree)
+
+
 def test_random_order_statistics():
     rng = random.Random(391720)
     solver = TreapSet()
