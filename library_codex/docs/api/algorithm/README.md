@@ -6,20 +6,20 @@
 | module | 概要 | functions | classes | methods |
 | --- | --- | ---: | ---: | ---: |
 | [`AllButOne`](AllButOne.md) | 列の各位置について、その要素だけを除いた積をまとめて求める。 | 1 | 0 | 0 |
-| [`Base64Integers`](Base64Integers.md) | 符号付き整数列のBase64可変長符号化・復号 | 2 | 0 | 0 |
-| [`BitAlgorithms`](BitAlgorithms.md) | set bit・部分mask・上位maskの列挙 | 6 | 0 | 0 |
-| [`Doubling`](Doubling.md) | 各頂点の次の行き先を固定し、大きな回数の移動先と、移動中に得る値の合計を求める。 | 0 | 1 | 2 |
-| [`DynamicProgramming`](DynamicProgramming.md) | 0/1 knapsack・bitset subset sum・解復元 | 4 | 0 | 0 |
-| [`Fibonacci`](Fibonacci.md) | 高速doublingによるFibonacci数 | 1 | 0 | 0 |
-| [`IntegerInput`](IntegerInput.md) | 空白区切りの符号付き整数を、入力全体を保持せずlistまたは整数arrayへ読む。 | 1 | 0 | 0 |
+| [`Base64Integers`](Base64Integers.md) | 固定ビット幅の整数列を文字列に符号化・復号する | 2 | 0 | 0 |
+| [`BitAlgorithms`](BitAlgorithms.md) | 立っているビット・部分集合・上位集合の列挙 | 6 | 0 | 0 |
+| [`Doubling`](Doubling.md) | ダブリングによる遷移先と経路上の重みの総和 | 0 | 1 | 2 |
+| [`DynamicProgramming`](DynamicProgramming.md) | 0/1 ナップサック・部分和の判定と復元 | 4 | 0 | 0 |
+| [`Fibonacci`](Fibonacci.md) | 第 n フィボナッチ数とその剰余 | 1 | 0 | 0 |
+| [`IntegerInput`](IntegerInput.md) | 空白区切りの整数列を分割して読み込む | 1 | 0 | 0 |
 | [`IntegerUtilities`](IntegerUtilities.md) | 非負整数の整数n乗根 | 1 | 0 | 0 |
-| [`ModularProgression`](ModularProgression.md) | mod付き等差数列の通常等差run分割 | 1 | 0 | 0 |
-| [`OfflineSetIntersection`](OfflineSetIntersection.md) | 複数の集合対について、共通要素数をまとめて求める。 | 1 | 0 | 0 |
-| [`ParallelBinarySearch`](ParallelBinarySearch.md) | 同じ更新列に対する複数の単調判定の境界を並列二分探索する。 | 1 | 0 | 0 |
-| [`PermutationGroup`](PermutationGroup.md) | 許された並べ替えから作れる置換を、点の移り先ごとの代表で表す。 | 1 | 0 | 0 |
-| [`PermutationTree`](PermutationTree.md) | 順列の共通区間を表すstrong interval tree | 0 | 1 | 6 |
-| [`RangeQueries`](RangeQueries.md) | Mo's algorithmによるoffline区間query | 0 | 1 | 3 |
-| [`Search`](Search.md) | 整数・実数境界二分探索とquickselect | 3 | 0 | 0 |
+| [`ModularProgression`](ModularProgression.md) | 等差数列の剰余を等差部分列に分割する | 1 | 0 | 0 |
+| [`OfflineSetIntersection`](OfflineSetIntersection.md) | 指定した 2 集合の共通部分の大きさをオフラインで求める | 1 | 0 | 0 |
+| [`ParallelBinarySearch`](ParallelBinarySearch.md) | 並列二分探索：各条件を満たす最初または最後の更新回数 | 1 | 0 | 0 |
+| [`PermutationGroup`](PermutationGroup.md) | 置換群の生成元の簡約と位数の計算 | 1 | 0 | 0 |
+| [`PermutationTree`](PermutationTree.md) | 順列木による共通区間の個数計算と列挙 | 0 | 1 | 6 |
+| [`RangeQueries`](RangeQueries.md) | Mo 法による区間クエリの一括処理 | 0 | 1 | 3 |
+| [`Search`](Search.md) | 整数・実数の二分探索と k 番目に小さい値の選択 | 3 | 0 | 0 |
 | [`SequenceAlgorithms`](SequenceAlgorithms.md) | 転倒数・LIS・座標圧縮・区間併合 | 5 | 0 | 0 |
-| [`SequenceOrdering`](SequenceOrdering.md) | 点更新される列の辞書順比較・版圧縮 | 0 | 1 | 5 |
-| [`Sorting`](Sorting.md) | 非負整数radix sort・置換・bucket sort | 10 | 0 | 0 |
+| [`SequenceOrdering`](SequenceOrdering.md) | 一点更新の各時点の配列を辞書順に座標圧縮する | 0 | 1 | 5 |
+| [`Sorting`](Sorting.md) | 基数ソート・バケットソート・置換の合成と累乗 | 10 | 0 | 0 |

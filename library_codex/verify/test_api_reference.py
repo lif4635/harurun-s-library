@@ -239,14 +239,15 @@ def test_api_reference_has_actionable_semantics():
 
     permutation_group = documents["docs/api/algorithm/PermutationGroup.md"]
     assert "list[list[list[int]]]" in permutation_group
-    assert "level長が[0, 2, 3]" in permutation_group
+    assert "levels[0]" in permutation_group and "p[i]" in permutation_group
     assert "O(K N^2 + N^6)" in permutation_group
     assert "O(N^2 K)" not in permutation_group
 
     permutation_tree = documents["docs/api/algorithm/PermutationTree.md"]
     assert "list[tuple[int, int]]" in permutation_tree
-    assert "permutation[left:right]の値集合が連続整数" in permutation_tree
-    assert "構築 O(N log N) time・O(N) memory" in permutation_tree
+    assert "半開区間 `[left, right)`" in permutation_tree
+    assert "`permutation[left:right]`" in permutation_tree
+    assert "構築 O(N log N) 時間、O(N) 領域" in permutation_tree
 
     middle_product = documents["docs/api/convolution/MiddleProduct.md"]
     assert "middle_product(first, second, mod=DEFAULT_MOD)" in middle_product

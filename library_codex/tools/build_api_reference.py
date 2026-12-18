@@ -47,10 +47,10 @@ MODULE_OVERRIDES = {
         "凹列を含むmax-plus畳み込み",
         "O(A log(A+C)+C)",
     ),
-    "algorithm/Base64Integers.py": ("符号付き整数列のBase64可変長符号化・復号", "入出力サイズに線形"),
+    "algorithm/Base64Integers.py": ("固定ビット幅の整数列を文字列に符号化・復号する", "入出力サイズに線形"),
     "algorithm/MiscAlgorithms.py": ("商列挙・区間列挙などの汎用小アルゴリズム", "各標準計算量"),
     "algorithm/PermutationTree.py": (
-        "順列の共通区間を表すstrong interval tree",
+        "順列木による共通区間の個数計算と列挙",
         "構築 O(N log N)、全区間列挙 O(N+K)",
     ),
     "convolution/MiddleProduct.py": (
@@ -61,7 +61,7 @@ MODULE_OVERRIDES = {
         "区間追加・区間削除・被覆判定・最初の空き番号（mex）",
         "区間数I、触れる区間数Kに対して、contains・mexは期待O(log(I+2))、add・discardは期待O((K+1) log(I+2))",
     ),
-    "algorithm/SequenceOrdering.py": ("点更新される列の辞書順比較・版圧縮", "更新・比較 O(log N)"),
+    "algorithm/SequenceOrdering.py": ("一点更新の各時点の配列を辞書順に座標圧縮する", "更新の記録は償却 O(1)、一括処理時の配列比較は O(log(N+1))"),
     "convolution/AdvancedSeries.py": ("指数合成・等比点評価など高度なFPS変換", "主に高速多項式演算依存"),
     "convolution/FPSWrappers.py": ("有理FPSと双対FPSの演算ラッパー", "各FPS演算依存"),
     "fps/MultivariateFPS.py": ("各変数の次数を打ち切った冪級数の積・逆数・log・exp・整数冪", "2変数の積・逆数・log・expはO(N log(N+1))。Nは係数数"),

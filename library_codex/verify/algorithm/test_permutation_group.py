@@ -84,11 +84,11 @@ def test_article_examples_and_standalone():
         exec(code, namespace)
     assert namespace["sizes"] == [0, 2, 3]
     assert namespace["order"] == 6
-    assert namespace["images"] == [0, 1, 2]
-    assert sorted(namespace["fixing_two"]) == [[0, 1, 2], [1, 0, 2]]
-    assert namespace["lengths"] == [[], [2, 2], [3, 3, 3]]
-    assert namespace["restored"] == namespace["levels"]
-    assert namespace["streamed"] == namespace["levels"]
+    levels = namespace["levels"]
+    assert sorted(p[2] for p in levels[2]) == [0, 1, 2]
+    assert sorted(levels[1]) == [[0, 1, 2], [1, 0, 2]]
+    short = simplify_permutation_subgroup(3, iter(namespace["generators"]), False)
+    assert [[p + list(range(i + 1, 3)) for p in row] for i, row in enumerate(short)] == levels
     source, _ = build_standalone_code(root / "algorithm/PermutationGroup.py", root)
     assert "from library_codex" not in source
     standalone = {}

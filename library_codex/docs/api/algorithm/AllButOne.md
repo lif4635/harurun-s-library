@@ -21,4 +21,4 @@ from library_codex.algorithm.AllButOne import all_but_one
 
 | signature | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- |
-| [`all_but_one(values, op, identity)`](../../../algorithm/AllButOne.py#L4) | prefix積とsuffix積を組み合わせ、各位置の要素だけを除いた積を除算なしで求める。 | `values`: 積をとる順序つきの値の列。iteratorも受け取り、内部でlistにする。<br>`op`: 2つの値を結合する結合的な演算op(left, right)。可換でなくてもよい。<br>`identity`: opの単位元。空のprefix・suffixと、要素が1個だけの入力の結果に使う。 | list[object] — valuesと同じ長さのresult。result[i]は $\mathrm{values}[0]\mathbin{\mathrm{op}}\cdots\mathbin{\mathrm{values}[i-1]}\mathbin{\mathrm{op}}\mathrm{values}[i+1]\mathbin{\mathrm{op}}\cdots$ を元の順序で計算した値。 | O(N) time、O(N) memory、opを2N回呼ぶ |
+| [`all_but_one(values, op, identity)`](../../../algorithm/AllButOne.py#L4) | prefix積とsuffix積を組み合わせ、各位置の要素だけを除いた積を除算なしで求める。 | `values`: 積をとる順序つきの値の列。iteratorも受け取り、内部でlistにする。<br>`op`: 2つの値を結合する結合的な演算op(left, right)。可換でなくてもよい。<br>`identity`: opの単位元。空のprefix・suffixと、要素が1個だけの入力の結果に使う。 | list[object] — valuesと同じ長さのresult。result[i]は $\mathrm{values}[0]\mathbin{\mathrm{op}}\cdots\mathbin{\mathrm{values}[i-1]}\mathbin{\mathrm{op}}\mathrm{values}[i+1]\mathbin{\mathrm{op}}\cdots$ を元の順序で計算した値。 | op を 3N 回呼び出す。追加領域 O(N) |

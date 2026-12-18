@@ -1,58 +1,39 @@
-# 順列の共通区間を木にする
+# 順列木
 
 ## 主な機能
 
-順列`p`の連続部分列`p[left:right]`について、含まれる値も連続整数になる半開区間`[left, right)`をまとめて表します。木のnode数は`O(N)`で、構築は`O(N log N)`です。
+順列 $$p$$ の空でない半開区間 $$[l,r)$$ のうち、値が連続する整数の集合をなすものを共通区間と呼ぶ。すなわち、
 
-- `PermutationTree(p)` — 共通区間分解木を構築するclass。
-- `tree.root` — 順列全体を表すroot nodeの番号。
-- `tree.intervals()` — すべての共通区間を半開区間のlistとして列挙するmethod。返す区間数を`K`として`O(N + K)`。
-- `tree.count_intervals()` — 共通区間の個数だけを`O(N)`で数えるmethod。
+$$
+\max_{l\le i<r} p_i-\min_{l\le i<r} p_i=r-l-1.
+$$
 
-nodeは`0`以上`tree.node_count`未満の整数で表します。位置の半開区間、値の最小・最大、種別、親nodeは`tree.left[node]`などの配列から取得します。nodeごとのobjectは作りません。
-
-- `leaf`: 長さ1の区間。
-- `linear_asc`: 子の値域が昇順につながる。連続する任意個の子をまとめても共通区間になる。
-- `linear_desc`: 子の値域が降順につながる。連続する任意個の子をまとめても共通区間になる。
-- `prime`: node全体だけが新しい共通区間になり、途中の連続した子だけをまとめた区間は共通区間にならない。
+順列木を構築し、共通区間の個数を求める。列挙もできる。
 
 ## 使い方
 
 ```python
 from library_codex.algorithm.PermutationTree import PermutationTree
 
-p = [1, 3, 0, 2]
-tree = PermutationTree(p)
-
+tree = PermutationTree([1, 3, 0, 2])
 root = tree.root
-print(tree.kind[root] == tree.PRIME)  # True
-print(tree.left[root], tree.right[root])  # 0 4
-print(tree.children(root))  # [0, 1, 2, 3]
-print(tree.count_intervals()) # 5
-print(tree.intervals())       # (0, 1), (1, 2), ... を含むlist
+assert tree.kind[root] == tree.PRIME
+assert tree.children(root) == [0, 1, 2, 3]
+assert tree.count_intervals() == 5
 ```
 
-`intervals()`の各`(left, right)`は、`p[left:right]`の最小値を`minimum`、最大値を`maximum`とすると次を満たします。
+この例の共通区間は長さ 1 の 4 区間と全体の 5 個。`intervals()` で列挙すると、出力数は最悪で $$O(N^2)$$ になる。
 
-$$
-\mathrm{maximum}-\mathrm{minimum}=\mathrm{right}-\mathrm{left}-1
-$$
+## 節点の種類
 
-## 返り値
+`tree.kind[v]` は次のいずれかを表す整数。子は位置の昇順に並ぶ。
 
-- `tree.root`: 順列全体を表すnode番号。
-- `tree.node_count`: node数。node番号は`0`以上`node_count`未満。
-- `tree.kind[node]`: `LEAF`、`LINEAR_ASC`、`LINEAR_DESC`、`PRIME`のいずれかを表す整数。
-- `tree.left[node]`, `tree.right[node]`: nodeが表す位置の半開区間。
-- `tree.minimum[node]`, `tree.maximum[node]`: nodeに含まれる順列値の最小値と最大値。
-- `tree.parent[node]`: 親node番号。rootでは`-1`。
-- `tree.children(node)`: 子node番号を位置の左から右へ並べたlist。
-- `tree.intervals()`: 共通区間を`(left, right)`で並べたlist。区間は半開で、辞書順には整列しない。
-- `tree.count_intervals()`: 長さ1と順列全体を含む、共通区間の総数。
+- `LEAF`：長さ 1 の区間。
+- `LINEAR_ASC`、`LINEAR_DESC`：子の値域が昇順または降順に並ぶ。連続する子をいくつかまとめた区間も共通区間になる。
+- `PRIME`：連続する子を 2 個以上まとめて共通区間になるのは、すべての子を選ぶ場合だけ。
 
-## 注意点
+## 節点の情報
 
-- 入力は`0, 1, ..., N-1`を一度ずつ含む空でない順列に限る。
-- node情報の配列は構築結果そのものなので変更しない。`children(node)`の返り値はcopyで、変更しても木の内部状態は変わらない。
-- `intervals()`の出力数`K`は`O(N^2)`になりうる。区間そのものが不要なら`count_intervals()`を使う。
-- `prime`の子を途中だけまとめた区間が、別の方法で共通区間になることはない。
+- 節点 `v` の区間は `[tree.left[v], tree.right[v])`。値の最小値・最大値は `tree.minimum[v]`、`tree.maximum[v]`。
+- `tree.parent[v]` は親の番号。根では `-1`。
+- `tree.children(v)` は子の番号のリストを返す。返り値はコピーだが、木が保持する配列は変更しない。

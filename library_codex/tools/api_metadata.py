@@ -292,9 +292,8 @@ MODULE_CAPABILITIES = {
 
 MODULE_CAPABILITIES.update({
     "algorithm/PermutationGroup.py": (
-        "許された並べ替えを繰り返して作れる置換を、点の移り先ごとの代表で表せる。",
-        "代表の個数を段ごとに掛けて、作れる異なる置換の総数を求められる。空の段は1と数える。",
-        "代表を1つのlistへ集めると、元と同じ並べ替えを実現できる生成元として使える。最小個数の保証はない。",
+        "置換群の生成元を、固定する点とその次の点の移り先で整理する。",
+        "群の元を列挙せずに位数を求める。",
     ),
     "convolution/MiddleProduct.py": (
         r"長い列 $a$ と短い列 $b$ から、$c_i=\sum_j b_j a_{i+j}$ をまとめて計算できる。",
@@ -1316,7 +1315,16 @@ API_DETAILS_BY_SYMBOL.update({
         "description": "keyの昇順でindex番目にある(key, value)を返す。",
     },
     ("algorithm/RangeQueries.py", "Mo", "run"): {
-        "description": "登録した区間queryをMo順に処理し、get()の結果をquery ID順に返す。",
+        "description": "空区間 [0, 0) から始め、order() の順に区間を移す。終了時に空区間には戻さない。",
+        "argumentDescriptions": {
+            "add_left": "add_left(i): 添字 i の要素を左端に加える。",
+            "add_right": "add_right(i): 添字 i の要素を右端に加える。",
+            "remove_left": "remove_left(i): 左端の添字 i の要素を除く。",
+            "remove_right": "remove_right(i): 右端の添字 i の要素を除く。",
+            "get": "get(): 現在の区間の答えを返す。後の更新で内容が変わる場合はコピーを返す。",
+        },
+        "returnFormat": "list[object]",
+        "returnDescription": "登録順の答え。result[i] は add_query が i を返した区間での get() の返り値。",
     },
     ("graph_connectivity/OfflineDynamicConnectivity.py", "OfflineDynamicConnectivity", "run"): {
         "description": "辺の追加・削除とqueryを時系列順にoffline処理する。",
@@ -1460,14 +1468,16 @@ API_DETAILS_BY_SYMBOL.update({
 # names such as get/query/prod are intentionally reused with different meaning.
 API_DETAILS_BY_SYMBOL.update({
     ("algorithm/BitAlgorithms.py", None, "msb_index"): {
-        "description": r"正整数valueの最上位set bitの位置 $\lfloor\log_2(\mathrm{value})\rfloor$ を返す。",
+        "description": "1 である最上位ビットの位置を求める。",
+        "argumentDescriptions": {"value": "正整数。0 以下なら ValueError。"},
         "returnFormat": "int",
-        "returnDescription": r"$2^i\le\mathrm{value}<2^{i+1}$ を満たす0-indexedのbit位置 $i$。",
+        "returnDescription": "最下位ビットを第 0 ビットとした位置。`value.bit_length() - 1` に等しい。",
     },
     ("algorithm/BitAlgorithms.py", None, "lsb_index"): {
-        "description": "正整数valueで最下位に立っているbitの位置を返す。",
+        "description": "1 である最下位ビットの位置を求める。",
+        "argumentDescriptions": {"value": "正整数。0 以下なら ValueError。"},
         "returnFormat": "int",
-        "returnDescription": r"$2^i$ がvalueを割り切る最大の指数 $i$。",
+        "returnDescription": "最下位ビットから連続する 0 の個数。",
     },
     ("bitwise_convolution/SetFunction.py", "SubsetConvolution", "multiply"): {
         "description": (
@@ -2016,28 +2026,16 @@ API_DETAILS_BY_SYMBOL.update({
 
 API_DETAILS_BY_SYMBOL.update({
     ("algorithm/PermutationGroup.py", None, "simplify_permutation_subgroup"): {
-        "description": (
-            "許された置換を繰り返して作れる並べ替えを、点の移り先ごとの代表で表す。"
-            "点をn-1から順に動かさない条件を加え、各段で残る移り先を調べる。"
-        ),
+        "description": "同じ群を生成する代表元を求める。生成元の個数が最小とは限らない。",
         "argumentDescriptions": {
-            "n": "置換が作用する点の個数。1以上。",
-            "permutations": (
-                "許された置換を順に返すiterable。list・tuple・generatorを渡せる。"
-                "各pは長さnの列で、0からn-1を1回ずつ含み、点iをp[i]へ移す。空も可。1回だけ走査する。"
-            ),
-            "force_size_n": (
-                "Trueなら全代表置換を長さnで返す。Falseならlevels[i]の固定済み末尾を省き、"
-                "各代表を長さi+1で返す。"
-            ),
+            "n": "置換の次数。1 以上。",
+            "permutations": "生成元の列。各置換 p は点 i を p[i] に移す長さ n の順列。空でもよい。入力は1回だけ走査する。",
+            "force_size_n": "True なら代表元の長さは n。False なら第 i 行では末尾の固定点を省き、長さ i+1 とする。",
         },
         "returnFormat": "list[list[list[int]]]",
         "returnDescription": (
-            "長さnのlist。levels[0]は空。i>=1では、点i+1からn-1を動かさずに点iを移せる先ごとに、"
-            "代表置換pが1つ入る。移り先はp[i]で読み、代表の並びが移り先順とは限らない。"
-            "代表の長さは既定でn、force_size_n=Falseならi+1。全置換の列挙ではない。"
-            "作れる異なる置換の総数は、空の段を1として各段の長さを掛けた値。"
-            "例えば3点の対称群S3ではlevel長が[0, 2, 3]となり、群の要素数は1*2*3=6。"
+            "長さ n の表 `levels`。`levels[0]` は空。第 i 行には i より大きい点をすべて固定する元のうち、"
+            "移り先 `p[i]` ごとに代表元 p が 1 つ入る。行内の順序は不定。"
         ),
     },
     ("algorithm/Search.py", None, "kth_element"): {
@@ -2370,8 +2368,16 @@ COMPLEXITY_BY_MODULE = {
     "tree/TreeDistanceFrequency.py": {
         "tree_distance_counts": "O(N log^2 N)",
     },
+    "algorithm/SequenceOrdering.py": {
+        "PointUpdateLexSort": "O(N)",
+        "mutate": "償却 O(1)",
+        "count": "O(1)",
+        "last": "O(1)",
+        "max_sorted_pos": "O(1)",
+        "proc": "平均 O((N+Q) log(N+Q+1) + Q log(Q+1) log(N+1))。N は配列長、Q は更新回数",
+    },
     "algorithm/Fibonacci.py": {
-        "fibonacci": "O(log index)",
+        "fibonacci": "O(log(index+2)) 回の整数演算",
     },
     "algorithm/SequenceAlgorithms.py": {
         "inversion_count": "O(N log N)",
@@ -2383,14 +2389,14 @@ COMPLEXITY_BY_MODULE = {
     "algorithm/DynamicProgramming.py": {
         "knapsack_01": "O(NC)",
         "knapsack_01_max": "O(NC)",
-        "subset_sum_possible": "O(N) Python big-int shift/or operations",
-        "subset_sum_restore": "O(N + T) Python big-int operations",
+        "subset_sum_possible": "O(N) 回の多倍長整数演算",
+        "subset_sum_restore": "O(N+T) 回の多倍長整数演算。T は target",
     },
     "algorithm/RangeQueries.py": {
         "Mo": "構築 O(1)",
         "add_query": "O(1)",
         "order": "O(Q log Q)",
-        "run": "O((N+Q) sqrt(N)) 回程度のcallback",
+        "run": "整列 O(Q log(Q+1))、端点操作 O(QB + N²/B + N) 回、get は Q 回。B はブロック幅",
     },
     "algorithm/Doubling.py": {
         "Doubling": "O(N log(K+2))時間・空間。Nは頂点数、Kはmax_steps。加算をO(1)とする",
@@ -2398,9 +2404,9 @@ COMPLEXITY_BY_MODULE = {
         "jump_with_sum": "O(log(steps+2))回の加算・表参照、O(1)個の作業変数。数値加算をO(1)とすればO(log(steps+2))時間",
     },
     "algorithm/Search.py": {
-        "binary_search_int": "O(log |true_value-false_value|)",
-        "binary_search_float": "O(iterations)",
-        "kth_element": "期待 O(N)、最悪 O(N log N)",
+        "binary_search_int": "判定 O(log(|true_value−false_value|+1)) 回",
+        "binary_search_float": "判定を iterations 回",
+        "kth_element": "昇順・降順なら O(N)、最悪 O(N log N)",
     },
     "algorithm/PermutationGroup.py": {
         "simplify_permutation_subgroup": "O(K N^2 + N^6)時間の保守的上界、O(N^3)追加領域。N=n、Kは入力の置換数",
@@ -2434,9 +2440,9 @@ COMPLEXITY_BY_MODULE = {
         "bit_indices": "O(popcount(mask))",
         "submasks": "O(2^popcount(mask))",
         "supermasks": "O(2^(bit_count-popcount(mask)))",
-        "popcount": "O(1) Python int operation",
-        "msb_index": "O(1) Python int operation",
-        "lsb_index": "O(1) Python int operation",
+        "popcount": "固定幅整数で O(1)",
+        "msb_index": "固定幅整数で O(1)",
+        "lsb_index": "固定幅整数で O(1)",
     },
     "algorithm/Sorting.py": {
         "radix_sort_nonnegative": "O((N+2^digit_bits) ceil(bits/digit_bits))",
@@ -2475,7 +2481,7 @@ COMPLEXITY_BY_MODULE = {
         "erdos_ginzburg_ziv_indices": "O(order^2) bit operations",
     },
     "algorithm/ModularProgression.py": {
-        "split_mod_progression": "O(sqrt(count) + number of runs)",
+        "split_mod_progression": "O(√count + R)。R は出力する部分列の個数",
     },
     "random/Random.py": {
         "Random": "O(1)",
@@ -3243,7 +3249,7 @@ COMPLEXITY_BY_MODULE.update({
 # MASPyPy/libraryを追加候補の参照元として精査した第四バッチ。
 SEARCH_TERMS_BY_MODULE.update({
     "algorithm/OfflineSetIntersection.py": (
-        "集合積", "共通要素数", "offline set intersection",
+        "集合積", "共通要素数", "積集合", "共通部分", "offline set intersection",
     ),
     "optimization/SortedListsSelection.py": (
         "sorted lists selection", "k-way merge", "複数列k番目",
@@ -3261,8 +3267,7 @@ SEARCH_TERMS_BY_MODULE.update({
 
 MODULE_CAPABILITIES.update({
     "algorithm/OfflineSetIntersection.py": (
-        "複数の集合対について、共通して含まれる異なる要素の個数をquery順に一括計算できる。",
-        "同じqueryをまとめ、頻出要素をbitset化するため、巨大な集合をqueryごとに走査し直さない。",
+        "集合列に対し、指定した 2 集合の共通部分の大きさをクエリ順に求める。",
     ),
     "optimization/SortedListsSelection.py": (
         "複数の昇順listを安定mergeしたときのk番目の値を、全要素をmergeせず求められる。",
@@ -3284,13 +3289,13 @@ MODULE_CAPABILITIES.update({
 
 API_DETAILS_BY_SYMBOL.update({
     ("algorithm/OfflineSetIntersection.py", None, "intersection_sizes"): {
-        "description": "指定された集合対ごとに、両方へ含まれる異なる要素の個数をまとめて求める。",
+        "description": "各クエリ (i, j) に対して、集合 i と集合 j の共通部分の大きさを求める。",
         "argumentDescriptions": {
-            "sets": "集合として扱うiterableの並び。同じrow内の重複要素は1個として数える。要素はhash可能であればよい。",
-            "queries": "比較するset番号のpair (first, second) の並び。向きを区別せず、重複queryは内部で共有する。",
+            "sets": "集合の列。同じ集合内の重複を除く。各要素はハッシュ可能な値。",
+            "queries": "集合番号の組 (i, j) の列。同じ組や i = j も可。範囲外の番号は IndexError。",
         },
         "returnFormat": "list[int]",
-        "returnDescription": r"queriesと同じ長さのresult。result[q]はquery $(i,j)$ に対する $\lvert\mathrm{set}(\mathrm{sets}[i])\cap\mathrm{set}(\mathrm{sets}[j])\rvert$。",
+        "returnDescription": r"`queries[q] = (i, j)` のとき、答えの第 q 要素は $\lvert S_i\cap S_j\rvert$。空のクエリ列には `[]` を返す。",
     },
     ("optimization/SortedListsSelection.py", None, "take"): {
         "description": "複数の昇順listを値、row番号、row内位置の順で安定mergeし、先頭k要素の出所を数える。",
@@ -3368,7 +3373,7 @@ API_DETAILS_BY_SYMBOL.update({
 
 COMPLEXITY_BY_MODULE.update({
     "algorithm/OfflineSetIntersection.py": {
-        "intersection_sizes": "O(M sqrt(U) + U ceil(H/W)) time、O(M+U+A ceil(H/W)) memory（Mはqueryに現れる集合の異なる要素数の合計、Uは向きを除いた異なるquery数、Hはsqrt(U)個以上の集合に現れる要素数、Wは整数bitsetの処理幅）",
+        "intersection_sizes": "平均 O(N+T+Q+A log(A+1)+M√U+(M+U)⌈H/W⌉) 時間、O(N+T+Q+A⌈H/W⌉) 領域",
     },
     "optimization/SortedListsSelection.py": {
         "take": "O(R log(K+1) log R) time、O(R+log(K+1)) memory（Rはrow数、K=k）",
@@ -3595,7 +3600,7 @@ COMPLEXITY_BY_MODULE.update({
         "realize_bipartite": "O(L + R + M)（L, Rは左右の頂点数、Mは出力する辺数）",
     },
     "algorithm/AllButOne.py": {
-        "all_but_one": "O(N) time、O(N) memory、opを2N回呼ぶ",
+        "all_but_one": "op を 3N 回呼び出す。追加領域 O(N)",
     },
 })
 
@@ -4797,7 +4802,7 @@ COMPLEXITY_BY_MODULE.update({
         "range_mex": "O((N+Q) log N) time、O(N+Q) memory",
     },
     "algorithm/ParallelBinarySearch.py": {
-        "parallel_binary_search": "O((U+Q) log(|ok-ng|+1)) callback呼び出し、O(U+Q) memory",
+        "parallel_binary_search": "最大 ⌈log₂|ok−ng|⌉ ラウンド（同値なら 0）。各回 reset 1 回、update は最大 max(ok,ng) 回、check は最大 query_count 回",
     },
     "graph_connectivity/DominatorTree.py": {
         "dominator_tree": "O((V+E) alpha(V)) time、O(V+E) memory",
@@ -5546,28 +5551,28 @@ API_DETAILS_BY_SYMBOL.update({
         "returnDescription": "隣接リストから構築した場合は元の頂点番号のペア(u, v)、それ以外は各側の番号による(left, right)の列。現在solveが選んだ辺のうち、どの最大マッチングにも必要なもの。",
     },
     ("algorithm/Sorting.py", None, "inverse_permutation"): {
-        "description": "置換の逆置換を求める。",
+        "description": "逆置換を求める。",
         "argumentDescriptions": {"permutation": "0 以上 n 未満を一度ずつ含む長さ n の列。"},
         "returnFormat": "list[int]",
         "returnDescription": "inverse[permutation[i]] == i を満たす長さ n の置換。",
     },
     ("algorithm/Sorting.py", None, "compose_permutations"): {
-        "description": "second を適用してから first を適用する置換合成を求める。",
-        "argumentDescriptions": {"first": "後に適用する置換。", "second": "先に適用する同じ大きさの置換。"},
+        "description": "添字に second、first の順に適用した合成置換を求める。",
+        "argumentDescriptions": {"first": "長さ N の置換。", "second": "first と同じ長さの置換。"},
         "returnFormat": "list[int]",
         "returnDescription": "result[i] = first[second[i]] を満たす置換。",
     },
     ("algorithm/Sorting.py", None, "permutation_cycles"): {
-        "description": "置換を互いに素な cycle へ分解する。",
-        "argumentDescriptions": {"permutation": "分解する置換。", "include_fixed": "True なら固定点も長さ 1 の cycle として含める。"},
+        "description": "置換を互いに素な巡回置換に分解する。",
+        "argumentDescriptions": {"permutation": "0 以上 N 未満を一度ずつ含む長さ N の列。", "include_fixed": "True なら固定点も長さ 1 の巡回として含める。"},
         "returnFormat": "list[list[int]]",
-        "returnDescription": "各 inner list は permutation[cycle[i]] == cycle[(i+1) mod len(cycle)] を満たす。各 cycle の先頭と cycle 同士は最小頂点順。",
+        "returnDescription": "各巡回は最小の要素から permutation を順にたどった列。巡回同士は先頭の要素の昇順に並ぶ。",
     },
     ("algorithm/Sorting.py", None, "permutation_power"): {
-        "description": "置換の整数 exponent 乗を cycle ごとに線形時間で求める。",
-        "argumentDescriptions": {"permutation": "累乗する置換。", "exponent": "負も許す整数指数。"},
+        "description": "置換の整数乗を求める。",
+        "argumentDescriptions": {"permutation": "0 以上 N 未満を一度ずつ含む長さ N の列。", "exponent": "整数。負の場合は逆置換を用いる。"},
         "returnFormat": "list[int]",
-        "returnDescription": "各頂点へ permutation を exponent 回適用した先を並べた置換。負なら逆向きに適用する。",
+        "returnDescription": "result[i] は i に置換または逆置換を abs(exponent) 回適用した結果。指数 0 なら恒等置換。",
     },
 })
 
@@ -5792,65 +5797,65 @@ SEARCH_TERMS_BY_MODULE.update({
 
 MODULE_CAPABILITIES.update({
     "algorithm/PermutationTree.py": (
-        "順列の連続部分列で、含まれる値も連続整数になる共通区間を木で表せる。",
-        "すべてのstrong common intervalと、linear nodeで追加される共通区間を区別できる。",
-        "全共通区間の列挙と、区間を列挙しない個数計算を選べる。",
+        "順列の区間のうち、値が連続する整数の集合になるものを共通区間と呼ぶ。",
+        "共通区間を順列木で表し、区間ごとの位置と値域を求める。",
+        "すべての共通区間を列挙する。個数だけなら列挙せずに求められる。",
     ),
 })
 
 CLASS_DETAILS_BY_SYMBOL.update({
     ("algorithm/PermutationTree.py", "PermutationTree"): {
-        "description": "順列のstrong common intervalを包含関係で結び、linear/primeを区別する共通区間分解木。",
-        "constructorCreates": "各nodeを整数番号で表し、kind・位置区間・値域・親を平坦な配列へ保存する。root、children、共通区間の個数計算・全列挙を使える。",
+        "description": "ほかの共通区間と部分的に重ならない共通区間を、包含関係に従って木にする。",
+        "constructorCreates": "根の番号は `root`。節点 v は半開区間 `[left[v], right[v])` を表し、最小値と最大値は `minimum[v]`、`maximum[v]`。",
         "argumentDescriptions": {
-            "permutation": "0からN-1までを一度ずつ含む空でない順列。",
+            "permutation": "0 以上 N 未満の各整数を 1 回ずつ含む、空でない順列。",
         },
     },
 })
 
 API_DETAILS_BY_SYMBOL.update({
     ("algorithm/PermutationTree.py", "PermutationTree", "children"): {
-        "description": "直接の子nodeを位置の左から右へ並べて返す。",
+        "description": "指定した節点の子を左から順に求める。",
         "returnFormat": "list[int]",
-        "returnDescription": "子node番号のlist。取得時に作るcopyなので、変更しても木を壊さない。",
+        "returnDescription": "子の節点番号を並べたリスト。葉なら `[]`。リストを変更しても木には影響しない。",
         "argumentDescriptions": {
-            "node": "子を取得するnode番号。",
+            "node": "親となる節点の番号。",
         },
     },
     ("algorithm/PermutationTree.py", "PermutationTree", "count_intervals"): {
-        "description": "長さ1と順列全体を含むすべての共通区間の個数を、区間を列挙せず求める。",
+        "description": "共通区間を列挙せずに数える。",
         "returnFormat": "int",
-        "returnDescription": "位置区間で区別した共通区間の総数。",
+        "returnDescription": "長さ 1 の各区間と順列全体を含む共通区間の総数。",
     },
     ("algorithm/PermutationTree.py", "PermutationTree", "intervals"): {
         "description": "順列のすべての共通区間を半開区間で列挙する。",
         "returnFormat": "list[tuple[int, int]]",
-        "returnDescription": "各要素は(left, right)。permutation[left:right]の値集合が連続整数になる。node構築順とjoin内の子区間順で並び、辞書順ではない。",
+        "returnDescription": "各要素は半開区間 `[left, right)` を表す 2 整数。`permutation[left:right]` の値は連続する整数になる。区間は辞書順とは限らない。",
     },
     ("algorithm/PermutationTree.py", "PermutationTree", "tolist"): {
-        "description": "順列木の全nodeを、node index順のdictとして返す。",
+        "description": "各節点の情報を節点番号順に並べる。",
         "returnFormat": "list[dict[str, object]]",
-        "returnDescription": "result[i]はnode iのkind・left・right・minimum・maximum・parent・childrenを持つdict。childrenはcopyなので変更しても木を壊さない。",
+        "returnDescription": "第 i 要素は節点 i の辞書。`kind` は種類を示す文字列、`left` と `right` は区間の端点、`minimum` と `maximum` は区間の最小値と最大値、`parent` は親の番号、`children` は子の番号のリスト。",
     },
     ("algorithm/PermutationTree.py", "PermutationTree", "__str__"): {
-        "description": "tolist()と同じnode列を読みやすい文字列にする。",
+        "description": "全節点の情報を文字列にする。",
         "returnFormat": "str",
-        "returnDescription": "全nodeのdictをnode index順に並べた文字列。",
+        "returnDescription": "`tolist()` の結果を文字列にしたもの。",
     },
     ("algorithm/PermutationTree.py", "PermutationTree", "__repr__"): {
-        "description": "型名とtolist()のnode列を含むdebug文字列を返す。",
+        "description": "型名と全節点の情報を文字列にする。",
         "returnFormat": "str",
-        "returnDescription": "PermutationTree([...])形式の文字列。",
+        "returnDescription": "`PermutationTree([...])` 形式の文字列。",
     },
 })
 
 COMPLEXITY_BY_MODULE.update({
     "algorithm/PermutationTree.py": {
-        "children": "O(C) time・O(C) memory、Cはchildren数",
+        "children": "O(C) 時間・領域（C は子の数）",
         "__repr__": "O(N)",
-        "PermutationTree": "構築 O(N log N) time・O(N) memory",
+        "PermutationTree": "構築 O(N log N) 時間、O(N) 領域",
         "count_intervals": "O(N)",
-        "intervals": "O(N+K) time・O(K) memory、Kは返す共通区間数",
+        "intervals": "O(N+K) 時間、O(K) 領域（K は共通区間の個数）",
         "tolist": "O(N)",
         "__str__": "O(N)",
     },
@@ -8003,7 +8008,7 @@ MODULE_CAPABILITIES["linear_algebra/Adjugate.py"] = (
 MODULE_OVERVIEWS = {
     "range_query/StaticThresholdSearch.py": ("固定配列でしきい値を満たす最初・最後の添字を探す。", "構築O(N+1)、検索O(log(N+2))"),
     "algorithm/PermutationGroup.py": (
-        "許された並べ替えから作れる置換を、点の移り先ごとの代表で表す。",
+        "置換群の生成元の簡約と位数の計算",
         "O(K N^2 + N^6)時間の保守的上界、O(N^3)追加領域。N=n、Kは入力の置換数",
     ),
     "fps/IncreasingSequences.py": (
@@ -8012,16 +8017,25 @@ MODULE_OVERVIEWS = {
     ),
     "linear_algebra/Adjugate.py": ("素数法の正方行列の余因子行列を、特異な場合も含めて求める。", "O(N³ + N log mod)時間、O(N²)領域"),
     "algebra/SATSolver.py": ("watched literal型の反復SAT solver", "問題依存"),
-    "algorithm/BitAlgorithms.py": ("set bit・部分mask・上位maskの列挙", "set bit数または出力数に線形"),
-    "algorithm/Doubling.py": ("各頂点の次の行き先を固定し、大きな回数の移動先と、移動中に得る値の合計を求める。", "構築O(N log(K+2))、1回の問い合わせO(log(steps+2))。Nは頂点数、Kはmax_steps"),
-    "algorithm/DynamicProgramming.py": ("0/1 knapsack・bitset subset sum・解復元", "$O(NC)$ またはbitset演算依存"),
-    "algorithm/Fibonacci.py": ("高速doublingによるFibonacci数", "$O(\\log N)$"),
+    "algorithm/OfflineSetIntersection.py": (
+        "指定した 2 集合の共通部分の大きさをオフラインで求める",
+        COMPLEXITY_BY_MODULE["algorithm/OfflineSetIntersection.py"]["intersection_sizes"],
+    ),
+    "algorithm/IntegerInput.py": ("空白区切りの整数列を分割して読み込む", "入力 B バイトに対して O(B) 回の整数演算"),
+    "algorithm/ParallelBinarySearch.py": (
+        "並列二分探索：各条件を満たす最初または最後の更新回数",
+        COMPLEXITY_BY_MODULE["algorithm/ParallelBinarySearch.py"]["parallel_binary_search"],
+    ),
+    "algorithm/BitAlgorithms.py": ("立っているビット・部分集合・上位集合の列挙", "固定幅整数で出力数に線形"),
+    "algorithm/Doubling.py": ("ダブリングによる遷移先と経路上の重みの総和", "構築 O(N log(K+2))、クエリ O(log(steps+2))"),
+    "algorithm/DynamicProgramming.py": ("0/1 ナップサック・部分和の判定と復元", "ナップサックは O(NC)、部分和の判定は O(N) 回の多倍長整数演算"),
+    "algorithm/Fibonacci.py": ("第 n フィボナッチ数とその剰余", "O(log(n+2)) 回の整数演算"),
     "algorithm/IntegerUtilities.py": ("非負整数の整数n乗根", "degree固定で $O(\\log B)$ 回の多倍長整数演算（$B$ はbit長）"),
-    "algorithm/ModularProgression.py": ("mod付き等差数列の通常等差run分割", "$O(\\sqrt N + R)$"),
-    "algorithm/RangeQueries.py": ("Mo's algorithmによるoffline区間query", "$O((N+Q)\\sqrt N)$ 回程度の端点操作"),
-    "algorithm/Search.py": ("整数・実数境界二分探索とquickselect", "$O(\\log X)$ / 期待 $O(N)$"),
+    "algorithm/ModularProgression.py": ("等差数列の剰余を等差部分列に分割する", "O(√N + R)"),
+    "algorithm/RangeQueries.py": ("Mo 法による区間クエリの一括処理", "ブロック幅 B で端点の移動は O(QB + N²/B + N) 回"),
+    "algorithm/Search.py": ("整数・実数の二分探索と k 番目に小さい値の選択", "整数二分探索は区間幅の対数回の判定、選択は最悪 O(N log N)"),
     "algorithm/SequenceAlgorithms.py": ("転倒数・LIS・座標圧縮・区間併合", "$O(N\\log N)$"),
-    "algorithm/Sorting.py": ("非負整数radix sort・置換・bucket sort", "$O(NB/D + 2^D B/D)$ または $O(N+K)$"),
+    "algorithm/Sorting.py": ("基数ソート・バケットソート・置換の合成と累乗", "基数ソート O((N+2^D)⌈B/D⌉)、バケットソート O(N+K)"),
     "arithmetic_convolution/ArithmeticConvolution.py": ("約数/倍数zeta--Möbius・GCD/LCM畳み込み", "$O(N\\log\\log N)$"),
     "bitwise_convolution/SetFunction.py": ("subset/superset変換・OR/AND/XOR・subset畳み込み/除算・set power series演算", "$O(N\\log N)$ / subset $O(N\\log^2 N)$"),
     "combinatorial_series/LinearRecurrence.py": ("Berlekamp--Massey・Bostan--Mori・線形漸化式第n項", "BM $O(ND)$、第n項 $O(M(D)\\log n)$"),
@@ -9139,6 +9153,47 @@ for _name, _description, _format, _returns, _arguments in (
         "description": _description, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": _arguments,
     }
 
+API_DETAILS_BY_SYMBOL.update({
+    ("algorithm/Base64Integers.py", None, "encode_integers"): {
+        "description": "整数列を共通のビット幅で表し、6ビットずつ文字に変換する。",
+        "argumentDescriptions": {
+            "values": "整数列。全要素が非負なら符号なし64ビット以内とし、最大値のビット長と6の大きい方を幅とする。",
+            "signed_bits": "負数を含むときの幅。6〜64で全要素が符号付きで収まる幅を指定する。上位のビットは切り捨てる。",
+        },
+        "returnFormat": "str",
+        "returnDescription": "先頭1文字にビット幅を記録した文字列。空列なら空文字列。",
+    },
+    ("algorithm/Base64Integers.py", None, "decode_integers"): {
+        "description": "先頭の文字が示すビット幅で整数列を復号する。",
+        "argumentDescriptions": {
+            "encoded": "`encode_integers` が返した文字列。",
+            "signed": "負数を含む列なら `True` で2の補数として読み、全要素が非負なら `False` で符号なしとして読む。",
+        },
+        "returnFormat": "list[int]",
+        "returnDescription": "符号化前と同じ順序の整数列。空文字列なら空列。",
+    },
+    ("algorithm/Fibonacci.py", None, "fibonacci"): {
+        "description": "第0項を0、第1項を1とするフィボナッチ数列の指定した項を求める。",
+        "argumentDescriptions": {
+            "index": "非負の添字。負なら `ValueError`。",
+            "mod": "余りを求めるときは正整数を指定する。",
+        },
+        "returnFormat": "int",
+        "returnDescription": "`mod=None` なら第 `index` 項、それ以外ならその項を `mod` で割った余り。",
+    },
+    ("algorithm/ModularProgression.py", None, "split_mod_progression"): {
+        "description": "`(multiplier * i + addend) % modulus` を添字と値がともに等差となる部分列に分割する。",
+        "argumentDescriptions": {
+            "multiplier": "剰余を取る前の公差。負でもよい。",
+            "addend": "剰余を取る前の初項。負でもよい。",
+            "count": "非負の項数。添字は `0 <= i < count`。",
+            "modulus": "法とする正整数。",
+        },
+        "returnFormat": "list[tuple[int, int, int, int, int]]",
+        "returnDescription": "各部分列を `(x, y, dx, dy, length)` で表す。`0 <= t < length` で添字 `x + t * dx` の値は `(y + t * dy) % modulus`。各添字はちょうど一度現れる。",
+    },
+})
+
 _integer_input_module = "algorithm/IntegerInput.py"
 MODULE_CAPABILITIES[_integer_input_module] = ("空白区切りの符号付き整数を、入力順のlistまたは固定幅の整数配列へ読み込む。",)
 SEARCH_TERMS_BY_MODULE[_integer_input_module] = ("整数入力", "高速入力", "省メモリ入力", "fast io")
@@ -9423,6 +9478,53 @@ for _method, _description, _format, _returns, _arguments in (
     API_DETAILS_BY_SYMBOL[(_treap_module, "TreapSet", _method)] = {
         "description": _description, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": _arguments,
     }
+
+CLASS_DETAILS_BY_SYMBOL[("algorithm/RangeQueries.py", "Mo")] = {
+    "description": "半開区間の問い合わせを、左右の端での要素の追加・削除でまとめて処理する。",
+    "argumentDescriptions": {
+        "n": "列の長さ。",
+        "query_count": "ブロック幅の計算に使う問い合わせ数の見積もり。登録数の上限ではない。",
+        "block_size": "左端を分けるブロック幅。正の整数。None なら max(1, int(n / max(1, query_count) ** 0.5))。",
+    },
+    "constructorCreates": "add_query で区間を登録し、order で処理順、run で各区間の答えを得る。",
+}
+API_DETAILS_BY_SYMBOL[("algorithm/RangeQueries.py", "Mo", "order")] = {
+    "description": "左端のブロック番号の昇順に並べ、偶数ブロックでは右端の昇順、奇数ブロックでは降順に並べる。",
+    "returnFormat": "list[tuple[int, int, int]]",
+    "returnDescription": "処理順の (left, right, query_id) の列。[left, right) は登録した区間、query_id は add_query の返り値。",
+}
+_lex_sort_module = "algorithm/SequenceOrdering.py"
+CLASS_DETAILS_BY_SYMBOL[(_lex_sort_module, "PointUpdateLexSort")] = {
+    "description": "初期列と各代入後の列を辞書順に順位付けする。同じ列は同順位とする。",
+    "argumentDescriptions": {"values": "空でない初期列。代入する値を含めて大小比較できること。"},
+    "constructorCreates": "初期列を保持する。mutate で代入を登録し、proc で各時点の順位をまとめて求める。",
+}
+API_DETAILS_BY_SYMBOL[(_lex_sort_module, "PointUpdateLexSort", "mutate")] = {
+    "description": "直前の列の 1 要素を置き換える。順位の参照には再度 proc() が必要。",
+    "argumentDescriptions": {"position": "代入先の添字。負の添字や列の範囲外は IndexError。", "value": "代入する値。"},
+    "returnFormat": "_VersionIterator",
+    "returnDescription": "代入直後の列への参照。proc() の後に .rank でその列の順位を得る。",
+}
+API_DETAILS_BY_SYMBOL[(_lex_sort_module, "PointUpdateLexSort", "count")] = {
+    "description": "初期列と各代入後の列を重複も含めて数える。",
+    "returnFormat": "int",
+    "returnDescription": "mutate の呼び出し回数に 1 を加えた値。",
+}
+API_DETAILS_BY_SYMBOL[(_lex_sort_module, "PointUpdateLexSort", "last")] = {
+    "description": "現在の列を参照する。代入前なら初期列を指す。",
+    "returnFormat": "_VersionIterator",
+    "returnDescription": "この時点の列への参照。後から代入を追加しても、proc() 後の .rank はこの列の順位を表す。",
+}
+API_DETAILS_BY_SYMBOL[(_lex_sort_module, "PointUpdateLexSort", "max_sorted_pos")] = {
+    "description": "proc() で求めた辞書順の最大順位を返す。",
+    "returnFormat": "int",
+    "returnDescription": "異なる列の個数から 1 を引いた値。未計算なら RuntimeError。",
+}
+API_DETAILS_BY_SYMBOL[(_lex_sort_module, "PointUpdateLexSort", "proc")] = {
+    "description": "異なる列に辞書順で 0 から連番を付ける。",
+    "returnFormat": "list[int]",
+    "returnDescription": "長さ count() の列。result[0] は初期列の順位、result[t] は先頭 t 回の代入後の順位。同じ列は同順位。",
+}
 
 _lis_module = "algorithm/SequenceAlgorithms.py"
 _weighted_lis_module = "optimization/WeightedLIS.py"
@@ -9726,13 +9828,134 @@ for _method in ("find", "kth_element"):
         {"name": "value", "format": "object", "description": "そのkeyに対応する値。Noneも格納できる。"},
     )
 
+_knapsack_arguments = {
+    "weights": "各品物の重さを並べた長さ N の非負整数列。重さ 0 も可。",
+    "values": "weights と同じ順に各品物の価値を並べた長さ N の列。負の価値も可。",
+    "capacity": "重さの総和の上限 C。非負整数。",
+}
+API_DETAILS_BY_SYMBOL.update({
+    ("algorithm/BitAlgorithms.py", None, "bit_indices"): {
+        "description": "1 であるビットの位置を昇順に列挙する。",
+        "argumentDescriptions": {"mask": "非負整数。"},
+        "returnFormat": "iterator[int]",
+        "returnDescription": "最下位ビットを第 0 ビットとした位置を 1 つずつ返す。mask が 0 なら空列。",
+    },
+    ("algorithm/BitAlgorithms.py", None, "submasks"): {
+        "description": "mask の表す集合の部分集合を列挙する。",
+        "argumentDescriptions": {
+            "mask": "非負整数。1 であるビットの位置を集合の要素とする。",
+            "include_zero": "False なら空集合を除く。",
+        },
+        "returnFormat": "iterator[int]",
+        "returnDescription": "`x & mask == x` を満たす非負整数 x を降順に返す。include_zero が True なら最後に 0 を返す。",
+    },
+    ("algorithm/BitAlgorithms.py", None, "supermasks"): {
+        "description": "指定したビット幅で、mask の表す集合を含む集合を列挙する。",
+        "argumentDescriptions": {
+            "mask": "0 以上 `2 ** bit_count` 未満の整数。",
+            "bit_count": "全体集合の要素数。0 以上の整数。",
+        },
+        "returnFormat": "iterator[int]",
+        "returnDescription": "`x & mask == mask` を満たす bit_count ビットの非負整数 x を mask から昇順に返す。",
+    },
+    ("algorithm/BitAlgorithms.py", None, "popcount"): {
+        "description": "2 進表記で 1 の個数を数える。",
+        "argumentDescriptions": {"value": "非負整数。負なら ValueError。"},
+        "returnFormat": "int",
+        "returnDescription": "1 であるビットの個数。value が 0 なら 0。",
+    },
+    ("algorithm/DynamicProgramming.py", None, "knapsack_01"): {
+        "description": "各品物を高々 1 回選び、重さの総和ごとに価値の総和の最大値を求める。",
+        "argumentDescriptions": _knapsack_arguments.copy(),
+        "returnFormat": "list[number | None]",
+        "returnDescription": "長さ C+1 の列。result[t] は重さの総和がちょうど t のときの最大値。重さ t を作れなければ None。",
+    },
+    ("algorithm/DynamicProgramming.py", None, "knapsack_01_max"): {
+        "description": "各品物を高々 1 回選び、重さの総和が C 以下となる範囲で価値の総和を最大化する。",
+        "argumentDescriptions": _knapsack_arguments.copy(),
+        "returnFormat": "number",
+        "returnDescription": "価値の総和の最大値。何も選ばない場合も含むため 0 以上。",
+    },
+    ("algorithm/DynamicProgramming.py", None, "subset_sum_possible"): {
+        "description": "各要素を高々 1 回使って作れる部分和を求める。",
+        "argumentDescriptions": {
+            "values": "非負整数列。同じ値も添字が違えば別々に選べる。",
+            "limit": "返す部分和の上限。非負整数で、上限を含む。None なら全ての部分和を扱う。",
+        },
+        "returnFormat": "int",
+        "returnDescription": "作れる和 t に対応する第 t ビットが 1 の整数。空集合の和 0 に対応する最下位ビットは常に 1。",
+    },
+    ("algorithm/DynamicProgramming.py", None, "subset_sum_restore"): {
+        "description": "和が target になるように非負整数列の要素を選ぶ。",
+        "argumentDescriptions": {
+            "values": "非負整数列。各要素を高々 1 回使える。",
+            "target": "求める和 T。非負整数。",
+        },
+        "returnFormat": "list[int] | None",
+        "returnDescription": "選んだ要素の元の添字を昇順に並べた列を 1 つ返す。選び方がなければ None、target が 0 なら空列。",
+    },
+    ("algorithm/Sorting.py", None, "radix_sort_nonnegative"): {
+        "description": "非負整数列を基数ソートで昇順に並べる。",
+        "argumentDescriptions": {
+            "values": "非負整数列。",
+            "bits": "全要素が収まるビット幅。指定幅を超える値があっても例外にならない。",
+            "digit_bits": "1 回の整列で扱うビット数。正整数。`2 ** digit_bits` 個のバケットを使う。",
+        },
+        "returnFormat": "list[int]",
+        "returnDescription": "下位ビットから digit_bits ビットずつ安定ソートした新しい列。重複は残る。",
+    },
+    ("algorithm/Sorting.py", None, "ensure_permutation"): {
+        "description": "整数列が置換か判定する。",
+        "argumentDescriptions": {"permutation": "長さ N の整数列。"},
+        "returnFormat": "bool",
+        "returnDescription": "0 以上 N 未満の各整数がちょうど 1 回ずつ現れるなら True。空列も True。",
+    },
+    ("algorithm/Sorting.py", None, "permute"): {
+        "description": "置換に従って列を並べ替える。",
+        "argumentDescriptions": {
+            "values": "長さ N の列。",
+            "permutation": "0 以上 N 未満の添字を並べた長さ N の置換。",
+        },
+        "returnFormat": "list[object]",
+        "returnDescription": "result[i] が values[permutation[i]] である新しい列。元の列は変更しない。",
+    },
+    ("algorithm/Sorting.py", None, "permute_in_place"): {
+        "description": "置換に従って元の列を直接並べ替える。",
+        "argumentDescriptions": {
+            "values": "要素を書き換えられる長さ N の列。",
+            "permutation": "0 以上 N 未満の添字を並べた長さ N の置換。",
+        },
+        "returnFormat": "list[object]",
+        "returnDescription": "並べ替え後の values 自身。第 i 項は並べ替え前の values[permutation[i]]。",
+    },
+    ("algorithm/Sorting.py", None, "bucket_sort_permutation"): {
+        "description": "非負整数キーで安定ソートしたときの元の添字順を求める。",
+        "argumentDescriptions": {
+            "keys": "長さ N の非負整数列。",
+            "maximum": "キーの上限。上限を含む。None なら keys の最大値を使う。",
+        },
+        "returnFormat": "list[int]",
+        "returnDescription": "添字 i を (keys[i], i) の辞書順に並べた長さ N の置換。",
+    },
+    ("algorithm/Sorting.py", None, "bucket_sort"): {
+        "description": "非負整数キーで列を安定ソートする。",
+        "argumentDescriptions": {
+            "values": "並べ替える要素の列。",
+            "key": "key(x) が要素 x の非負整数キーを返す関数。省略時は x 自身を使う。",
+            "maximum": "キーの上限。上限を含む。None ならキーの最大値を使う。",
+        },
+        "returnFormat": "list[object]",
+        "returnDescription": "キーの昇順に並べた新しい列。等しいキーを持つ要素は元の順序を保つ。",
+    },
+})
+
 _doubling_module = "algorithm/Doubling.py"
 CLASS_DETAILS_BY_SYMBOL[(_doubling_module, "Doubling")] = {
     "description": "各頂点から次に移る頂点を前計算し、指定回数後の移動先と出発ごとの値の合計を求める。",
     "argumentDescriptions": {
         "successor": "長さNの整数iterable。successor[v]は頂点vの次の行き先で、0以上N未満。自己ループ・閉路も可。-1を終端として渡さない。",
         "max_steps": "問い合わせる移動回数の上限K。0以上の整数。将来必要な最大値を構築時に渡す。",
-        "values": "長さNの数値iterable。values[v]は頂点vを出発するたびに加える値。Noneなら移動先だけを前計算する。整数sizeではない。",
+        "values": "長さ N の数列。頂点 v を出発するたびに values[v] を加える。None なら遷移先だけを前計算する。",
     },
     "constructorCreates": "jumpで移動先を取得できる。valuesを渡した場合はjump_with_sumで(移動先, 合計)も取得できる。行き先や値の変更には再構築が必要。",
 }

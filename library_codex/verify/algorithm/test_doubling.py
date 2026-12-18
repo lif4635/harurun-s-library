@@ -69,13 +69,16 @@ def test_article_example_and_isolated_bundle(tmp_path):
     examples = "\n".join(re.findall(r"```python\n(.*?)```", article, re.S))
     namespace = {}
     exec(examples, namespace)
-    for key, value in {"destination": 3, "vertex_after": 3, "total": 35, "after_cycle": (1, 65), "no_move": (0, 0)}.items():
-        assert namespace[key] == value
+    moves = namespace["moves"]
+    assert moves.jump(0, 3) == 3
+    assert moves.jump_with_sum(0, 3) == (3, 35)
+    assert moves.jump_with_sum(0, 4) == (1, 65)
+    assert moves.jump_with_sum(0, 0) == (0, 0)
     source, dependencies = build_standalone_code(root / "algorithm/Doubling.py", root)
     assert not dependencies and "from library_codex" not in source
     examples = "\n".join(line for line in examples.splitlines() if not line.startswith("from library_codex"))
     script = tmp_path / "example.py"
-    script.write_text(source + "\n" + examples + "\nassert (vertex_after, total) == (3, 35)\nassert after_cycle == (1, 65)\nassert no_move == (0, 0)\n", encoding="utf-8")
+    script.write_text(source + "\n" + examples, encoding="utf-8")
     subprocess.run([sys.executable, "-I", str(script)], cwd=tmp_path, check=True, timeout=30)
 
 
@@ -84,7 +87,7 @@ def test_catalog_describes_departure_sum_and_input_contract():
     data = json.loads((root / "library-catalog.json").read_text(encoding="utf-8"))
     module = next(item for item in data["modules"] if item["modulePath"] == "library_codex.algorithm.Doubling")
     cls = module["classes"][0]
-    assert "整数sizeではない" in cls["constructorArguments"]
+    assert "values[v]" in cls["constructorArguments"]
     assert "log(K+2)" in cls["constructorComplexity"]
     assert "再構築" in cls["constructorCreates"]
     methods = {item["name"]: item for item in cls["methods"]}

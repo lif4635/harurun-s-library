@@ -20,6 +20,23 @@ def load_catalog():
     return json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
 
 
+def test_algorithm_examples_and_bundles(tmp_path):
+    modules = [m for m in load_catalog()["modules"] if m["category"] == "algorithm"]
+    assert modules
+    for module in modules:
+        name = module["name"]
+        assert module["article"], name
+        article = module["article"]["markdown"]
+        examples = re.findall(r"```python\n(.*?)```", article, re.S)
+        assert examples and "## 使い方" in article, name
+        example = "\n".join(examples)
+        exec(compile(example, name + ".md", "exec"), {})
+        code = re.sub(r"^from library_codex\.[^\n]+", "", example, flags=re.M)
+        path = tmp_path / (name + ".py")
+        path.write_text(module["standaloneCode"] + "\n" + code, encoding="utf-8")
+        subprocess.run([sys.executable, "-I", str(path)], cwd=tmp_path, check=True, timeout=30)
+
+
 @pytest.mark.parametrize("name", [
     "string_sequence.EditDistance",
     "fps.SparseFormalPowerSeries",
@@ -543,13 +560,13 @@ def test_catalog_has_precise_group_middle_product_and_half_open_range_details():
         if item["name"] == "simplify_permutation_subgroup"
     )
     assert simplify["returnFormat"] == "list[list[list[int]]]"
-    assert "level長が[0, 2, 3]" in simplify["returnDescription"]
-    assert "levels[0]は空" in simplify["returnDescription"]
+    assert "p[i]" in simplify["returnDescription"]
+    assert "levels[0]" in simplify["returnDescription"] and "空" in simplify["returnDescription"]
     assert "O(K N^2 + N^6)" in simplify["complexity"]
     assert "保守的上界" in simplify["complexity"]
     assert "## 返り値の読み方" in group["article"]["markdown"]
     assert "force_size_n=False" in group["article"]["markdown"]
-    assert "生成元を順に渡す" in group["article"]["markdown"]
+    assert "prod(sizes[1:])" in group["article"]["markdown"]
     assert "1回だけ走査" in str(simplify["arguments"])
 
     middle = module_by_path(data, "library_codex.convolution.MiddleProduct")
