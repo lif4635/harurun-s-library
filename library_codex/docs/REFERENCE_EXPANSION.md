@@ -23,7 +23,7 @@
 
 - 同版の一括構築は0/1文字列や64ビット整数列を葉に詰め、非空の語から上の層を構築する。こちらは各層の配列を維持し、`FastSet.from_bits` で文字列かbytesを受ける。64桁ずつ逆順で読み、左端を0番にする。全登録は `range(size)`、まばらな0/1列は1の位置だけを探す。[構築と公式ケースの比較](FAST_SET_BUILD_BENCHMARK.md)
 - [旧WordsizeTree](../../library/data_structure/WordsizeTree.py) は上限が固定で空集合からの追加。現在の `FastSet(size, values)` は従来どおり整数の列を受ける。bytesの解釈を途中で変えないため0/1列は別の作り方にした。
-- XOR最小・最大はBinaryTrieにあり、今回は重ねて追加しない。次は別分野の候補として、Prüfer符号化の入力検査を保った領域削減が未検証。
+- XOR最小・最大はBinaryTrieにあり、重ねて追加しない。
 
 ### 次数を満たす木と Prüfer 列
 
@@ -33,7 +33,9 @@
 - [construction](https://github.com/qandori/cp-library/tree/c8f3cd4e551b6c07af050c3dad7dbfe3cdb06626/construction) と索引に、次数を指定して直径最大の木を作る専用操作は見当たらなかった。一般グラフの `realize` は連結性を保証しない。次数2以上の頂点を道でつなぎ、両端と各頂点の不足分に葉を付ける `realize_tree` を [DegreeSequence](../graph/DegreeSequence.py) に追加した。符号列を介さず、リスト・タプル入力は出力以外の領域が一定。
 - [CP-Algorithms の解説](https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/pruefer_code.md)（[本文 CC BY-SA 4.0](https://cp-algorithms.com/graph/pruefer_code.html)）では次数と符号の出現回数の関係を照合した。記述やソースの転用はせず、比較用に番号順の符号を生成した。
 
-木では、符号化時に入力検査を維持したまま親配列と走査順の領域を減らせるかが未検証。
+符号化は2026-12-19（日本時間）に [qandori 998800b の実装](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/tree/prufer_code.hpp)・[仕様](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/docs/prufer_code.md)・[CC0-1.0](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/LICENSE) を再確認。標準形式は2頂点以下で空列。最大番号の頂点を最後に残し、最小の葉の探索位置を戻さない線形走査は共通。参照版は次数と隣接番号のXORを持つ。次数の総和とXORだけでは親への逆辺の重複・欠落を区別できないため、この表現は採用しない。
+
+こちらは次数欄に外した葉の親を記録し、逆辺の検査に使う。旧版の親配列・走査順はともに不要。拡張形式も同じ処理で返す。キュー再利用案は平衡二分木ではわずかに速いが、星やランダム木で不利。[符号化の比較と検査の根拠](PRUFER_ENCODE_BENCHMARK.md)。次の別分野の候補は、RangeSetで区間内の被覆個数を求める方法と、通常の更新にかかる追加コストの比較。
 
 ### 未整列の半開区間と整列済みのキーの一括構築
 

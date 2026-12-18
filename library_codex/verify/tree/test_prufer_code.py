@@ -72,7 +72,13 @@ def test_random_roundtrip():
         n = rng.randrange(1, 100)
         code = [rng.randrange(n) for _ in range(max(0, n - 2))]
         tree = prufer_decode(code, n)
+        for row in tree:
+            rng.shuffle(row)
+        saved = [row.copy() for row in tree]
         assert prufer_encode(tree) == code
+        assert tree == saved
+        assert prufer_encode_extended(tree) == code + [n - 1]
+        assert tree == saved
 
 
 def test_default_and_edge_cases():
@@ -83,9 +89,60 @@ def test_default_and_edge_cases():
     assert edge_set(tree) == {(0, 1), (1, 2), (1, 3)}
     for n, code in enumerate(([], [0], [1])):
         tree = prufer_decode([], n)
+        assert prufer_encode(tree) == []
         assert prufer_encode_extended(tree) == code
         assert prufer_decode_extended(iter(code)) == tree
         assert prufer_decode_edges([], n) == ([(0, 1)] if n == 2 else [])
+
+
+def _assert_invalid_tree(tree):
+    saved = [row.copy() for row in tree]
+    for encode in (prufer_encode, prufer_encode_extended):
+        with pytest.raises(ValueError):
+            encode(tree)
+        assert tree == saved
+
+
+def test_invalid_encoder_inputs():
+    for tree in (
+        [[0]],
+        [[0], [0]],
+        [[1, 1], [0]],
+        [[1, 1], [0], [1]],
+        [[1], [0, -1]],
+        [[], [0, -1]],
+        [[2], [0]],
+        [[1], [0, 2]],
+    ):
+        _assert_invalid_tree(tree)
+
+
+def _is_undirected_tree(graph):
+    n = len(graph)
+    if sum(map(len, graph)) != 2 * (n - 1):
+        return False
+    if any(u not in graph[v] for u, row in enumerate(graph) for v in row):
+        return False
+    reached = {0}
+    for _ in range(n - 1):
+        reached |= {v for u in reached for v in graph[u]}
+    return len(reached) == n
+
+
+def test_all_loopless_digraphs_up_to_four_vertices():
+    for n in range(1, 5):
+        arcs = list(itertools.permutations(range(n), 2))
+        for mask in range(1 << len(arcs)):
+            graph = [[] for _ in range(n)]
+            for i, (u, v) in enumerate(arcs):
+                if mask >> i & 1:
+                    graph[u].append(v)
+            if _is_undirected_tree(graph):
+                code = prufer_encode(graph)
+                assert edge_set(_heap_decode(code, n)[1]) == edge_set(graph)
+                assert prufer_encode_extended(graph) == code + [n - 1]
+            else:
+                _assert_invalid_tree(graph)
 
 
 def test_decoder_inputs():
@@ -132,5 +189,7 @@ if __name__ == "__main__":
     test_all_codes_up_to_seven_vertices()
     test_random_roundtrip()
     test_default_and_edge_cases()
+    test_invalid_encoder_inputs()
+    test_all_loopless_digraphs_up_to_four_vertices()
     test_decoder_inputs()
     test_large_without_recursion()

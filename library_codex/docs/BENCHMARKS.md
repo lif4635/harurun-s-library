@@ -6,6 +6,7 @@
 
 - [差分検査の対象選択](CHECK_PLANNING_BENCHMARK.md)
 - [次数指定で直径最大の木を作る・Prüfer 列の復号](TREE_CONSTRUCTION_BENCHMARK.md)
+- [Prüfer 列への符号化と無向木の検査](PRUFER_ENCODE_BENCHMARK.md)
 - [RangeSet の一括構築と整列済み TreapSet](INTERVAL_BUILD_BENCHMARK.md)
 - [次数列の判定・単純無向グラフと二部グラフの構築](DEGREE_SEQUENCE_BENCHMARK.md)
 - [部分木の区間・LCAと経路の共通部分・区間辺の構築と最短路](TREE_INDEX_BENCHMARK.md)

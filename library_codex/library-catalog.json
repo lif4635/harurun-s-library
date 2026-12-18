@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-18T10:11:01+00:00",
+  "generatedAt": "2026-12-18T18:02:24+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "56befd886be2a7ea947b36501c0def39f9c61c06a5203203b6453f92d7267267",
-  "inputStamp": "b2b5d823a709094cfeb444422e3c6a411acef700a798ed700e10b35a5efb5de1",
+  "sourceFingerprint": "4fded4d8f5eaba76efffefd39f93a75f843d71653ecb44d4ca31c7468ce6b90d",
+  "inputStamp": "dca8828d59a33e98729cdf627e7f71522e3e55a93c54ef7dbb820c1de9422455",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
@@ -63160,14 +63160,14 @@
       "domainLabel": "Tree",
       "name": "PruferCode",
       "modulePath": "library_codex.tree.PruferCode",
-      "summary": "番号付きの木と頂点番号の列を相互変換する Prüfer 列。",
+      "summary": "木と Prüfer 列の相互変換・木の全列挙。",
       "capabilities": [
-        "木の隣接リストを頂点番号の列に変換し、辺の一覧または隣接リストとして復元する。",
-        "長さ N−2 の列を順に復号すると、N 頂点の番号付きの木を重複なく全列挙できる（N は2以上）。"
+        "木を整数列に変換し、隣接リストか辺の一覧に戻す。",
+        "番号付きの木を重複なく全列挙する。"
       ],
       "article": {
         "title": "木を頂点番号の列で表す",
-        "markdown": "## 主な機能\n\n番号付きの木を短い整数列に変換し、その列から同じ辺を復元できる。頂点数が N で2以上なら、長さ N−2 の頂点番号の列と木が一対一に対応する。小さな木を重複なく全列挙したいときや、ランダムテスト用の木を作りたいときに使う。符号化も復号も `O(N)` 時間。\n\n## 使い方\n\n頂点1を中心に0、2、3がつながる星を考える。葉のうち番号が最小の0を外して、その隣の1を記録する。次に葉の2を外して、また1を記録する。2頂点だけ残ったところで止めると、符号は `[1, 1]` になる。\n\n```python\nfrom library_codex.tree.PruferCode import prufer_encode, prufer_decode, prufer_decode_edges\n\ntree = [[1], [0, 2, 3], [1], [1]]\ncode = prufer_encode(tree)\nassert code == [1, 1]\nassert prufer_decode(code) == tree\nassert prufer_decode_edges(code) == [(0, 1), (2, 1), (1, 3)]\n```\n\n- `prufer_decode(code)` は各辺を両方向に入れた隣接リストを返す。隣接頂点の順番は元の木と違うことがある。\n- `prufer_decode_edges(code)` は葉を外す順の辺に、最後の2頂点を結ぶ辺を加えて返す。各辺は1回だけ現れる。\n- 頂点 v の次数は、符号に v が現れた回数に1を足した値。例えば `[1, 1]` なら頂点1の次数は3で、他の頂点はすべて葉。\n\n## 木を全列挙する\n\n```python\nfrom itertools import product\nfrom library_codex.tree.PruferCode import prufer_decode_edges\n\ntrees = [prufer_decode_edges(code) for code in product(range(4), repeat=2)]\nassert len(trees) == 16\n```\n\n各位置にどの頂点番号を置いてもよい。全列挙の代わりに各位置を独立に一様に選ぶと、番号付きの木も一様に選べる。\n\n## 復号の仕組み\n\n列に残っている各番号の出現回数に1を足すと、残っている木での次数が分かる。次に外すのは次数1のうち最小の頂点。隣の頂点が新たに葉になり、探索位置よりも番号が小さければ次はその頂点を使う。それ以外では探索位置を右に進めればよく、先頭から探し直す必要はない。\n\n## 0・1・2頂点の区別\n\n標準形式はどの場合も空列になる。頂点数を省略した `prufer_decode([])` は2頂点と解釈する。頂点数を別に保存したくない場合は、末尾に最大の頂点番号を付ける拡張形式を使う。\n\n```python\nfrom library_codex.tree.PruferCode import prufer_decode, prufer_encode_extended, prufer_decode_extended\n\nassert prufer_decode([], n=0) == []\nassert prufer_decode([], n=1) == [[]]\nassert prufer_decode([]) == [[1], [0]]\nassert prufer_encode_extended([[]]) == [0]\nassert prufer_decode_extended([1]) == [[1], [0]]\nassert prufer_decode_extended([1, 1, 3]) == [[1], [0, 2, 3], [1], [1]]\n```\n\n- 拡張形式では、0頂点は `[]`、1頂点は `[0]`、2頂点は `[1]`。\n- 標準形式と拡張形式では同じ列の意味が違う。拡張形式の復号には必ず `prufer_decode_extended` を使う。",
+        "markdown": "## 主な機能\n\n番号付きの木を整数列で表す。小さな木を重複なく列挙したり、テスト用の木を一様ランダムに作ったりできる。\n\n## 使い方\n\n1を中心にした星では、最小の葉を0、2の順で外すと、どちらの隣も1。残り2頂点で止めるので、符号は `[1, 1]` になる。\n\n```python\nfrom library_codex.tree.PruferCode import prufer_encode, prufer_decode, prufer_decode_edges\n\ntree = [[1], [0, 2, 3], [1], [1]]\ncode = prufer_encode(tree)\nassert code == [1, 1]\nassert prufer_decode(code) == tree\nassert prufer_decode_edges(code) == [(0, 1), (2, 1), (1, 3)]\n```\n\n- `prufer_encode(tree)` は入力を変更しない。各辺は両方向に1回ずつ入れる。`[[], [0]]` のように逆向きの辺がない場合や、重複辺・閉路・非連結の場合は `ValueError`。\n- `prufer_decode(code)` は各辺を両方向に入れた隣接リストを返す。隣接頂点の順番は元の木と違うことがある。\n- `prufer_decode_edges(code)` は葉を外す順の辺に、最後の2頂点を結ぶ辺を加えて返す。各辺は1回だけ現れる。\n- 頂点 v の次数は、符号に v が現れた回数に1を足した値。例えば `[1, 1]` なら頂点1の次数は3で、他の頂点はすべて葉。\n\n## 木を全列挙する\n\n2頂点以上では、N頂点の木と長さ N−2 の頂点番号の列が一対一に対応する。4頂点なら長さ2の列をすべて試せばよい。\n\n```python\nfrom itertools import product\nfrom library_codex.tree.PruferCode import prufer_decode_edges\n\ntrees = [prufer_decode_edges(code) for code in product(range(4), repeat=2)]\nassert len(trees) == 16\n```\n\n各位置にどの頂点番号を置いてもよい。全列挙の代わりに各位置を独立に一様に選ぶと、番号付きの木も一様に選べる。\n\n## 葉の探し方\n\n符号化では、葉を外すときだけその隣接リストを読む。外した葉の次数欄に接続先を記録し、後で逆向きの辺と照合する。復号では、符号の残りの部分での出現回数に1を足すと次数が分かる。\n\nどちらも次数1の最小の頂点を探す。探索位置より小さい番号が新たに葉になったときだけ、その頂点を先に処理する。探索位置は右にしか動かず、各辺も定数回しか読まないので全体で `O(N)` 時間。\n\n## 0・1・2頂点の区別\n\n標準形式はどの場合も空列になる。頂点数を省略した `prufer_decode([])` は2頂点と解釈する。頂点数を別に保存したくない場合は、末尾に最大の頂点番号を付ける拡張形式を使う。\n\n```python\nfrom library_codex.tree.PruferCode import prufer_decode, prufer_encode_extended, prufer_decode_extended\n\nassert prufer_decode([], n=0) == []\nassert prufer_decode([], n=1) == [[]]\nassert prufer_decode([]) == [[1], [0]]\nassert prufer_encode_extended([[]]) == [0]\nassert prufer_decode_extended([1]) == [[1], [0]]\nassert prufer_decode_extended([1, 1, 3]) == [[1], [0, 2, 3], [1], [1]]\n```\n\n- 拡張形式では、0頂点は `[]`、1頂点は `[0]`、2頂点は `[1]`。\n- 標準形式と拡張形式では同じ列の意味が違う。拡張形式の復号には必ず `prufer_decode_extended` を使う。",
         "sourcePath": "library_codex/docs/articles/tree/PruferCode.md"
       },
       "searchTerms": [
@@ -63184,10 +63184,10 @@
       ],
       "complexity": "O(N)",
       "sourcePath": "library_codex/tree/PruferCode.py",
-      "inputFingerprint": "cd92467bf59bfc8b830fe9565153b68863c5e4e5d49bc92b28c4d29646a3d1d9",
+      "inputFingerprint": "1c75cafd1ebae92583678ac1849ff9abb9d83104cff855528e8a6a68819dac05",
       "importCode": "from library_codex.tree.PruferCode import (\n    prufer_decode_edges,\n    prufer_decode,\n    prufer_encode,\n    prufer_encode_extended,\n    prufer_decode_extended,\n)",
-      "sourceCode": "def _parent_order(tree, root):\n    n = len(tree)\n    if not 0 <= root < n:\n        raise IndexError(\"root is out of range\")\n    parent = [-2] * n\n    parent[root] = -1\n    order = [root]\n    for vertex in order:\n        for other in tree[vertex]:\n            if other == parent[vertex]:\n                continue\n            if not 0 <= other < n or parent[other] != -2:\n                raise ValueError(\"graph must be a tree\")\n            parent[other] = vertex\n            order.append(other)\n    if len(order) != n:\n        raise ValueError(\"graph must be connected\")\n    return parent, order\n\n\ndef _decode(code, n, adjacency):\n    if not isinstance(code, (list, tuple)):\n        code = list(code)\n    if n is None:\n        n = len(code) + 2\n    assert n >= 0 and len(code) == max(0, n - 2)\n    if n <= 1:\n        return [[]] if n and adjacency else []\n    degree = [1] * n\n    for vertex in code:\n        assert 0 <= vertex < n\n        degree[vertex] += 1\n    result = [[] for _ in range(n)] if adjacency else []\n    pointer = leaf = degree.index(1)\n    for vertex in code:\n        if adjacency:\n            result[leaf].append(vertex)\n            result[vertex].append(leaf)\n        else:\n            result.append((leaf, vertex))\n        degree[vertex] -= 1\n        if vertex < pointer and degree[vertex] == 1:\n            leaf = vertex\n        else:\n            pointer = leaf = degree.index(1, pointer + 1)\n    if adjacency:\n        result[leaf].append(n - 1)\n        result[n - 1].append(leaf)\n    else:\n        result.append((leaf, n - 1))\n    return result\n\n\ndef prufer_decode_edges(code, n=None):\n    return _decode(code, n, False)\n\n\ndef prufer_decode(code, n=None):\n    return _decode(code, n, True)\n\n\ndef prufer_encode(tree):\n    n = len(tree)\n    if n <= 1:\n        if n == 1 and tree[0]:\n            raise ValueError(\"the graph must be a tree\")\n        return []\n    parent, _ = _parent_order(tree, n - 1)\n    degree = list(map(len, tree))\n    pointer = 0\n    leaf = -1\n    code = []\n    for _ in range(n - 2):\n        if leaf == -1:\n            while degree[pointer] != 1:\n                pointer += 1\n            leaf = pointer\n        vertex = parent[leaf]\n        code.append(vertex)\n        degree[leaf] -= 1\n        degree[vertex] -= 1\n        if vertex < pointer and degree[vertex] == 1:\n            leaf = vertex\n        else:\n            leaf = -1\n    return code\n\n\ndef prufer_encode_extended(tree):\n    n = len(tree)\n    if n == 0:\n        return []\n    return prufer_encode(tree) + [n - 1]\n\n\ndef prufer_decode_extended(code):\n    code = list(code)\n    if not code:\n        return []\n    if code == [0]:\n        return [[]]\n    n = len(code) + 1\n    last = code.pop()\n    assert last == n - 1\n    return prufer_decode(code, n)\n\n\nencode_prufer = prufer_encode\ndecode_prufer = prufer_decode\n",
-      "standaloneCode": "def _parent_order(tree, root):\n    n = len(tree)\n    if not 0 <= root < n:\n        raise IndexError(\"root is out of range\")\n    parent = [-2] * n\n    parent[root] = -1\n    order = [root]\n    for vertex in order:\n        for other in tree[vertex]:\n            if other == parent[vertex]:\n                continue\n            if not 0 <= other < n or parent[other] != -2:\n                raise ValueError(\"graph must be a tree\")\n            parent[other] = vertex\n            order.append(other)\n    if len(order) != n:\n        raise ValueError(\"graph must be connected\")\n    return parent, order\n\n\ndef _decode(code, n, adjacency):\n    if not isinstance(code, (list, tuple)):\n        code = list(code)\n    if n is None:\n        n = len(code) + 2\n    assert n >= 0 and len(code) == max(0, n - 2)\n    if n <= 1:\n        return [[]] if n and adjacency else []\n    degree = [1] * n\n    for vertex in code:\n        assert 0 <= vertex < n\n        degree[vertex] += 1\n    result = [[] for _ in range(n)] if adjacency else []\n    pointer = leaf = degree.index(1)\n    for vertex in code:\n        if adjacency:\n            result[leaf].append(vertex)\n            result[vertex].append(leaf)\n        else:\n            result.append((leaf, vertex))\n        degree[vertex] -= 1\n        if vertex < pointer and degree[vertex] == 1:\n            leaf = vertex\n        else:\n            pointer = leaf = degree.index(1, pointer + 1)\n    if adjacency:\n        result[leaf].append(n - 1)\n        result[n - 1].append(leaf)\n    else:\n        result.append((leaf, n - 1))\n    return result\n\n\ndef prufer_decode_edges(code, n=None):\n    return _decode(code, n, False)\n\n\ndef prufer_decode(code, n=None):\n    return _decode(code, n, True)\n\n\ndef prufer_encode(tree):\n    n = len(tree)\n    if n <= 1:\n        if n == 1 and tree[0]:\n            raise ValueError(\"the graph must be a tree\")\n        return []\n    parent, _ = _parent_order(tree, n - 1)\n    degree = list(map(len, tree))\n    pointer = 0\n    leaf = -1\n    code = []\n    for _ in range(n - 2):\n        if leaf == -1:\n            while degree[pointer] != 1:\n                pointer += 1\n            leaf = pointer\n        vertex = parent[leaf]\n        code.append(vertex)\n        degree[leaf] -= 1\n        degree[vertex] -= 1\n        if vertex < pointer and degree[vertex] == 1:\n            leaf = vertex\n        else:\n            leaf = -1\n    return code\n\n\ndef prufer_encode_extended(tree):\n    n = len(tree)\n    if n == 0:\n        return []\n    return prufer_encode(tree) + [n - 1]\n\n\ndef prufer_decode_extended(code):\n    code = list(code)\n    if not code:\n        return []\n    if code == [0]:\n        return [[]]\n    n = len(code) + 1\n    last = code.pop()\n    assert last == n - 1\n    return prufer_decode(code, n)\n\n\nencode_prufer = prufer_encode\ndecode_prufer = prufer_decode\n",
+      "sourceCode": "def _decode(code, n, adjacency):\n    if not isinstance(code, (list, tuple)):\n        code = list(code)\n    if n is None:\n        n = len(code) + 2\n    assert n >= 0 and len(code) == max(0, n - 2)\n    if n <= 1:\n        return [[]] if n and adjacency else []\n    degree = [1] * n\n    for vertex in code:\n        assert 0 <= vertex < n\n        degree[vertex] += 1\n    result = [[] for _ in range(n)] if adjacency else []\n    pointer = leaf = degree.index(1)\n    for vertex in code:\n        if adjacency:\n            result[leaf].append(vertex)\n            result[vertex].append(leaf)\n        else:\n            result.append((leaf, vertex))\n        degree[vertex] -= 1\n        if vertex < pointer and degree[vertex] == 1:\n            leaf = vertex\n        else:\n            pointer = leaf = degree.index(1, pointer + 1)\n    if adjacency:\n        result[leaf].append(n - 1)\n        result[n - 1].append(leaf)\n    else:\n        result.append((leaf, n - 1))\n    return result\n\n\ndef prufer_decode_edges(code, n=None):\n    return _decode(code, n, False)\n\n\ndef prufer_decode(code, n=None):\n    return _decode(code, n, True)\n\n\ndef _encode(tree, extended):\n    n = len(tree)\n    if n <= 1:\n        if n and tree[0]:\n            raise ValueError(\"graph must be a tree\")\n        return [0] if n and extended else []\n    degree = list(map(len, tree))\n    code = [0] * (n - 1)\n    pointer = leaf = -1\n    for i in range(n - 1):\n        if leaf == -1:\n            try:\n                pointer = leaf = degree.index(1, pointer + 1, n - 1)\n            except ValueError:\n                raise ValueError(\"graph must be a tree\") from None\n        parent = -1\n        for other in tree[leaf]:\n            if not 0 <= other < n:\n                raise ValueError(\"vertex is out of range\")\n            if degree[other] == ~leaf:\n                degree[other] = 0\n            elif degree[other] > 0 and other != leaf and parent == -1:\n                parent = other\n            else:\n                raise ValueError(\"graph must be a tree\")\n        if parent == -1:\n            raise ValueError(\"missing parent\")\n        code[i] = parent\n        degree[leaf] = ~parent\n        degree[parent] -= 1\n        leaf = parent if parent < pointer and degree[parent] == 1 else -1\n    if degree[-1]:\n        raise ValueError(\"graph must be a tree\")\n    for other in tree[-1]:\n        if not 0 <= other < n or degree[other] != -n:\n            raise ValueError(\"missing reverse edge\")\n        degree[other] = 0\n    if not extended:\n        code.pop()\n    return code\n\n\ndef prufer_encode(tree):\n    return _encode(tree, False)\n\n\ndef prufer_encode_extended(tree):\n    return _encode(tree, True)\n\n\ndef prufer_decode_extended(code):\n    code = list(code)\n    if not code:\n        return []\n    if code == [0]:\n        return [[]]\n    n = len(code) + 1\n    last = code.pop()\n    assert last == n - 1\n    return prufer_decode(code, n)\n\n\nencode_prufer = prufer_encode\ndecode_prufer = prufer_decode\n",
+      "standaloneCode": "def _decode(code, n, adjacency):\n    if not isinstance(code, (list, tuple)):\n        code = list(code)\n    if n is None:\n        n = len(code) + 2\n    assert n >= 0 and len(code) == max(0, n - 2)\n    if n <= 1:\n        return [[]] if n and adjacency else []\n    degree = [1] * n\n    for vertex in code:\n        assert 0 <= vertex < n\n        degree[vertex] += 1\n    result = [[] for _ in range(n)] if adjacency else []\n    pointer = leaf = degree.index(1)\n    for vertex in code:\n        if adjacency:\n            result[leaf].append(vertex)\n            result[vertex].append(leaf)\n        else:\n            result.append((leaf, vertex))\n        degree[vertex] -= 1\n        if vertex < pointer and degree[vertex] == 1:\n            leaf = vertex\n        else:\n            pointer = leaf = degree.index(1, pointer + 1)\n    if adjacency:\n        result[leaf].append(n - 1)\n        result[n - 1].append(leaf)\n    else:\n        result.append((leaf, n - 1))\n    return result\n\n\ndef prufer_decode_edges(code, n=None):\n    return _decode(code, n, False)\n\n\ndef prufer_decode(code, n=None):\n    return _decode(code, n, True)\n\n\ndef _encode(tree, extended):\n    n = len(tree)\n    if n <= 1:\n        if n and tree[0]:\n            raise ValueError(\"graph must be a tree\")\n        return [0] if n and extended else []\n    degree = list(map(len, tree))\n    code = [0] * (n - 1)\n    pointer = leaf = -1\n    for i in range(n - 1):\n        if leaf == -1:\n            try:\n                pointer = leaf = degree.index(1, pointer + 1, n - 1)\n            except ValueError:\n                raise ValueError(\"graph must be a tree\") from None\n        parent = -1\n        for other in tree[leaf]:\n            if not 0 <= other < n:\n                raise ValueError(\"vertex is out of range\")\n            if degree[other] == ~leaf:\n                degree[other] = 0\n            elif degree[other] > 0 and other != leaf and parent == -1:\n                parent = other\n            else:\n                raise ValueError(\"graph must be a tree\")\n        if parent == -1:\n            raise ValueError(\"missing parent\")\n        code[i] = parent\n        degree[leaf] = ~parent\n        degree[parent] -= 1\n        leaf = parent if parent < pointer and degree[parent] == 1 else -1\n    if degree[-1]:\n        raise ValueError(\"graph must be a tree\")\n    for other in tree[-1]:\n        if not 0 <= other < n or degree[other] != -n:\n            raise ValueError(\"missing reverse edge\")\n        degree[other] = 0\n    if not extended:\n        code.pop()\n    return code\n\n\ndef prufer_encode(tree):\n    return _encode(tree, False)\n\n\ndef prufer_encode_extended(tree):\n    return _encode(tree, True)\n\n\ndef prufer_decode_extended(code):\n    code = list(code)\n    if not code:\n        return []\n    if code == [0]:\n        return [[]]\n    n = len(code) + 1\n    last = code.pop()\n    assert last == n - 1\n    return prufer_decode(code, n)\n\n\nencode_prufer = prufer_encode\ndecode_prufer = prufer_decode\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 5,
@@ -63221,7 +63221,7 @@
           "returnFormat": "list[tuple[int, int]]",
           "returnDescription": "葉を外す順に (葉, 隣の頂点) を並べ、最後に残った2頂点の辺を加えた N−1 本のリスト。1頂点以下では []。",
           "complexity": "O(N) 時間・空間（Nは頂点数）",
-          "sourceLine": 54
+          "sourceLine": 34
         },
         {
           "name": "prufer_decode",
@@ -63249,7 +63249,7 @@
           "returnFormat": "list[list[int]]",
           "returnDescription": "長さ N の隣接リスト。tree[v] は頂点 v と辺で結ばれた頂点の一覧で、昇順とは限らない。0頂点では []、1頂点では [[]]。",
           "complexity": "O(N) 時間・空間（Nは頂点数）",
-          "sourceLine": 58
+          "sourceLine": 38
         },
         {
           "name": "prufer_encode",
@@ -63262,18 +63262,18 @@
             "prufer encode",
             "prufer_encode(tree)"
           ],
-          "arguments": "tree: 無向木の隣接リスト。各辺を両方向に1回ずつ入れる。隣接頂点の順序は任意。",
+          "arguments": "tree: 各辺を両方向に1回ずつ入れた隣接リスト。無向木でなければ ValueError。空のリストも可。",
           "argumentDetails": [
             {
               "name": "tree",
-              "description": "無向木の隣接リスト。各辺を両方向に1回ずつ入れる。隣接頂点の順序は任意。"
+              "description": "各辺を両方向に1回ずつ入れた隣接リスト。無向木でなければ ValueError。空のリストも可。"
             }
           ],
           "returns": "list[int] — 葉を取り除いた順に、隣の頂点番号を並べた長さ N−2 の列。2頂点以下は []。",
           "returnFormat": "list[int]",
           "returnDescription": "葉を取り除いた順に、隣の頂点番号を並べた長さ N−2 の列。2頂点以下は []。",
           "complexity": "O(N) 時間・空間（Nは頂点数）",
-          "sourceLine": 62
+          "sourceLine": 84
         },
         {
           "name": "prufer_encode_extended",
@@ -63286,18 +63286,18 @@
             "prufer encode extended",
             "prufer_encode_extended(tree)"
           ],
-          "arguments": "tree: 各辺を両方向に1回ずつ入れた無向木の隣接リスト。",
+          "arguments": "tree: 各辺を両方向に1回ずつ入れた隣接リスト。無向木でなければ ValueError。空のリストも可。",
           "argumentDetails": [
             {
               "name": "tree",
-              "description": "各辺を両方向に1回ずつ入れた無向木の隣接リスト。"
+              "description": "各辺を両方向に1回ずつ入れた隣接リスト。無向木でなければ ValueError。空のリストも可。"
             }
           ],
           "returns": "list[int] — 標準の列の末尾に最大の頂点番号 N−1 を加えた列。0・1・2頂点では順に []、[0]、[1]。",
           "returnFormat": "list[int]",
           "returnDescription": "標準の列の末尾に最大の頂点番号 N−1 を加えた列。0・1・2頂点では順に []、[0]、[1]。",
           "complexity": "O(N) 時間・空間（Nは頂点数）",
-          "sourceLine": 89
+          "sourceLine": 88
         },
         {
           "name": "prufer_decode_extended",
@@ -63321,7 +63321,7 @@
           "returnFormat": "list[list[int]]",
           "returnDescription": "長さ N の隣接リスト。tree[v] に v と辺で結ばれた頂点を並べる。[] は0頂点、[0] は1頂点の木に戻る。",
           "complexity": "O(N) 時間・空間（Nは頂点数）",
-          "sourceLine": 96
+          "sourceLine": 92
         }
       ],
       "classes": []

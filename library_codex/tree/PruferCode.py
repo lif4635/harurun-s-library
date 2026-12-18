@@ -1,23 +1,3 @@
-def _parent_order(tree, root):
-    n = len(tree)
-    if not 0 <= root < n:
-        raise IndexError("root is out of range")
-    parent = [-2] * n
-    parent[root] = -1
-    order = [root]
-    for vertex in order:
-        for other in tree[vertex]:
-            if other == parent[vertex]:
-                continue
-            if not 0 <= other < n or parent[other] != -2:
-                raise ValueError("graph must be a tree")
-            parent[other] = vertex
-            order.append(other)
-    if len(order) != n:
-        raise ValueError("graph must be connected")
-    return parent, order
-
-
 def _decode(code, n, adjacency):
     if not isinstance(code, (list, tuple)):
         code = list(code)
@@ -59,38 +39,54 @@ def prufer_decode(code, n=None):
     return _decode(code, n, True)
 
 
-def prufer_encode(tree):
+def _encode(tree, extended):
     n = len(tree)
     if n <= 1:
-        if n == 1 and tree[0]:
-            raise ValueError("the graph must be a tree")
-        return []
-    parent, _ = _parent_order(tree, n - 1)
+        if n and tree[0]:
+            raise ValueError("graph must be a tree")
+        return [0] if n and extended else []
     degree = list(map(len, tree))
-    pointer = 0
-    leaf = -1
-    code = []
-    for _ in range(n - 2):
+    code = [0] * (n - 1)
+    pointer = leaf = -1
+    for i in range(n - 1):
         if leaf == -1:
-            while degree[pointer] != 1:
-                pointer += 1
-            leaf = pointer
-        vertex = parent[leaf]
-        code.append(vertex)
-        degree[leaf] -= 1
-        degree[vertex] -= 1
-        if vertex < pointer and degree[vertex] == 1:
-            leaf = vertex
-        else:
-            leaf = -1
+            try:
+                pointer = leaf = degree.index(1, pointer + 1, n - 1)
+            except ValueError:
+                raise ValueError("graph must be a tree") from None
+        parent = -1
+        for other in tree[leaf]:
+            if not 0 <= other < n:
+                raise ValueError("vertex is out of range")
+            if degree[other] == ~leaf:
+                degree[other] = 0
+            elif degree[other] > 0 and other != leaf and parent == -1:
+                parent = other
+            else:
+                raise ValueError("graph must be a tree")
+        if parent == -1:
+            raise ValueError("missing parent")
+        code[i] = parent
+        degree[leaf] = ~parent
+        degree[parent] -= 1
+        leaf = parent if parent < pointer and degree[parent] == 1 else -1
+    if degree[-1]:
+        raise ValueError("graph must be a tree")
+    for other in tree[-1]:
+        if not 0 <= other < n or degree[other] != -n:
+            raise ValueError("missing reverse edge")
+        degree[other] = 0
+    if not extended:
+        code.pop()
     return code
 
 
+def prufer_encode(tree):
+    return _encode(tree, False)
+
+
 def prufer_encode_extended(tree):
-    n = len(tree)
-    if n == 0:
-        return []
-    return prufer_encode(tree) + [n - 1]
+    return _encode(tree, True)
 
 
 def prufer_decode_extended(code):

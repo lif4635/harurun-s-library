@@ -3428,8 +3428,8 @@ MODULE_CAPABILITIES.update({
         "左右の次数を指定して二部グラフを作る。行和と列和を指定した0–1行列の構築にも使える。",
     ),
     "tree/PruferCode.py": (
-        "木の隣接リストを頂点番号の列に変換し、辺の一覧または隣接リストとして復元する。",
-        "長さ N−2 の列を順に復号すると、N 頂点の番号付きの木を重複なく全列挙できる（N は2以上）。",
+        "木を整数列に変換し、隣接リストか辺の一覧に戻す。",
+        "番号付きの木を重複なく全列挙する。",
     ),
     "algorithm/AllButOne.py": (
         "各位置について、その要素だけを除いた残り全要素の積をO(N)でまとめて求められる。",
@@ -3477,7 +3477,7 @@ API_DETAILS_BY_SYMBOL.update({
     ("tree/PruferCode.py", None, "prufer_encode"): {
         "description": "番号が最小の葉を繰り返し取り除き、その隣の頂点を記録する。",
         "argumentDescriptions": {
-            "tree": "無向木の隣接リスト。各辺を両方向に1回ずつ入れる。隣接頂点の順序は任意。",
+            "tree": "各辺を両方向に1回ずつ入れた隣接リスト。無向木でなければ `ValueError`。空のリストも可。",
         },
         "returnFormat": "list[int]",
         "returnDescription": "葉を取り除いた順に、隣の頂点番号を並べた長さ N−2 の列。2頂点以下は `[]`。",
@@ -3503,7 +3503,7 @@ API_DETAILS_BY_SYMBOL.update({
     ("tree/PruferCode.py", None, "prufer_encode_extended"): {
         "description": "頂点数が2以下でも区別できるように、標準の Prüfer 列に末尾の番号を加える。",
         "argumentDescriptions": {
-            "tree": "各辺を両方向に1回ずつ入れた無向木の隣接リスト。",
+            "tree": "各辺を両方向に1回ずつ入れた隣接リスト。無向木でなければ `ValueError`。空のリストも可。",
         },
         "returnFormat": "list[int]",
         "returnDescription": "標準の列の末尾に最大の頂点番号 N−1 を加えた列。0・1・2頂点では順に `[]`、`[0]`、`[1]`。",
@@ -8110,7 +8110,7 @@ MODULE_OVERVIEWS = {
     "tree/DynamicDiameter.py": ("Static Top Treeによる固定木の動的重み付き直径", "構築 $O(N\\log N)$、辺更新 $O(\\log N)$"),
     "tree/HeavyLightDecomposition.py": ("木のパスと部分木を配列上の区間に変換する", "構築 $O(N)$、パス分解 $O(\\log N)$、部分木区間 $O(1)$"),
     "tree/LinkCutTree.py": ("Link-Cut Tree（非可換path積・遅延作用・可換群部分木積・部分木加算和）", "各操作 amortized $O(\\log N)$"),
-    "tree/PruferCode.py": ("番号付きの木と頂点番号の列を相互変換する Prüfer 列", "$O(N)$"),
+    "tree/PruferCode.py": ("木と Prüfer 列の相互変換・木の全列挙", "$O(N)$"),
     "tree/Rerooting.py": ("非可換monoid・辺/頂点変換対応の全方位木DP", "$O(N)$"),
     "tree/StaticTopTree.py": ("辺/頂点cluster Static Top Tree・動的tree DP・reroot DP", "構築 $O(N\\log N)$、更新 $O(\\log N)$"),
     "tree/TreeDistanceFrequency.py": ("木の全頂点対距離の度数分布", "centroid＋整数NTT $O(N\\log^2N)$"),
