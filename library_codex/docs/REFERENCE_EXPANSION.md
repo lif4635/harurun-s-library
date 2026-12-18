@@ -9,6 +9,18 @@
 
 ## 分野別の比較
 
+### 値を入れ替えながら上位・下位の和を取る
+
+2026-12-18に [qandori の索引](https://qandori.github.io/cp-library/) と [998800b のソースとライセンス（CC0-1.0）](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/LICENSE) を確認した。[PyPy の比較とメモリの注意点](TOPK_BOUNDARY_BENCHMARK.md)
+
+- [double_ended_priority_queue.hpp](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/data_structure/double_ended_priority_queue.hpp) は1つの配列で両端の値を管理し、最小・最大の取り出しが対数時間。重複は扱えるが任意の値の削除や上位の和とは操作が異なる。[offline_range_kth_smallest](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/docs/offline_range_kth_smallest.md) は静的な列への一括問い合わせ。調べた索引と data_structure には同じ更新と和を持つ専用構造は見当たらなかった。
+- [ei1333 の PrioritySumStructure](https://github.com/ei1333/library/blob/5b877b0d84925a027fafa142d3550f3b74efc0ea/structure/others/priority-sum-structure.hpp)（[Unlicense](https://github.com/ei1333/library/blob/5b877b0d84925a027fafa142d3550f3b74efc0ea/LICENSE)）の境界との比較、個数変更、順位取得を照合。4本の優先度付きキューを直接持つ実装は移植せず、削除予約を自動回収する既存のErasableHeapを2つ使う。順位が存在しない場合はこちらではNoneとした。
+- 旧 library には対応する公開操作が見当たらない。既存のTopKSumにset_kとkthを追加。以前不採用だった個数辞書の再構築は再試行せず、辞書自体を廃止した。選ぶ個数を大幅に変え続ける用途は、部分木の個数と和を持つ木との比較が未検証。
+
+### 固定範囲の整数集合
+
+2026-12-18に同じ qandori 998800b（CC0-1.0）の [PredecessorSet](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/components/predecessor_set.hpp) と[仕様](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/docs/predecessor_set.md) を確認。どちらも64分木で前後を検索し、指定値を含む。参照版は各層を1配列に格納し、nextの不在はn、prevは-1。こちらの[FastSet](articles/ordered_set/FastSet.md)は層ごとの配列で、どちらも不在は-1。空のminとmaxはValueError。挙動は変えず、記事・公開API・境界検査に明記した。密な初期集合を下位の層から一括構築する方法は次の比較候補。XOR最小・最大はBinaryTrieにあり、今回は重ねて追加しない。
+
 ### 次数を満たす木と Prüfer 列
 
 2026-12-18に [qandori の索引](https://qandori.github.io/cp-library/) と [参照版 c8f3cd4 の CC0-1.0](https://github.com/qandori/cp-library/blob/c8f3cd4e551b6c07af050c3dad7dbfe3cdb06626/LICENSE) を確認。旧 `library` には対応する公開 API が見当たらなかった。[PyPy 比較・採用しなかった案](TREE_CONSTRUCTION_BENCHMARK.md)
@@ -17,7 +29,7 @@
 - [construction](https://github.com/qandori/cp-library/tree/c8f3cd4e551b6c07af050c3dad7dbfe3cdb06626/construction) と索引に、次数を指定して直径最大の木を作る専用操作は見当たらなかった。一般グラフの `realize` は連結性を保証しない。次数2以上の頂点を道でつなぎ、両端と各頂点の不足分に葉を付ける `realize_tree` を [DegreeSequence](../graph/DegreeSequence.py) に追加した。符号列を介さず、リスト・タプル入力は出力以外の領域が一定。
 - [CP-Algorithms の解説](https://github.com/cp-algorithms/cp-algorithms/blob/00b7b3fa52cb701bb03fdd29aeee89e19139d55a/src/graph/pruefer_code.md)（[本文 CC BY-SA 4.0](https://cp-algorithms.com/graph/pruefer_code.html)）では次数と符号の出現回数の関係を照合した。記述やソースの転用はせず、比較用に番号順の符号を生成した。
 
-次の候補は別分野の TopKSum の個数辞書の割り当て。木では、符号化時に入力検査を維持したまま親配列と走査順の領域を減らせるかが未検証。
+木では、符号化時に入力検査を維持したまま親配列と走査順の領域を減らせるかが未検証。
 
 ### 未整列の半開区間と整列済みのキーの一括構築
 
@@ -100,7 +112,7 @@ exp・冪の平方分割は次数の3乗に依存する。圧縮後の有効次�
 
 ## 前からの残件
 
-- 2026-12-17にRangeSetの更新と明示的なcompactを検証。PyPyの混合更新は3.14→1.95秒。直後の再分割は回収すると約16%遅く自動化しない。[更新の測定](RANGE_SET_BENCHMARK.md)・[未整列区間からの一括構築](INTERVAL_BUILD_BENCHMARK.md)。区間内の個数を対数時間で返すには部分木の被覆長が必要で、通常のTreapSetには未導入。TopKSumの辞書割当と旧記事も未完。
+- 2026-12-17にRangeSetの更新と明示的なcompactを検証。PyPyの混合更新は3.14→1.95秒。直後の再分割は回収すると約16%遅く自動化しない。[更新の測定](RANGE_SET_BENCHMARK.md)・[未整列区間からの一括構築](INTERVAL_BUILD_BENCHMARK.md)。区間内の個数を対数時間で返すには部分木の被覆長が必要で、通常のTreapSetには未導入。
 
 - 2026-12-16にTreapSetの配列縮小を明示的なcompact()として追加し、IntervalMapの既存の自動回収を再挿入から詰め直しに変更した。PyPy計100試行で、回収の起きる1区間削除は28.86→9.42ミリ秒、一括削除は58.31→44.90ミリ秒。即座に元の個数まで戻す場合は空き枠再利用より約43%遅く、配列縮小後もRSSが減らない場合があるため、TreapSetのdiscard自体には自動回収を入れない。PyPy関連51件とOrdered Set公式37ケースが成功し、遅い3ケース各5回を再測定した。[比較記録](TREAP_COMPACT_BENCHMARK.md)に条件と不利な入力を記載。次の候補はRangeSetの大量結合後に明示的な縮小を提供する価値の検証、TopKSumの個数辞書の割当調査、残る旧記事。Codon表記差は保留。
 

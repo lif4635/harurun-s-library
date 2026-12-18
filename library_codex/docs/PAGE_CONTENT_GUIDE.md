@@ -12,6 +12,8 @@
 4. sourceとmetadataから、各function・class・methodのArguments、Returns、Complexityを生成する。
 5. Importとstandalone Codeを、ページ下部の近い位置から利用できるようにする。
 
+一覧の要約だけを読んで、似た候補を選び分けられるようにします。実装名や内部表現を並べず、更新できるものと取得できる結果を書きます。例えばFastSetなら「指定値以上の最小値」、RangeSetなら「区間ごとの更新と最初の空き番号」。向きや重複の扱いなど、使い分けに直結する条件を優先します。
+
 記事内で複数の公開APIを紹介するときは、signatureを先頭へ揃え、種別を説明の中へ置きます。
 
 ```markdown

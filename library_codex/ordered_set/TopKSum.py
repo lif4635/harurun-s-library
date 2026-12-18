@@ -1,73 +1,65 @@
-"""要素の追加・削除をしながら大きい方または小さい方k個の和を保つ構造。"""
+"""数値を追加・削除しながら、上位または下位k個の和とk番目の値を求める。kは途中で変更できる。"""
 
 from library_codex.sequence_structure.ErasableHeap import ErasableHeap
 
 class TopKSum:
-    __slots__ = ("k", "largest", "selected", "rest", "selected_count", "total")
+    __slots__ = ("k", "largest", "selected", "rest", "total")
 
     def __init__(self, k, largest=True):
+        if k < 0:
+            raise ValueError("k must be nonnegative")
         self.k = k
         self.largest = largest
         self.selected = ErasableHeap(maximize=not largest)
         self.rest = ErasableHeap(maximize=largest)
-        self.selected_count = {}
         self.total = 0
 
-    def _selected_add(self, value):
-        self.selected.push(value)
-        self.selected_count[value] = self.selected_count.get(value, 0) + 1
+    def add(self, value):
+        selected = self.selected
+        if len(selected) == self.k:
+            if not self.k or not (value > selected.top() if self.largest else value < selected.top()):
+                self.rest.push(value)
+                return
+            worst = selected.pop()
+            self.rest.push(worst)
+            self.total -= worst
+        selected.push(value)
         self.total += value
 
-    def _selected_remove(self, value):
-        self.selected.erase(value)
-        count = self.selected_count[value] - 1
-        if count:
-            self.selected_count[value] = count
-        else:
-            del self.selected_count[value]
-        self.total -= value
-
-    def _rebalance(self):
-        while len(self.selected) > self.k:
-            value = self.selected.pop()
-            count = self.selected_count[value] - 1
-            if count:
-                self.selected_count[value] = count
-            else:
-                del self.selected_count[value]
-            self.total -= value
-            self.rest.push(value)
-        while len(self.selected) < self.k and len(self.rest):
-            value = self.rest.pop()
-            self._selected_add(value)
-        if len(self.selected) and len(self.rest):
-            selected_worst = self.selected.top()
-            rest_best = self.rest.top()
-            wrong = rest_best > selected_worst if self.largest else rest_best < selected_worst
-            while wrong:
-                self._selected_remove(selected_worst)
-                self.rest.erase(rest_best)
-                self._selected_add(rest_best)
-                self.rest.push(selected_worst)
-                if not len(self.selected) or not len(self.rest):
-                    break
-                selected_worst = self.selected.top()
-                rest_best = self.rest.top()
-                wrong = rest_best > selected_worst if self.largest else rest_best < selected_worst
-
-    def add(self, value):
-        if len(self.selected) < self.k:
-            self._selected_add(value)
-        else:
-            self.rest.push(value)
-        self._rebalance()
-
     def discard(self, value):
-        if self.selected_count.get(value, 0):
-            self._selected_remove(value)
-        else:
+        selected = self.selected
+        if not self.k or (value < selected.top() if self.largest else value > selected.top()):
             self.rest.erase(value)
-        self._rebalance()
+            return
+        selected.erase(value)
+        self.total -= value
+        if self.rest:
+            best = self.rest.pop()
+            selected.push(best)
+            self.total += best
+        elif not selected:
+            self.total = 0
+
+    def set_k(self, k):
+        if k < 0:
+            raise ValueError("k must be nonnegative")
+        self.k = k
+        selected = self.selected
+        while len(selected) > k:
+            value = selected.pop()
+            self.rest.push(value)
+            self.total -= value
+        while len(selected) < k and self.rest:
+            value = self.rest.pop()
+            selected.push(value)
+            self.total += value
+        if not k:
+            self.total = 0
+
+    def kth(self):
+        if self.k and len(self.selected) == self.k:
+            return self.selected.top()
+        return None
 
     def sum(self):
         return self.total

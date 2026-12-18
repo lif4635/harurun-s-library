@@ -12,13 +12,16 @@ import pytest
 from library_codex.ordered_set.TopKSum import TopKSum
 
 
-def check(solver, values):
+def check(solver, values, *, historical=False):
     ordered = sorted(values, reverse=solver.largest)
     selected = ordered[:solver.k]
     assert solver.sum() == sum(selected)
     assert solver.selected.tolist() == sorted(selected)
     assert solver.rest.tolist() == sorted(ordered[solver.k:])
-    assert solver.selected_count == dict(Counter(selected))
+    if historical:
+        assert solver.selected_count == dict(Counter(selected))
+    else:
+        assert solver.kth() == (ordered[solver.k - 1] if 0 < solver.k <= len(ordered) else None)
     for heap in (solver.selected, solver.rest):
         assert len(heap.heap) <= 9 * len(heap) + 64
         assert len(heap.erased) <= 8 * len(heap) + 64
@@ -61,6 +64,65 @@ def test_empty_duplicates_negatives_and_refill(k, largest):
 
 
 @pytest.mark.parametrize("largest", [False, True])
+def test_set_k_across_ties(largest):
+    solver = TopKSum(0, largest)
+    assert solver.set_k(3) is None
+    check(solver, [])
+    tie = Fraction(2, 3)
+    values = [-5, tie, tie, tie, tie, 8]
+    for value in values:
+        solver.add(value)
+    for k in (3, 1, 6, 0, 10**18, 2, 3):
+        assert solver.set_k(k) is None
+        assert solver.k == k
+        check(solver, values)
+    with pytest.raises(ValueError):
+        solver.set_k(-1)
+    assert solver.k == 3
+    check(solver, values)
+    for _ in range(4):
+        solver.discard(tie)
+        values.remove(tie)
+        check(solver, values)
+
+
+@pytest.mark.parametrize("largest", [False, True])
+def test_random_variable_k(largest):
+    rng = random.Random(17731)
+    solver = TopKSum(0, largest)
+    values = []
+    k = 0
+    for _ in range(3000):
+        op = rng.randrange(3)
+        if op == 0:
+            k = rng.randrange(len(values) + 4)
+            assert solver.set_k(k) is None
+        elif values and (op == 1 or len(values) >= 80):
+            solver.discard(values.pop(rng.randrange(len(values))))
+        else:
+            values.append(rng.randrange(-8, 9))
+            solver.add(values[-1])
+        assert solver.k == k
+        check(solver, values)
+
+
+@pytest.mark.parametrize("largest", [False, True])
+def test_unhashable_values(largest):
+    class Value(int):
+        __hash__ = None
+
+    solver = TopKSum(2, largest)
+    for value in (1, 5, 5, 8):
+        solver.add(Value(value))
+    solver.discard(Value(5))
+    assert solver.kth() == 5
+    assert solver.sum() == (13 if largest else 6)
+    solver.set_k(3)
+    assert solver.sum() == 14
+    assert solver.kth() == (1 if largest else 8)
+
+
+@pytest.mark.parametrize("largest", [False, True])
 def test_fixed_window_and_compaction(largest):
     solver = TopKSum(8, largest)
     values = []
@@ -79,7 +141,12 @@ def test_article_and_isolated_bundle(tmp_path):
     root = Path(__file__).resolve().parents[2]
     article = (root / "docs/articles/ordered_set/TopKSum.md").read_text(encoding="utf-8")
     examples = "\n".join(re.findall(r"```python\n(.*?)```", article, re.S))
-    checks = "\nassert (first, second, third, short) == (16, 11, 11, 2)\nassert window_sums == [9, 6, 12]\n"
+    assert ".set_k(" in examples and ".kth(" in examples
+    checks = """
+assert (first, second, third, short) == (16, 11, 11, 2)
+assert (cutoff, single, missing) == (8, 8, None)
+assert window_sums == [9, 6, 12]
+"""
     exec(examples + checks, {})
     source, dependencies = build_standalone_code(root / "ordered_set/TopKSum.py", root)
     assert len(dependencies) == 1
@@ -96,12 +163,15 @@ def test_catalog_contracts():
     module = next(item for item in catalog["modules"] if item["modulePath"] == "library_codex.ordered_set.TopKSum")
     cls = module["classes"][0]
     assert "O(1)" in cls["constructorComplexity"]
-    assert "順位ではない" in cls["constructorArguments"]
+    assert "個数" in cls["constructorArguments"]
     methods = {item["name"]: item for item in cls["methods"]}
     assert methods["discard"]["returnFormat"] == "None"
     assert "存在する" in methods["discard"]["argumentDetails"][0]["description"]
     assert "何もしない動作を保証しない" in methods["discard"]["returnDescription"]
     assert "負数も含める" in methods["sum"]["returnDescription"]
+    assert methods["set_k"]["returnFormat"] == "None"
+    assert "None" in methods["kth"]["returnDescription"]
+    assert "O(1)" in methods["kth"]["complexity"]
     assert all(method["complexity"] for method in methods.values())
     assert "最悪" in methods["add"]["complexity"]
 
@@ -109,22 +179,22 @@ def test_catalog_contracts():
 @pytest.mark.parametrize("variant", ["clear", "compact"])
 @pytest.mark.parametrize("largest", [False, True])
 def test_dictionary_compaction_candidates(variant, largest):
-    from library_codex.benchmarks.compare_topk_compaction import SOURCE, HEAP, load_source, source_for
+    from library_codex.benchmarks.compare_topk_compaction import load_source
 
     root = Path(__file__).resolve().parents[3]
-    source = (root / SOURCE).read_text(encoding="utf-8")
-    heap = (root / HEAP).read_text(encoding="utf-8")
-    cls = load_source(source_for(source, variant), heap)
+    archive = root / "verify/library_checker/benchmarks/comparisons/topk-compaction.json"
+    data = json.loads(archive.read_text(encoding="utf-8"))
+    cls = load_source(data["sources"][variant], data["heapSource"])
     solver = cls(128, largest)
     values = list(range(512))
     for value in values:
         solver.add(value)
-    check(solver, values)
+    check(solver, values, historical=True)
     rng = random.Random(121603)
     rng.shuffle(values)
     while values:
         solver.discard(values.pop())
-        check(solver, values)
+        check(solver, values, historical=True)
         if variant == "compact":
             assert solver._deleted <= len(solver.selected_count) + 64
     for step in range(3000):
@@ -136,4 +206,4 @@ def test_dictionary_compaction_candidates(variant, largest):
             value = rng.randrange(-50, 51)
             solver.add(value)
             values.append(value)
-        check(solver, values)
+        check(solver, values, historical=True)

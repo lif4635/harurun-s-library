@@ -1,0 +1,1244 @@
+{
+  "baseline": "808d0ca9358944cd39aa43a9572b94fb55d6712a",
+  "python": "3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "affinity": "pid 135297's current affinity list: 0-15",
+  "command": [
+    "/home/harurun/.pyenv/versions/pypy3.10-7.3.16/bin/pypy3",
+    "library_codex/benchmarks/compare_topk_boundary.py",
+    "--repeat",
+    "5",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/topk-boundary.json"
+  ],
+  "benchmarkSha256": "5d4bcb1eaaafad984abe43a3a19a211276b240cbe062e5b3dd1c4c26d3c0e07d",
+  "sources": {
+    "before": "\"\"\"要素の追加・削除をしながら大きい方または小さい方k個の和を保つ構造。\"\"\"\n\nfrom library_codex.sequence_structure.ErasableHeap import ErasableHeap\n\nclass TopKSum:\n    __slots__ = (\"k\", \"largest\", \"selected\", \"rest\", \"selected_count\", \"total\")\n\n    def __init__(self, k, largest=True):\n        self.k = k\n        self.largest = largest\n        self.selected = ErasableHeap(maximize=not largest)\n        self.rest = ErasableHeap(maximize=largest)\n        self.selected_count = {}\n        self.total = 0\n\n    def _selected_add(self, value):\n        self.selected.push(value)\n        self.selected_count[value] = self.selected_count.get(value, 0) + 1\n        self.total += value\n\n    def _selected_remove(self, value):\n        self.selected.erase(value)\n        count = self.selected_count[value] - 1\n        if count:\n            self.selected_count[value] = count\n        else:\n            del self.selected_count[value]\n        self.total -= value\n\n    def _rebalance(self):\n        while len(self.selected) > self.k:\n            value = self.selected.pop()\n            count = self.selected_count[value] - 1\n            if count:\n                self.selected_count[value] = count\n            else:\n                del self.selected_count[value]\n            self.total -= value\n            self.rest.push(value)\n        while len(self.selected) < self.k and len(self.rest):\n            value = self.rest.pop()\n            self._selected_add(value)\n        if len(self.selected) and len(self.rest):\n            selected_worst = self.selected.top()\n            rest_best = self.rest.top()\n            wrong = rest_best > selected_worst if self.largest else rest_best < selected_worst\n            while wrong:\n                self._selected_remove(selected_worst)\n                self.rest.erase(rest_best)\n                self._selected_add(rest_best)\n                self.rest.push(selected_worst)\n                if not len(self.selected) or not len(self.rest):\n                    break\n                selected_worst = self.selected.top()\n                rest_best = self.rest.top()\n                wrong = rest_best > selected_worst if self.largest else rest_best < selected_worst\n\n    def add(self, value):\n        if len(self.selected) < self.k:\n            self._selected_add(value)\n        else:\n            self.rest.push(value)\n        self._rebalance()\n\n    def discard(self, value):\n        if self.selected_count.get(value, 0):\n            self._selected_remove(value)\n        else:\n            self.rest.erase(value)\n        self._rebalance()\n\n    def sum(self):\n        return self.total\n",
+    "boundary": "\"\"\"数値を追加・削除しながら、上位または下位k個の和とk番目の値を求める。kは途中で変更できる。\"\"\"\n\nfrom library_codex.sequence_structure.ErasableHeap import ErasableHeap\n\nclass TopKSum:\n    __slots__ = (\"k\", \"largest\", \"selected\", \"rest\", \"total\")\n\n    def __init__(self, k, largest=True):\n        if k < 0:\n            raise ValueError(\"k must be nonnegative\")\n        self.k = k\n        self.largest = largest\n        self.selected = ErasableHeap(maximize=not largest)\n        self.rest = ErasableHeap(maximize=largest)\n        self.total = 0\n\n    def add(self, value):\n        selected = self.selected\n        if len(selected) == self.k:\n            if not self.k or not (value > selected.top() if self.largest else value < selected.top()):\n                self.rest.push(value)\n                return\n            worst = selected.pop()\n            self.rest.push(worst)\n            self.total -= worst\n        selected.push(value)\n        self.total += value\n\n    def discard(self, value):\n        selected = self.selected\n        if not self.k or (value < selected.top() if self.largest else value > selected.top()):\n            self.rest.erase(value)\n            return\n        selected.erase(value)\n        self.total -= value\n        if self.rest:\n            best = self.rest.pop()\n            selected.push(best)\n            self.total += best\n        elif not selected:\n            self.total = 0\n\n    def set_k(self, k):\n        if k < 0:\n            raise ValueError(\"k must be nonnegative\")\n        self.k = k\n        selected = self.selected\n        while len(selected) > k:\n            value = selected.pop()\n            self.rest.push(value)\n            self.total -= value\n        while len(selected) < k and self.rest:\n            value = self.rest.pop()\n            selected.push(value)\n            self.total += value\n        if not k:\n            self.total = 0\n\n    def kth(self):\n        if self.k and len(self.selected) == self.k:\n            return self.selected.top()\n        return None\n\n    def sum(self):\n        return self.total\n"
+  },
+  "heapSource": "\"\"\"heapから任意の既存値を遅延削除できるpriority queue。\"\"\"\n\nimport heapq\n\nclass ErasableHeap:\n    __slots__ = (\"heap\", \"erased\", \"sign\", \"size\")\n\n    def __init__(self, values=(), maximize=False):\n        self.sign = -1 if maximize else 1\n        self.heap = [self.sign * value for value in values]\n        heapq.heapify(self.heap)\n        self.erased = []\n        self.size = len(self.heap)\n\n    def _clean(self):\n        heap = self.heap\n        erased = self.erased\n        while erased and heap and erased[0] == heap[0]:\n            heapq.heappop(erased)\n            heapq.heappop(heap)\n\n    def push(self, value):\n        heapq.heappush(self.heap, self.sign * value)\n        self.size += 1\n\n    def erase(self, value):\n        value = self.sign * value\n        if self.heap and self.heap[0] == value:\n            heapq.heappop(self.heap)\n            self._clean()\n        else:\n            heapq.heappush(self.erased, value)\n        self.size -= 1\n        if len(self.erased) > 8 * self.size + 64:\n            self._compact()\n\n    remove = erase\n\n    def top(self):\n        if not self.heap:\n            raise IndexError(\"top from empty ErasableHeap\")\n        return self.sign * self.heap[0]\n\n    def pop(self):\n        value = self.top()\n        heapq.heappop(self.heap)\n        self.size -= 1\n        if len(self.erased) > 8 * self.size + 64:\n            self._compact()\n        self._clean()\n        return value\n\n    def __len__(self):\n        return self.size\n\n    def tolist(self):\n        \"\"\"削除予約を除いた現在の値を昇順listで返す。O(N log N)。\"\"\"\n        erased = {}\n        for value in self.erased:\n            erased[value] = erased.get(value, 0) + 1\n        result = []\n        for value in self.heap:\n            count = erased.get(value, 0)\n            if count:\n                if count == 1:\n                    del erased[value]\n                else:\n                    erased[value] = count - 1\n            else:\n                result.append(self.sign * value)\n        result.sort()\n        return result\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"ErasableHeap(%r)\" % self.tolist()\n\n    def _compact(self):\n        pending = sorted(self.erased)\n        values = sorted(self.heap)\n        count = len(pending)\n        i = j = 0\n        for value in values:\n            if i < count and value == pending[i]:\n                i += 1\n            else:\n                values[j] = value\n                j += 1\n        del values[j:]\n        self.heap = values\n        self.erased = []\n",
+  "timing": "Construction and updates with JIT; excludes startup, source loading, input preparation, final forced GC and output checks. Peak RSS includes input and runtime. Retained RSS after gc.collect with input and solver still alive.",
+  "cases": {
+    "shrink": {
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.07391804500366561,
+            "peakRssKiB": 111212,
+            "retainedRssKiB": 97164,
+            "inputSha256": "40fdc49ca5bdfe9a07d94f277e84390b1fb6cf082886407a626572f297e8cc4e",
+            "outputSha256": "55112609d2964432d7c03325ddaaef755d2a7f4bfce72b2331cf905aed968692",
+            "physicalHeapEntries": 43,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.06591733499953989,
+            "peakRssKiB": 111108,
+            "retainedRssKiB": 97064,
+            "inputSha256": "40fdc49ca5bdfe9a07d94f277e84390b1fb6cf082886407a626572f297e8cc4e",
+            "outputSha256": "55112609d2964432d7c03325ddaaef755d2a7f4bfce72b2331cf905aed968692",
+            "physicalHeapEntries": 43,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.07423525599733694,
+            "peakRssKiB": 111004,
+            "retainedRssKiB": 97044,
+            "inputSha256": "40fdc49ca5bdfe9a07d94f277e84390b1fb6cf082886407a626572f297e8cc4e",
+            "outputSha256": "55112609d2964432d7c03325ddaaef755d2a7f4bfce72b2331cf905aed968692",
+            "physicalHeapEntries": 43,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.05895573800080456,
+            "peakRssKiB": 111164,
+            "retainedRssKiB": 97116,
+            "inputSha256": "40fdc49ca5bdfe9a07d94f277e84390b1fb6cf082886407a626572f297e8cc4e",
+            "outputSha256": "55112609d2964432d7c03325ddaaef755d2a7f4bfce72b2331cf905aed968692",
+            "physicalHeapEntries": 43,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.06768052600091323,
+            "peakRssKiB": 111056,
+            "retainedRssKiB": 97080,
+            "inputSha256": "40fdc49ca5bdfe9a07d94f277e84390b1fb6cf082886407a626572f297e8cc4e",
+            "outputSha256": "55112609d2964432d7c03325ddaaef755d2a7f4bfce72b2331cf905aed968692",
+            "physicalHeapEntries": 43,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          }
+        ],
+        "boundary": [
+          {
+            "seconds": 0.033111734999693,
+            "peakRssKiB": 95688,
+            "retainedRssKiB": 80968,
+            "inputSha256": "40fdc49ca5bdfe9a07d94f277e84390b1fb6cf082886407a626572f297e8cc4e",
+            "outputSha256": "55112609d2964432d7c03325ddaaef755d2a7f4bfce72b2331cf905aed968692",
+            "physicalHeapEntries": 43,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.02883873600512743,
+            "peakRssKiB": 95624,
+            "retainedRssKiB": 80888,
+            "inputSha256": "40fdc49ca5bdfe9a07d94f277e84390b1fb6cf082886407a626572f297e8cc4e",
+            "outputSha256": "55112609d2964432d7c03325ddaaef755d2a7f4bfce72b2331cf905aed968692",
+            "physicalHeapEntries": 43,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.028572060997248627,
+            "peakRssKiB": 95464,
+            "retainedRssKiB": 80956,
+            "inputSha256": "40fdc49ca5bdfe9a07d94f277e84390b1fb6cf082886407a626572f297e8cc4e",
+            "outputSha256": "55112609d2964432d7c03325ddaaef755d2a7f4bfce72b2331cf905aed968692",
+            "physicalHeapEntries": 43,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.03432260100089479,
+            "peakRssKiB": 95560,
+            "retainedRssKiB": 80968,
+            "inputSha256": "40fdc49ca5bdfe9a07d94f277e84390b1fb6cf082886407a626572f297e8cc4e",
+            "outputSha256": "55112609d2964432d7c03325ddaaef755d2a7f4bfce72b2331cf905aed968692",
+            "physicalHeapEntries": 43,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.027895067003555596,
+            "peakRssKiB": 95572,
+            "retainedRssKiB": 80880,
+            "inputSha256": "40fdc49ca5bdfe9a07d94f277e84390b1fb6cf082886407a626572f297e8cc4e",
+            "outputSha256": "55112609d2964432d7c03325ddaaef755d2a7f4bfce72b2331cf905aed968692",
+            "physicalHeapEntries": 43,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          }
+        ]
+      },
+      "order": [
+        "before",
+        "boundary",
+        "boundary",
+        "before",
+        "before",
+        "boundary",
+        "before",
+        "boundary",
+        "boundary",
+        "before"
+      ],
+      "medians": {
+        "before": {
+          "seconds": 0.06768052600091323,
+          "peakRssKiB": 111108,
+          "retainedRssKiB": 97080
+        },
+        "boundary": {
+          "seconds": 0.02883873600512743,
+          "peakRssKiB": 95572,
+          "retainedRssKiB": 80956
+        }
+      }
+    },
+    "drain": {
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.10330425400024978,
+            "peakRssKiB": 106692,
+            "retainedRssKiB": 97088,
+            "inputSha256": "2b40e189cb8648903aa05a373fc727daa0351692a9f023cfff7c579b484e6f09",
+            "outputSha256": "ba0fda0fd5452ec0da794decf3cfecd622af453e2fd8b7a4d6221586b84f3593",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.10740977599925827,
+            "peakRssKiB": 106732,
+            "retainedRssKiB": 97136,
+            "inputSha256": "2b40e189cb8648903aa05a373fc727daa0351692a9f023cfff7c579b484e6f09",
+            "outputSha256": "ba0fda0fd5452ec0da794decf3cfecd622af453e2fd8b7a4d6221586b84f3593",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.10333771799923852,
+            "peakRssKiB": 106596,
+            "retainedRssKiB": 97108,
+            "inputSha256": "2b40e189cb8648903aa05a373fc727daa0351692a9f023cfff7c579b484e6f09",
+            "outputSha256": "ba0fda0fd5452ec0da794decf3cfecd622af453e2fd8b7a4d6221586b84f3593",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.10882866800238844,
+            "peakRssKiB": 106664,
+            "retainedRssKiB": 97048,
+            "inputSha256": "2b40e189cb8648903aa05a373fc727daa0351692a9f023cfff7c579b484e6f09",
+            "outputSha256": "ba0fda0fd5452ec0da794decf3cfecd622af453e2fd8b7a4d6221586b84f3593",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.1111879370000679,
+            "peakRssKiB": 106656,
+            "retainedRssKiB": 97048,
+            "inputSha256": "2b40e189cb8648903aa05a373fc727daa0351692a9f023cfff7c579b484e6f09",
+            "outputSha256": "ba0fda0fd5452ec0da794decf3cfecd622af453e2fd8b7a4d6221586b84f3593",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          }
+        ],
+        "boundary": [
+          {
+            "seconds": 0.06847274999745423,
+            "peakRssKiB": 95624,
+            "retainedRssKiB": 81808,
+            "inputSha256": "2b40e189cb8648903aa05a373fc727daa0351692a9f023cfff7c579b484e6f09",
+            "outputSha256": "ba0fda0fd5452ec0da794decf3cfecd622af453e2fd8b7a4d6221586b84f3593",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.06329921100405045,
+            "peakRssKiB": 95624,
+            "retainedRssKiB": 81804,
+            "inputSha256": "2b40e189cb8648903aa05a373fc727daa0351692a9f023cfff7c579b484e6f09",
+            "outputSha256": "ba0fda0fd5452ec0da794decf3cfecd622af453e2fd8b7a4d6221586b84f3593",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.07030361999932211,
+            "peakRssKiB": 95520,
+            "retainedRssKiB": 81808,
+            "inputSha256": "2b40e189cb8648903aa05a373fc727daa0351692a9f023cfff7c579b484e6f09",
+            "outputSha256": "ba0fda0fd5452ec0da794decf3cfecd622af453e2fd8b7a4d6221586b84f3593",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.06436043499707012,
+            "peakRssKiB": 95564,
+            "retainedRssKiB": 81792,
+            "inputSha256": "2b40e189cb8648903aa05a373fc727daa0351692a9f023cfff7c579b484e6f09",
+            "outputSha256": "ba0fda0fd5452ec0da794decf3cfecd622af453e2fd8b7a4d6221586b84f3593",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.07177537499956088,
+            "peakRssKiB": 95572,
+            "retainedRssKiB": 81748,
+            "inputSha256": "2b40e189cb8648903aa05a373fc727daa0351692a9f023cfff7c579b484e6f09",
+            "outputSha256": "ba0fda0fd5452ec0da794decf3cfecd622af453e2fd8b7a4d6221586b84f3593",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          }
+        ]
+      },
+      "order": [
+        "before",
+        "boundary",
+        "boundary",
+        "before",
+        "before",
+        "boundary",
+        "before",
+        "boundary",
+        "before",
+        "boundary"
+      ],
+      "medians": {
+        "before": {
+          "seconds": 0.10740977599925827,
+          "peakRssKiB": 106664,
+          "retainedRssKiB": 97088
+        },
+        "boundary": {
+          "seconds": 0.06847274999745423,
+          "peakRssKiB": 95572,
+          "retainedRssKiB": 81804
+        }
+      }
+    },
+    "refill": {
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.23638735499844188,
+            "peakRssKiB": 122916,
+            "retainedRssKiB": 96088,
+            "inputSha256": "4d91f037ace485f64d20fc7757a19b7c48250d80ce22178b22921bf50933c5f8",
+            "outputSha256": "4579e06c17a11ff233583c66e71e3bc1b7f92dfa1fabdbc569fa7f75e8d90896",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.22308495399920503,
+            "peakRssKiB": 122772,
+            "retainedRssKiB": 94260,
+            "inputSha256": "4d91f037ace485f64d20fc7757a19b7c48250d80ce22178b22921bf50933c5f8",
+            "outputSha256": "4579e06c17a11ff233583c66e71e3bc1b7f92dfa1fabdbc569fa7f75e8d90896",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.21920152300299378,
+            "peakRssKiB": 122708,
+            "retainedRssKiB": 94252,
+            "inputSha256": "4d91f037ace485f64d20fc7757a19b7c48250d80ce22178b22921bf50933c5f8",
+            "outputSha256": "4579e06c17a11ff233583c66e71e3bc1b7f92dfa1fabdbc569fa7f75e8d90896",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.21941026299464284,
+            "peakRssKiB": 122736,
+            "retainedRssKiB": 96016,
+            "inputSha256": "4d91f037ace485f64d20fc7757a19b7c48250d80ce22178b22921bf50933c5f8",
+            "outputSha256": "4579e06c17a11ff233583c66e71e3bc1b7f92dfa1fabdbc569fa7f75e8d90896",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.3202223519983818,
+            "peakRssKiB": 122968,
+            "retainedRssKiB": 96088,
+            "inputSha256": "4d91f037ace485f64d20fc7757a19b7c48250d80ce22178b22921bf50933c5f8",
+            "outputSha256": "4579e06c17a11ff233583c66e71e3bc1b7f92dfa1fabdbc569fa7f75e8d90896",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          }
+        ],
+        "boundary": [
+          {
+            "seconds": 0.13619340399600333,
+            "peakRssKiB": 97864,
+            "retainedRssKiB": 93016,
+            "inputSha256": "4d91f037ace485f64d20fc7757a19b7c48250d80ce22178b22921bf50933c5f8",
+            "outputSha256": "4579e06c17a11ff233583c66e71e3bc1b7f92dfa1fabdbc569fa7f75e8d90896",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.14348241799598327,
+            "peakRssKiB": 97768,
+            "retainedRssKiB": 93048,
+            "inputSha256": "4d91f037ace485f64d20fc7757a19b7c48250d80ce22178b22921bf50933c5f8",
+            "outputSha256": "4579e06c17a11ff233583c66e71e3bc1b7f92dfa1fabdbc569fa7f75e8d90896",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.13934451500244904,
+            "peakRssKiB": 97788,
+            "retainedRssKiB": 93064,
+            "inputSha256": "4d91f037ace485f64d20fc7757a19b7c48250d80ce22178b22921bf50933c5f8",
+            "outputSha256": "4579e06c17a11ff233583c66e71e3bc1b7f92dfa1fabdbc569fa7f75e8d90896",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.13624280699878,
+            "peakRssKiB": 96132,
+            "retainedRssKiB": 92976,
+            "inputSha256": "4d91f037ace485f64d20fc7757a19b7c48250d80ce22178b22921bf50933c5f8",
+            "outputSha256": "4579e06c17a11ff233583c66e71e3bc1b7f92dfa1fabdbc569fa7f75e8d90896",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.16123585499735782,
+            "peakRssKiB": 97952,
+            "retainedRssKiB": 93120,
+            "inputSha256": "4d91f037ace485f64d20fc7757a19b7c48250d80ce22178b22921bf50933c5f8",
+            "outputSha256": "4579e06c17a11ff233583c66e71e3bc1b7f92dfa1fabdbc569fa7f75e8d90896",
+            "physicalHeapEntries": 0,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          }
+        ]
+      },
+      "order": [
+        "before",
+        "boundary",
+        "boundary",
+        "before",
+        "before",
+        "boundary",
+        "boundary",
+        "before",
+        "boundary",
+        "before"
+      ],
+      "medians": {
+        "before": {
+          "seconds": 0.22308495399920503,
+          "peakRssKiB": 122772,
+          "retainedRssKiB": 96016
+        },
+        "boundary": {
+          "seconds": 0.13934451500244904,
+          "peakRssKiB": 97788,
+          "retainedRssKiB": 93048
+        }
+      }
+    },
+    "window_up": {
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.307201563999115,
+            "peakRssKiB": 100636,
+            "retainedRssKiB": 100672,
+            "inputSha256": "b09a704fbba11f329a2ac18b78a0761bd2af7aad9a16ab0e9e321e106841bf0e",
+            "outputSha256": "532b2fd456a78d5f595201db3ae5c08cdbae2b84c6290e1b4746de26d294e5c0",
+            "physicalHeapEntries": 9320,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.3047607059997972,
+            "peakRssKiB": 101232,
+            "retainedRssKiB": 101244,
+            "inputSha256": "b09a704fbba11f329a2ac18b78a0761bd2af7aad9a16ab0e9e321e106841bf0e",
+            "outputSha256": "532b2fd456a78d5f595201db3ae5c08cdbae2b84c6290e1b4746de26d294e5c0",
+            "physicalHeapEntries": 9320,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.31368269399536075,
+            "peakRssKiB": 100216,
+            "retainedRssKiB": 100292,
+            "inputSha256": "b09a704fbba11f329a2ac18b78a0761bd2af7aad9a16ab0e9e321e106841bf0e",
+            "outputSha256": "532b2fd456a78d5f595201db3ae5c08cdbae2b84c6290e1b4746de26d294e5c0",
+            "physicalHeapEntries": 9320,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.2796097690006718,
+            "peakRssKiB": 100524,
+            "retainedRssKiB": 100524,
+            "inputSha256": "b09a704fbba11f329a2ac18b78a0761bd2af7aad9a16ab0e9e321e106841bf0e",
+            "outputSha256": "532b2fd456a78d5f595201db3ae5c08cdbae2b84c6290e1b4746de26d294e5c0",
+            "physicalHeapEntries": 9320,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.28549446500255726,
+            "peakRssKiB": 100572,
+            "retainedRssKiB": 100688,
+            "inputSha256": "b09a704fbba11f329a2ac18b78a0761bd2af7aad9a16ab0e9e321e106841bf0e",
+            "outputSha256": "532b2fd456a78d5f595201db3ae5c08cdbae2b84c6290e1b4746de26d294e5c0",
+            "physicalHeapEntries": 9320,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          }
+        ],
+        "boundary": [
+          {
+            "seconds": 0.13803653100330848,
+            "peakRssKiB": 96708,
+            "retainedRssKiB": 94592,
+            "inputSha256": "b09a704fbba11f329a2ac18b78a0761bd2af7aad9a16ab0e9e321e106841bf0e",
+            "outputSha256": "532b2fd456a78d5f595201db3ae5c08cdbae2b84c6290e1b4746de26d294e5c0",
+            "physicalHeapEntries": 9320,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.12852190500416327,
+            "peakRssKiB": 96788,
+            "retainedRssKiB": 94616,
+            "inputSha256": "b09a704fbba11f329a2ac18b78a0761bd2af7aad9a16ab0e9e321e106841bf0e",
+            "outputSha256": "532b2fd456a78d5f595201db3ae5c08cdbae2b84c6290e1b4746de26d294e5c0",
+            "physicalHeapEntries": 9320,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.13575247100379784,
+            "peakRssKiB": 96768,
+            "retainedRssKiB": 94576,
+            "inputSha256": "b09a704fbba11f329a2ac18b78a0761bd2af7aad9a16ab0e9e321e106841bf0e",
+            "outputSha256": "532b2fd456a78d5f595201db3ae5c08cdbae2b84c6290e1b4746de26d294e5c0",
+            "physicalHeapEntries": 9320,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.14855025500582997,
+            "peakRssKiB": 96656,
+            "retainedRssKiB": 94664,
+            "inputSha256": "b09a704fbba11f329a2ac18b78a0761bd2af7aad9a16ab0e9e321e106841bf0e",
+            "outputSha256": "532b2fd456a78d5f595201db3ae5c08cdbae2b84c6290e1b4746de26d294e5c0",
+            "physicalHeapEntries": 9320,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.14505868600099348,
+            "peakRssKiB": 96896,
+            "retainedRssKiB": 94752,
+            "inputSha256": "b09a704fbba11f329a2ac18b78a0761bd2af7aad9a16ab0e9e321e106841bf0e",
+            "outputSha256": "532b2fd456a78d5f595201db3ae5c08cdbae2b84c6290e1b4746de26d294e5c0",
+            "physicalHeapEntries": 9320,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          }
+        ]
+      },
+      "order": [
+        "before",
+        "boundary",
+        "before",
+        "boundary",
+        "boundary",
+        "before",
+        "boundary",
+        "before",
+        "before",
+        "boundary"
+      ],
+      "medians": {
+        "before": {
+          "seconds": 0.3047607059997972,
+          "peakRssKiB": 100572,
+          "retainedRssKiB": 100672
+        },
+        "boundary": {
+          "seconds": 0.13803653100330848,
+          "peakRssKiB": 96768,
+          "retainedRssKiB": 94616
+        }
+      }
+    },
+    "window_down": {
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.164831795002101,
+            "peakRssKiB": 96964,
+            "retainedRssKiB": 94864,
+            "inputSha256": "70593ae3d97ba4b65e3dad082f9a6014d9f5f79178e8836c196ef2906439e8c5",
+            "outputSha256": "796ea2b08949b34e3adcd17857b0ce15f850500025c438f77e591e8fe0358fb7",
+            "physicalHeapEntries": 9512,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.16586846199788852,
+            "peakRssKiB": 97108,
+            "retainedRssKiB": 94968,
+            "inputSha256": "70593ae3d97ba4b65e3dad082f9a6014d9f5f79178e8836c196ef2906439e8c5",
+            "outputSha256": "796ea2b08949b34e3adcd17857b0ce15f850500025c438f77e591e8fe0358fb7",
+            "physicalHeapEntries": 9512,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.15660981799737783,
+            "peakRssKiB": 96768,
+            "retainedRssKiB": 94704,
+            "inputSha256": "70593ae3d97ba4b65e3dad082f9a6014d9f5f79178e8836c196ef2906439e8c5",
+            "outputSha256": "796ea2b08949b34e3adcd17857b0ce15f850500025c438f77e591e8fe0358fb7",
+            "physicalHeapEntries": 9512,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.15660881199437426,
+            "peakRssKiB": 97048,
+            "retainedRssKiB": 94880,
+            "inputSha256": "70593ae3d97ba4b65e3dad082f9a6014d9f5f79178e8836c196ef2906439e8c5",
+            "outputSha256": "796ea2b08949b34e3adcd17857b0ce15f850500025c438f77e591e8fe0358fb7",
+            "physicalHeapEntries": 9512,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.15791124099632725,
+            "peakRssKiB": 96784,
+            "retainedRssKiB": 94908,
+            "inputSha256": "70593ae3d97ba4b65e3dad082f9a6014d9f5f79178e8836c196ef2906439e8c5",
+            "outputSha256": "796ea2b08949b34e3adcd17857b0ce15f850500025c438f77e591e8fe0358fb7",
+            "physicalHeapEntries": 9512,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          }
+        ],
+        "boundary": [
+          {
+            "seconds": 0.13075710999692092,
+            "peakRssKiB": 96776,
+            "retainedRssKiB": 94576,
+            "inputSha256": "70593ae3d97ba4b65e3dad082f9a6014d9f5f79178e8836c196ef2906439e8c5",
+            "outputSha256": "796ea2b08949b34e3adcd17857b0ce15f850500025c438f77e591e8fe0358fb7",
+            "physicalHeapEntries": 9512,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.11864072800381109,
+            "peakRssKiB": 96988,
+            "retainedRssKiB": 94868,
+            "inputSha256": "70593ae3d97ba4b65e3dad082f9a6014d9f5f79178e8836c196ef2906439e8c5",
+            "outputSha256": "796ea2b08949b34e3adcd17857b0ce15f850500025c438f77e591e8fe0358fb7",
+            "physicalHeapEntries": 9512,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.12759993099462008,
+            "peakRssKiB": 97004,
+            "retainedRssKiB": 94876,
+            "inputSha256": "70593ae3d97ba4b65e3dad082f9a6014d9f5f79178e8836c196ef2906439e8c5",
+            "outputSha256": "796ea2b08949b34e3adcd17857b0ce15f850500025c438f77e591e8fe0358fb7",
+            "physicalHeapEntries": 9512,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.12554282900237013,
+            "peakRssKiB": 96648,
+            "retainedRssKiB": 94620,
+            "inputSha256": "70593ae3d97ba4b65e3dad082f9a6014d9f5f79178e8836c196ef2906439e8c5",
+            "outputSha256": "796ea2b08949b34e3adcd17857b0ce15f850500025c438f77e591e8fe0358fb7",
+            "physicalHeapEntries": 9512,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.12724184499529656,
+            "peakRssKiB": 97056,
+            "retainedRssKiB": 94820,
+            "inputSha256": "70593ae3d97ba4b65e3dad082f9a6014d9f5f79178e8836c196ef2906439e8c5",
+            "outputSha256": "796ea2b08949b34e3adcd17857b0ce15f850500025c438f77e591e8fe0358fb7",
+            "physicalHeapEntries": 9512,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          }
+        ]
+      },
+      "order": [
+        "boundary",
+        "before",
+        "before",
+        "boundary",
+        "before",
+        "boundary",
+        "boundary",
+        "before",
+        "before",
+        "boundary"
+      ],
+      "medians": {
+        "before": {
+          "seconds": 0.15791124099632725,
+          "peakRssKiB": 96964,
+          "retainedRssKiB": 94880
+        },
+        "boundary": {
+          "seconds": 0.12724184499529656,
+          "peakRssKiB": 96988,
+          "retainedRssKiB": 94820
+        }
+      }
+    },
+    "window_random": {
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.6792890639990219,
+            "peakRssKiB": 106888,
+            "retainedRssKiB": 106912,
+            "inputSha256": "8f80863a75fddfb1b50326d6bcf624a600d3661ffac425b43e16a5839c195860",
+            "outputSha256": "6e040b66bee24fa2b0f0ec274df0832c9118545a97dfddbebe0fc57b33517a0c",
+            "physicalHeapEntries": 64322,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.7040516400011256,
+            "peakRssKiB": 106648,
+            "retainedRssKiB": 106780,
+            "inputSha256": "8f80863a75fddfb1b50326d6bcf624a600d3661ffac425b43e16a5839c195860",
+            "outputSha256": "6e040b66bee24fa2b0f0ec274df0832c9118545a97dfddbebe0fc57b33517a0c",
+            "physicalHeapEntries": 64322,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.6842955610045465,
+            "peakRssKiB": 106236,
+            "retainedRssKiB": 106400,
+            "inputSha256": "8f80863a75fddfb1b50326d6bcf624a600d3661ffac425b43e16a5839c195860",
+            "outputSha256": "6e040b66bee24fa2b0f0ec274df0832c9118545a97dfddbebe0fc57b33517a0c",
+            "physicalHeapEntries": 64322,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.6689253609947627,
+            "peakRssKiB": 106664,
+            "retainedRssKiB": 106844,
+            "inputSha256": "8f80863a75fddfb1b50326d6bcf624a600d3661ffac425b43e16a5839c195860",
+            "outputSha256": "6e040b66bee24fa2b0f0ec274df0832c9118545a97dfddbebe0fc57b33517a0c",
+            "physicalHeapEntries": 64322,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.6792821530034416,
+            "peakRssKiB": 106876,
+            "retainedRssKiB": 106888,
+            "inputSha256": "8f80863a75fddfb1b50326d6bcf624a600d3661ffac425b43e16a5839c195860",
+            "outputSha256": "6e040b66bee24fa2b0f0ec274df0832c9118545a97dfddbebe0fc57b33517a0c",
+            "physicalHeapEntries": 64322,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          }
+        ],
+        "boundary": [
+          {
+            "seconds": 0.5659442520045559,
+            "peakRssKiB": 107084,
+            "retainedRssKiB": 107184,
+            "inputSha256": "8f80863a75fddfb1b50326d6bcf624a600d3661ffac425b43e16a5839c195860",
+            "outputSha256": "6e040b66bee24fa2b0f0ec274df0832c9118545a97dfddbebe0fc57b33517a0c",
+            "physicalHeapEntries": 64322,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.5485136060015066,
+            "peakRssKiB": 107528,
+            "retainedRssKiB": 107540,
+            "inputSha256": "8f80863a75fddfb1b50326d6bcf624a600d3661ffac425b43e16a5839c195860",
+            "outputSha256": "6e040b66bee24fa2b0f0ec274df0832c9118545a97dfddbebe0fc57b33517a0c",
+            "physicalHeapEntries": 64322,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.556520902995544,
+            "peakRssKiB": 107144,
+            "retainedRssKiB": 103676,
+            "inputSha256": "8f80863a75fddfb1b50326d6bcf624a600d3661ffac425b43e16a5839c195860",
+            "outputSha256": "6e040b66bee24fa2b0f0ec274df0832c9118545a97dfddbebe0fc57b33517a0c",
+            "physicalHeapEntries": 64322,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.581363714998588,
+            "peakRssKiB": 107044,
+            "retainedRssKiB": 107364,
+            "inputSha256": "8f80863a75fddfb1b50326d6bcf624a600d3661ffac425b43e16a5839c195860",
+            "outputSha256": "6e040b66bee24fa2b0f0ec274df0832c9118545a97dfddbebe0fc57b33517a0c",
+            "physicalHeapEntries": 64322,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.5769344459986314,
+            "peakRssKiB": 107052,
+            "retainedRssKiB": 103440,
+            "inputSha256": "8f80863a75fddfb1b50326d6bcf624a600d3661ffac425b43e16a5839c195860",
+            "outputSha256": "6e040b66bee24fa2b0f0ec274df0832c9118545a97dfddbebe0fc57b33517a0c",
+            "physicalHeapEntries": 64322,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          }
+        ]
+      },
+      "order": [
+        "before",
+        "boundary",
+        "boundary",
+        "before",
+        "boundary",
+        "before",
+        "boundary",
+        "before",
+        "boundary",
+        "before"
+      ],
+      "medians": {
+        "before": {
+          "seconds": 0.6792890639990219,
+          "peakRssKiB": 106664,
+          "retainedRssKiB": 106844
+        },
+        "boundary": {
+          "seconds": 0.5659442520045559,
+          "peakRssKiB": 107084,
+          "retainedRssKiB": 107184
+        }
+      }
+    },
+    "lower": {
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.7043992260005325,
+            "peakRssKiB": 105316,
+            "retainedRssKiB": 105696,
+            "inputSha256": "3c7d86f9f474718d5a92f736fc755c11ca906c718ade9cb5ad5770d57eb540b8",
+            "outputSha256": "a306dba257e9778076f4a3c47ed3c253e83a1ea9f0982e6cf813c887b5353cba",
+            "physicalHeapEntries": 64312,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.6698002999983146,
+            "peakRssKiB": 105056,
+            "retainedRssKiB": 105208,
+            "inputSha256": "3c7d86f9f474718d5a92f736fc755c11ca906c718ade9cb5ad5770d57eb540b8",
+            "outputSha256": "a306dba257e9778076f4a3c47ed3c253e83a1ea9f0982e6cf813c887b5353cba",
+            "physicalHeapEntries": 64312,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 1.0084029070058023,
+            "peakRssKiB": 105868,
+            "retainedRssKiB": 106004,
+            "inputSha256": "3c7d86f9f474718d5a92f736fc755c11ca906c718ade9cb5ad5770d57eb540b8",
+            "outputSha256": "a306dba257e9778076f4a3c47ed3c253e83a1ea9f0982e6cf813c887b5353cba",
+            "physicalHeapEntries": 64312,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.7255155029997695,
+            "peakRssKiB": 105432,
+            "retainedRssKiB": 105652,
+            "inputSha256": "3c7d86f9f474718d5a92f736fc755c11ca906c718ade9cb5ad5770d57eb540b8",
+            "outputSha256": "a306dba257e9778076f4a3c47ed3c253e83a1ea9f0982e6cf813c887b5353cba",
+            "physicalHeapEntries": 64312,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.7242034779992537,
+            "peakRssKiB": 105280,
+            "retainedRssKiB": 105472,
+            "inputSha256": "3c7d86f9f474718d5a92f736fc755c11ca906c718ade9cb5ad5770d57eb540b8",
+            "outputSha256": "a306dba257e9778076f4a3c47ed3c253e83a1ea9f0982e6cf813c887b5353cba",
+            "physicalHeapEntries": 64312,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          }
+        ],
+        "boundary": [
+          {
+            "seconds": 0.6350192480022088,
+            "peakRssKiB": 106380,
+            "retainedRssKiB": 99636,
+            "inputSha256": "3c7d86f9f474718d5a92f736fc755c11ca906c718ade9cb5ad5770d57eb540b8",
+            "outputSha256": "a306dba257e9778076f4a3c47ed3c253e83a1ea9f0982e6cf813c887b5353cba",
+            "physicalHeapEntries": 64312,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.5902278509965981,
+            "peakRssKiB": 106720,
+            "retainedRssKiB": 106788,
+            "inputSha256": "3c7d86f9f474718d5a92f736fc755c11ca906c718ade9cb5ad5770d57eb540b8",
+            "outputSha256": "a306dba257e9778076f4a3c47ed3c253e83a1ea9f0982e6cf813c887b5353cba",
+            "physicalHeapEntries": 64312,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.5520654420033679,
+            "peakRssKiB": 106780,
+            "retainedRssKiB": 103660,
+            "inputSha256": "3c7d86f9f474718d5a92f736fc755c11ca906c718ade9cb5ad5770d57eb540b8",
+            "outputSha256": "a306dba257e9778076f4a3c47ed3c253e83a1ea9f0982e6cf813c887b5353cba",
+            "physicalHeapEntries": 64312,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.5868235239977366,
+            "peakRssKiB": 106636,
+            "retainedRssKiB": 99720,
+            "inputSha256": "3c7d86f9f474718d5a92f736fc755c11ca906c718ade9cb5ad5770d57eb540b8",
+            "outputSha256": "a306dba257e9778076f4a3c47ed3c253e83a1ea9f0982e6cf813c887b5353cba",
+            "physicalHeapEntries": 64312,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.5652564420015551,
+            "peakRssKiB": 106524,
+            "retainedRssKiB": 99484,
+            "inputSha256": "3c7d86f9f474718d5a92f736fc755c11ca906c718ade9cb5ad5770d57eb540b8",
+            "outputSha256": "a306dba257e9778076f4a3c47ed3c253e83a1ea9f0982e6cf813c887b5353cba",
+            "physicalHeapEntries": 64312,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          }
+        ]
+      },
+      "order": [
+        "before",
+        "boundary",
+        "before",
+        "boundary",
+        "before",
+        "boundary",
+        "boundary",
+        "before",
+        "before",
+        "boundary"
+      ],
+      "medians": {
+        "before": {
+          "seconds": 0.7242034779992537,
+          "peakRssKiB": 105316,
+          "retainedRssKiB": 105652
+        },
+        "boundary": {
+          "seconds": 0.5868235239977366,
+          "peakRssKiB": 106636,
+          "retainedRssKiB": 99720
+        }
+      }
+    },
+    "duplicates": {
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.49993404400447616,
+            "peakRssKiB": 111148,
+            "retainedRssKiB": 99416,
+            "inputSha256": "37ccad47c8774bd23c5f1b6654cb2f6c6d1106a01220a88516453ff72d28c2e8",
+            "outputSha256": "250e2081b575ba29c65590e7874cda3575a05d5ce61f483fc84f8bfa6d4f92ca",
+            "physicalHeapEntries": 50196,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.506517783003801,
+            "peakRssKiB": 111436,
+            "retainedRssKiB": 99224,
+            "inputSha256": "37ccad47c8774bd23c5f1b6654cb2f6c6d1106a01220a88516453ff72d28c2e8",
+            "outputSha256": "250e2081b575ba29c65590e7874cda3575a05d5ce61f483fc84f8bfa6d4f92ca",
+            "physicalHeapEntries": 50196,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.4972543059993768,
+            "peakRssKiB": 111324,
+            "retainedRssKiB": 99448,
+            "inputSha256": "37ccad47c8774bd23c5f1b6654cb2f6c6d1106a01220a88516453ff72d28c2e8",
+            "outputSha256": "250e2081b575ba29c65590e7874cda3575a05d5ce61f483fc84f8bfa6d4f92ca",
+            "physicalHeapEntries": 50196,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.4975126110002748,
+            "peakRssKiB": 111056,
+            "retainedRssKiB": 99424,
+            "inputSha256": "37ccad47c8774bd23c5f1b6654cb2f6c6d1106a01220a88516453ff72d28c2e8",
+            "outputSha256": "250e2081b575ba29c65590e7874cda3575a05d5ce61f483fc84f8bfa6d4f92ca",
+            "physicalHeapEntries": 50196,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.49656100400170544,
+            "peakRssKiB": 111184,
+            "retainedRssKiB": 99432,
+            "inputSha256": "37ccad47c8774bd23c5f1b6654cb2f6c6d1106a01220a88516453ff72d28c2e8",
+            "outputSha256": "250e2081b575ba29c65590e7874cda3575a05d5ce61f483fc84f8bfa6d4f92ca",
+            "physicalHeapEntries": 50196,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          }
+        ],
+        "boundary": [
+          {
+            "seconds": 0.3779787470048177,
+            "peakRssKiB": 110404,
+            "retainedRssKiB": 98452,
+            "inputSha256": "37ccad47c8774bd23c5f1b6654cb2f6c6d1106a01220a88516453ff72d28c2e8",
+            "outputSha256": "250e2081b575ba29c65590e7874cda3575a05d5ce61f483fc84f8bfa6d4f92ca",
+            "physicalHeapEntries": 50196,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.4038111330009997,
+            "peakRssKiB": 110944,
+            "retainedRssKiB": 98676,
+            "inputSha256": "37ccad47c8774bd23c5f1b6654cb2f6c6d1106a01220a88516453ff72d28c2e8",
+            "outputSha256": "250e2081b575ba29c65590e7874cda3575a05d5ce61f483fc84f8bfa6d4f92ca",
+            "physicalHeapEntries": 50196,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.40697265099879587,
+            "peakRssKiB": 110948,
+            "retainedRssKiB": 98868,
+            "inputSha256": "37ccad47c8774bd23c5f1b6654cb2f6c6d1106a01220a88516453ff72d28c2e8",
+            "outputSha256": "250e2081b575ba29c65590e7874cda3575a05d5ce61f483fc84f8bfa6d4f92ca",
+            "physicalHeapEntries": 50196,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.3852752539969515,
+            "peakRssKiB": 110452,
+            "retainedRssKiB": 98696,
+            "inputSha256": "37ccad47c8774bd23c5f1b6654cb2f6c6d1106a01220a88516453ff72d28c2e8",
+            "outputSha256": "250e2081b575ba29c65590e7874cda3575a05d5ce61f483fc84f8bfa6d4f92ca",
+            "physicalHeapEntries": 50196,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.40685747600218747,
+            "peakRssKiB": 110624,
+            "retainedRssKiB": 98536,
+            "inputSha256": "37ccad47c8774bd23c5f1b6654cb2f6c6d1106a01220a88516453ff72d28c2e8",
+            "outputSha256": "250e2081b575ba29c65590e7874cda3575a05d5ce61f483fc84f8bfa6d4f92ca",
+            "physicalHeapEntries": 50196,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          }
+        ]
+      },
+      "order": [
+        "boundary",
+        "before",
+        "boundary",
+        "before",
+        "before",
+        "boundary",
+        "boundary",
+        "before",
+        "boundary",
+        "before"
+      ],
+      "medians": {
+        "before": {
+          "seconds": 0.4975126110002748,
+          "peakRssKiB": 111184,
+          "retainedRssKiB": 99424
+        },
+        "boundary": {
+          "seconds": 0.4038111330009997,
+          "peakRssKiB": 110624,
+          "retainedRssKiB": 98676
+        }
+      }
+    },
+    "small": {
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.09806260700133862,
+            "peakRssKiB": 79436,
+            "retainedRssKiB": 80144,
+            "inputSha256": "a2bf4484336ed0b966e9a7a7a6f93eb7da371ef11756ee8d68d44d8d4e762c24",
+            "outputSha256": "3f8eefc6d49f4d3a92565d4b7014ea122108132a7bb10641cae04ace838cd773",
+            "physicalHeapEntries": 26,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.09336434199940413,
+            "peakRssKiB": 79684,
+            "retainedRssKiB": 80204,
+            "inputSha256": "a2bf4484336ed0b966e9a7a7a6f93eb7da371ef11756ee8d68d44d8d4e762c24",
+            "outputSha256": "3f8eefc6d49f4d3a92565d4b7014ea122108132a7bb10641cae04ace838cd773",
+            "physicalHeapEntries": 26,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.10697212100058096,
+            "peakRssKiB": 79568,
+            "retainedRssKiB": 80032,
+            "inputSha256": "a2bf4484336ed0b966e9a7a7a6f93eb7da371ef11756ee8d68d44d8d4e762c24",
+            "outputSha256": "3f8eefc6d49f4d3a92565d4b7014ea122108132a7bb10641cae04ace838cd773",
+            "physicalHeapEntries": 26,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.09411650399852078,
+            "peakRssKiB": 79640,
+            "retainedRssKiB": 80128,
+            "inputSha256": "a2bf4484336ed0b966e9a7a7a6f93eb7da371ef11756ee8d68d44d8d4e762c24",
+            "outputSha256": "3f8eefc6d49f4d3a92565d4b7014ea122108132a7bb10641cae04ace838cd773",
+            "physicalHeapEntries": 26,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.10043905400380027,
+            "peakRssKiB": 79648,
+            "retainedRssKiB": 80184,
+            "inputSha256": "a2bf4484336ed0b966e9a7a7a6f93eb7da371ef11756ee8d68d44d8d4e762c24",
+            "outputSha256": "3f8eefc6d49f4d3a92565d4b7014ea122108132a7bb10641cae04ace838cd773",
+            "physicalHeapEntries": 26,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          }
+        ],
+        "boundary": [
+          {
+            "seconds": 0.055350631002511363,
+            "peakRssKiB": 76872,
+            "retainedRssKiB": 77336,
+            "inputSha256": "a2bf4484336ed0b966e9a7a7a6f93eb7da371ef11756ee8d68d44d8d4e762c24",
+            "outputSha256": "3f8eefc6d49f4d3a92565d4b7014ea122108132a7bb10641cae04ace838cd773",
+            "physicalHeapEntries": 26,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.05047854100121185,
+            "peakRssKiB": 76772,
+            "retainedRssKiB": 77288,
+            "inputSha256": "a2bf4484336ed0b966e9a7a7a6f93eb7da371ef11756ee8d68d44d8d4e762c24",
+            "outputSha256": "3f8eefc6d49f4d3a92565d4b7014ea122108132a7bb10641cae04ace838cd773",
+            "physicalHeapEntries": 26,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.053721830001450144,
+            "peakRssKiB": 76876,
+            "retainedRssKiB": 77268,
+            "inputSha256": "a2bf4484336ed0b966e9a7a7a6f93eb7da371ef11756ee8d68d44d8d4e762c24",
+            "outputSha256": "3f8eefc6d49f4d3a92565d4b7014ea122108132a7bb10641cae04ace838cd773",
+            "physicalHeapEntries": 26,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.05153533100383356,
+            "peakRssKiB": 76884,
+            "retainedRssKiB": 77300,
+            "inputSha256": "a2bf4484336ed0b966e9a7a7a6f93eb7da371ef11756ee8d68d44d8d4e762c24",
+            "outputSha256": "3f8eefc6d49f4d3a92565d4b7014ea122108132a7bb10641cae04ace838cd773",
+            "physicalHeapEntries": 26,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.04945802099973662,
+            "peakRssKiB": 76812,
+            "retainedRssKiB": 77324,
+            "inputSha256": "a2bf4484336ed0b966e9a7a7a6f93eb7da371ef11756ee8d68d44d8d4e762c24",
+            "outputSha256": "3f8eefc6d49f4d3a92565d4b7014ea122108132a7bb10641cae04ace838cd773",
+            "physicalHeapEntries": 26,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          }
+        ]
+      },
+      "order": [
+        "boundary",
+        "before",
+        "boundary",
+        "before",
+        "boundary",
+        "before",
+        "boundary",
+        "before",
+        "before",
+        "boundary"
+      ],
+      "medians": {
+        "before": {
+          "seconds": 0.09806260700133862,
+          "peakRssKiB": 79640,
+          "retainedRssKiB": 80144
+        },
+        "boundary": {
+          "seconds": 0.05153533100383356,
+          "peakRssKiB": 76872,
+          "retainedRssKiB": 77300
+        }
+      }
+    },
+    "zero": {
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.11205761599558173,
+            "peakRssKiB": 98156,
+            "retainedRssKiB": 95144,
+            "inputSha256": "0b9e3a994ade55004e608d8bf7abff5d96c54e19359a8524919f17a471270d13",
+            "outputSha256": "a0c0f58781d7d9b808b71cfe627bd4b30e5db6ff843c57fe457b52dd0b999983",
+            "physicalHeapEntries": 9830,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.1138530499956687,
+            "peakRssKiB": 97884,
+            "retainedRssKiB": 95076,
+            "inputSha256": "0b9e3a994ade55004e608d8bf7abff5d96c54e19359a8524919f17a471270d13",
+            "outputSha256": "a0c0f58781d7d9b808b71cfe627bd4b30e5db6ff843c57fe457b52dd0b999983",
+            "physicalHeapEntries": 9830,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.11438129100133665,
+            "peakRssKiB": 98120,
+            "retainedRssKiB": 95064,
+            "inputSha256": "0b9e3a994ade55004e608d8bf7abff5d96c54e19359a8524919f17a471270d13",
+            "outputSha256": "a0c0f58781d7d9b808b71cfe627bd4b30e5db6ff843c57fe457b52dd0b999983",
+            "physicalHeapEntries": 9830,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.11258400500082644,
+            "peakRssKiB": 98052,
+            "retainedRssKiB": 95132,
+            "inputSha256": "0b9e3a994ade55004e608d8bf7abff5d96c54e19359a8524919f17a471270d13",
+            "outputSha256": "a0c0f58781d7d9b808b71cfe627bd4b30e5db6ff843c57fe457b52dd0b999983",
+            "physicalHeapEntries": 9830,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          },
+          {
+            "seconds": 0.11172013399482239,
+            "peakRssKiB": 97692,
+            "retainedRssKiB": 94984,
+            "inputSha256": "0b9e3a994ade55004e608d8bf7abff5d96c54e19359a8524919f17a471270d13",
+            "outputSha256": "a0c0f58781d7d9b808b71cfe627bd4b30e5db6ff843c57fe457b52dd0b999983",
+            "physicalHeapEntries": 9830,
+            "sourceSha256": "1315b9075376cb400d9e96ee3d7f930daf525d9d55547a50211dbceae6f66bc9"
+          }
+        ],
+        "boundary": [
+          {
+            "seconds": 0.098184050002601,
+            "peakRssKiB": 98980,
+            "retainedRssKiB": 91204,
+            "inputSha256": "0b9e3a994ade55004e608d8bf7abff5d96c54e19359a8524919f17a471270d13",
+            "outputSha256": "a0c0f58781d7d9b808b71cfe627bd4b30e5db6ff843c57fe457b52dd0b999983",
+            "physicalHeapEntries": 9830,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.10960252999939257,
+            "peakRssKiB": 99140,
+            "retainedRssKiB": 91348,
+            "inputSha256": "0b9e3a994ade55004e608d8bf7abff5d96c54e19359a8524919f17a471270d13",
+            "outputSha256": "a0c0f58781d7d9b808b71cfe627bd4b30e5db6ff843c57fe457b52dd0b999983",
+            "physicalHeapEntries": 9830,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.1069903739989968,
+            "peakRssKiB": 98980,
+            "retainedRssKiB": 91348,
+            "inputSha256": "0b9e3a994ade55004e608d8bf7abff5d96c54e19359a8524919f17a471270d13",
+            "outputSha256": "a0c0f58781d7d9b808b71cfe627bd4b30e5db6ff843c57fe457b52dd0b999983",
+            "physicalHeapEntries": 9830,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.10771864999696845,
+            "peakRssKiB": 99072,
+            "retainedRssKiB": 91352,
+            "inputSha256": "0b9e3a994ade55004e608d8bf7abff5d96c54e19359a8524919f17a471270d13",
+            "outputSha256": "a0c0f58781d7d9b808b71cfe627bd4b30e5db6ff843c57fe457b52dd0b999983",
+            "physicalHeapEntries": 9830,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          },
+          {
+            "seconds": 0.10553422800148837,
+            "peakRssKiB": 99156,
+            "retainedRssKiB": 91408,
+            "inputSha256": "0b9e3a994ade55004e608d8bf7abff5d96c54e19359a8524919f17a471270d13",
+            "outputSha256": "a0c0f58781d7d9b808b71cfe627bd4b30e5db6ff843c57fe457b52dd0b999983",
+            "physicalHeapEntries": 9830,
+            "sourceSha256": "93c1565686831b45472e09908d8d57306407c8546a6735491af7ebff2c21cbd0"
+          }
+        ]
+      },
+      "order": [
+        "before",
+        "boundary",
+        "before",
+        "boundary",
+        "before",
+        "boundary",
+        "boundary",
+        "before",
+        "boundary",
+        "before"
+      ],
+      "medians": {
+        "before": {
+          "seconds": 0.11258400500082644,
+          "peakRssKiB": 98052,
+          "retainedRssKiB": 95076
+        },
+        "boundary": {
+          "seconds": 0.1069903739989968,
+          "peakRssKiB": 99072,
+          "retainedRssKiB": 91348
+        }
+      }
+    }
+  }
+}

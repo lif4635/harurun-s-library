@@ -5,17 +5,17 @@
 
 | module | 概要 | functions | classes | methods |
 | --- | --- | ---: | ---: | ---: |
-| [`BinaryTrie`](BinaryTrie.md) | multiset・全体xor・k-th・xor min/max | 0 | 1 | 15 |
+| [`BinaryTrie`](BinaryTrie.md) | 重複を許す整数集合で、k番目の値や指定値とのXORが最小・最大になる要素を探す。全要素へのXORも可能 | 0 | 1 | 15 |
 | [`BinaryTrieMonoid`](BinaryTrieMonoid.md) | 整数キーに値を持ち、点更新とキーの半開区間のモノイド積を求める。 | 0 | 1 | 10 |
 | [`BitSet`](BitSet.md) | 固定長bit列の更新・個数・前後のset bit探索を行う集合。 | 0 | 1 | 18 |
 | [`DecrementalSet`](DecrementalSet.md) | 削除と前後の生存要素検索に特化した整数集合。 | 0 | 1 | 8 |
-| [`FastSet`](FastSet.md) | word-size tree型の固定整数universe ordered set | 0 | 1 | 11 |
+| [`FastSet`](FastSet.md) | 0以上N未満の整数を追加・削除し、指定値以上の最小値や指定値以下の最大値を探す | 0 | 1 | 11 |
 | [`IntervalMap`](IntervalMap.md) | 整数の半開区間へ値を代入し、隣接する同値区間をまとめて保持する。 | 0 | 1 | 7 |
 | [`OrderedMap`](OrderedMap.md) | keyと値を対応付け、key順の列挙・順位・k番目の組を取得する辞書。 | 0 | 1 | 15 |
 | [`PersistentBinaryTrie`](PersistentBinaryTrie.md) | 過去versionの整数multisetでk番目・xor最小を扱う永続binary trie。 | 0 | 1 | 6 |
 | [`PersistentRBSTSet`](PersistentRBSTSet.md) | 更新ごとに過去のrootを残す永続randomized BST集合。 | 0 | 1 | 12 |
 | [`PointSetRangeFrequency`](PointSetRangeFrequency.md) | 一点変更される列で、区間内の指定値の出現回数を数える構造。 | 0 | 1 | 5 |
-| [`RangeSet`](RangeSet.md) | 整数集合を互いに交わらない半開区間で保持するRangeSet | 0 | 1 | 13 |
+| [`RangeSet`](RangeSet.md) | 整数を半開区間ごとに追加・削除し、指定値以上の最初の空き番号や登録済みの番号を探す | 0 | 1 | 13 |
 | [`RetroactivePriorityQueue`](RetroactivePriorityQueue.md) | 過去のpush/popを編集し、全操作の実行後に残る整数を管理する。 | 0 | 1 | 11 |
-| [`TopKSum`](TopKSum.md) | 要素の追加・削除をしながら大きい方または小さい方k個の和を保つ構造。 | 0 | 1 | 3 |
+| [`TopKSum`](TopKSum.md) | 数値を追加・削除しながら、上位または下位k個の和とk番目の値を求める。kは途中で変更できる。 | 0 | 1 | 5 |
 | [`TreapSet`](TreapSet.md) | 重複しない値を昇順に管理し、追加・削除、k番目、指定値の前後を検索する集合。 | 0 | 1 | 18 |

@@ -2701,9 +2701,11 @@ COMPLEXITY_BY_MODULE.update({
         "tolist": "O(N)", "__str__": "O(N)", "__repr__": "O(N)",
     },
     "ordered_set/TopKSum.py": {
-        "TopKSum": "O(1)時間・空間。更新後の領域は過去の最大個数Pに対しO(P+64)。ヒープは現在の個数Nに対しO(N+64)だが、個数辞書の確保領域は縮むとは限らない",
-        "add": "期待償却O(log(N+2))時間。ヒープの清掃・再構築を伴う1回は最悪O((N+64)log(N+2))時間・O(N+64)追加空間",
-        "discard": "期待償却O(log(N+2))時間。ヒープの清掃・再構築を伴う1回は最悪O((N+64)log(N+2))時間・O(N+64)追加空間",
+        "TopKSum": "O(1)時間・空間。更新後に保持する要素と削除予約は現在の個数Nに対してO(N+64)",
+        "add": "償却O(log(N+2))。削除予約の処理が集中する1回は最悪O((N+64)log(N+2))",
+        "discard": "償却O(log(N+2))。削除予約の処理が集中する1回は最悪O((N+64)log(N+2))",
+        "set_k": "償却O(1+D log(N+2))。Dは実際に選ぶ個数の変化幅。1回の最悪O((N+64)log(N+2))",
+        "kth": "O(1)時間・追加空間",
         "sum": "O(1)時間・追加空間。更新時に保持した合計を返す",
     },
     "ordered_set/TreapSet.py": {
@@ -5095,7 +5097,7 @@ CLASS_DETAILS_BY_SYMBOL.update({
         },
     },
     ("tree_query/TreeMonoid.py", "TreeMonoid"): {
-        "description": "HLD 順に二方向の Segment Tree を持ち、頂点 path の順序を保ってモノイド積を求める。",
+        "description": "頂点ごとに値を持ち、パス上の値を通る順にまとめる。部分木の値もまとめて取得できる。",
         "constructorCreates": "set・get で頂点値を扱い、path_prod と subtree_prod で積を取得できる状態を作る。",
         "argumentDescriptions": {
             "tree": "連結な無向木の隣接 list。",
@@ -8065,8 +8067,8 @@ MODULE_OVERVIEWS = {
     "optimization/Matroid.py": ("グラフィック・分割・横断マトロイドの共通独立集合を求める", "oracle依存の多項式時間"),
     "optimization/ProjectSelection.py": ("正負コストと禁止条件を蓄積できる0/1・Monge多値Project Selection", "項の追加 O(1)、build O(N+P+H)と1回のmin-cut"),
     "optimization/SlopeTrick.py": ("重み付きSlope Trick・shift/slide/chmin/merge/eval", "更新はheap償却 $O(\\log N)$"),
-    "ordered_set/BinaryTrie.py": ("multiset・全体xor・k-th・xor min/max", "$O(B)$"),
-    "ordered_set/FastSet.py": ("word-size tree型の固定整数universe ordered set", "$O(\\log_{64}N)$"),
+    "ordered_set/BinaryTrie.py": ("重複を許す整数集合で、k番目の値や指定値とのXORが最小・最大になる要素を探す。全要素へのXORも可能", "$O(B)$"),
+    "ordered_set/FastSet.py": ("0以上N未満の整数を追加・削除し、指定値以上の最小値や指定値以下の最大値を探す", "$O(\\log_{64}N)$"),
     "polynomial/MultipointEvaluation.py": ("積木による多点評価・多項式補間・連続点補間", "$O(M(N)\\log N)$、連続点は $O(N)$"),
     "prime/Sieve.py": ("素数列挙・最小素因数・Möbius関数・φ関数", "素数列挙 O(N log log N)、整数の表 O(N)"),
     "random/Random.py": ("再現可能なxoshiro256**乱数・配列・bit列・行列・文字列生成", "各出力サイズに線形"),
@@ -8102,7 +8104,8 @@ MODULE_OVERVIEWS = {
     "string/Trie.py": ("dict/固定alphabet対応Trie（重複・prefix件数・ID保持）", "追加・検索 $O(L)$"),
     "string/WildcardPatternMatching.py": ("両側wildcard対応の決定的pattern matching", "$O(KN\\log N)$、$1\\le K\\le3$"),
     "string/ZAlgorithm.py": ("空列・任意sequence対応Z Algorithm", "$O(N)$"),
-    "tree/CentroidDecomposition.py": ("重心分解・点加算/距離範囲和Fenwick", "構築 $O(N\\log N)$、更新/取得 $O(\\log^2N)$"),
+    "tree/CentroidDecomposition.py": ("木の重心を求める。重心分解を使って、頂点の値を更新しながら指定した距離範囲にある頂点の値を合計する", "重心の取得はO(N)、距離範囲和は構築 $O(N\\log N)$、更新・取得 $O(\\log^2 N)$"),
+    "tree_query/TreeMonoid.py": ("頂点の値を更新し、パスや部分木の和・最大値などを求める。パスは始点から終点の順で合成できる", "構築O(N)、更新・部分木O(log N)、パスO(log² N)"),
     "tree/DSUOnTree.py": ("Euler区間を用いるDSU on Tree", "$O(N\\log N)$ 回のadd/remove"),
     "tree/DynamicDiameter.py": ("Static Top Treeによる固定木の動的重み付き直径", "構築 $O(N\\log N)$、辺更新 $O(\\log N)$"),
     "tree/HeavyLightDecomposition.py": ("木のパスと部分木を配列上の区間に変換する", "構築 $O(N)$、パス分解 $O(\\log N)$、部分木区間 $O(1)$"),
@@ -9751,6 +9754,7 @@ API_DETAILS_BY_SYMBOL[(_doubling_module, "Doubling", "jump_with_sum")] = {
 }
 
 _erasable_module = "sequence_structure/ErasableHeap.py"
+MODULE_OVERVIEWS[_erasable_module] = ("最小値または最大値を取り出しながら、先頭以外の指定した値も1個ずつ削除できる。", "構築O(N)、先頭の参照O(1)、追加・削除は償却O(log(N+2))")
 CLASS_DETAILS_BY_SYMBOL[(_erasable_module, "ErasableHeap")] = {
     "description": "数値を重複込みで保持し、最小値または最大値の取得と、指定した値1個の削除を行う。",
     "argumentDescriptions": {
@@ -9819,17 +9823,61 @@ for _method, _description, _format, _returns, _arguments in (
         "description": _description, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": _arguments,
     }
 
-_topk_module = "ordered_set/TopKSum.py"
-CLASS_DETAILS_BY_SYMBOL[(_topk_module, "TopKSum")] = {
-    "description": "追加・削除される数値のうち、大きい方または小さい方k個の和を保持する。",
+_fast_set = "ordered_set/FastSet.py"
+SEARCH_TERMS_BY_MODULE[_fast_set] = ("predecessor set", "後継要素", "先行要素", "64分木")
+MODULE_CAPABILITIES[_fast_set] = (
+    "使える番号を追加・削除し、指定値以上で最初に使える番号と、指定値以下で最後に使える番号を探せる。",
+    "同じ番号は一度だけ数え、登録済みの番号を昇順で列挙できる。",
+)
+CLASS_DETAILS_BY_SYMBOL[(_fast_set, "FastSet")] = {
+    "description": "範囲が決まった整数を重複なしで管理し、前後の登録済みの値を検索する。",
     "argumentDescriptions": {
-        "k": "選ぶ個数を表す0以上の整数。順位ではない。現在の個数より大きければ全要素を選ぶ。構築後は変更しない。",
+        "size": "整数の範囲の上限。0以上で、size自体は含まない。",
+        "values": "初めに登録する0以上size未満の整数の列。重複はまとめる。",
+    },
+    "constructorCreates": "valuesだけが登録された集合を作る。addとdiscardで登録を変更し、nextとprevで指定値の前後を探せる。",
+}
+COMPLEXITY_BY_MODULE[_fast_set] = {
+    "FastSet": "O(1+N/64+M log_64(N+2))時間・O(1+N/64)領域。Nはsize、Mは初期値の個数",
+}
+for _method, _description, _format, _returns, _arg, _cost in (
+    ("add", "整数を1個登録する。", "bool", "新しく登録したらTrue、登録済みならFalse。範囲外はIndexError。", "0以上size未満の整数。", "O(log_64(N+2))"),
+    ("discard", "指定した整数を集合から取り除く。", "bool", "取り除いたらTrue。未登録または範囲外ならFalse。", "削除する整数。", "O(log_64(N+2))"),
+    ("next", "value以上で最小の登録済みの整数を探す。", "int", "valueが登録済みならvalue自身。条件を満たす値がなければ-1。", "下限。value自身を含める。", "O(log_64(N+2))"),
+    ("prev", "value以下で最大の登録済みの整数を探す。", "int", "valueが登録済みならvalue自身。条件を満たす値がなければ-1。", "上限。value自身を含める。", "O(log_64(N+2))"),
+    ("min", "登録済みの最小値を返す。", "int", "集合の最小値。空ならValueError。", "", "O(log_64(N+2))"),
+    ("max", "登録済みの最大値を返す。", "int", "集合の最大値。空ならValueError。", "", "O(log_64(N+2))"),
+    ("__contains__", "valueが登録済みかを調べる。", "bool", "登録済みならTrue、未登録または範囲外ならFalse。", "調べる整数。", "O(1)"),
+    ("__len__", "登録済みの個数を数える。", "int", "重複を除いた整数の個数。", "", "O(1)"),
+    ("tolist", "集合を昇順に列挙する。", "list[int]", "登録済みの整数を小さい順に並べた新しいリスト。", "", "O((K+1) log_64(N+2))。Kは登録数"),
+    ("__str__", "登録済みの整数を昇順に表示する。", "str", "昇順リストの文字列表現。", "", "O((K+1) log_64(N+2))。Kは登録数"),
+    ("__repr__", "型名を付けて集合を表示する。", "str", "FastSet([...])の形式で、中身は昇順。", "", "O((K+1) log_64(N+2))。Kは登録数"),
+):
+    API_DETAILS_BY_SYMBOL[(_fast_set, "FastSet", _method)] = {
+        "description": _description, "returnFormat": _format, "returnDescription": _returns,
+        "argumentDescriptions": {"value": _arg} if _arg else {},
+    }
+    COMPLEXITY_BY_MODULE[_fast_set][_method] = _cost
+
+_topk_module = "ordered_set/TopKSum.py"
+MODULE_OVERVIEWS[_topk_module] = ("数値を追加・削除しながら、上位または下位k個の和とk番目の値を求める。kは途中で変更できる。", "追加・削除は償却O(log(N+2))、和とk番目の取得はO(1)")
+MODULE_CAPABILITIES[_topk_module] = (
+    "得点を1個ずつ入れ替えながら、上位k人の合計とk位の得点を取得できる。",
+    "largest=Falseなら安い順にk個を選べる。選ぶ個数はset_kで変更できる。",
+)
+SEARCH_TERMS_BY_MODULE[_topk_module] = ("上位k個の和", "下位k個の和", "ボーダーライン", "priority sum")
+CLASS_DETAILS_BY_SYMBOL[(_topk_module, "TopKSum")] = {
+    "description": "数値を1個ずつ追加・削除し、上位または下位k個の合計とk番目の値を保持する。",
+    "argumentDescriptions": {
+        "k": "選ぶ個数を表す0以上の整数。個数が足りなければ全要素を選ぶ。負ならValueError。",
         "largest": "Trueなら大きい順、Falseなら小さい順に選ぶ。負数も選択対象。",
     },
-    "constructorCreates": "空のmultisetを作る。addで1個追加、discardで存在する値を1個削除し、sumで選んだ値の合計を取得できる。最初のsumは0。",
+    "constructorCreates": "重複を許す空の集合を作る。addとdiscardで値を入れ替え、set_kで選ぶ個数を変えられる。最初はsum()が0、kth()がNone。",
 }
 for _method, _description, _format, _returns, _arguments in (
-    ("add", "valueを1個追加し、選ぶk個とその和を更新する。", "None", "値は返さない。同じ値も別の1個として保持し、sumへ反映する。", {"value": "比較・加減算・符号反転・hashができる数値。NaNは渡さない。"}),
+    ("add", "valueを1個追加し、選ぶk個とその和を更新する。", "None", "値は返さない。同じ値も別の1個として保持し、sumへ反映する。", {"value": "比較・加減算・符号反転ができる数値。NaNは渡さない。"}),
+    ("set_k", "値を入れ直さずに、選ぶ個数を変更する。", "None", "値は返さない。以後のsumとkthには新しい個数が反映される。", {"k": "新しく選ぶ個数。0以上の整数で、現在の要素数を超えてもよい。負なら状態を変えずにValueError。"}),
+    ("kth", "大きい順または小さい順でk番目に来る値を返す。", "number | None", "重複を1個ずつ数えたk番目の値。k=1なら最大値、largest=Falseなら最小値。k=0または要素がk個未満ならNone。", {}),
     ("discard", "現在存在するvalueを1個削除し、選ぶk個とその和を更新する。", "None", "値は返さない。重複は1個だけ削除する。値が存在することが前提で、不在の場合は何もしない動作を保証しない。", {"value": "現在存在する値。選択中のk個以外からも削除できる。存在確認は行わない。"}),
     ("sum", "現在の上位または下位k個の合計を返す。", "number", "largest=Trueなら大きい順、Falseなら小さい順にmin(k, N)個を選んだ和。Nは現在の全要素数。重複を数え、負数も含める。空またはk=0なら整数0。列や選んだ値のlistは返さない。", {}),
 ):

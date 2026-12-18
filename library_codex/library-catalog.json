@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-17T18:12:49+00:00",
+  "generatedAt": "2026-12-18T02:12:10+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "e5a2d06553119a49fe3b177041274226a7a4154f04dbfc70f4c7123b26369051",
-  "inputStamp": "8b8345752d5b3695af5830c035a7562c3269e906b96c67971d6de4988be03a37",
+  "sourceFingerprint": "5e287295e131fd12b3d730c5a85e8f138dac61300fbe9f5b594276f4d0a2e373",
+  "inputStamp": "a196b048c9fd23e5101259458141973ffb4680482e3baa89d5c4059d20b8bf1c",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 427,
-    "articles": 161,
+    "articles": 162,
     "functions": 561,
     "classes": 253,
-    "methods": 1647,
+    "methods": 1649,
     "tests": 1475
   },
   "categories": [
@@ -144,7 +144,7 @@
       "modules": 14,
       "functions": 0,
       "classes": 14,
-      "methods": 152
+      "methods": 154
     },
     {
       "slug": "sequence_structure",
@@ -21322,7 +21322,7 @@
       "domainLabel": "Data Structures",
       "name": "BinaryTrie",
       "modulePath": "library_codex.ordered_set.BinaryTrie",
-      "summary": "multiset・全体xor・k-th・xor min/max。",
+      "summary": "重複を許す整数集合で、k番目の値や指定値とのXORが最小・最大になる要素を探す。全要素へのXORも可能。",
       "capabilities": [
         "整数multisetの追加・削除、k番目、小さい値の個数を扱う。",
         "XORが最小・最大になる登録値を探し、全体へのXORも行える。",
@@ -21347,7 +21347,7 @@
       ],
       "complexity": "O(B)",
       "sourcePath": "library_codex/ordered_set/BinaryTrie.py",
-      "inputFingerprint": "7b0064fe551ffb472cd1ac274785a2448c382c8aeed02f7fc1c8cc1f541d1232",
+      "inputFingerprint": "4ea574aca88b97b67df70b10dd05daff90d6f5d8262f47fe683e972915b068a4",
       "importCode": "from library_codex.ordered_set.BinaryTrie import BinaryTrie",
       "sourceCode": "\"\"\"整数multisetの追加・削除、順位、XOR最小値を圧縮binary trieで扱う。\"\"\"\n\n\nclass BinaryTrie:\n    __slots__ = (\"bit_length\", \"left\", \"right\", \"bit\", \"key\", \"count\", \"root\", \"lazy\", \"free\")\n\n    def __init__(self, bit_length=30):\n        if bit_length <= 0:\n            raise ValueError(\"bit_length must be positive\")\n        self.bit_length = bit_length\n        self.left = []\n        self.right = []\n        self.bit = []\n        self.key = []\n        self.count = []\n        self.root = -1\n        self.lazy = 0\n        self.free = []\n\n    def _new(self, key, bit, left, right, count):\n        if self.free:\n            node = self.free.pop()\n            self.key[node] = key\n            self.bit[node] = bit\n            self.left[node] = left\n            self.right[node] = right\n            self.count[node] = count\n            return node\n        node = len(self.count)\n        self.key.append(key)\n        self.bit.append(bit)\n        self.left.append(left)\n        self.right.append(right)\n        self.count.append(count)\n        return node\n\n    def add(self, value, amount=1):\n        if not 0 <= value < 1 << self.bit_length:\n            raise ValueError(\"value is outside the bit range\")\n        if amount <= 0:\n            return\n        value ^= self.lazy\n        node = self.root\n        if node < 0:\n            self.root = self._new(value, -1, -1, -1, amount)\n            return\n        left, right, bit, key, count = self.left, self.right, self.bit, self.key, self.count\n        path = []\n        while bit[node] >= 0:\n            path.append(node)\n            node = right[node] if value >> bit[node] & 1 else left[node]\n        diff = (value ^ key[node]).bit_length() - 1\n        if diff < 0:\n            count[node] += amount\n            for parent in path:\n                count[parent] += amount\n            return\n        parent = -1\n        node = self.root\n        for ancestor in path:\n            if bit[ancestor] <= diff:\n                break\n            count[ancestor] += amount\n            parent = ancestor\n            node = right[ancestor] if value >> bit[ancestor] & 1 else left[ancestor]\n        leaf = self._new(value, -1, -1, -1, amount)\n        if value >> diff & 1:\n            branch = self._new(value, diff, node, leaf, count[node] + amount)\n        else:\n            branch = self._new(value, diff, leaf, node, count[node] + amount)\n        if parent < 0:\n            self.root = branch\n        elif value >> bit[parent] & 1:\n            right[parent] = branch\n        else:\n            left[parent] = branch\n\n    def count_value(self, value):\n        if not 0 <= value < 1 << self.bit_length:\n            return 0\n        value ^= self.lazy\n        node = self.root\n        left, right, bit = self.left, self.right, self.bit\n        if node < 0:\n            return 0\n        while bit[node] >= 0:\n            node = right[node] if value >> bit[node] & 1 else left[node]\n        return self.count[node] if self.key[node] == value else 0\n\n    def discard(self, value, amount=1):\n        if amount <= 0 or not 0 <= value < 1 << self.bit_length or self.root < 0:\n            return 0\n        value ^= self.lazy\n        node = self.root\n        left, right, bit, count = self.left, self.right, self.bit, self.count\n        path = []\n        while bit[node] >= 0:\n            path.append(node)\n            node = right[node] if value >> bit[node] & 1 else left[node]\n        if self.key[node] != value:\n            return 0\n        amount = min(amount, count[node])\n        count[node] -= amount\n        for parent in path:\n            count[parent] -= amount\n        if count[node] == 0:\n            self.free.append(node)\n            if not path:\n                self.root = -1\n            else:\n                parent = path.pop()\n                sibling = left[parent] if right[parent] == node else right[parent]\n                self.free.append(parent)\n                if not path:\n                    self.root = sibling\n                elif left[path[-1]] == parent:\n                    left[path[-1]] = sibling\n                else:\n                    right[path[-1]] = sibling\n        return amount\n\n    def xor_all(self, value):\n        if not 0 <= value < 1 << self.bit_length:\n            raise ValueError(\"xor mask is outside the bit range\")\n        self.lazy ^= value\n\n    def kth(self, index):\n        node = self.root\n        if node < 0 or not 0 <= index < self.count[node]:\n            raise IndexError(\"kth index out of range\")\n        left, right, bit, count, lazy = self.left, self.right, self.bit, self.count, self.lazy\n        while bit[node] >= 0:\n            if lazy >> bit[node] & 1:\n                zero, one = right[node], left[node]\n            else:\n                zero, one = left[node], right[node]\n            if index < count[zero]:\n                node = zero\n            else:\n                index -= count[zero]\n                node = one\n        return self.key[node] ^ lazy\n\n    def min(self):\n        return self.kth(0)\n\n    def max(self):\n        return self.kth(len(self) - 1)\n\n    def bisect_left(self, value):\n        node = self.root\n        result = 0\n        left, right, bit, key, count, lazy = self.left, self.right, self.bit, self.key, self.count, self.lazy\n        while node >= 0:\n            shift = bit[node] + 1\n            prefix = (key[node] ^ lazy) >> shift\n            target = value >> shift\n            if prefix < target:\n                return result + count[node]\n            if prefix > target or shift == 0:\n                return result\n            if lazy >> bit[node] & 1:\n                zero, one = right[node], left[node]\n            else:\n                zero, one = left[node], right[node]\n            if value >> bit[node] & 1:\n                result += count[zero]\n                node = one\n            else:\n                node = zero\n        return result\n\n    def xor_min(self, value):\n        node = self.root\n        if node < 0:\n            raise IndexError(\"xor_min from empty BinaryTrie\")\n        if value < 0:\n            raise ValueError(\"xor query must be nonnegative\")\n        physical = value ^ self.lazy\n        left, right, bit = self.left, self.right, self.bit\n        while bit[node] >= 0:\n            node = right[node] if physical >> bit[node] & 1 else left[node]\n        return self.key[node] ^ self.lazy\n\n    def xor_max(self, value):\n        if value < 0:\n            raise ValueError(\"xor query must be nonnegative\")\n        return self.xor_min(value ^ ((1 << self.bit_length) - 1))\n\n    def __contains__(self, value):\n        return self.count_value(value) > 0\n\n    def __len__(self):\n        return self.count[self.root] if self.root >= 0 else 0\n\n    def tolist(self):\n        result = []\n        if self.root < 0:\n            return result\n        left, right, bit, lazy = self.left, self.right, self.bit, self.lazy\n        stack = [self.root]\n        while stack:\n            node = stack.pop()\n            if bit[node] < 0:\n                result.extend([self.key[node] ^ lazy] * self.count[node])\n            elif lazy >> bit[node] & 1:\n                stack.append(left[node])\n                stack.append(right[node])\n            else:\n                stack.append(right[node])\n                stack.append(left[node])\n        return result\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"BinaryTrie(%r)\" % self.tolist()\n",
       "standaloneCode": "\"\"\"整数multisetの追加・削除、順位、XOR最小値を圧縮binary trieで扱う。\"\"\"\n\n\nclass BinaryTrie:\n    __slots__ = (\"bit_length\", \"left\", \"right\", \"bit\", \"key\", \"count\", \"root\", \"lazy\", \"free\")\n\n    def __init__(self, bit_length=30):\n        if bit_length <= 0:\n            raise ValueError(\"bit_length must be positive\")\n        self.bit_length = bit_length\n        self.left = []\n        self.right = []\n        self.bit = []\n        self.key = []\n        self.count = []\n        self.root = -1\n        self.lazy = 0\n        self.free = []\n\n    def _new(self, key, bit, left, right, count):\n        if self.free:\n            node = self.free.pop()\n            self.key[node] = key\n            self.bit[node] = bit\n            self.left[node] = left\n            self.right[node] = right\n            self.count[node] = count\n            return node\n        node = len(self.count)\n        self.key.append(key)\n        self.bit.append(bit)\n        self.left.append(left)\n        self.right.append(right)\n        self.count.append(count)\n        return node\n\n    def add(self, value, amount=1):\n        if not 0 <= value < 1 << self.bit_length:\n            raise ValueError(\"value is outside the bit range\")\n        if amount <= 0:\n            return\n        value ^= self.lazy\n        node = self.root\n        if node < 0:\n            self.root = self._new(value, -1, -1, -1, amount)\n            return\n        left, right, bit, key, count = self.left, self.right, self.bit, self.key, self.count\n        path = []\n        while bit[node] >= 0:\n            path.append(node)\n            node = right[node] if value >> bit[node] & 1 else left[node]\n        diff = (value ^ key[node]).bit_length() - 1\n        if diff < 0:\n            count[node] += amount\n            for parent in path:\n                count[parent] += amount\n            return\n        parent = -1\n        node = self.root\n        for ancestor in path:\n            if bit[ancestor] <= diff:\n                break\n            count[ancestor] += amount\n            parent = ancestor\n            node = right[ancestor] if value >> bit[ancestor] & 1 else left[ancestor]\n        leaf = self._new(value, -1, -1, -1, amount)\n        if value >> diff & 1:\n            branch = self._new(value, diff, node, leaf, count[node] + amount)\n        else:\n            branch = self._new(value, diff, leaf, node, count[node] + amount)\n        if parent < 0:\n            self.root = branch\n        elif value >> bit[parent] & 1:\n            right[parent] = branch\n        else:\n            left[parent] = branch\n\n    def count_value(self, value):\n        if not 0 <= value < 1 << self.bit_length:\n            return 0\n        value ^= self.lazy\n        node = self.root\n        left, right, bit = self.left, self.right, self.bit\n        if node < 0:\n            return 0\n        while bit[node] >= 0:\n            node = right[node] if value >> bit[node] & 1 else left[node]\n        return self.count[node] if self.key[node] == value else 0\n\n    def discard(self, value, amount=1):\n        if amount <= 0 or not 0 <= value < 1 << self.bit_length or self.root < 0:\n            return 0\n        value ^= self.lazy\n        node = self.root\n        left, right, bit, count = self.left, self.right, self.bit, self.count\n        path = []\n        while bit[node] >= 0:\n            path.append(node)\n            node = right[node] if value >> bit[node] & 1 else left[node]\n        if self.key[node] != value:\n            return 0\n        amount = min(amount, count[node])\n        count[node] -= amount\n        for parent in path:\n            count[parent] -= amount\n        if count[node] == 0:\n            self.free.append(node)\n            if not path:\n                self.root = -1\n            else:\n                parent = path.pop()\n                sibling = left[parent] if right[parent] == node else right[parent]\n                self.free.append(parent)\n                if not path:\n                    self.root = sibling\n                elif left[path[-1]] == parent:\n                    left[path[-1]] = sibling\n                else:\n                    right[path[-1]] = sibling\n        return amount\n\n    def xor_all(self, value):\n        if not 0 <= value < 1 << self.bit_length:\n            raise ValueError(\"xor mask is outside the bit range\")\n        self.lazy ^= value\n\n    def kth(self, index):\n        node = self.root\n        if node < 0 or not 0 <= index < self.count[node]:\n            raise IndexError(\"kth index out of range\")\n        left, right, bit, count, lazy = self.left, self.right, self.bit, self.count, self.lazy\n        while bit[node] >= 0:\n            if lazy >> bit[node] & 1:\n                zero, one = right[node], left[node]\n            else:\n                zero, one = left[node], right[node]\n            if index < count[zero]:\n                node = zero\n            else:\n                index -= count[zero]\n                node = one\n        return self.key[node] ^ lazy\n\n    def min(self):\n        return self.kth(0)\n\n    def max(self):\n        return self.kth(len(self) - 1)\n\n    def bisect_left(self, value):\n        node = self.root\n        result = 0\n        left, right, bit, key, count, lazy = self.left, self.right, self.bit, self.key, self.count, self.lazy\n        while node >= 0:\n            shift = bit[node] + 1\n            prefix = (key[node] ^ lazy) >> shift\n            target = value >> shift\n            if prefix < target:\n                return result + count[node]\n            if prefix > target or shift == 0:\n                return result\n            if lazy >> bit[node] & 1:\n                zero, one = right[node], left[node]\n            else:\n                zero, one = left[node], right[node]\n            if value >> bit[node] & 1:\n                result += count[zero]\n                node = one\n            else:\n                node = zero\n        return result\n\n    def xor_min(self, value):\n        node = self.root\n        if node < 0:\n            raise IndexError(\"xor_min from empty BinaryTrie\")\n        if value < 0:\n            raise ValueError(\"xor query must be nonnegative\")\n        physical = value ^ self.lazy\n        left, right, bit = self.left, self.right, self.bit\n        while bit[node] >= 0:\n            node = right[node] if physical >> bit[node] & 1 else left[node]\n        return self.key[node] ^ self.lazy\n\n    def xor_max(self, value):\n        if value < 0:\n            raise ValueError(\"xor query must be nonnegative\")\n        return self.xor_min(value ^ ((1 << self.bit_length) - 1))\n\n    def __contains__(self, value):\n        return self.count_value(value) > 0\n\n    def __len__(self):\n        return self.count[self.root] if self.root >= 0 else 0\n\n    def tolist(self):\n        result = []\n        if self.root < 0:\n            return result\n        left, right, bit, lazy = self.left, self.right, self.bit, self.lazy\n        stack = [self.root]\n        while stack:\n            node = stack.pop()\n            if bit[node] < 0:\n                result.extend([self.key[node] ^ lazy] * self.count[node])\n            elif lazy >> bit[node] & 1:\n                stack.append(left[node])\n                stack.append(right[node])\n            else:\n                stack.append(right[node])\n                stack.append(left[node])\n        return result\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"BinaryTrie(%r)\" % self.tolist()\n",
@@ -22727,22 +22727,31 @@
       "domainLabel": "Data Structures",
       "name": "FastSet",
       "modulePath": "library_codex.ordered_set.FastSet",
-      "summary": "word-size tree型の固定整数universe ordered set。",
+      "summary": "0以上N未満の整数を追加・削除し、指定値以上の最小値や指定値以下の最大値を探す。",
       "capabilities": [
-        "FastSet: word-size tree型の固定整数universe ordered setを行うクラス。"
+        "使える番号を追加・削除し、指定値以上で最初に使える番号と、指定値以下で最後に使える番号を探せる。",
+        "同じ番号は一度だけ数え、登録済みの番号を昇順で列挙できる。"
       ],
-      "article": null,
+      "article": {
+        "title": "指定した番号の前後を探す",
+        "markdown": "## 主な機能\n\n0以上N未満の整数を重複なしで管理する。例えば使える座席の番号を登録しておけば、5番以降で最初に空いている席を `next(5)` で探し、予約したら `discard` で取り除ける。追加・削除・前後の検索はそれぞれ $$O(\\log_{64}(N+2))$$ 時間。\n\n## 使い方\n\n```python\nfrom library_codex.ordered_set.FastSet import FastSet\n\nfree = FastSet(10, [2, 5, 8])\nseat = free.next(5)\nfree.discard(seat)\nright = free.next(5)\nleft = free.prev(5)\nmissing = free.next(9)\n```\n\n- `seat` は5。`next` と `prev` は指定値自身も含める。\n- 5を取り除いた後は `right` が8、`left` が2。\n- `missing` は `-1`。9以上の席は登録されていない。\n\n## 注意点\n\n- xを含めたくなければ `next(x + 1)`、`prev(x - 1)` を使う。\n- 空のときも `next` と `prev` は `-1` を返す。`min()` と `max()` は空なら `ValueError`。\n- 登録数が少なくても範囲の大きさNに応じて領域を確保する。大きく離れた値を少数扱うならTreapSet、連続する番号をまとめて追加・削除するならRangeSetが向く。",
+        "sourcePath": "library_codex/docs/articles/ordered_set/FastSet.md"
+      },
       "searchTerms": [
         "FastSet",
         "Fast Set",
         "library_codex.ordered_set.FastSet",
         "library codex ordered set Fast Set",
         "ordered_set/FastSet.py",
-        "順序集合・rank"
+        "順序集合・rank",
+        "predecessor set",
+        "後継要素",
+        "先行要素",
+        "64分木"
       ],
       "complexity": "O(log _{64}N)",
       "sourcePath": "library_codex/ordered_set/FastSet.py",
-      "inputFingerprint": "076fc0a53abe63a4d5c20cb7e895f192ea3508330378db0d3e44f3de3831b445",
+      "inputFingerprint": "b4388a32eea0e5f57e26ddf392a6fa79ddad48fde8da0d978f7a65e350d09501",
       "importCode": "from library_codex.ordered_set.FastSet import FastSet",
       "sourceCode": "class FastSet:\n    __slots__ = (\"n\", \"level\", \"size\")\n\n    def __init__(self, size, values=()):\n        if size < 0:\n            raise ValueError(\"size must be nonnegative\")\n        level = []\n        length = size\n        while True:\n            level.append([0] * ((length + 63) >> 6))\n            if length <= 64:\n                break\n            length = (length + 63) >> 6\n        self.n = size\n        self.level = level\n        self.size = 0\n        for value in values:\n            self.add(value)\n\n    def add(self, value):\n        if not 0 <= value < self.n:\n            raise IndexError(\"value is out of range\")\n        level = self.level\n        index = value\n        word_index = index >> 6\n        mask = 1 << (index & 63)\n        if level[0][word_index] & mask:\n            return False\n        self.size += 1\n        for words in level:\n            word_index = index >> 6\n            mask = 1 << (index & 63)\n            old = words[word_index]\n            words[word_index] = old | mask\n            if old:\n                break\n            index = word_index\n        return True\n\n    insert = add\n\n    def discard(self, value):\n        if not 0 <= value < self.n:\n            return False\n        level = self.level\n        index = value\n        word_index = index >> 6\n        mask = 1 << (index & 63)\n        if not level[0][word_index] & mask:\n            return False\n        self.size -= 1\n        for words in level:\n            word_index = index >> 6\n            words[word_index] &= ~(1 << (index & 63))\n            if words[word_index]:\n                break\n            index = word_index\n        return True\n\n    erase = discard\n\n    def next(self, value):\n        if value < 0:\n            value = 0\n        if value >= self.n:\n            return -1\n        index = value\n        found_level = -1\n        for height, words in enumerate(self.level):\n            word_index = index >> 6\n            if word_index >= len(words):\n                return -1\n            shifted = words[word_index] >> (index & 63)\n            if shifted:\n                index += (shifted & -shifted).bit_length() - 1\n                found_level = height\n                break\n            index = word_index + 1\n        if found_level < 0:\n            return -1\n        for height in range(found_level - 1, -1, -1):\n            index <<= 6\n            word = self.level[height][index >> 6]\n            index += (word & -word).bit_length() - 1\n        return index if index < self.n else -1\n\n    ge = next\n\n    def prev(self, value):\n        if value >= self.n:\n            value = self.n - 1\n        if value < 0:\n            return -1\n        index = value\n        found_level = -1\n        for height, words in enumerate(self.level):\n            word_index = index >> 6\n            mask = words[word_index] & ((1 << ((index & 63) + 1)) - 1)\n            if mask:\n                index = (word_index << 6) + mask.bit_length() - 1\n                found_level = height\n                break\n            if word_index == 0:\n                return -1\n            index = word_index - 1\n        if found_level < 0:\n            return -1\n        for height in range(found_level - 1, -1, -1):\n            index = (index << 6) | 63\n            words = self.level[height]\n            word_index = index >> 6\n            if word_index >= len(words):\n                word_index = len(words) - 1\n            word = words[word_index]\n            index = (word_index << 6) + word.bit_length() - 1\n        return index\n\n    le = prev\n\n    def min(self):\n        value = self.next(0)\n        if value < 0:\n            raise ValueError(\"min of empty FastSet\")\n        return value\n\n    def max(self):\n        value = self.prev(self.n - 1)\n        if value < 0:\n            raise ValueError(\"max of empty FastSet\")\n        return value\n\n    def __contains__(self, value):\n        return (\n            0 <= value < self.n\n            and bool(self.level[0][value >> 6] >> (value & 63) & 1)\n        )\n\n    def __len__(self):\n        return self.size\n\n    def tolist(self):\n        \"\"\"保持する整数を昇順listで返す。O(K log_64 N)。\"\"\"\n        result = []\n        value = self.next(0)\n        while value >= 0:\n            result.append(value)\n            value = self.next(value + 1)\n        return result\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"FastSet(%r)\" % self.tolist()\n",
       "standaloneCode": "class FastSet:\n    __slots__ = (\"n\", \"level\", \"size\")\n\n    def __init__(self, size, values=()):\n        if size < 0:\n            raise ValueError(\"size must be nonnegative\")\n        level = []\n        length = size\n        while True:\n            level.append([0] * ((length + 63) >> 6))\n            if length <= 64:\n                break\n            length = (length + 63) >> 6\n        self.n = size\n        self.level = level\n        self.size = 0\n        for value in values:\n            self.add(value)\n\n    def add(self, value):\n        if not 0 <= value < self.n:\n            raise IndexError(\"value is out of range\")\n        level = self.level\n        index = value\n        word_index = index >> 6\n        mask = 1 << (index & 63)\n        if level[0][word_index] & mask:\n            return False\n        self.size += 1\n        for words in level:\n            word_index = index >> 6\n            mask = 1 << (index & 63)\n            old = words[word_index]\n            words[word_index] = old | mask\n            if old:\n                break\n            index = word_index\n        return True\n\n    insert = add\n\n    def discard(self, value):\n        if not 0 <= value < self.n:\n            return False\n        level = self.level\n        index = value\n        word_index = index >> 6\n        mask = 1 << (index & 63)\n        if not level[0][word_index] & mask:\n            return False\n        self.size -= 1\n        for words in level:\n            word_index = index >> 6\n            words[word_index] &= ~(1 << (index & 63))\n            if words[word_index]:\n                break\n            index = word_index\n        return True\n\n    erase = discard\n\n    def next(self, value):\n        if value < 0:\n            value = 0\n        if value >= self.n:\n            return -1\n        index = value\n        found_level = -1\n        for height, words in enumerate(self.level):\n            word_index = index >> 6\n            if word_index >= len(words):\n                return -1\n            shifted = words[word_index] >> (index & 63)\n            if shifted:\n                index += (shifted & -shifted).bit_length() - 1\n                found_level = height\n                break\n            index = word_index + 1\n        if found_level < 0:\n            return -1\n        for height in range(found_level - 1, -1, -1):\n            index <<= 6\n            word = self.level[height][index >> 6]\n            index += (word & -word).bit_length() - 1\n        return index if index < self.n else -1\n\n    ge = next\n\n    def prev(self, value):\n        if value >= self.n:\n            value = self.n - 1\n        if value < 0:\n            return -1\n        index = value\n        found_level = -1\n        for height, words in enumerate(self.level):\n            word_index = index >> 6\n            mask = words[word_index] & ((1 << ((index & 63) + 1)) - 1)\n            if mask:\n                index = (word_index << 6) + mask.bit_length() - 1\n                found_level = height\n                break\n            if word_index == 0:\n                return -1\n            index = word_index - 1\n        if found_level < 0:\n            return -1\n        for height in range(found_level - 1, -1, -1):\n            index = (index << 6) | 63\n            words = self.level[height]\n            word_index = index >> 6\n            if word_index >= len(words):\n                word_index = len(words) - 1\n            word = words[word_index]\n            index = (word_index << 6) + word.bit_length() - 1\n        return index\n\n    le = prev\n\n    def min(self):\n        value = self.next(0)\n        if value < 0:\n            raise ValueError(\"min of empty FastSet\")\n        return value\n\n    def max(self):\n        value = self.prev(self.n - 1)\n        if value < 0:\n            raise ValueError(\"max of empty FastSet\")\n        return value\n\n    def __contains__(self, value):\n        return (\n            0 <= value < self.n\n            and bool(self.level[0][value >> 6] >> (value & 63) & 1)\n        )\n\n    def __len__(self):\n        return self.size\n\n    def tolist(self):\n        \"\"\"保持する整数を昇順listで返す。O(K log_64 N)。\"\"\"\n        result = []\n        value = self.next(0)\n        while value >= 0:\n            result.append(value)\n            value = self.next(value + 1)\n        return result\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"FastSet(%r)\" % self.tolist()\n",
@@ -22756,190 +22765,190 @@
       "classes": [
         {
           "name": "FastSet",
-          "summary": "word-size tree型の固定整数universe ordered setを行うクラス。",
-          "description": "word-size tree型の固定整数universe ordered setを行うクラス。",
+          "summary": "範囲が決まった整数を重複なしで管理し、前後の登録済みの値を検索する。",
+          "description": "範囲が決まった整数を重複なしで管理し、前後の登録済みの値を検索する。",
           "searchTerms": [
             "FastSet",
             "Fast Set",
             "FastSet(size, values=())"
           ],
           "constructor": "FastSet(size, values=())",
-          "constructorArguments": "size: 要素数・universe size · values: 初期値のiterable。整数ならsizeを表す場合がある。省略時: ()",
+          "constructorArguments": "size: 整数の範囲の上限。0以上で、size自体は含まない。 · values: 初めに登録する0以上size未満の整数の列。重複はまとめる。省略時: ()",
           "constructorArgumentDetails": [
             {
               "name": "size",
-              "description": "要素数・universe size"
+              "description": "整数の範囲の上限。0以上で、size自体は含まない"
             },
             {
               "name": "values",
-              "description": "初期値の反復可能オブジェクト。整数ならsizeを表す場合がある。省略時は ()"
+              "description": "初めに登録する0以上size未満の整数の列。重複はまとめる。省略時は ()"
             }
           ],
           "constructorReturns": "FastSet instance",
           "constructorReturnFormat": "FastSet",
-          "constructorReturnDescription": "word-size tree型の固定整数universe ordered setを行うクラス。",
-          "constructorCreates": "word-size tree型の固定整数universe ordered setを行うクラス。",
-          "constructorComplexity": "O(log _{64}N)",
+          "constructorReturnDescription": "valuesだけが登録された集合を作る。addとdiscardで登録を変更し、nextとprevで指定値の前後を探せる。",
+          "constructorCreates": "valuesだけが登録された集合を作る。addとdiscardで登録を変更し、nextとprevで指定値の前後を探せる。",
+          "constructorComplexity": "O(1+N/64+M log_64(N+2))時間・O(1+N/64)領域。Nはsize、Mは初期値の個数",
           "constructorSourceLine": 4,
           "methods": [
             {
               "name": "add",
               "kind": "method",
               "signature": "add(value)",
-              "summary": "引数で指定した要素・辺・区間へ値を追加する。",
-              "description": "引数で指定した要素・辺・区間へ値を追加する。",
+              "summary": "整数を1個登録する。",
+              "description": "整数を1個登録する。",
               "searchTerms": [
                 "add",
                 "add(value)"
               ],
-              "arguments": "value: 追加・設定・問い合わせる値",
+              "arguments": "value: 0以上size未満の整数。",
               "argumentDetails": [
                 {
                   "name": "value",
-                  "description": "追加・設定・問い合わせる値"
+                  "description": "0以上size未満の整数。"
                 }
               ],
-              "returns": "bool — bool",
+              "returns": "bool — 新しく登録したらTrue、登録済みならFalse。範囲外はIndexError。",
               "returnFormat": "bool",
-              "returnDescription": "bool",
-              "complexity": "O(log _{64}N)",
+              "returnDescription": "新しく登録したらTrue、登録済みならFalse。範囲外はIndexError。",
+              "complexity": "O(log_64(N+2))",
               "sourceLine": 20
             },
             {
               "name": "discard",
               "kind": "method",
               "signature": "discard(value)",
-              "summary": "要素があれば削除する。",
-              "description": "要素があれば削除する。",
+              "summary": "指定した整数を集合から取り除く。",
+              "description": "指定した整数を集合から取り除く。",
               "searchTerms": [
                 "discard",
                 "discard(value)"
               ],
-              "arguments": "value: 追加・設定・問い合わせる値",
+              "arguments": "value: 削除する整数。",
               "argumentDetails": [
                 {
                   "name": "value",
-                  "description": "追加・設定・問い合わせる値"
+                  "description": "削除する整数。"
                 }
               ],
-              "returns": "bool — bool",
+              "returns": "bool — 取り除いたらTrue。未登録または範囲外ならFalse。",
               "returnFormat": "bool",
-              "returnDescription": "bool",
-              "complexity": "O(log _{64}N)",
+              "returnDescription": "取り除いたらTrue。未登録または範囲外ならFalse。",
+              "complexity": "O(log_64(N+2))",
               "sourceLine": 42
             },
             {
               "name": "next",
               "kind": "method",
               "signature": "next(value)",
-              "summary": "nextを求める。",
-              "description": "nextを求める。",
+              "summary": "value以上で最小の登録済みの整数を探す。",
+              "description": "value以上で最小の登録済みの整数を探す。",
               "searchTerms": [
                 "next",
                 "next(value)"
               ],
-              "arguments": "value: 追加・設定・問い合わせる値",
+              "arguments": "value: 下限。value自身を含める。",
               "argumentDetails": [
                 {
                   "name": "value",
-                  "description": "追加・設定・問い合わせる値"
+                  "description": "下限。value自身を含める。"
                 }
               ],
-              "returns": "入力要素と同じ型 — 求めたnext。",
-              "returnFormat": "入力要素と同じ型",
-              "returnDescription": "求めたnext。",
-              "complexity": "O(log _{64}N)",
+              "returns": "int — valueが登録済みならvalue自身。条件を満たす値がなければ-1。",
+              "returnFormat": "int",
+              "returnDescription": "valueが登録済みならvalue自身。条件を満たす値がなければ-1。",
+              "complexity": "O(log_64(N+2))",
               "sourceLine": 62
             },
             {
               "name": "prev",
               "kind": "method",
               "signature": "prev(value)",
-              "summary": "prevを求める。",
-              "description": "prevを求める。",
+              "summary": "value以下で最大の登録済みの整数を探す。",
+              "description": "value以下で最大の登録済みの整数を探す。",
               "searchTerms": [
                 "prev",
                 "prev(value)"
               ],
-              "arguments": "value: 追加・設定・問い合わせる値",
+              "arguments": "value: 上限。value自身を含める。",
               "argumentDetails": [
                 {
                   "name": "value",
-                  "description": "追加・設定・問い合わせる値"
+                  "description": "上限。value自身を含める。"
                 }
               ],
-              "returns": "int / 入力要素と同じ型 — 求めたprev。",
-              "returnFormat": "int / 入力要素と同じ型",
-              "returnDescription": "求めたprev。",
-              "complexity": "O(log _{64}N)",
+              "returns": "int — valueが登録済みならvalue自身。条件を満たす値がなければ-1。",
+              "returnFormat": "int",
+              "returnDescription": "valueが登録済みならvalue自身。条件を満たす値がなければ-1。",
+              "complexity": "O(log_64(N+2))",
               "sourceLine": 89
             },
             {
               "name": "min",
               "kind": "method",
               "signature": "min()",
-              "summary": "最小を求める。",
-              "description": "最小を求める。",
+              "summary": "登録済みの最小値を返す。",
+              "description": "登録済みの最小値を返す。",
               "searchTerms": [
                 "min",
                 "min()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "格納値と同じ型 — 求めた最小。",
-              "returnFormat": "格納値と同じ型",
-              "returnDescription": "求めた最小。",
-              "complexity": "O(log _{64}N)",
+              "returns": "int — 集合の最小値。空ならValueError。",
+              "returnFormat": "int",
+              "returnDescription": "集合の最小値。空ならValueError。",
+              "complexity": "O(log_64(N+2))",
               "sourceLine": 120
             },
             {
               "name": "max",
               "kind": "method",
               "signature": "max()",
-              "summary": "最大を求める。",
-              "description": "最大を求める。",
+              "summary": "登録済みの最大値を返す。",
+              "description": "登録済みの最大値を返す。",
               "searchTerms": [
                 "max",
                 "max()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "格納値と同じ型 — 求めた最大。",
-              "returnFormat": "格納値と同じ型",
-              "returnDescription": "求めた最大。",
-              "complexity": "O(log _{64}N)",
+              "returns": "int — 集合の最大値。空ならValueError。",
+              "returnFormat": "int",
+              "returnDescription": "集合の最大値。空ならValueError。",
+              "complexity": "O(log_64(N+2))",
               "sourceLine": 126
             },
             {
               "name": "__contains__",
               "kind": "method",
               "signature": "__contains__(value)",
-              "summary": "指定した値が含まれるか判定する。",
-              "description": "指定した値が含まれるか判定する。",
+              "summary": "valueが登録済みかを調べる。",
+              "description": "valueが登録済みかを調べる。",
               "searchTerms": [
                 "__contains__",
                 "contains",
                 "__contains__(value)"
               ],
-              "arguments": "value: 追加・設定・問い合わせる値",
+              "arguments": "value: 調べる整数。",
               "argumentDetails": [
                 {
                   "name": "value",
-                  "description": "追加・設定・問い合わせる値"
+                  "description": "調べる整数。"
                 }
               ],
-              "returns": "bool — bool",
+              "returns": "bool — 登録済みならTrue、未登録または範囲外ならFalse。",
               "returnFormat": "bool",
-              "returnDescription": "bool",
-              "complexity": "O(log _{64}N)",
+              "returnDescription": "登録済みならTrue、未登録または範囲外ならFalse。",
+              "complexity": "O(1)",
               "sourceLine": 132
             },
             {
               "name": "__len__",
               "kind": "method",
               "signature": "__len__()",
-              "summary": "要素数を返す。",
-              "description": "要素数を返す。",
+              "summary": "登録済みの個数を数える。",
+              "description": "登録済みの個数を数える。",
               "searchTerms": [
                 "__len__",
                 "len",
@@ -22947,9 +22956,9 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "int — 要素数。",
+              "returns": "int — 重複を除いた整数の個数。",
               "returnFormat": "int",
-              "returnDescription": "要素数。",
+              "returnDescription": "重複を除いた整数の個数。",
               "complexity": "O(1)",
               "sourceLine": 138
             },
@@ -22957,26 +22966,26 @@
               "name": "tolist",
               "kind": "method",
               "signature": "tolist()",
-              "summary": "保持する整数を昇順listで返す。O(K log_64 N)。",
-              "description": "保持する整数を昇順listで返す。O(K log_64 N)。",
+              "summary": "集合を昇順に列挙する。",
+              "description": "集合を昇順に列挙する。",
               "searchTerms": [
                 "tolist",
                 "tolist()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "list[int] — 保持する整数を昇順に並べた列",
+              "returns": "list[int] — 登録済みの整数を小さい順に並べた新しいリスト。",
               "returnFormat": "list[int]",
-              "returnDescription": "保持する整数を昇順に並べた列",
-              "complexity": "O(K log_64 N)",
+              "returnDescription": "登録済みの整数を小さい順に並べた新しいリスト。",
+              "complexity": "O((K+1) log_64(N+2))。Kは登録数",
               "sourceLine": 141
             },
             {
               "name": "__str__",
               "kind": "method",
               "signature": "__str__()",
-              "summary": "文字列表現を返す。",
-              "description": "文字列表現を返す。",
+              "summary": "登録済みの整数を昇順に表示する。",
+              "description": "登録済みの整数を昇順に表示する。",
               "searchTerms": [
                 "__str__",
                 "str",
@@ -22984,18 +22993,18 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "str — str のインスタンス。",
+              "returns": "str — 昇順リストの文字列表現。",
               "returnFormat": "str",
-              "returnDescription": "str のインスタンス。",
-              "complexity": "O(log _{64}N)",
+              "returnDescription": "昇順リストの文字列表現。",
+              "complexity": "O((K+1) log_64(N+2))。Kは登録数",
               "sourceLine": 150
             },
             {
               "name": "__repr__",
               "kind": "method",
               "signature": "__repr__()",
-              "summary": "デバッグ表示用の文字列を返す。",
-              "description": "デバッグ表示用の文字列を返す。",
+              "summary": "型名を付けて集合を表示する。",
+              "description": "型名を付けて集合を表示する。",
               "searchTerms": [
                 "__repr__",
                 "repr",
@@ -23003,10 +23012,10 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "set / list / 入力要素と同じ型 — デバッグ表示用の文字列。",
-              "returnFormat": "set / list / 入力要素と同じ型",
-              "returnDescription": "デバッグ表示用の文字列。",
-              "complexity": "O(log _{64}N)",
+              "returns": "str — FastSet([...])の形式で、中身は昇順。",
+              "returnFormat": "str",
+              "returnDescription": "FastSet([...])の形式で、中身は昇順。",
+              "complexity": "O((K+1) log_64(N+2))。Kは登録数",
               "sourceLine": 153
             }
           ]
@@ -24490,7 +24499,7 @@
       "domainLabel": "Data Structures",
       "name": "RangeSet",
       "modulePath": "library_codex.ordered_set.RangeSet",
-      "summary": "整数集合を互いに交わらない半開区間で保持するRangeSet。",
+      "summary": "整数を半開区間ごとに追加・削除し、指定値以上の最初の空き番号や登録済みの番号を探す。",
       "capabilities": [
         "整数集合を、互いに交わらない半開区間 $[\\mathrm{left},\\mathrm{right})$ の列として保持できる。",
         "順不同の初期区間をまとめて渡すと、重なる区間や端点が接する区間を結合してから保持する。",
@@ -24510,9 +24519,9 @@
         "ordered_set/RangeSet.py",
         "順序集合・rank"
       ],
-      "complexity": "contains・mex O(log I)、add・discard O((K+1) log I)",
+      "complexity": "区間数I、触れる区間数Kに対して、contains・mexは期待O(log(I+2))、add・discardは期待O((K+1) log(I+2))",
       "sourcePath": "library_codex/ordered_set/RangeSet.py",
-      "inputFingerprint": "94c7c8d9196585d23507b1cbffa60402058cffc8a147fa66b4b06195194c0c4f",
+      "inputFingerprint": "99e7eff341ea2de767a700f2d58c5c49d2128ef38dedf6b732b01f9f849c6ff6",
       "importCode": "from library_codex.ordered_set.RangeSet import RangeSet",
       "sourceCode": "\"\"\"整数集合を互いに交わらない半開区間 $[left, right)$ で保持する。\"\"\"\n\nfrom library_codex.ordered_set.TreapSet import TreapSet\n\nclass RangeSet:\n    \"\"\"A set of integers stored as disjoint half-open intervals.\"\"\"\n    __slots__ = (\"starts\", \"ends\", \"covered_length\")\n\n    def __init__(self, intervals=()):\n        self.ends = {}\n        self.covered_length = 0\n        pairs = []\n        left = right = None\n        ordered = True\n        for l, r in intervals:\n            if l >= r:\n                continue\n            if right is None:\n                left, right = l, r\n            elif l > right or r < left:\n                if r < left:\n                    ordered = False\n                pairs.append((left, right))\n                left, right = l, r\n            else:\n                if l < left:\n                    left = l\n                    ordered = False\n                if r > right:\n                    right = r\n        if right is None:\n            self.starts = TreapSet()\n            return\n        pairs.append((left, right))\n        if not ordered:\n            pairs.sort(key=lambda p: p[0])\n        left, right = pairs[0]\n        total = 0\n        for l, r in pairs:\n            if l > right:\n                self.ends[left] = right\n                total += right - left\n                left, right = l, r\n            elif r > right:\n                right = r\n        self.ends[left] = right\n        self.covered_length = total + right - left\n        self.starts = TreapSet(self.ends)\n\n    def add(self, left, right):\n        \"\"\"Add every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        start = starts.le(left)\n        if start is not None and ends[start] >= left:\n            if ends[start] >= right:\n                return 0\n            left = start\n            covered = ends[start] - start\n        else:\n            covered = 0\n        start = starts.gt(left)\n        if covered and start is not None and ends[start] < right:\n            starts.discard(left)\n            del ends[left]\n        while start is not None and start <= right:\n            end = ends.pop(start)\n            covered += end - start\n            starts.discard(start)\n            if end >= right:\n                right = end\n                break\n            start = starts.ge(left)\n        if left not in ends:\n            starts.add(left)\n        ends[left] = right\n        added = right - left - covered\n        self.covered_length += added\n        return added\n\n    def discard(self, left, right):\n        \"\"\"Remove every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        removed = 0\n        start = starts.le(left)\n        if start is not None and start < left and ends[start] > left:\n            end = ends[start]\n            ends[start] = left\n            if end >= right:\n                if end > right:\n                    starts.add(right)\n                    ends[right] = end\n                self.covered_length -= right - left\n                return right - left\n            removed = end - left\n        if start != left:\n            start = starts.ge(left)\n        while start is not None and start < right:\n            end = ends.pop(start)\n            starts.discard(start)\n            if end > right:\n                starts.add(right)\n                ends[right] = end\n                removed += right - start\n                break\n            removed += end - start\n            start = starts.ge(left)\n        self.covered_length -= removed\n        return removed\n\n    erase = discard\n\n    def compact(self):\n        self.starts.compact()\n        self.ends = {start: self.ends[start] for start in self.starts}\n\n    def contains(self, value):\n        \"\"\"Return whether value belongs to one of the stored intervals.\"\"\"\n        start = self.starts.le(value)\n        return start is not None and value < self.ends[start]\n\n    def covers(self, left, right):\n        if left >= right:\n            return True\n        start = self.starts.le(left)\n        return start is not None and self.ends[start] >= right\n\n    def intersects(self, left, right):\n        if left >= right:\n            return False\n        start = self.starts.lt(right)\n        return start is not None and self.ends[start] > left\n\n    def next(self, value):\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return value\n        return self.starts.gt(value)\n\n    def prev(self, value):\n        start = self.starts.le(value)\n        if start is not None:\n            return min(value, self.ends[start] - 1)\n        return None\n\n    def mex(self, value=0):\n        \"\"\"Return the smallest integer at least value that is not stored.\"\"\"\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return self.ends[start]\n        return value\n\n    def intervals(self):\n        \"\"\"Return disjoint half-open intervals [left, right) by left endpoint.\"\"\"\n        return [(start, self.ends[start]) for start in self.starts]\n\n    def __len__(self):\n        \"\"\"Return the number of disjoint intervals, not covered integers.\"\"\"\n        return len(self.starts)\n\n    def __str__(self):\n        return str(self.intervals())\n\n    def __repr__(self):\n        return \"RangeSet(%r)\" % self.intervals()\n",
       "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: ordered_set/TreapSet.py\n\"\"\"順序・k番目・前後要素を対数時間で扱う乱択平衡二分探索木。\"\"\"\nfrom operator import add\n\nclass TreapSet:\n    __slots__ = ('root', 'key', 'priority', 'left', 'right', 'parent', 'size', 'state', '_free')\n\n    def __init__(self, values=()):\n        self.root = -1\n        self.key = []\n        self.priority = []\n        self.left = []\n        self.right = []\n        self.parent = []\n        self.size = []\n        self.state = 11400714819323198485\n        self._free = -1\n        tail = -1\n        descending = None\n        it = iter(values)\n        for value in it:\n            if tail < 0:\n                self.root = tail = self._new(value)\n                continue\n            previous = self.key[tail]\n            if previous == value:\n                continue\n            if descending is None:\n                descending = value < previous\n                outer, inner = (self.left, self.right) if descending else (self.right, self.left)\n            elif (value < previous) != descending:\n                self._update_up(tail)\n                self.add(value)\n                for key in it:\n                    self.add(key)\n                return\n            node = self._new(value)\n            child = -1\n            while tail >= 0 and self.priority[node] < self.priority[tail]:\n                self._update(tail)\n                child = tail\n                tail = self.parent[tail]\n            if child >= 0:\n                inner[node] = child\n                self.parent[child] = node\n            if tail < 0:\n                self.root = node\n            else:\n                outer[tail] = node\n                self.parent[node] = tail\n            tail = node\n        if tail >= 0:\n            self._update_up(tail)\n\n    def _random(self):\n        value = self.state\n        value ^= value << 7 & (1 << 64) - 1\n        value ^= value >> 9\n        self.state = value\n        return value\n\n    def _new(self, key):\n        node = self._free\n        if node >= 0:\n            self._free = self.parent[node]\n            self.key[node] = key\n            self.priority[node] = self._random()\n            self.parent[node] = -1\n            self.size[node] = 1\n            return node\n        node = len(self.key)\n        self.key.append(key)\n        self.priority.append(self._random())\n        self.left.append(-1)\n        self.right.append(-1)\n        self.parent.append(-1)\n        self.size.append(1)\n        return node\n\n    def _update(self, node):\n        left = self.left[node]\n        right = self.right[node]\n        self.size[node] = 1 + (self.size[left] if left >= 0 else 0) + (self.size[right] if right >= 0 else 0)\n\n    def _update_up(self, node):\n        while node >= 0:\n            self._update(node)\n            node = self.parent[node]\n\n    def _rotate(self, node):\n        parent = self.parent[node]\n        grandparent = self.parent[parent]\n        if self.left[parent] == node:\n            middle = self.right[node]\n            self.right[node] = parent\n            self.left[parent] = middle\n        else:\n            middle = self.left[node]\n            self.left[node] = parent\n            self.right[parent] = middle\n        if middle >= 0:\n            self.parent[middle] = parent\n        self.parent[parent] = node\n        self.parent[node] = grandparent\n        if grandparent < 0:\n            self.root = node\n        elif self.left[grandparent] == parent:\n            self.left[grandparent] = node\n        else:\n            self.right[grandparent] = node\n        self._update(parent)\n        self._update(node)\n\n    def _find(self, key):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if key == current:\n                return node\n            node = self.left[node] if key < current else self.right[node]\n        return -1\n\n    def add(self, key):\n        if self.root < 0:\n            self.root = self._new(key)\n            return True\n        node = self.root\n        while True:\n            current = self.key[node]\n            if key == current:\n                return False\n            if key < current:\n                child = self.left[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.left[node] = child\n                    self.parent[child] = node\n                    break\n            else:\n                child = self.right[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.right[node] = child\n                    self.parent[child] = node\n                    break\n            node = child\n        self._update_up(node)\n        while self.parent[child] >= 0 and self.priority[child] < self.priority[self.parent[child]]:\n            self._rotate(child)\n        self._update_up(self.parent[child])\n        return True\n    insert = add\n\n    def discard(self, key):\n        node = self._find(key)\n        if node < 0:\n            return False\n        while self.left[node] >= 0 and self.right[node] >= 0:\n            left = self.left[node]\n            right = self.right[node]\n            if self.priority[left] < self.priority[right]:\n                self._rotate(left)\n            else:\n                self._rotate(right)\n        parent = self.parent[node]\n        child = self.left[node] if self.left[node] >= 0 else self.right[node]\n        if child >= 0:\n            self.parent[child] = parent\n        if parent < 0:\n            self.root = child\n        elif self.left[parent] == node:\n            self.left[parent] = child\n        else:\n            self.right[parent] = child\n        self._update_up(parent)\n        self.left[node] = self.right[node] = -1\n        self.key[node] = 0\n        self.size[node] = 0\n        self.parent[node] = self._free\n        self._free = node\n        return True\n    erase = discard\n\n    def compact(self):\n        if self._free < 0:\n            return\n        n = len(self)\n        nodes = [self.root] if n else []\n        left = [-1] * n\n        right = [-1] * n\n        parent = [-1] * n\n        for i, node in enumerate(nodes):\n            child = self.left[node]\n            if child >= 0:\n                left[i] = len(nodes)\n                parent[len(nodes)] = i\n                nodes.append(child)\n            child = self.right[node]\n            if child >= 0:\n                right[i] = len(nodes)\n                parent[len(nodes)] = i\n                nodes.append(child)\n        key = [self.key[node] for node in nodes]\n        priority = [self.priority[node] for node in nodes]\n        size = [self.size[node] for node in nodes]\n        self.key, self.priority, self.size = (key, priority, size)\n        self.left, self.right, self.parent = (left, right, parent)\n        self.root = 0 if n else -1\n        self._free = -1\n\n    def bisect_left(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] < key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n    lower_bound = bisect_left\n\n    def bisect_right(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] <= key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n    upper_bound = bisect_right\n\n    def kth(self, index):\n        if index < 0 or index >= len(self):\n            raise IndexError('kth index out of range')\n        node = self.root\n        while True:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if index < left_size:\n                node = left\n            elif index == left_size:\n                return self.key[node]\n            else:\n                index -= left_size + 1\n                node = self.right[node]\n\n    def ge(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current < key:\n                node = self.right[node]\n            else:\n                default = current\n                node = self.left[node]\n        return default\n\n    def gt(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current <= key:\n                node = self.right[node]\n            else:\n                default = current\n                node = self.left[node]\n        return default\n\n    def le(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current <= key:\n                default = current\n                node = self.right[node]\n            else:\n                node = self.left[node]\n        return default\n\n    def lt(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current < key:\n                default = current\n                node = self.right[node]\n            else:\n                node = self.left[node]\n        return default\n\n    def min(self):\n        return self.kth(0)\n\n    def max(self):\n        return self.kth(len(self) - 1)\n\n    def __contains__(self, key):\n        return self._find(key) >= 0\n\n    def __len__(self):\n        root = self.root\n        return self.size[root] if root >= 0 else 0\n\n    def __iter__(self):\n        stack = []\n        node = self.root\n        while stack or node >= 0:\n            while node >= 0:\n                stack.append(node)\n                node = self.left[node]\n            node = stack.pop()\n            yield self.key[node]\n            node = self.right[node]\n\n    def tolist(self):\n        \"\"\"保持するkeyを昇順listで返す。O(N)。\"\"\"\n        return list(self)\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'TreapSet(%r)' % self.tolist()\n\n# 本体\n\"\"\"整数集合を互いに交わらない半開区間 $[left, right)$ で保持する。\"\"\"\n\nclass RangeSet:\n    \"\"\"A set of integers stored as disjoint half-open intervals.\"\"\"\n    __slots__ = ('starts', 'ends', 'covered_length')\n\n    def __init__(self, intervals=()):\n        self.ends = {}\n        self.covered_length = 0\n        pairs = []\n        left = right = None\n        ordered = True\n        for l, r in intervals:\n            if l >= r:\n                continue\n            if right is None:\n                left, right = (l, r)\n            elif l > right or r < left:\n                if r < left:\n                    ordered = False\n                pairs.append((left, right))\n                left, right = (l, r)\n            else:\n                if l < left:\n                    left = l\n                    ordered = False\n                if r > right:\n                    right = r\n        if right is None:\n            self.starts = TreapSet()\n            return\n        pairs.append((left, right))\n        if not ordered:\n            pairs.sort(key=lambda p: p[0])\n        left, right = pairs[0]\n        total = 0\n        for l, r in pairs:\n            if l > right:\n                self.ends[left] = right\n                total += right - left\n                left, right = (l, r)\n            elif r > right:\n                right = r\n        self.ends[left] = right\n        self.covered_length = total + right - left\n        self.starts = TreapSet(self.ends)\n\n    def add(self, left, right):\n        \"\"\"Add every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        start = starts.le(left)\n        if start is not None and ends[start] >= left:\n            if ends[start] >= right:\n                return 0\n            left = start\n            covered = ends[start] - start\n        else:\n            covered = 0\n        start = starts.gt(left)\n        if covered and start is not None and (ends[start] < right):\n            starts.discard(left)\n            del ends[left]\n        while start is not None and start <= right:\n            end = ends.pop(start)\n            covered += end - start\n            starts.discard(start)\n            if end >= right:\n                right = end\n                break\n            start = starts.ge(left)\n        if left not in ends:\n            starts.add(left)\n        ends[left] = right\n        added = right - left - covered\n        self.covered_length += added\n        return added\n\n    def discard(self, left, right):\n        \"\"\"Remove every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        removed = 0\n        start = starts.le(left)\n        if start is not None and start < left and (ends[start] > left):\n            end = ends[start]\n            ends[start] = left\n            if end >= right:\n                if end > right:\n                    starts.add(right)\n                    ends[right] = end\n                self.covered_length -= right - left\n                return right - left\n            removed = end - left\n        if start != left:\n            start = starts.ge(left)\n        while start is not None and start < right:\n            end = ends.pop(start)\n            starts.discard(start)\n            if end > right:\n                starts.add(right)\n                ends[right] = end\n                removed += right - start\n                break\n            removed += end - start\n            start = starts.ge(left)\n        self.covered_length -= removed\n        return removed\n    erase = discard\n\n    def compact(self):\n        self.starts.compact()\n        self.ends = {start: self.ends[start] for start in self.starts}\n\n    def contains(self, value):\n        \"\"\"Return whether value belongs to one of the stored intervals.\"\"\"\n        start = self.starts.le(value)\n        return start is not None and value < self.ends[start]\n\n    def covers(self, left, right):\n        if left >= right:\n            return True\n        start = self.starts.le(left)\n        return start is not None and self.ends[start] >= right\n\n    def intersects(self, left, right):\n        if left >= right:\n            return False\n        start = self.starts.lt(right)\n        return start is not None and self.ends[start] > left\n\n    def next(self, value):\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return value\n        return self.starts.gt(value)\n\n    def prev(self, value):\n        start = self.starts.le(value)\n        if start is not None:\n            return min(value, self.ends[start] - 1)\n        return None\n\n    def mex(self, value=0):\n        \"\"\"Return the smallest integer at least value that is not stored.\"\"\"\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return self.ends[start]\n        return value\n\n    def intervals(self):\n        \"\"\"Return disjoint half-open intervals [left, right) by left endpoint.\"\"\"\n        return [(start, self.ends[start]) for start in self.starts]\n\n    def __len__(self):\n        \"\"\"Return the number of disjoint intervals, not covered integers.\"\"\"\n        return len(self.starts)\n\n    def __str__(self):\n        return str(self.intervals())\n\n    def __repr__(self):\n        return 'RangeSet(%r)' % self.intervals()\n",
@@ -25191,13 +25200,14 @@
       "domainLabel": "Data Structures",
       "name": "TopKSum",
       "modulePath": "library_codex.ordered_set.TopKSum",
-      "summary": "要素の追加・削除をしながら大きい方または小さい方k個の和を保つ構造。",
+      "summary": "数値を追加・削除しながら、上位または下位k個の和とk番目の値を求める。kは途中で変更できる。",
       "capabilities": [
-        "TopKSum: 追加・削除される数値のうち、大きい方または小さい方k個の和を保持する。"
+        "得点を1個ずつ入れ替えながら、上位k人の合計とk位の得点を取得できる。",
+        "largest=Falseなら安い順にk個を選べる。選ぶ個数はset_kで変更できる。"
       ],
       "article": {
-        "title": "追加・削除しながら上位k個・下位k個の和を求める",
-        "markdown": "## 主な機能\n\n数値を1個ずつ追加・削除しながら、大きい方k個の合計を保持する。`largest=False`なら小さい方k個を選ぶ。固定長の窓の上位合計や、候補が入れ替わるときの上位得点の管理に使える。\n\n`k`は選ぶ個数で、順位ではない。同じ値は複数個数える。要素がk個未満なら全要素、空またはk=0なら合計は0になる。負数も含めて個数を選ぶため、「k個以下を自由に選んで最大化する」問題とは異なる。\n\n空の構築と合計の取得はO(1)。追加・削除は期待償却O(log(N+2))で、Nは現在の全要素数。比較・加減算・符号反転・hashをO(1)とした計算量。\n\n## 使い方\n\n```python\nfrom library_codex.ordered_set.TopKSum import TopKSum\n\nbest = TopKSum(2)\nfor value in [8, 3, 8, -2]:\n    best.add(value)\nfirst = best.sum()\nbest.discard(8)\nsecond = best.sum()\nbest.discard(-2)\nthird = best.sum()\n\nsmall = TopKSum(3, largest=False)\nsmall.add(4)\nsmall.add(-2)\nshort = small.sum()\n```\n\n- `first`は16。2個の8を両方選ぶ。\n- `second`は11。8を1個削除した後の、8と3の和。\n- `third`も11。選んでいない-2を削除しても上位2個は変わらない。\n- `short`は2。k=3でも2個しかないので、4と-2を両方選ぶ。\n- `add`・`discard`は値を返さない。`sum`は数値1個で、選んだ値のlistではない。\n\n## 固定長の窓で使う\n\n```python\nvalues = [5, 1, 4, 2, 8]\nwidth = 3\nwindow = TopKSum(2)\nwindow_sums = []\nfor i, value in enumerate(values):\n    window.add(value)\n    if i >= width:\n        window.discard(values[i - width])\n    if i + 1 >= width:\n        window_sums.append(window.sum())\n```\n\n`window_sums`は`[9, 6, 12]`。それぞれ`[5, 1, 4]`、`[1, 4, 2]`、`[4, 2, 8]`の大きい方2個の和になる。配列全体に対して期待償却O(N log(width+2))時間。\n\n## 削除と保持領域\n\n選んだ値と残りの値を2つのErasableHeapで管理する。途中の値は削除予約として残る場合があるが、予約が増えたら自動で再構築するため、ヒープの保持領域は現在の個数Nに対してO(N+64)。過去の追加回数に比例して増え続けない。\n\n選んだ値の個数は別のdictにも保持する。dictは要素を削除しても確保領域が縮むとは限らないため、構造全体の領域は過去の最大個数Pに対してO(P+64)を上界とする。一度大量に保持してから少数まで減らす場合は、この違いに注意する。\n\n追加・削除の1回に清掃や再構築が集中すると、最悪O((N+64)log(N+2))時間・O(N+64)追加空間になる。`sum`は保持済みの合計を読むだけで、再構築や列挙をしない。\n\n## 注意点\n\n- `discard`には必ず現在存在する値を渡す。不在の値を渡すと内部の個数や削除予約が壊れうる。Pythonのset.discardと異なり、不在を無視する操作ではない。\n- `k`は構築時に決める0以上の整数。`k`・`largest`や内部のヒープを直接書き換えない。\n- 値は比較・加減算・符号反転・hashができる数値を使う。NaNは使わない。巨大整数の演算コストや、浮動小数点の加減算誤差は別に考える。\n- 選んだ個々の値や順位を取得するAPIではなく、合計を管理する構造。",
+        "title": "追加・削除しながら上位k個・下位k個の和とk番目の値を求める",
+        "markdown": "## 主な機能\n\n得点を入れ替えながら、上位k人の合計を `sum()`、k位の得点を `kth()` で取得する。通過人数が変わったら `set_k(k)` で選び直せる。安い方からk個を買うときの合計なら `largest=False` を使う。\n\n- 同点も1人ずつ数える。負数も含めて選ぶ。\n- k人に満たなければ `sum()` は全員の合計、`kth()` は `None`。\n- k=0または空なら `sum()` は0、`kth()` は `None`。\n\n## 使い方\n\n```python\nfrom library_codex.ordered_set.TopKSum import TopKSum\n\nbest = TopKSum(2)\nfor value in [8, 3, 8, -2]:\n    best.add(value)\nfirst = best.sum()\ncutoff = best.kth()\nbest.discard(8)\nsecond = best.sum()\nbest.discard(-2)\nthird = best.sum()\nbest.set_k(1)\nsingle = best.sum()\n\nsmall = TopKSum(3, largest=False)\nsmall.add(4)\nsmall.add(-2)\nshort = small.sum()\nmissing = small.kth()\n```\n\n- `first`は16。2個の8を両方選ぶので、2位の得点 `cutoff` も8。\n- `second`は11。8を1個削除した後の、8と3の和。\n- `third`も11。選んでいない-2を削除しても上位2個は変わらない。\n- `single`は8。1人だけ選ぶように変えると、最高点だけが残る。\n- `short`は2。k=3でも2個しかないので、4と-2を両方選ぶ。\n- `missing`は `None`。3番目の値はまだない。\n\n## 固定長の窓で使う\n\n```python\nvalues = [5, 1, 4, 2, 8]\nwidth = 3\nwindow = TopKSum(2)\nwindow_sums = []\nfor i, value in enumerate(values):\n    window.add(value)\n    if i >= width:\n        window.discard(values[i - width])\n    if i + 1 >= width:\n        window_sums.append(window.sum())\n```\n\n`window_sums`は`[9, 6, 12]`。それぞれ`[5, 1, 4]`、`[1, 4, 2]`、`[4, 2, 8]`の大きい方2個の和になる。窓を1つずらすたびに追加と削除が各1回なので、長さNの列を償却O(N log(width+2))時間で処理できる。\n\n## 同点の値を削除するとき\n\n上位2人を選ぶ例で、選んだ側が `[9, 7]`、残りが `[7, 3]` なら境界は7。7より大きい値は必ず選んだ側、7より小さい値は必ず残りにある。7を1個消すときは選んだ側から消し、残りの最大値7を補えばよい。どの7を消しても得点の集まりは同じなので、値ごとの個数を別の辞書に記録する必要はない。\n\n## 計算量\n\nNは現在の全要素数。数値の比較・加減算・符号反転をO(1)とする。\n\n- 空の構築・`sum`・`kth` はO(1)。\n- `add`・`discard` は償却O(log(N+2))。\n- `set_k` は選ぶ個数が実際にD個変わると償却O(1+D log(N+2))。例えばN=5でkを3から100に変えても移すのは2個だけ。0とNを往復すると毎回N個を移す。\n- 2つのヒープが保持する要素と削除予約は合わせてO(N+64)。予約が増えると自動で再構築する。清掃や再構築が集中した1回の更新は最悪O((N+64)log(N+2))時間・O(N+64)追加空間。\n\n## 注意点\n\n- `discard` には必ず現在存在する値を渡す。Pythonのset.discardと異なり、不在を無視せず内部状態が壊れうる。\n- 選ぶ個数は0以上の整数。`k` を直接書き換えず `set_k` を使う。負の個数は `ValueError`。\n- NaNは使わない。浮動小数点数では追加・削除で丸め誤差が蓄積する場合がある。",
         "sourcePath": "library_codex/docs/articles/ordered_set/TopKSum.md"
       },
       "searchTerms": [
@@ -25206,39 +25216,43 @@
         "library_codex.ordered_set.TopKSum",
         "library codex ordered set Top KSum",
         "ordered_set/TopKSum.py",
-        "順序集合・rank"
+        "順序集合・rank",
+        "上位k個の和",
+        "下位k個の和",
+        "ボーダーライン",
+        "priority sum"
       ],
-      "complexity": "実装依存",
+      "complexity": "追加・削除は償却O(log(N+2))、和とk番目の取得はO(1)",
       "sourcePath": "library_codex/ordered_set/TopKSum.py",
-      "inputFingerprint": "9d86f31b9043feada93c0ffac07be580d9ce1bab6b4f35c0820a840dc46e1c91",
+      "inputFingerprint": "2c6145970b3f6b55ac0744b1cd6d24858faeb170865a248a11f5f27e1a75674b",
       "importCode": "from library_codex.ordered_set.TopKSum import TopKSum",
-      "sourceCode": "\"\"\"要素の追加・削除をしながら大きい方または小さい方k個の和を保つ構造。\"\"\"\n\nfrom library_codex.sequence_structure.ErasableHeap import ErasableHeap\n\nclass TopKSum:\n    __slots__ = (\"k\", \"largest\", \"selected\", \"rest\", \"selected_count\", \"total\")\n\n    def __init__(self, k, largest=True):\n        self.k = k\n        self.largest = largest\n        self.selected = ErasableHeap(maximize=not largest)\n        self.rest = ErasableHeap(maximize=largest)\n        self.selected_count = {}\n        self.total = 0\n\n    def _selected_add(self, value):\n        self.selected.push(value)\n        self.selected_count[value] = self.selected_count.get(value, 0) + 1\n        self.total += value\n\n    def _selected_remove(self, value):\n        self.selected.erase(value)\n        count = self.selected_count[value] - 1\n        if count:\n            self.selected_count[value] = count\n        else:\n            del self.selected_count[value]\n        self.total -= value\n\n    def _rebalance(self):\n        while len(self.selected) > self.k:\n            value = self.selected.pop()\n            count = self.selected_count[value] - 1\n            if count:\n                self.selected_count[value] = count\n            else:\n                del self.selected_count[value]\n            self.total -= value\n            self.rest.push(value)\n        while len(self.selected) < self.k and len(self.rest):\n            value = self.rest.pop()\n            self._selected_add(value)\n        if len(self.selected) and len(self.rest):\n            selected_worst = self.selected.top()\n            rest_best = self.rest.top()\n            wrong = rest_best > selected_worst if self.largest else rest_best < selected_worst\n            while wrong:\n                self._selected_remove(selected_worst)\n                self.rest.erase(rest_best)\n                self._selected_add(rest_best)\n                self.rest.push(selected_worst)\n                if not len(self.selected) or not len(self.rest):\n                    break\n                selected_worst = self.selected.top()\n                rest_best = self.rest.top()\n                wrong = rest_best > selected_worst if self.largest else rest_best < selected_worst\n\n    def add(self, value):\n        if len(self.selected) < self.k:\n            self._selected_add(value)\n        else:\n            self.rest.push(value)\n        self._rebalance()\n\n    def discard(self, value):\n        if self.selected_count.get(value, 0):\n            self._selected_remove(value)\n        else:\n            self.rest.erase(value)\n        self._rebalance()\n\n    def sum(self):\n        return self.total\n",
-      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: sequence_structure/ErasableHeap.py\n\"\"\"heapから任意の既存値を遅延削除できるpriority queue。\"\"\"\nimport heapq\n\nclass ErasableHeap:\n    __slots__ = ('heap', 'erased', 'sign', 'size')\n\n    def __init__(self, values=(), maximize=False):\n        self.sign = -1 if maximize else 1\n        self.heap = [self.sign * value for value in values]\n        heapq.heapify(self.heap)\n        self.erased = []\n        self.size = len(self.heap)\n\n    def _clean(self):\n        heap = self.heap\n        erased = self.erased\n        while erased and heap and (erased[0] == heap[0]):\n            heapq.heappop(erased)\n            heapq.heappop(heap)\n\n    def push(self, value):\n        heapq.heappush(self.heap, self.sign * value)\n        self.size += 1\n\n    def erase(self, value):\n        value = self.sign * value\n        if self.heap and self.heap[0] == value:\n            heapq.heappop(self.heap)\n            self._clean()\n        else:\n            heapq.heappush(self.erased, value)\n        self.size -= 1\n        if len(self.erased) > 8 * self.size + 64:\n            self._compact()\n    remove = erase\n\n    def top(self):\n        if not self.heap:\n            raise IndexError('top from empty ErasableHeap')\n        return self.sign * self.heap[0]\n\n    def pop(self):\n        value = self.top()\n        heapq.heappop(self.heap)\n        self.size -= 1\n        if len(self.erased) > 8 * self.size + 64:\n            self._compact()\n        self._clean()\n        return value\n\n    def __len__(self):\n        return self.size\n\n    def tolist(self):\n        \"\"\"削除予約を除いた現在の値を昇順listで返す。O(N log N)。\"\"\"\n        erased = {}\n        for value in self.erased:\n            erased[value] = erased.get(value, 0) + 1\n        result = []\n        for value in self.heap:\n            count = erased.get(value, 0)\n            if count:\n                if count == 1:\n                    del erased[value]\n                else:\n                    erased[value] = count - 1\n            else:\n                result.append(self.sign * value)\n        result.sort()\n        return result\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'ErasableHeap(%r)' % self.tolist()\n\n    def _compact(self):\n        pending = sorted(self.erased)\n        values = sorted(self.heap)\n        count = len(pending)\n        i = j = 0\n        for value in values:\n            if i < count and value == pending[i]:\n                i += 1\n            else:\n                values[j] = value\n                j += 1\n        del values[j:]\n        self.heap = values\n        self.erased = []\n\n# 本体\n\"\"\"要素の追加・削除をしながら大きい方または小さい方k個の和を保つ構造。\"\"\"\n\nclass TopKSum:\n    __slots__ = ('k', 'largest', 'selected', 'rest', 'selected_count', 'total')\n\n    def __init__(self, k, largest=True):\n        self.k = k\n        self.largest = largest\n        self.selected = ErasableHeap(maximize=not largest)\n        self.rest = ErasableHeap(maximize=largest)\n        self.selected_count = {}\n        self.total = 0\n\n    def _selected_add(self, value):\n        self.selected.push(value)\n        self.selected_count[value] = self.selected_count.get(value, 0) + 1\n        self.total += value\n\n    def _selected_remove(self, value):\n        self.selected.erase(value)\n        count = self.selected_count[value] - 1\n        if count:\n            self.selected_count[value] = count\n        else:\n            del self.selected_count[value]\n        self.total -= value\n\n    def _rebalance(self):\n        while len(self.selected) > self.k:\n            value = self.selected.pop()\n            count = self.selected_count[value] - 1\n            if count:\n                self.selected_count[value] = count\n            else:\n                del self.selected_count[value]\n            self.total -= value\n            self.rest.push(value)\n        while len(self.selected) < self.k and len(self.rest):\n            value = self.rest.pop()\n            self._selected_add(value)\n        if len(self.selected) and len(self.rest):\n            selected_worst = self.selected.top()\n            rest_best = self.rest.top()\n            wrong = rest_best > selected_worst if self.largest else rest_best < selected_worst\n            while wrong:\n                self._selected_remove(selected_worst)\n                self.rest.erase(rest_best)\n                self._selected_add(rest_best)\n                self.rest.push(selected_worst)\n                if not len(self.selected) or not len(self.rest):\n                    break\n                selected_worst = self.selected.top()\n                rest_best = self.rest.top()\n                wrong = rest_best > selected_worst if self.largest else rest_best < selected_worst\n\n    def add(self, value):\n        if len(self.selected) < self.k:\n            self._selected_add(value)\n        else:\n            self.rest.push(value)\n        self._rebalance()\n\n    def discard(self, value):\n        if self.selected_count.get(value, 0):\n            self._selected_remove(value)\n        else:\n            self.rest.erase(value)\n        self._rebalance()\n\n    def sum(self):\n        return self.total\n",
+      "sourceCode": "\"\"\"数値を追加・削除しながら、上位または下位k個の和とk番目の値を求める。kは途中で変更できる。\"\"\"\n\nfrom library_codex.sequence_structure.ErasableHeap import ErasableHeap\n\nclass TopKSum:\n    __slots__ = (\"k\", \"largest\", \"selected\", \"rest\", \"total\")\n\n    def __init__(self, k, largest=True):\n        if k < 0:\n            raise ValueError(\"k must be nonnegative\")\n        self.k = k\n        self.largest = largest\n        self.selected = ErasableHeap(maximize=not largest)\n        self.rest = ErasableHeap(maximize=largest)\n        self.total = 0\n\n    def add(self, value):\n        selected = self.selected\n        if len(selected) == self.k:\n            if not self.k or not (value > selected.top() if self.largest else value < selected.top()):\n                self.rest.push(value)\n                return\n            worst = selected.pop()\n            self.rest.push(worst)\n            self.total -= worst\n        selected.push(value)\n        self.total += value\n\n    def discard(self, value):\n        selected = self.selected\n        if not self.k or (value < selected.top() if self.largest else value > selected.top()):\n            self.rest.erase(value)\n            return\n        selected.erase(value)\n        self.total -= value\n        if self.rest:\n            best = self.rest.pop()\n            selected.push(best)\n            self.total += best\n        elif not selected:\n            self.total = 0\n\n    def set_k(self, k):\n        if k < 0:\n            raise ValueError(\"k must be nonnegative\")\n        self.k = k\n        selected = self.selected\n        while len(selected) > k:\n            value = selected.pop()\n            self.rest.push(value)\n            self.total -= value\n        while len(selected) < k and self.rest:\n            value = self.rest.pop()\n            selected.push(value)\n            self.total += value\n        if not k:\n            self.total = 0\n\n    def kth(self):\n        if self.k and len(self.selected) == self.k:\n            return self.selected.top()\n        return None\n\n    def sum(self):\n        return self.total\n",
+      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: sequence_structure/ErasableHeap.py\n\"\"\"heapから任意の既存値を遅延削除できるpriority queue。\"\"\"\nimport heapq\n\nclass ErasableHeap:\n    __slots__ = ('heap', 'erased', 'sign', 'size')\n\n    def __init__(self, values=(), maximize=False):\n        self.sign = -1 if maximize else 1\n        self.heap = [self.sign * value for value in values]\n        heapq.heapify(self.heap)\n        self.erased = []\n        self.size = len(self.heap)\n\n    def _clean(self):\n        heap = self.heap\n        erased = self.erased\n        while erased and heap and (erased[0] == heap[0]):\n            heapq.heappop(erased)\n            heapq.heappop(heap)\n\n    def push(self, value):\n        heapq.heappush(self.heap, self.sign * value)\n        self.size += 1\n\n    def erase(self, value):\n        value = self.sign * value\n        if self.heap and self.heap[0] == value:\n            heapq.heappop(self.heap)\n            self._clean()\n        else:\n            heapq.heappush(self.erased, value)\n        self.size -= 1\n        if len(self.erased) > 8 * self.size + 64:\n            self._compact()\n    remove = erase\n\n    def top(self):\n        if not self.heap:\n            raise IndexError('top from empty ErasableHeap')\n        return self.sign * self.heap[0]\n\n    def pop(self):\n        value = self.top()\n        heapq.heappop(self.heap)\n        self.size -= 1\n        if len(self.erased) > 8 * self.size + 64:\n            self._compact()\n        self._clean()\n        return value\n\n    def __len__(self):\n        return self.size\n\n    def tolist(self):\n        \"\"\"削除予約を除いた現在の値を昇順listで返す。O(N log N)。\"\"\"\n        erased = {}\n        for value in self.erased:\n            erased[value] = erased.get(value, 0) + 1\n        result = []\n        for value in self.heap:\n            count = erased.get(value, 0)\n            if count:\n                if count == 1:\n                    del erased[value]\n                else:\n                    erased[value] = count - 1\n            else:\n                result.append(self.sign * value)\n        result.sort()\n        return result\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'ErasableHeap(%r)' % self.tolist()\n\n    def _compact(self):\n        pending = sorted(self.erased)\n        values = sorted(self.heap)\n        count = len(pending)\n        i = j = 0\n        for value in values:\n            if i < count and value == pending[i]:\n                i += 1\n            else:\n                values[j] = value\n                j += 1\n        del values[j:]\n        self.heap = values\n        self.erased = []\n\n# 本体\n\"\"\"数値を追加・削除しながら、上位または下位k個の和とk番目の値を求める。kは途中で変更できる。\"\"\"\n\nclass TopKSum:\n    __slots__ = ('k', 'largest', 'selected', 'rest', 'total')\n\n    def __init__(self, k, largest=True):\n        if k < 0:\n            raise ValueError('k must be nonnegative')\n        self.k = k\n        self.largest = largest\n        self.selected = ErasableHeap(maximize=not largest)\n        self.rest = ErasableHeap(maximize=largest)\n        self.total = 0\n\n    def add(self, value):\n        selected = self.selected\n        if len(selected) == self.k:\n            if not self.k or not (value > selected.top() if self.largest else value < selected.top()):\n                self.rest.push(value)\n                return\n            worst = selected.pop()\n            self.rest.push(worst)\n            self.total -= worst\n        selected.push(value)\n        self.total += value\n\n    def discard(self, value):\n        selected = self.selected\n        if not self.k or (value < selected.top() if self.largest else value > selected.top()):\n            self.rest.erase(value)\n            return\n        selected.erase(value)\n        self.total -= value\n        if self.rest:\n            best = self.rest.pop()\n            selected.push(best)\n            self.total += best\n        elif not selected:\n            self.total = 0\n\n    def set_k(self, k):\n        if k < 0:\n            raise ValueError('k must be nonnegative')\n        self.k = k\n        selected = self.selected\n        while len(selected) > k:\n            value = selected.pop()\n            self.rest.push(value)\n            self.total -= value\n        while len(selected) < k and self.rest:\n            value = self.rest.pop()\n            selected.push(value)\n            self.total += value\n        if not k:\n            self.total = 0\n\n    def kth(self):\n        if self.k and len(self.selected) == self.k:\n            return self.selected.top()\n        return None\n\n    def sum(self):\n        return self.total\n",
       "bundledDependencies": [
         "library_codex.sequence_structure.ErasableHeap"
       ],
       "counts": {
         "functions": 0,
         "classes": 1,
-        "methods": 3
+        "methods": 5
       },
       "functions": [],
       "classes": [
         {
           "name": "TopKSum",
-          "summary": "追加・削除される数値のうち、大きい方または小さい方k個の和を保持する。",
-          "description": "追加・削除される数値のうち、大きい方または小さい方k個の和を保持する。",
+          "summary": "数値を1個ずつ追加・削除し、上位または下位k個の合計とk番目の値を保持する。",
+          "description": "数値を1個ずつ追加・削除し、上位または下位k個の合計とk番目の値を保持する。",
           "searchTerms": [
             "TopKSum",
             "Top KSum",
             "TopKSum(k, largest=True)"
           ],
           "constructor": "TopKSum(k, largest=True)",
-          "constructorArguments": "k: 選ぶ個数を表す0以上の整数。順位ではない。現在の個数より大きければ全要素を選ぶ。構築後は変更しない。 · largest: Trueなら大きい順、Falseなら小さい順に選ぶ。負数も選択対象。省略時: True",
+          "constructorArguments": "k: 選ぶ個数を表す0以上の整数。個数が足りなければ全要素を選ぶ。負ならValueError。 · largest: Trueなら大きい順、Falseなら小さい順に選ぶ。負数も選択対象。省略時: True",
           "constructorArgumentDetails": [
             {
               "name": "k",
-              "description": "選ぶ個数を表す0以上の整数。順位ではない。現在の個数より大きければ全要素を選ぶ。構築後は変更しない"
+              "description": "選ぶ個数を表す0以上の整数。個数が足りなければ全要素を選ぶ。負ならValueError"
             },
             {
               "name": "largest",
@@ -25247,9 +25261,9 @@
           ],
           "constructorReturns": "TopKSum instance",
           "constructorReturnFormat": "TopKSum",
-          "constructorReturnDescription": "空のmultisetを作る。addで1個追加、discardで存在する値を1個削除し、sumで選んだ値の合計を取得できる。最初のsumは0。",
-          "constructorCreates": "空のmultisetを作る。addで1個追加、discardで存在する値を1個削除し、sumで選んだ値の合計を取得できる。最初のsumは0。",
-          "constructorComplexity": "O(1)時間・空間。更新後の領域は過去の最大個数Pに対しO(P+64)。ヒープは現在の個数Nに対しO(N+64)だが、個数辞書の確保領域は縮むとは限らない",
+          "constructorReturnDescription": "重複を許す空の集合を作る。addとdiscardで値を入れ替え、set_kで選ぶ個数を変えられる。最初はsum()が0、kth()がNone。",
+          "constructorCreates": "重複を許す空の集合を作る。addとdiscardで値を入れ替え、set_kで選ぶ個数を変えられる。最初はsum()が0、kth()がNone。",
+          "constructorComplexity": "O(1)時間・空間。更新後に保持する要素と削除予約は現在の個数Nに対してO(N+64)",
           "constructorSourceLine": 8,
           "methods": [
             {
@@ -25262,18 +25276,18 @@
                 "add",
                 "add(value)"
               ],
-              "arguments": "value: 比較・加減算・符号反転・hashができる数値。NaNは渡さない。",
+              "arguments": "value: 比較・加減算・符号反転ができる数値。NaNは渡さない。",
               "argumentDetails": [
                 {
                   "name": "value",
-                  "description": "比較・加減算・符号反転・hashができる数値。NaNは渡さない。"
+                  "description": "比較・加減算・符号反転ができる数値。NaNは渡さない。"
                 }
               ],
               "returns": "None — 値は返さない。同じ値も別の1個として保持し、sumへ反映する。",
               "returnFormat": "None",
               "returnDescription": "値は返さない。同じ値も別の1個として保持し、sumへ反映する。",
-              "complexity": "期待償却O(log(N+2))時間。ヒープの清掃・再構築を伴う1回は最悪O((N+64)log(N+2))時間・O(N+64)追加空間",
-              "sourceLine": 58
+              "complexity": "償却O(log(N+2))。削除予約の処理が集中する1回は最悪O((N+64)log(N+2))",
+              "sourceLine": 17
             },
             {
               "name": "discard",
@@ -25295,8 +25309,50 @@
               "returns": "None — 値は返さない。重複は1個だけ削除する。値が存在することが前提で、不在の場合は何もしない動作を保証しない。",
               "returnFormat": "None",
               "returnDescription": "値は返さない。重複は1個だけ削除する。値が存在することが前提で、不在の場合は何もしない動作を保証しない。",
-              "complexity": "期待償却O(log(N+2))時間。ヒープの清掃・再構築を伴う1回は最悪O((N+64)log(N+2))時間・O(N+64)追加空間",
-              "sourceLine": 65
+              "complexity": "償却O(log(N+2))。削除予約の処理が集中する1回は最悪O((N+64)log(N+2))",
+              "sourceLine": 29
+            },
+            {
+              "name": "set_k",
+              "kind": "method",
+              "signature": "set_k(k)",
+              "summary": "値を入れ直さずに、選ぶ個数を変更する。",
+              "description": "値を入れ直さずに、選ぶ個数を変更する。",
+              "searchTerms": [
+                "set_k",
+                "set k",
+                "set_k(k)"
+              ],
+              "arguments": "k: 新しく選ぶ個数。0以上の整数で、現在の要素数を超えてもよい。負なら状態を変えずにValueError。",
+              "argumentDetails": [
+                {
+                  "name": "k",
+                  "description": "新しく選ぶ個数。0以上の整数で、現在の要素数を超えてもよい。負なら状態を変えずにValueError。"
+                }
+              ],
+              "returns": "None — 値は返さない。以後のsumとkthには新しい個数が反映される。",
+              "returnFormat": "None",
+              "returnDescription": "値は返さない。以後のsumとkthには新しい個数が反映される。",
+              "complexity": "償却O(1+D log(N+2))。Dは実際に選ぶ個数の変化幅。1回の最悪O((N+64)log(N+2))",
+              "sourceLine": 43
+            },
+            {
+              "name": "kth",
+              "kind": "method",
+              "signature": "kth()",
+              "summary": "大きい順または小さい順でk番目に来る値を返す。",
+              "description": "大きい順または小さい順でk番目に来る値を返す。",
+              "searchTerms": [
+                "kth",
+                "kth()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "number | None — 重複を1個ずつ数えたk番目の値。k=1なら最大値、largest=Falseなら最小値。k=0または要素がk個未満ならNone。",
+              "returnFormat": "number | None",
+              "returnDescription": "重複を1個ずつ数えたk番目の値。k=1なら最大値、largest=Falseなら最小値。k=0または要素がk個未満ならNone。",
+              "complexity": "O(1)時間・追加空間",
+              "sourceLine": 59
             },
             {
               "name": "sum",
@@ -25314,7 +25370,7 @@
               "returnFormat": "number",
               "returnDescription": "largest=Trueなら大きい順、Falseなら小さい順にmin(k, N)個を選んだ和。Nは現在の全要素数。重複を数え、負数も含める。空またはk=0なら整数0。列や選んだ値のlistは返さない。",
               "complexity": "O(1)時間・追加空間。更新時に保持した合計を返す",
-              "sourceLine": 72
+              "sourceLine": 64
             }
           ]
         }
@@ -26163,7 +26219,7 @@
       "domainLabel": "Data Structures",
       "name": "ErasableHeap",
       "modulePath": "library_codex.sequence_structure.ErasableHeap",
-      "summary": "ヒープから任意の既存値を遅延削除できる優先度付きキュー。",
+      "summary": "最小値または最大値を取り出しながら、先頭以外の指定した値も1個ずつ削除できる。",
       "capabilities": [
         "ErasableHeap: 数値を重複込みで保持し、最小値または最大値の取得と、指定した値1個の削除を行う。"
       ],
@@ -26180,9 +26236,9 @@
         "sequence_structure/ErasableHeap.py",
         "列・queue・heap"
       ],
-      "complexity": "実装依存",
+      "complexity": "構築O(N)、先頭の参照O(1)、追加・削除は償却O(log(N+2))",
       "sourcePath": "library_codex/sequence_structure/ErasableHeap.py",
-      "inputFingerprint": "39bcd0eefe4cc93c76e49fbe971a8af9d3d7ea68b403eebb717f01e14f0b38c1",
+      "inputFingerprint": "2b0c5169e757896bdf90b200cea6915a3c423913b9be4926eebfc9d30a31fabb",
       "importCode": "from library_codex.sequence_structure.ErasableHeap import ErasableHeap",
       "sourceCode": "\"\"\"heapから任意の既存値を遅延削除できるpriority queue。\"\"\"\n\nimport heapq\n\nclass ErasableHeap:\n    __slots__ = (\"heap\", \"erased\", \"sign\", \"size\")\n\n    def __init__(self, values=(), maximize=False):\n        self.sign = -1 if maximize else 1\n        self.heap = [self.sign * value for value in values]\n        heapq.heapify(self.heap)\n        self.erased = []\n        self.size = len(self.heap)\n\n    def _clean(self):\n        heap = self.heap\n        erased = self.erased\n        while erased and heap and erased[0] == heap[0]:\n            heapq.heappop(erased)\n            heapq.heappop(heap)\n\n    def push(self, value):\n        heapq.heappush(self.heap, self.sign * value)\n        self.size += 1\n\n    def erase(self, value):\n        value = self.sign * value\n        if self.heap and self.heap[0] == value:\n            heapq.heappop(self.heap)\n            self._clean()\n        else:\n            heapq.heappush(self.erased, value)\n        self.size -= 1\n        if len(self.erased) > 8 * self.size + 64:\n            self._compact()\n\n    remove = erase\n\n    def top(self):\n        if not self.heap:\n            raise IndexError(\"top from empty ErasableHeap\")\n        return self.sign * self.heap[0]\n\n    def pop(self):\n        value = self.top()\n        heapq.heappop(self.heap)\n        self.size -= 1\n        if len(self.erased) > 8 * self.size + 64:\n            self._compact()\n        self._clean()\n        return value\n\n    def __len__(self):\n        return self.size\n\n    def tolist(self):\n        \"\"\"削除予約を除いた現在の値を昇順listで返す。O(N log N)。\"\"\"\n        erased = {}\n        for value in self.erased:\n            erased[value] = erased.get(value, 0) + 1\n        result = []\n        for value in self.heap:\n            count = erased.get(value, 0)\n            if count:\n                if count == 1:\n                    del erased[value]\n                else:\n                    erased[value] = count - 1\n            else:\n                result.append(self.sign * value)\n        result.sort()\n        return result\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"ErasableHeap(%r)\" % self.tolist()\n\n    def _compact(self):\n        pending = sorted(self.erased)\n        values = sorted(self.heap)\n        count = len(pending)\n        i = j = 0\n        for value in values:\n            if i < count and value == pending[i]:\n                i += 1\n            else:\n                values[j] = value\n                j += 1\n        del values[j:]\n        self.heap = values\n        self.erased = []\n",
       "standaloneCode": "\"\"\"heapから任意の既存値を遅延削除できるpriority queue。\"\"\"\n\nimport heapq\n\nclass ErasableHeap:\n    __slots__ = (\"heap\", \"erased\", \"sign\", \"size\")\n\n    def __init__(self, values=(), maximize=False):\n        self.sign = -1 if maximize else 1\n        self.heap = [self.sign * value for value in values]\n        heapq.heapify(self.heap)\n        self.erased = []\n        self.size = len(self.heap)\n\n    def _clean(self):\n        heap = self.heap\n        erased = self.erased\n        while erased and heap and erased[0] == heap[0]:\n            heapq.heappop(erased)\n            heapq.heappop(heap)\n\n    def push(self, value):\n        heapq.heappush(self.heap, self.sign * value)\n        self.size += 1\n\n    def erase(self, value):\n        value = self.sign * value\n        if self.heap and self.heap[0] == value:\n            heapq.heappop(self.heap)\n            self._clean()\n        else:\n            heapq.heappush(self.erased, value)\n        self.size -= 1\n        if len(self.erased) > 8 * self.size + 64:\n            self._compact()\n\n    remove = erase\n\n    def top(self):\n        if not self.heap:\n            raise IndexError(\"top from empty ErasableHeap\")\n        return self.sign * self.heap[0]\n\n    def pop(self):\n        value = self.top()\n        heapq.heappop(self.heap)\n        self.size -= 1\n        if len(self.erased) > 8 * self.size + 64:\n            self._compact()\n        self._clean()\n        return value\n\n    def __len__(self):\n        return self.size\n\n    def tolist(self):\n        \"\"\"削除予約を除いた現在の値を昇順listで返す。O(N log N)。\"\"\"\n        erased = {}\n        for value in self.erased:\n            erased[value] = erased.get(value, 0) + 1\n        result = []\n        for value in self.heap:\n            count = erased.get(value, 0)\n            if count:\n                if count == 1:\n                    del erased[value]\n                else:\n                    erased[value] = count - 1\n            else:\n                result.append(self.sign * value)\n        result.sort()\n        return result\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"ErasableHeap(%r)\" % self.tolist()\n\n    def _compact(self):\n        pending = sorted(self.erased)\n        values = sorted(self.heap)\n        count = len(pending)\n        i = j = 0\n        for value in values:\n            if i < count and value == pending[i]:\n                i += 1\n            else:\n                values[j] = value\n                j += 1\n        del values[j:]\n        self.heap = values\n        self.erased = []\n",
@@ -58554,7 +58610,7 @@
       "domainLabel": "Tree",
       "name": "CentroidDecomposition",
       "modulePath": "library_codex.tree.CentroidDecomposition",
-      "summary": "重心分解・点加算/距離範囲和Fenwick。",
+      "summary": "木の重心を求める。重心分解を使って、頂点の値を更新しながら指定した距離範囲にある頂点の値を合計する。",
       "capabilities": [
         "tree_centroid functionで、木を一点で除いた各連結成分が半分以下になる重心を求められる。",
         "CentroidDecomposition classで、重心分解木の親子関係と各頂点から重心祖先への距離を構築できる。",
@@ -58573,9 +58629,9 @@
         "tree/CentroidDecomposition.py",
         "木"
       ],
-      "complexity": "構築 O(Nlog  N)、更新/取得 O(log ^2N)",
+      "complexity": "重心の取得はO(N)、距離範囲和は構築 O(Nlog  N)、更新・取得 O(log ^2 N)",
       "sourcePath": "library_codex/tree/CentroidDecomposition.py",
-      "inputFingerprint": "b46fc5671a6fa524597d594a78b40d827c76f2ddea10cc0fa6fbd97bafb9ba7d",
+      "inputFingerprint": "48ad5ac87b3cd516e00bfde494b5ea37998e869b65fd65139b7e7ee4d38b8101",
       "importCode": "from library_codex.tree.CentroidDecomposition import tree_centroid, CentroidDecomposition, CentroidDistanceFenwick",
       "sourceCode": "from bisect import bisect_left\n\n\ndef tree_centroid(tree):\n    \"\"\"Return vertices whose removal leaves no component larger than half.\"\"\"\n    n = len(tree)\n    if n == 0:\n        return []\n    parent = [-2] * n\n    parent[0] = -1\n    order = [0]\n    for vertex in order:\n        for other in tree[vertex]:\n            if other == parent[vertex]:\n                continue\n            if parent[other] != -2:\n                raise ValueError(\"graph must be a tree\")\n            parent[other] = vertex\n            order.append(other)\n    if len(order) != n:\n        raise ValueError(\"graph must be connected\")\n    size = [1] * n\n    for vertex in reversed(order[1:]):\n        size[parent[vertex]] += size[vertex]\n    result = []\n    for vertex in range(n):\n        largest = n - size[vertex]\n        for other in tree[vertex]:\n            if parent[other] == vertex and size[other] > largest:\n                largest = size[other]\n        if largest * 2 <= n:\n            result.append(vertex)\n    return result\n\n\nclass CentroidDecomposition:\n    __slots__ = (\n        \"n\",\n        \"graph\",\n        \"parent\",\n        \"depth\",\n        \"children\",\n        \"root\",\n        \"order\",\n        \"paths\",\n        \"built\",\n    )\n\n    def __init__(self, tree, build=True):\n        if isinstance(tree, int):\n            if tree <= 0:\n                raise ValueError(\"size must be positive\")\n            self.n = tree\n            self.graph = [[] for _ in range(tree)]\n            self.built = False\n        else:\n            self.graph = [list(row) for row in tree]\n            self.n = len(self.graph)\n            if self.n == 0:\n                raise ValueError(\"tree must be nonempty\")\n            self.built = False\n        self.parent = []\n        self.depth = []\n        self.children = []\n        self.root = -1\n        self.order = []\n        self.paths = []\n        if not isinstance(tree, int) and build:\n            self.build()\n\n    def add_edge(self, first, second):\n        if self.built:\n            raise RuntimeError(\"decomposition is already built\")\n        if not (0 <= first < self.n and 0 <= second < self.n):\n            raise IndexError(\"vertex is out of range\")\n        self.graph[first].append(second)\n        self.graph[second].append(first)\n\n    def _component(self, start, removed):\n        parent = {start: -1}\n        order = [start]\n        graph = self.graph\n        for node in order:\n            for other in graph[node]:\n                if removed[other] or other == parent[node]:\n                    continue\n                if other in parent:\n                    raise ValueError(\"graph must be a tree\")\n                parent[other] = node\n                order.append(other)\n        size = {node: 1 for node in order}\n        for node in reversed(order[1:]):\n            size[parent[node]] += size[node]\n        total = len(order)\n        centroid = start\n        for node in order:\n            largest = total - size[node]\n            for other in graph[node]:\n                if parent.get(other) == node and size[other] > largest:\n                    largest = size[other]\n            if largest * 2 <= total:\n                centroid = node\n                break\n        return centroid, order\n\n    def build(self):\n        if self.built:\n            return self.root\n        n = self.n\n        graph = self.graph\n        if sum(map(len, graph)) != (n - 1) << 1:\n            raise ValueError(\"graph must be a tree\")\n        removed = bytearray(n)\n        parent = [-1] * n\n        depth = [0] * n\n        children = [[] for _ in range(n)]\n        paths = [[] for _ in range(n)]\n        order = []\n        tasks = [(0, -1, 0)]\n        while tasks:\n            start, centroid_parent, centroid_depth = tasks.pop()\n            if removed[start]:\n                continue\n            centroid, component = self._component(start, removed)\n            parent[centroid] = centroid_parent\n            depth[centroid] = centroid_depth\n            if centroid_parent >= 0:\n                children[centroid_parent].append(centroid)\n            order.append(centroid)\n            removed[centroid] = 1\n            paths[centroid].append((centroid, 0, -1))\n            branch = 0\n            for neighbor in graph[centroid]:\n                if removed[neighbor]:\n                    continue\n                stack = [(neighbor, centroid, 1)]\n                while stack:\n                    node, par, distance = stack.pop()\n                    paths[node].append((centroid, distance, branch))\n                    for other in graph[node]:\n                        if other != par and not removed[other]:\n                            stack.append((other, node, distance + 1))\n                tasks.append((neighbor, centroid, centroid_depth + 1))\n                branch += 1\n        if len(order) != n:\n            raise ValueError(\"graph must be connected\")\n        self.parent = parent\n        self.depth = depth\n        self.children = children\n        self.root = order[0]\n        self.order = order\n        self.paths = paths\n        self.built = True\n        return self.root\n\n    run = build\n\n    def ancestors(self, vertex):\n        return self.paths[vertex]\n\n    def bfs_layer(self, start, layer):\n        if self.depth[start] < layer:\n            return [], []\n        vertices = [start]\n        parents = [-1]\n        for index, node in enumerate(vertices):\n            par = parents[index]\n            for other in self.graph[node]:\n                if other != par and self.depth[other] >= layer:\n                    vertices.append(other)\n                    parents.append(node)\n        return vertices, parents\n\n\nclass CentroidDistanceFenwick:\n    \"\"\"Point add and distance-range sum on a static unweighted tree.\"\"\"\n\n    __slots__ = (\"decomposition\", \"bits\", \"branch_bits\", \"values\")\n\n    def __init__(self, tree, values=None):\n        decomposition = CentroidDecomposition(tree)\n        n = decomposition.n\n        values = [0] * n if values is None else list(values)\n        if len(values) != n:\n            raise ValueError(\"values has wrong length\")\n        paths = decomposition.paths\n        lengths = [2] * n\n        branch_lengths = [1] * n\n        for path in paths:\n            child = -1\n            for centroid, distance, _ in reversed(path):\n                if lengths[centroid] < distance + 2:\n                    lengths[centroid] = distance + 2\n                if child >= 0 and branch_lengths[child] < distance + 2:\n                    branch_lengths[child] = distance + 2\n                child = centroid\n        bits = [[0] * length for length in lengths]\n        branch_bits = [[0] * length for length in branch_lengths]\n        for vertex, path in enumerate(paths):\n            value = values[vertex]\n            child = -1\n            for centroid, distance, _ in reversed(path):\n                bits[centroid][distance + 1] += value\n                if child >= 0:\n                    branch_bits[child][distance + 1] += value\n                child = centroid\n        for bit in bits + branch_bits:\n            for index in range(1, len(bit)):\n                parent = index + (index & -index)\n                if parent < len(bit):\n                    bit[parent] += bit[index]\n        self.decomposition = decomposition\n        self.bits = bits\n        self.branch_bits = branch_bits\n        self.values = values\n\n    def add(self, vertex, delta):\n        self.values[vertex] += delta\n        child = -1\n        for centroid, distance, _ in reversed(self.decomposition.paths[vertex]):\n            bit = self.bits[centroid]\n            index = distance + 1\n            while index < len(bit):\n                bit[index] += delta\n                index += index & -index\n            if child >= 0:\n                bit = self.branch_bits[child]\n                index = distance + 1\n                while index < len(bit):\n                    bit[index] += delta\n                    index += index & -index\n            child = centroid\n\n    def set(self, vertex, value):\n        self.add(vertex, value - self.values[vertex])\n\n    def query(self, vertex, lower=0, upper=None):\n        if upper is None:\n            upper = self.decomposition.n + 1\n        if not isinstance(lower, int):\n            lower = bisect_left(range(self.decomposition.n + 1), lower)\n        if not isinstance(upper, int):\n            upper = bisect_left(range(self.decomposition.n + 1), upper)\n        if lower >= upper:\n            return 0\n        answer = 0\n        child = -1\n        for centroid, distance, _ in reversed(self.decomposition.paths[vertex]):\n            left = lower - distance\n            right = upper - distance\n            if right > 0:\n                if left < 0:\n                    left = 0\n                bit = self.bits[centroid]\n                size = len(bit) - 1\n                end = min(right, size)\n                begin = min(left, size)\n                while end > begin:\n                    answer += bit[end]\n                    end &= end - 1\n                while begin > end:\n                    answer -= bit[begin]\n                    begin &= begin - 1\n                if child >= 0:\n                    bit = self.branch_bits[child]\n                    size = len(bit) - 1\n                    end = min(right, size)\n                    begin = min(left, size)\n                    while end > begin:\n                        answer -= bit[end]\n                        end &= end - 1\n                    while begin > end:\n                        answer += bit[begin]\n                        begin &= begin - 1\n            child = centroid\n        return answer\n\n    range_sum = query\n\n    def tolist(self):\n        return self.values[:]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"CentroidDistanceFenwick(%r)\" % self.tolist()\n",
       "standaloneCode": "from bisect import bisect_left\n\n\ndef tree_centroid(tree):\n    \"\"\"Return vertices whose removal leaves no component larger than half.\"\"\"\n    n = len(tree)\n    if n == 0:\n        return []\n    parent = [-2] * n\n    parent[0] = -1\n    order = [0]\n    for vertex in order:\n        for other in tree[vertex]:\n            if other == parent[vertex]:\n                continue\n            if parent[other] != -2:\n                raise ValueError(\"graph must be a tree\")\n            parent[other] = vertex\n            order.append(other)\n    if len(order) != n:\n        raise ValueError(\"graph must be connected\")\n    size = [1] * n\n    for vertex in reversed(order[1:]):\n        size[parent[vertex]] += size[vertex]\n    result = []\n    for vertex in range(n):\n        largest = n - size[vertex]\n        for other in tree[vertex]:\n            if parent[other] == vertex and size[other] > largest:\n                largest = size[other]\n        if largest * 2 <= n:\n            result.append(vertex)\n    return result\n\n\nclass CentroidDecomposition:\n    __slots__ = (\n        \"n\",\n        \"graph\",\n        \"parent\",\n        \"depth\",\n        \"children\",\n        \"root\",\n        \"order\",\n        \"paths\",\n        \"built\",\n    )\n\n    def __init__(self, tree, build=True):\n        if isinstance(tree, int):\n            if tree <= 0:\n                raise ValueError(\"size must be positive\")\n            self.n = tree\n            self.graph = [[] for _ in range(tree)]\n            self.built = False\n        else:\n            self.graph = [list(row) for row in tree]\n            self.n = len(self.graph)\n            if self.n == 0:\n                raise ValueError(\"tree must be nonempty\")\n            self.built = False\n        self.parent = []\n        self.depth = []\n        self.children = []\n        self.root = -1\n        self.order = []\n        self.paths = []\n        if not isinstance(tree, int) and build:\n            self.build()\n\n    def add_edge(self, first, second):\n        if self.built:\n            raise RuntimeError(\"decomposition is already built\")\n        if not (0 <= first < self.n and 0 <= second < self.n):\n            raise IndexError(\"vertex is out of range\")\n        self.graph[first].append(second)\n        self.graph[second].append(first)\n\n    def _component(self, start, removed):\n        parent = {start: -1}\n        order = [start]\n        graph = self.graph\n        for node in order:\n            for other in graph[node]:\n                if removed[other] or other == parent[node]:\n                    continue\n                if other in parent:\n                    raise ValueError(\"graph must be a tree\")\n                parent[other] = node\n                order.append(other)\n        size = {node: 1 for node in order}\n        for node in reversed(order[1:]):\n            size[parent[node]] += size[node]\n        total = len(order)\n        centroid = start\n        for node in order:\n            largest = total - size[node]\n            for other in graph[node]:\n                if parent.get(other) == node and size[other] > largest:\n                    largest = size[other]\n            if largest * 2 <= total:\n                centroid = node\n                break\n        return centroid, order\n\n    def build(self):\n        if self.built:\n            return self.root\n        n = self.n\n        graph = self.graph\n        if sum(map(len, graph)) != (n - 1) << 1:\n            raise ValueError(\"graph must be a tree\")\n        removed = bytearray(n)\n        parent = [-1] * n\n        depth = [0] * n\n        children = [[] for _ in range(n)]\n        paths = [[] for _ in range(n)]\n        order = []\n        tasks = [(0, -1, 0)]\n        while tasks:\n            start, centroid_parent, centroid_depth = tasks.pop()\n            if removed[start]:\n                continue\n            centroid, component = self._component(start, removed)\n            parent[centroid] = centroid_parent\n            depth[centroid] = centroid_depth\n            if centroid_parent >= 0:\n                children[centroid_parent].append(centroid)\n            order.append(centroid)\n            removed[centroid] = 1\n            paths[centroid].append((centroid, 0, -1))\n            branch = 0\n            for neighbor in graph[centroid]:\n                if removed[neighbor]:\n                    continue\n                stack = [(neighbor, centroid, 1)]\n                while stack:\n                    node, par, distance = stack.pop()\n                    paths[node].append((centroid, distance, branch))\n                    for other in graph[node]:\n                        if other != par and not removed[other]:\n                            stack.append((other, node, distance + 1))\n                tasks.append((neighbor, centroid, centroid_depth + 1))\n                branch += 1\n        if len(order) != n:\n            raise ValueError(\"graph must be connected\")\n        self.parent = parent\n        self.depth = depth\n        self.children = children\n        self.root = order[0]\n        self.order = order\n        self.paths = paths\n        self.built = True\n        return self.root\n\n    run = build\n\n    def ancestors(self, vertex):\n        return self.paths[vertex]\n\n    def bfs_layer(self, start, layer):\n        if self.depth[start] < layer:\n            return [], []\n        vertices = [start]\n        parents = [-1]\n        for index, node in enumerate(vertices):\n            par = parents[index]\n            for other in self.graph[node]:\n                if other != par and self.depth[other] >= layer:\n                    vertices.append(other)\n                    parents.append(node)\n        return vertices, parents\n\n\nclass CentroidDistanceFenwick:\n    \"\"\"Point add and distance-range sum on a static unweighted tree.\"\"\"\n\n    __slots__ = (\"decomposition\", \"bits\", \"branch_bits\", \"values\")\n\n    def __init__(self, tree, values=None):\n        decomposition = CentroidDecomposition(tree)\n        n = decomposition.n\n        values = [0] * n if values is None else list(values)\n        if len(values) != n:\n            raise ValueError(\"values has wrong length\")\n        paths = decomposition.paths\n        lengths = [2] * n\n        branch_lengths = [1] * n\n        for path in paths:\n            child = -1\n            for centroid, distance, _ in reversed(path):\n                if lengths[centroid] < distance + 2:\n                    lengths[centroid] = distance + 2\n                if child >= 0 and branch_lengths[child] < distance + 2:\n                    branch_lengths[child] = distance + 2\n                child = centroid\n        bits = [[0] * length for length in lengths]\n        branch_bits = [[0] * length for length in branch_lengths]\n        for vertex, path in enumerate(paths):\n            value = values[vertex]\n            child = -1\n            for centroid, distance, _ in reversed(path):\n                bits[centroid][distance + 1] += value\n                if child >= 0:\n                    branch_bits[child][distance + 1] += value\n                child = centroid\n        for bit in bits + branch_bits:\n            for index in range(1, len(bit)):\n                parent = index + (index & -index)\n                if parent < len(bit):\n                    bit[parent] += bit[index]\n        self.decomposition = decomposition\n        self.bits = bits\n        self.branch_bits = branch_bits\n        self.values = values\n\n    def add(self, vertex, delta):\n        self.values[vertex] += delta\n        child = -1\n        for centroid, distance, _ in reversed(self.decomposition.paths[vertex]):\n            bit = self.bits[centroid]\n            index = distance + 1\n            while index < len(bit):\n                bit[index] += delta\n                index += index & -index\n            if child >= 0:\n                bit = self.branch_bits[child]\n                index = distance + 1\n                while index < len(bit):\n                    bit[index] += delta\n                    index += index & -index\n            child = centroid\n\n    def set(self, vertex, value):\n        self.add(vertex, value - self.values[vertex])\n\n    def query(self, vertex, lower=0, upper=None):\n        if upper is None:\n            upper = self.decomposition.n + 1\n        if not isinstance(lower, int):\n            lower = bisect_left(range(self.decomposition.n + 1), lower)\n        if not isinstance(upper, int):\n            upper = bisect_left(range(self.decomposition.n + 1), upper)\n        if lower >= upper:\n            return 0\n        answer = 0\n        child = -1\n        for centroid, distance, _ in reversed(self.decomposition.paths[vertex]):\n            left = lower - distance\n            right = upper - distance\n            if right > 0:\n                if left < 0:\n                    left = 0\n                bit = self.bits[centroid]\n                size = len(bit) - 1\n                end = min(right, size)\n                begin = min(left, size)\n                while end > begin:\n                    answer += bit[end]\n                    end &= end - 1\n                while begin > end:\n                    answer -= bit[begin]\n                    begin &= begin - 1\n                if child >= 0:\n                    bit = self.branch_bits[child]\n                    size = len(bit) - 1\n                    end = min(right, size)\n                    begin = min(left, size)\n                    while end > begin:\n                        answer -= bit[end]\n                        end &= end - 1\n                    while begin > end:\n                        answer += bit[begin]\n                        begin &= begin - 1\n            child = centroid\n        return answer\n\n    range_sum = query\n\n    def tolist(self):\n        return self.values[:]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"CentroidDistanceFenwick(%r)\" % self.tolist()\n",
@@ -65464,7 +65520,7 @@
       "domainLabel": "Tree",
       "name": "TreeMonoid",
       "modulePath": "library_codex.tree_query.TreeMonoid",
-      "summary": "Point updates and モノイド products on tree paths and subtrees.。",
+      "summary": "頂点の値を更新し、パスや部分木の和・最大値などを求める。パスは始点から終点の順で合成できる。",
       "capabilities": [
         "頂点値の一点更新、経路 積、rooted subtree 積を処理できる。",
         "非可換な演算でも、path_prod(u, v) は u から v へ並ぶ順番を保つ。"
@@ -65481,9 +65537,9 @@
         "HLD セグ木",
         "パスクエリ"
       ],
-      "complexity": "実装依存",
+      "complexity": "構築O(N)、更新・部分木O(log N)、パスO(log² N)",
       "sourcePath": "library_codex/tree_query/TreeMonoid.py",
-      "inputFingerprint": "7166ae5dedb99f8a6905105213828d0781d31d6b854851b53400d80cf1f78993",
+      "inputFingerprint": "1cc05b6652e102113f341cebb372f2a87f8cbf2d80805cc616f736f99393b0b5",
       "importCode": "from library_codex.tree_query.TreeMonoid import TreeMonoid",
       "sourceCode": "\"\"\"Point updates and monoid products on tree paths and subtrees.\"\"\"\n\nfrom library_codex.segment_tree.SegTree import SegTree\nfrom library_codex.tree.HeavyLightDecomposition import HeavyLightDecomposition\n\n\nclass TreeMonoid:\n    \"\"\"Store one value per vertex in heavy-light order.\n\n    The operation may be noncommutative: ``path_prod(u, v)`` folds values in\n    the actual order from ``u`` to ``v``.\n    \"\"\"\n\n    __slots__ = (\"n\", \"op\", \"identity\", \"hld\", \"forward\", \"backward\")\n\n    def __init__(self, tree, op, identity, values, root=0):\n        values = list(values)\n        if len(values) != len(tree):\n            raise ValueError(\"values has wrong length\")\n        hld = HeavyLightDecomposition(tree, root)\n        ordered = [None] * len(tree)\n        for vertex, value in enumerate(values):\n            ordered[hld.tin[vertex]] = value\n        self.n = len(tree)\n        self.op = op\n        self.identity = identity\n        self.hld = hld\n        self.forward = SegTree(op, identity, ordered)\n        self.backward = SegTree(op, identity, reversed(ordered))\n\n    def set(self, vertex, value):\n        index = self.hld.tin[vertex]\n        self.forward.set(index, value)\n        self.backward.set(self.n - 1 - index, value)\n\n    def get(self, vertex):\n        return self.forward.get(self.hld.tin[vertex])\n\n    def path_prod(self, first, second, edge=False):\n        result = self.identity\n        n = self.n\n        for left, right, reverse in self.hld.path_ordered(first, second, edge):\n            if reverse:\n                value = self.backward.prod(n - right, n - left)\n            else:\n                value = self.forward.prod(left, right)\n            result = self.op(result, value)\n        return result\n\n    def subtree_prod(self, vertex, edge=False):\n        left, right = self.hld.subtree(vertex, edge)\n        return self.forward.prod(left, right)\n",
       "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: segment_tree/SegTree.py\n\"\"\"Point updates and range products for an arbitrary monoid.\n\nUse this when values change one position at a time and a half-open interval\nmust be folded with an associative operation.  ``max_right`` and ``min_left``\nalso find the first boundary where a monotone predicate stops holding.\n\"\"\"\n\nclass SegTree:\n    __slots__ = ('n', 'size', 'log', 'data', 'op', 'e')\n\n    def __init__(self, op, e, lst):\n        if isinstance(lst, int):\n            n = lst\n            if n < 0:\n                raise ValueError('size must be nonnegative')\n            lst = [e] * n\n        else:\n            lst = list(lst)\n            n = len(lst)\n        size = 1 << (n - 1).bit_length() if n else 1\n        data = [e] * (size << 1)\n        data[size:size + n] = lst\n        for node in range(size - 1, 0, -1):\n            data[node] = op(data[node << 1], data[node << 1 | 1])\n        self.n = n\n        self.size = size\n        self.log = size.bit_length() - 1\n        self.data = data\n        self.op = op\n        self.e = e\n\n    def set(self, i, x):\n        node = i + self.size\n        data = self.data\n        data[node] = x\n        op = self.op\n        node >>= 1\n        while node:\n            data[node] = op(data[node << 1], data[node << 1 | 1])\n            node >>= 1\n\n    def add(self, i, x):\n        \"\"\"iの現在値をop(x, current)で置き換える。O(log N)。\"\"\"\n        node = i + self.size\n        data = self.data\n        op = self.op\n        data[node] = op(x, data[node])\n        node >>= 1\n        while node:\n            data[node] = op(data[node << 1], data[node << 1 | 1])\n            node >>= 1\n\n    def get(self, i):\n        return self.data[i + self.size]\n\n    def tolist(self):\n        \"\"\"現在の要素列をlistで返す。O(N)。\"\"\"\n        return self.data[self.size:self.size + self.n]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'SegTree(%r)' % self.tolist()\n\n    def prod(self, l, r):\n        left = l + self.size\n        right = r + self.size\n        first = self.e\n        second = self.e\n        data = self.data\n        op = self.op\n        while left < right:\n            if left & 1:\n                first = op(first, data[left])\n                left += 1\n            if right & 1:\n                right -= 1\n                second = op(data[right], second)\n            left >>= 1\n            right >>= 1\n        return op(first, second)\n\n    def all_prod(self):\n        return self.data[1]\n\n    def max_right(self, l, g):\n        if l == self.n:\n            return self.n\n        left = l + self.size\n        value = self.e\n        data = self.data\n        op = self.op\n        while True:\n            while not left & 1:\n                left >>= 1\n            merged = op(value, data[left])\n            if not g(merged):\n                while left < self.size:\n                    left <<= 1\n                    merged = op(value, data[left])\n                    if g(merged):\n                        value = merged\n                        left += 1\n                return min(left - self.size, self.n)\n            value = merged\n            left += 1\n            if left & -left == left:\n                break\n        return self.n\n\n    def min_left(self, r, g):\n        if r == -1:\n            r = self.n\n        if r == 0:\n            return 0\n        right = r + self.size\n        value = self.e\n        data = self.data\n        op = self.op\n        while True:\n            right -= 1\n            while right > 1 and right & 1:\n                right >>= 1\n            merged = op(data[right], value)\n            if not g(merged):\n                while right < self.size:\n                    right = right << 1 | 1\n                    merged = op(data[right], value)\n                    if g(merged):\n                        value = merged\n                        right -= 1\n                return max(0, right + 1 - self.size)\n            value = merged\n            if right & -right == right:\n                break\n        return 0\n\n    def __getitem__(self, index):\n        return self.get(index)\n\n# 依存: tree/HeavyLightDecomposition.py\nclass HeavyLightDecomposition:\n    __slots__ = ('n', 'parent', 'depth', 'size', 'head', 'tin', 'tout', 'rev')\n\n    def __init__(self, edge, root=0):\n        n = len(edge)\n        assert 0 <= root < n\n        parent = [-1] * n\n        depth = [0] * n\n        order = [root]\n        for u in order:\n            for v in edge[u]:\n                if v != parent[u]:\n                    parent[v] = u\n                    depth[v] = depth[u] + 1\n                    order.append(v)\n        size = [1] * n\n        heavy = [-1] * n\n        for u in reversed(order):\n            best = 0\n            for v in edge[u]:\n                if parent[v] == u:\n                    sv = size[v]\n                    size[u] += sv\n                    if sv > best:\n                        best = sv\n                        heavy[u] = v\n        head = [0] * n\n        tin = [0] * n\n        rev = [0] * n\n        stack = [(root, root)]\n        timer = 0\n        while stack:\n            u, h = stack.pop()\n            while u != -1:\n                head[u] = h\n                tin[u] = timer\n                rev[timer] = u\n                timer += 1\n                hu = heavy[u]\n                for v in edge[u]:\n                    if parent[v] == u and v != hu:\n                        stack.append((v, v))\n                u = hu\n        self.n = n\n        self.parent = parent\n        self.depth = depth\n        self.size = size\n        self.head = head\n        self.tin = tin\n        self.tout = [tin[v] + size[v] for v in range(n)]\n        self.rev = rev\n\n    def lca(self, u, v):\n        parent = self.parent\n        depth = self.depth\n        head = self.head\n        while head[u] != head[v]:\n            if depth[head[u]] > depth[head[v]]:\n                u = parent[head[u]]\n            else:\n                v = parent[head[v]]\n        return u if depth[u] < depth[v] else v\n\n    def dist(self, u, v):\n        w = self.lca(u, v)\n        return self.depth[u] + self.depth[v] - (self.depth[w] << 1)\n\n    def kth_ancestor(self, v, k):\n        if k < 0 or self.depth[v] < k:\n            return -1\n        parent = self.parent\n        depth = self.depth\n        head = self.head\n        tin = self.tin\n        while depth[v] - depth[head[v]] < k:\n            k -= depth[v] - depth[head[v]] + 1\n            v = parent[head[v]]\n        return self.rev[tin[v] - k]\n\n    def jump(self, u, v, k):\n        w = self.lca(u, v)\n        up = self.depth[u] - self.depth[w]\n        distance = up + self.depth[v] - self.depth[w]\n        if k < 0 or distance < k:\n            return -1\n        if k <= up:\n            return self.kth_ancestor(u, k)\n        return self.kth_ancestor(v, distance - k)\n\n    def next_on_path(self, u, v):\n        if u == v:\n            return -1\n        return self.jump(u, v, 1)\n    nxt = next_on_path\n\n    def vertices_on_path(self, u, v):\n        distance = self.dist(u, v)\n        return [self.jump(u, v, k) for k in range(distance + 1)]\n\n    def subtree(self, v, edge=False):\n        return (self.tin[v] + edge, self.tout[v])\n\n    def path(self, u, v, edge=False):\n        res = []\n        parent = self.parent\n        depth = self.depth\n        head = self.head\n        tin = self.tin\n        while head[u] != head[v]:\n            if depth[head[u]] > depth[head[v]]:\n                res.append((tin[head[u]], tin[u] + 1))\n                u = parent[head[u]]\n            else:\n                res.append((tin[head[v]], tin[v] + 1))\n                v = parent[head[v]]\n        if depth[u] > depth[v]:\n            l, r = (tin[v] + edge, tin[u] + 1)\n        else:\n            l, r = (tin[u] + edge, tin[v] + 1)\n        if l < r:\n            res.append((l, r))\n        return res\n\n    def path_ordered(self, u, v, edge=False):\n        up = []\n        down = []\n        parent = self.parent\n        depth = self.depth\n        head = self.head\n        tin = self.tin\n        while head[u] != head[v]:\n            if depth[head[u]] > depth[head[v]]:\n                up.append((tin[head[u]], tin[u] + 1, True))\n                u = parent[head[u]]\n            else:\n                down.append((tin[head[v]], tin[v] + 1, False))\n                v = parent[head[v]]\n        if depth[u] > depth[v]:\n            l, r = (tin[v] + edge, tin[u] + 1)\n            if l < r:\n                up.append((l, r, True))\n        else:\n            l, r = (tin[u] + edge, tin[v] + 1)\n            if l < r:\n                down.append((l, r, False))\n        up.extend(reversed(down))\n        return up\n\n    def index(self, v):\n        return self.tin[v]\n\n    def vertex(self, i):\n        return self.rev[i]\nHLD = HeavyLightDecomposition\n\n# 本体\n\"\"\"Point updates and monoid products on tree paths and subtrees.\"\"\"\n\nclass TreeMonoid:\n    \"\"\"Store one value per vertex in heavy-light order.\n\n    The operation may be noncommutative: ``path_prod(u, v)`` folds values in\n    the actual order from ``u`` to ``v``.\n    \"\"\"\n    __slots__ = ('n', 'op', 'identity', 'hld', 'forward', 'backward')\n\n    def __init__(self, tree, op, identity, values, root=0):\n        values = list(values)\n        if len(values) != len(tree):\n            raise ValueError('values has wrong length')\n        hld = HeavyLightDecomposition(tree, root)\n        ordered = [None] * len(tree)\n        for vertex, value in enumerate(values):\n            ordered[hld.tin[vertex]] = value\n        self.n = len(tree)\n        self.op = op\n        self.identity = identity\n        self.hld = hld\n        self.forward = SegTree(op, identity, ordered)\n        self.backward = SegTree(op, identity, reversed(ordered))\n\n    def set(self, vertex, value):\n        index = self.hld.tin[vertex]\n        self.forward.set(index, value)\n        self.backward.set(self.n - 1 - index, value)\n\n    def get(self, vertex):\n        return self.forward.get(self.hld.tin[vertex])\n\n    def path_prod(self, first, second, edge=False):\n        result = self.identity\n        n = self.n\n        for left, right, reverse in self.hld.path_ordered(first, second, edge):\n            if reverse:\n                value = self.backward.prod(n - right, n - left)\n            else:\n                value = self.forward.prod(left, right)\n            result = self.op(result, value)\n        return result\n\n    def subtree_prod(self, vertex, edge=False):\n        left, right = self.hld.subtree(vertex, edge)\n        return self.forward.prod(left, right)\n",
@@ -65500,8 +65556,8 @@
       "classes": [
         {
           "name": "TreeMonoid",
-          "summary": "HLD 順に二方向の Segment Tree を持ち、頂点 path の順序を保ってモノイド積を求める。",
-          "description": "HLD 順に二方向の Segment Tree を持ち、頂点 path の順序を保ってモノイド積を求める。",
+          "summary": "頂点ごとに値を持ち、パス上の値を通る順にまとめる。部分木の値もまとめて取得できる。",
+          "description": "頂点ごとに値を持ち、パス上の値を通る順にまとめる。部分木の値もまとめて取得できる。",
           "searchTerms": [
             "TreeMonoid",
             "Tree Monoid",

@@ -48,7 +48,7 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [segment_tree](api/segment_tree/README.md) | セグメント木と区間更新・区間集約 | 18 | 3 | 19 | 134 |
 | [fenwick_tree](api/fenwick_tree/README.md) | Fenwick木と加算・接頭和 | 3 | 0 | 3 | 23 |
 | [union_find](api/union_find/README.md) | Union-Findと連結成分管理 | 11 | 0 | 12 | 76 |
-| [ordered_set](api/ordered_set/README.md) | 順序集合・trie・rank・k番目 | 14 | 0 | 14 | 152 |
+| [ordered_set](api/ordered_set/README.md) | 順序集合・trie・rank・k番目 | 14 | 0 | 14 | 154 |
 | [sequence_structure](api/sequence_structure/README.md) | 動的列・queue・heap・SWAG | 14 | 3 | 12 | 108 |
 | [range_query](api/range_query/README.md) | 静的区間積・RMQ・Wavelet Matrix | 16 | 6 | 14 | 89 |
 | [spatial_structure](api/spatial_structure/README.md) | 2次元クエリ・矩形・直線集合 | 16 | 1 | 16 | 67 |
@@ -75,4 +75,4 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [heuristic](api/heuristic/README.md) | ヒューリスティック探索 | 4 | 0 | 5 | 9 |
 | [random](api/random/README.md) | 乱数・ランダムグラフ | 2 | 0 | 4 | 37 |
 
-合計: **427 modules / 561 functions / 253 classes / 1647 methods・properties**。
+合計: **427 modules / 561 functions / 253 classes / 1649 methods・properties**。

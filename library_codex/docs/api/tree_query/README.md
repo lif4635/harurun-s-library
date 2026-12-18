@@ -7,5 +7,5 @@ path・部分木上の静的検索のAPI一覧です。
 | --- | --- | ---: | ---: | ---: |
 | [`SubtreeIndex`](SubtreeIndex.md) | 親配列から各部分木を半開区間に変換し、祖先関係を判定する。 | 0 | 1 | 6 |
 | [`TreeMo`](TreeMo.md) | Offline path queries on a static tree with Mo's algorithm. | 0 | 1 | 4 |
-| [`TreeMonoid`](TreeMonoid.md) | Point updates and monoid products on tree paths and subtrees. | 0 | 1 | 4 |
+| [`TreeMonoid`](TreeMonoid.md) | 頂点の値を更新し、パスや部分木の和・最大値などを求める。パスは始点から終点の順で合成できる | 0 | 1 | 4 |
 | [`TreeWaveletMatrix`](TreeWaveletMatrix.md) | 静的な頂点値について、木のpath・部分木内の順位と値域個数を求める。 | 0 | 1 | 7 |
