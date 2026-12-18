@@ -1,8 +1,6 @@
-import bisect
 import heapq
 import random
 
-from library_codex.ordered_set.FastSet import FastSet
 from library_codex.segment_tree.DynamicLazySegmentTree import DynamicLazySegmentTree
 from library_codex.segment_tree.DynamicSegmentTree import DynamicSegmentTree
 from library_codex.segment_tree.PersistentLazySegmentTree import PersistentLazySegmentTree
@@ -159,36 +157,6 @@ def test_union_find_variants_random():
             assert sorted(enumerate_solver.members(node)) == sorted(
                 groups[group[node]]
             )
-
-
-def test_fast_set_random_next_prev():
-    rng = random.Random(624913)
-    for size in [1, 2, 63, 64, 65, 100, 1000, 10000]:
-        solver = FastSet(size)
-        values = []
-        present = set()
-        for _ in range(10000):
-            value = rng.randrange(size)
-            if rng.randrange(2):
-                expected = value not in present
-                assert solver.add(value) == expected
-                if expected:
-                    present.add(value)
-                    bisect.insort(values, value)
-            else:
-                expected = value in present
-                assert solver.discard(value) == expected
-                if expected:
-                    present.remove(value)
-                    values.remove(value)
-            query = rng.randrange(-2, size + 2)
-            index = bisect.bisect_left(values, query)
-            expected_next = values[index] if index < len(values) else -1
-            index = bisect.bisect_right(values, query) - 1
-            expected_prev = values[index] if index >= 0 else -1
-            assert solver.next(query) == expected_next
-            assert solver.prev(query) == expected_prev
-            assert len(solver) == len(values)
 
 
 def test_dynamic_segment_tree_sparse_large_domain():

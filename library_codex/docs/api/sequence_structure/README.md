@@ -7,7 +7,7 @@
 | --- | --- | ---: | ---: | ---: |
 | [`CartesianTree`](CartesianTree.md) | 列のCartesian treeをparent列または隣接listとして構築する。 | 2 | 0 | 0 |
 | [`Deque`](Deque.md) | 両端の追加・削除と、任意位置の取得・変更ができる両端キュー。 | 0 | 1 | 10 |
-| [`ErasableHeap`](ErasableHeap.md) | 最小値または最大値を取り出しながら、先頭以外の指定した値も1個ずつ削除できる。 | 0 | 1 | 8 |
+| [`ErasableHeap`](ErasableHeap.md) | 最小値や最大値の取り出し・指定した値の削除 | 0 | 1 | 8 |
 | [`ImplicitTreap`](ImplicitTreap.md) | 動的列の挿入削除・反転・非可換積・range lazy作用 | 0 | 1 | 17 |
 | [`PersistentArray`](PersistentArray.md) | 分岐可能な永続配列（非再帰・フラットプール） | 0 | 1 | 9 |
 | [`PersistentDeque`](PersistentDeque.md) | 過去版を残しながら両端操作・一点代入・分割・連結を行う列。 | 0 | 1 | 13 |

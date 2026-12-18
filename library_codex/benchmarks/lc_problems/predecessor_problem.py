@@ -32,7 +32,7 @@ def solve():
     read = sys.stdin.buffer.readline
     n, q = map(int, read().split())
     initial = read().strip()
-    tree = FastSet(n, (i for i, value in enumerate(initial) if value == 49))
+    tree = FastSet.from_bits(initial)
     answer = []
     for _ in range(q):
         t, k = map(int, read().split())

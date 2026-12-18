@@ -6,7 +6,7 @@
 | module | 概要 | functions | classes | methods |
 | --- | --- | ---: | ---: | ---: |
 | [`AuxiliaryTree`](AuxiliaryTree.md) | 指定頂点集合とLCAだけからvirtual treeを構築する。 | 0 | 1 | 1 |
-| [`CentroidDecomposition`](CentroidDecomposition.md) | 木の重心を求める。重心分解を使って、頂点の値を更新しながら指定した距離範囲にある頂点の値を合計する | 1 | 2 | 10 |
+| [`CentroidDecomposition`](CentroidDecomposition.md) | 木の重心・重心分解・点更新と距離範囲和 | 1 | 2 | 10 |
 | [`CentroidDistanceAdd`](CentroidDistanceAdd.md) | 重みなし木で、距離が指定範囲に入る頂点へ加算し、頂点値を取得する。 | 0 | 1 | 5 |
 | [`DSUOnTree`](DSUOnTree.md) | Euler区間を用いるDSU on Tree | 0 | 1 | 2 |
 | [`DynamicDiameter`](DynamicDiameter.md) | Static Top Treeによる固定木の動的重み付き直径 | 0 | 1 | 2 |

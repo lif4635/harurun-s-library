@@ -8067,8 +8067,8 @@ MODULE_OVERVIEWS = {
     "optimization/Matroid.py": ("グラフィック・分割・横断マトロイドの共通独立集合を求める", "oracle依存の多項式時間"),
     "optimization/ProjectSelection.py": ("正負コストと禁止条件を蓄積できる0/1・Monge多値Project Selection", "項の追加 O(1)、build O(N+P+H)と1回のmin-cut"),
     "optimization/SlopeTrick.py": ("重み付きSlope Trick・shift/slide/chmin/merge/eval", "更新はheap償却 $O(\\log N)$"),
-    "ordered_set/BinaryTrie.py": ("重複を許す整数集合で、k番目の値や指定値とのXORが最小・最大になる要素を探す。全要素へのXORも可能", "$O(B)$"),
-    "ordered_set/FastSet.py": ("0以上N未満の整数を追加・削除し、指定値以上の最小値や指定値以下の最大値を探す", "$O(\\log_{64}N)$"),
+    "ordered_set/BinaryTrie.py": ("整数多重集合・順位検索・XOR最小/最大・全体XOR", "$O(B)$"),
+    "ordered_set/FastSet.py": ("固定範囲の整数集合・指定値以上の最小値と指定値以下の最大値", "$O(\\log_{64}N)$"),
     "polynomial/MultipointEvaluation.py": ("積木による多点評価・多項式補間・連続点補間", "$O(M(N)\\log N)$、連続点は $O(N)$"),
     "prime/Sieve.py": ("素数列挙・最小素因数・Möbius関数・φ関数", "素数列挙 O(N log log N)、整数の表 O(N)"),
     "random/Random.py": ("再現可能なxoshiro256**乱数・配列・bit列・行列・文字列生成", "各出力サイズに線形"),
@@ -8104,8 +8104,8 @@ MODULE_OVERVIEWS = {
     "string/Trie.py": ("dict/固定alphabet対応Trie（重複・prefix件数・ID保持）", "追加・検索 $O(L)$"),
     "string/WildcardPatternMatching.py": ("両側wildcard対応の決定的pattern matching", "$O(KN\\log N)$、$1\\le K\\le3$"),
     "string/ZAlgorithm.py": ("空列・任意sequence対応Z Algorithm", "$O(N)$"),
-    "tree/CentroidDecomposition.py": ("木の重心を求める。重心分解を使って、頂点の値を更新しながら指定した距離範囲にある頂点の値を合計する", "重心の取得はO(N)、距離範囲和は構築 $O(N\\log N)$、更新・取得 $O(\\log^2 N)$"),
-    "tree_query/TreeMonoid.py": ("頂点の値を更新し、パスや部分木の和・最大値などを求める。パスは始点から終点の順で合成できる", "構築O(N)、更新・部分木O(log N)、パスO(log² N)"),
+    "tree/CentroidDecomposition.py": ("木の重心・重心分解・点更新と距離範囲和", "重心の取得はO(N)、距離範囲和は構築 $O(N\\log N)$、更新・取得 $O(\\log^2 N)$"),
+    "tree_query/TreeMonoid.py": ("頂点の値の更新・パスと部分木の集計・向きに沿った合成", "構築O(N)、更新・部分木O(log N)、パスO(log² N)"),
     "tree/DSUOnTree.py": ("Euler区間を用いるDSU on Tree", "$O(N\\log N)$ 回のadd/remove"),
     "tree/DynamicDiameter.py": ("Static Top Treeによる固定木の動的重み付き直径", "構築 $O(N\\log N)$、辺更新 $O(\\log N)$"),
     "tree/HeavyLightDecomposition.py": ("木のパスと部分木を配列上の区間に変換する", "構築 $O(N)$、パス分解 $O(\\log N)$、部分木区間 $O(1)$"),
@@ -9754,7 +9754,7 @@ API_DETAILS_BY_SYMBOL[(_doubling_module, "Doubling", "jump_with_sum")] = {
 }
 
 _erasable_module = "sequence_structure/ErasableHeap.py"
-MODULE_OVERVIEWS[_erasable_module] = ("最小値または最大値を取り出しながら、先頭以外の指定した値も1個ずつ削除できる。", "構築O(N)、先頭の参照O(1)、追加・削除は償却O(log(N+2))")
+MODULE_OVERVIEWS[_erasable_module] = ("最小値や最大値の取り出し・指定した値の削除", "構築O(N)、先頭の参照O(1)、追加・削除は償却O(log(N+2))")
 CLASS_DETAILS_BY_SYMBOL[(_erasable_module, "ErasableHeap")] = {
     "description": "数値を重複込みで保持し、最小値または最大値の取得と、指定した値1個の削除を行う。",
     "argumentDescriptions": {
@@ -9824,21 +9824,28 @@ for _method, _description, _format, _returns, _arguments in (
     }
 
 _fast_set = "ordered_set/FastSet.py"
-SEARCH_TERMS_BY_MODULE[_fast_set] = ("predecessor set", "後継要素", "先行要素", "64分木")
+SEARCH_TERMS_BY_MODULE[_fast_set] = ("predecessor set", "後継要素", "先行要素", "64分木", "ビット列から構築")
 MODULE_CAPABILITIES[_fast_set] = (
     "使える番号を追加・削除し、指定値以上で最初に使える番号と、指定値以下で最後に使える番号を探せる。",
-    "同じ番号は一度だけ数え、登録済みの番号を昇順で列挙できる。",
+    "整数列・全番号・0/1列から作れる。同じ番号は一度だけ数える。",
 )
 CLASS_DETAILS_BY_SYMBOL[(_fast_set, "FastSet")] = {
     "description": "範囲が決まった整数を重複なしで管理し、前後の登録済みの値を検索する。",
     "argumentDescriptions": {
         "size": "整数の範囲の上限。0以上で、size自体は含まない。",
-        "values": "初めに登録する0以上size未満の整数の列。重複はまとめる。",
+        "values": "最初に登録する0以上size未満の整数列。重複はまとめる。全登録はrange(size)、0/1列は別のfrom_bitsを使う。",
     },
     "constructorCreates": "valuesだけが登録された集合を作る。addとdiscardで登録を変更し、nextとprevで指定値の前後を探せる。",
 }
 COMPLEXITY_BY_MODULE[_fast_set] = {
-    "FastSet": "O(1+N/64+M log_64(N+2))時間・O(1+N/64)領域。Nはsize、Mは初期値の個数",
+    "FastSet": "O(1+N/64+M)時間・O(1+N/64)領域。Nはsize、Mは初期値の個数。range(size)ならO(1+N/64)時間",
+    "from_bits": "O(N+1)時間・O(1+N/64)領域。Nは0/1列の長さ",
+}
+API_DETAILS_BY_SYMBOL[(_fast_set, "FastSet", "from_bits")] = {
+    "description": "0/1列で1になっている位置をまとめて登録する。",
+    "argumentDescriptions": {"bits": "左端が0番のstrまたはbytes。空でもよい。0と1以外の文字や改行があるとValueError。"},
+    "returnFormat": "FastSet",
+    "returnDescription": "bitsの長さを上限とする新しい集合。例えば'1010'なら0と2が登録され、追加・削除と前後の検索ができる。",
 }
 for _method, _description, _format, _returns, _arg, _cost in (
     ("add", "整数を1個登録する。", "bool", "新しく登録したらTrue、登録済みならFalse。範囲外はIndexError。", "0以上size未満の整数。", "O(log_64(N+2))"),
@@ -9860,7 +9867,7 @@ for _method, _description, _format, _returns, _arg, _cost in (
     COMPLEXITY_BY_MODULE[_fast_set][_method] = _cost
 
 _topk_module = "ordered_set/TopKSum.py"
-MODULE_OVERVIEWS[_topk_module] = ("数値を追加・削除しながら、上位または下位k個の和とk番目の値を求める。kは途中で変更できる。", "追加・削除は償却O(log(N+2))、和とk番目の取得はO(1)")
+MODULE_OVERVIEWS[_topk_module] = ("上位・下位k個の和・k番目の値・kの変更", "追加・削除は償却O(log(N+2))、和とk番目の取得はO(1)")
 MODULE_CAPABILITIES[_topk_module] = (
     "得点を1個ずつ入れ替えながら、上位k人の合計とk位の得点を取得できる。",
     "largest=Falseなら安い順にk個を選べる。選ぶ個数はset_kで変更できる。",

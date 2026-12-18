@@ -19,7 +19,11 @@
 
 ### 固定範囲の整数集合
 
-2026-12-18に同じ qandori 998800b（CC0-1.0）の [PredecessorSet](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/components/predecessor_set.hpp) と[仕様](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/docs/predecessor_set.md) を確認。どちらも64分木で前後を検索し、指定値を含む。参照版は各層を1配列に格納し、nextの不在はn、prevは-1。こちらの[FastSet](articles/ordered_set/FastSet.md)は層ごとの配列で、どちらも不在は-1。空のminとmaxはValueError。挙動は変えず、記事・公開API・境界検査に明記した。密な初期集合を下位の層から一括構築する方法は次の比較候補。XOR最小・最大はBinaryTrieにあり、今回は重ねて追加しない。
+2026-12-18に同じ qandori 998800b（CC0-1.0）の [PredecessorSet](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/components/predecessor_set.hpp) と[仕様](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/docs/predecessor_set.md) を確認。どちらも64分木で前後を検索し、指定値を含む。参照版は各層を1配列に格納し、nextの不在はn、prevは-1。こちらの[FastSet](articles/ordered_set/FastSet.md)は層ごとの配列で、どちらも不在は-1。空のminとmaxはValueError。検索の戻り値は変えない。
+
+- 同版の一括構築は0/1文字列や64ビット整数列を葉に詰め、非空の語から上の層を構築する。こちらは各層の配列を維持し、`FastSet.from_bits` で文字列かbytesを受ける。64桁ずつ逆順で読み、左端を0番にする。全登録は `range(size)`、まばらな0/1列は1の位置だけを探す。[構築と公式ケースの比較](FAST_SET_BUILD_BENCHMARK.md)
+- [旧WordsizeTree](../../library/data_structure/WordsizeTree.py) は上限が固定で空集合からの追加。現在の `FastSet(size, values)` は従来どおり整数の列を受ける。bytesの解釈を途中で変えないため0/1列は別の作り方にした。
+- XOR最小・最大はBinaryTrieにあり、今回は重ねて追加しない。次は別分野の候補として、Prüfer符号化の入力検査を保った領域削減が未検証。
 
 ### 次数を満たす木と Prüfer 列
 

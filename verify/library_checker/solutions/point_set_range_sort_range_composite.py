@@ -4,18 +4,70 @@ class FastSet:
     def __init__(self, size, values=()):
         if size < 0:
             raise ValueError('size must be nonnegative')
+        full = isinstance(values, range) and values == range(size)
         level = []
         length = size
         while True:
-            level.append([0] * (length + 63 >> 6))
+            words = [(1 << 64) - 1 if full else 0] * (length + 63 >> 6)
+            if full and length & 63:
+                words[-1] = (1 << (length & 63)) - 1
+            level.append(words)
             if length <= 64:
                 break
             length = length + 63 >> 6
         self.n = size
         self.level = level
-        self.size = 0
+        self.size = size if full else 0
+        if full:
+            return
+        leaf = level[0]
+        if type(values) not in (list, tuple, range) or len(values) <= len(leaf):
+            for value in values:
+                self.add(value)
+            return
         for value in values:
-            self.add(value)
+            if not 0 <= value < size:
+                raise IndexError('value is out of range')
+            leaf[value >> 6] |= 1 << (value & 63)
+        self.size = sum((word.bit_count() for word in leaf))
+        self._build()
+
+    @classmethod
+    def from_bits(cls, bits):
+        if isinstance(bits, bytes):
+            (zero, one) = (48, 49)
+        elif isinstance(bits, str):
+            (zero, one) = ('0', '1')
+        else:
+            raise TypeError('bits must be str or bytes')
+        count = bits.count(one)
+        if count + bits.count(zero) != len(bits):
+            raise ValueError('expected only 0 and 1')
+        if count == len(bits):
+            return cls(count, range(count))
+        result = cls(len(bits))
+        if not count:
+            return result
+        if count * 64 <= len(bits):
+            i = bits.find(one)
+            while i >= 0:
+                result.add(i)
+                i = bits.find(one, i + 1)
+            return result
+        leaf = result.level[0]
+        for i in range(0, len(bits), 64):
+            leaf[i >> 6] = int(bits[i:i + 64][::-1], 2)
+        result.size = count
+        result._build()
+        return result
+
+    def _build(self):
+        child = self.level[0]
+        for parent in self.level[1:]:
+            for (i, word) in enumerate(child):
+                if word:
+                    parent[i >> 6] |= 1 << (i & 63)
+            child = parent
 
     def add(self, value):
         if not 0 <= value < self.n:
@@ -64,7 +116,7 @@ class FastSet:
             return -1
         index = value
         found_level = -1
-        for height, words in enumerate(self.level):
+        for (height, words) in enumerate(self.level):
             word_index = index >> 6
             if word_index >= len(words):
                 return -1
@@ -90,7 +142,7 @@ class FastSet:
             return -1
         index = value
         found_level = -1
-        for height, words in enumerate(self.level):
+        for (height, words) in enumerate(self.level):
             word_index = index >> 6
             mask = words[word_index] & (1 << (index & 63) + 1) - 1
             if mask:
@@ -288,7 +340,7 @@ class SortableArray:
 
     def __init__(self, op, identity, items):
         items = list(items)
-        keys = [key for key, value in items]
+        keys = [key for (key, value) in items]
         used = set(keys)
         if len(used) != len(keys):
             raise ValueError('keys must be distinct')
@@ -296,7 +348,7 @@ class SortableArray:
         self.op = op
         self.identity = identity
         self._keys = [0] + keys
-        self._values = [identity] + [value for key, value in items]
+        self._values = [identity] + [value for (key, value) in items]
         self._used = used
         self._left = [0] * (n + 1)
         self._right = [0] * (n + 1)
@@ -360,7 +412,7 @@ class SortableArray:
         right = self._right
         priorities = self._priority
         while stack:
-            a, b, finish = stack.pop()
+            (a, b, finish) = stack.pop()
             if finish:
                 right[a] = results.pop()
                 left[a] = results.pop()
@@ -370,8 +422,8 @@ class SortableArray:
                 results.append(a or b)
             else:
                 if priorities[a] < priorities[b]:
-                    a, b = (b, a)
-                low, high = self._split(b, self._keys[a], True)
+                    (a, b) = (b, a)
+                (low, high) = self._split(b, self._keys[a], True)
                 stack.append((a, 0, True))
                 stack.append((right[a], high, False))
                 stack.append((left[a], low, False))
@@ -386,9 +438,9 @@ class SortableArray:
         count = index - start
         if reverse:
             count = self._size[root] - count
-        first, second = self._split(root, count)
+        (first, second) = self._split(root, count)
         if reverse:
-            first, second = (second, first)
+            (first, second) = (second, first)
         self._roots[start] = first
         self._roots[index] = second
         self._reverse[index] = reverse
@@ -422,7 +474,7 @@ class SortableArray:
 
     def set(self, index, key, value):
         """現在のindex番目のキーと値を置き換える。"""
-        old, _ = self.get(index)
+        (old, _) = self.get(index)
         if key != old and key in self._used:
             raise ValueError('key is already present')
         self._cut(index)
@@ -473,9 +525,9 @@ class SortableArray:
         start = self._starts.next(0)
         while start < self.n:
             root = self._roots[start]
-            left, right = (self._left, self._right)
+            (left, right) = (self._left, self._right)
             if self._reverse[start]:
-                left, right = (right, left)
+                (left, right) = (right, left)
             stack = []
             while root or stack:
                 while root:
@@ -498,20 +550,20 @@ class SortableArray:
 import sys
 
 def op(first, second):
-    a, b = (first >> 30, first & 1073741823)
-    c, d = (second >> 30, second & 1073741823)
+    (a, b) = (first >> 30, first & 1073741823)
+    (c, d) = (second >> 30, second & 1073741823)
     return a * c % 998244353 << 30 | (b * c + d) % 998244353
 read = sys.stdin.buffer.readline
-n, q = map(int, read().split())
+(n, q) = map(int, read().split())
 items = []
 for _ in range(n):
-    key, a, b = map(int, read().split())
+    (key, a, b) = map(int, read().split())
     items.append((key, a << 30 | b))
 data = SortableArray(op, 1 << 30, items)
 answers = []
 for _ in range(q):
     query = list(map(int, read().split()))
-    kind, left, right = query[:3]
+    (kind, left, right) = query[:3]
     if kind == 0:
         data.set(left, right, query[3] << 30 | query[4])
     elif kind == 1:

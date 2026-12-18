@@ -1,10 +1,10 @@
-# 木の重心分解と距離query
+# 木の重心分解と距離範囲和
 
 ## 主な機能
 
-- `tree_centroid(tree)` — 木全体の重心を求めるfunction。重心の頂点番号を並べたlistを返す。
-- `CentroidDecomposition(tree)` — 高さ$O(\log N)$の重心分解木を構築するclass。`parent`・`depth`・`children`・`ancestors(v)`から分解結果を読む。
-- `CentroidDistanceFenwick(tree, values)` — 点更新と距離区間和を処理するclass。内部に重心分解を持ち、指定頂点からの距離が半開区間$[l,r)$に入る頂点の値を合計する。
+- `tree_centroid(tree)` — 木全体の重心の頂点番号をリストで返す。
+- `CentroidDecomposition(tree)` — 重心分解木を作り、親や祖先を調べる。
+- `CentroidDistanceFenwick(tree, values)` — 頂点の値を更新し、指定した距離範囲の頂点の値を合計する。
 
 ## 重心分解木の使い方
 

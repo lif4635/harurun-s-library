@@ -4,18 +4,70 @@ class FastSet:
     def __init__(self, size, values=()):
         if size < 0:
             raise ValueError('size must be nonnegative')
+        full = isinstance(values, range) and values == range(size)
         level = []
         length = size
         while True:
-            level.append([0] * (length + 63 >> 6))
+            words = [(1 << 64) - 1 if full else 0] * (length + 63 >> 6)
+            if full and length & 63:
+                words[-1] = (1 << (length & 63)) - 1
+            level.append(words)
             if length <= 64:
                 break
             length = length + 63 >> 6
         self.n = size
         self.level = level
-        self.size = 0
+        self.size = size if full else 0
+        if full:
+            return
+        leaf = level[0]
+        if type(values) not in (list, tuple, range) or len(values) <= len(leaf):
+            for value in values:
+                self.add(value)
+            return
         for value in values:
-            self.add(value)
+            if not 0 <= value < size:
+                raise IndexError('value is out of range')
+            leaf[value >> 6] |= 1 << (value & 63)
+        self.size = sum((word.bit_count() for word in leaf))
+        self._build()
+
+    @classmethod
+    def from_bits(cls, bits):
+        if isinstance(bits, bytes):
+            (zero, one) = (48, 49)
+        elif isinstance(bits, str):
+            (zero, one) = ('0', '1')
+        else:
+            raise TypeError('bits must be str or bytes')
+        count = bits.count(one)
+        if count + bits.count(zero) != len(bits):
+            raise ValueError('expected only 0 and 1')
+        if count == len(bits):
+            return cls(count, range(count))
+        result = cls(len(bits))
+        if not count:
+            return result
+        if count * 64 <= len(bits):
+            i = bits.find(one)
+            while i >= 0:
+                result.add(i)
+                i = bits.find(one, i + 1)
+            return result
+        leaf = result.level[0]
+        for i in range(0, len(bits), 64):
+            leaf[i >> 6] = int(bits[i:i + 64][::-1], 2)
+        result.size = count
+        result._build()
+        return result
+
+    def _build(self):
+        child = self.level[0]
+        for parent in self.level[1:]:
+            for (i, word) in enumerate(child):
+                if word:
+                    parent[i >> 6] |= 1 << (i & 63)
+            child = parent
 
     def add(self, value):
         if not 0 <= value < self.n:
@@ -151,7 +203,7 @@ def solve():
     read = sys.stdin.buffer.readline
     (n, q) = map(int, read().split())
     initial = read().strip()
-    tree = FastSet(n, (i for (i, value) in enumerate(initial) if value == 49))
+    tree = FastSet.from_bits(initial)
     answer = []
     for _ in range(q):
         (t, k) = map(int, read().split())
