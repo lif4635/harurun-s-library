@@ -4,6 +4,8 @@ import re
 import subprocess
 import sys
 
+import pytest
+
 from library_codex.ordered_set.RangeSet import RangeSet
 
 
@@ -45,6 +47,79 @@ def test_bulk_huge_endpoints_and_single_pass():
     assert ranges.add(-1, 0) == 1
     assert ranges.intervals() == [(-bound, bound)]
     assert ranges.discard(-bound, bound) == 2 * bound
+
+
+def test_count_and_kth_across_huge_gaps():
+    bound = 10**50
+    ranges = RangeSet([(bound, 2 * bound), (-bound, 0), (-1, 0)])
+    for _ in range(2):
+        assert ranges.count(left=-1, right=bound + 1) == 2
+        assert ranges.count(0, bound) == ranges.count(0, 0) == ranges.count(3, -1) == 0
+        assert ranges.count(-2 * bound, 3 * bound) == 2 * bound
+        assert ranges.kth(index=0) == -bound
+        assert ranges.kth(bound - 1) == -1
+        assert ranges.kth(bound) == bound
+        assert ranges.kth(2 * bound - 1) == 2 * bound - 1
+        for i in (-1, 2 * bound, 3 * bound):
+            with pytest.raises(IndexError):
+                ranges.kth(i)
+        assert ranges.add(0, bound) == bound
+        assert ranges.kth(bound) == 0
+        ranges.compact()
+        assert ranges.count(-bound, 2 * bound) == 3 * bound
+        assert ranges.discard(0, bound) == bound
+    ranges.discard(-bound, 2 * bound)
+    assert ranges.count(-bound, 2 * bound) == 0
+    with pytest.raises(IndexError):
+        ranges.kth(0)
+    ranges.add(-bound, 1 - bound)
+    assert ranges.kth(0) == -bound
+    assert ranges.count(-bound, 1 - bound) == 1
+
+
+def test_short_counts_do_not_build_index_and_wide_counts_share_it():
+    spans = [(-6, -3), (0, 4), (8, 10), (11, 13)]
+    ranges = RangeSet(spans)
+    for left in range(-8, 16):
+        for right in range(left, 16):
+            touched = [min(right, b) - max(left, a) for a, b in spans if max(left, a) < min(right, b)]
+            if len(touched) <= 2:
+                assert ranges.count(left, right) == sum(touched)
+    assert not hasattr(ranges.starts, "sums")
+    assert ranges.discard(1, 3) == 2
+    assert ranges.count(-4, 10) == 5
+    tree = ranges.starts
+    assert tree.sums[tree.root] == ranges.covered_length
+    assert ranges.kth(4) == 3
+    assert ranges.starts is tree
+    assert ranges.add(-2, 11) == 9
+    assert ranges.count(-3, 13) == 15
+    assert ranges.kth(3) == -2
+
+
+def test_count_and_kth_against_integer_set():
+    rng = random.Random(851041)
+    spans = [(x, x + rng.randrange(1, 6)) for x in range(-96, 96, 6)]
+    ranges = RangeSet(spans)
+    present = {x for l, r in spans for x in range(l, r)}
+    for step in range(1000):
+        left = rng.randrange(-100, 101)
+        right = left + rng.randrange(1, 16)
+        if rng.randrange(2):
+            ranges.add(left, right)
+            present.update(range(left, right))
+        else:
+            ranges.discard(left, right)
+            present.difference_update(range(left, right))
+        if step % 17 == 0:
+            ranges.compact()
+        ordered = sorted(present)
+        assert [ranges.kth(i) for i in range(len(ordered))] == ordered
+        a, b = sorted(rng.sample(range(-120, 121), 2))
+        expected = sum(a <= x < b for x in present)
+        for _ in range(2):
+            assert ranges.count(a, b) == expected
+        assert ranges.covered_length == len(ordered)
 
 
 def test_bulk_and_followup_updates_against_integer_set():
@@ -248,3 +323,5 @@ def test_article_examples_and_standalone(tmp_path):
     assert ranges.add(-3, 2) == 5
     assert ranges.discard(-1, 1) == 2
     assert ranges.intervals() == [(-3, -1), (1, 2)]
+    assert ranges.count(-2, 2) == 2
+    assert ranges.kth(2) == 1

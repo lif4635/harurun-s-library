@@ -9,6 +9,14 @@
 
 ## 分野別の比較
 
+### 整数集合の区間内の個数と順位
+
+2026-12-19、[qandori の索引](https://qandori.github.io/cp-library/) と [998800b の仕様](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/docs/interval_set.md)、[実装](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/data_structure/interval_set.hpp)、[内部木](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/components/interval_tree.hpp)、[CC0-1.0](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/LICENSE) を確認。古い手元の ceec97a では区間を走査するが、この版は高さで平衡を保つ木に部分木の被覆長を持つ。`count(l,r)` は半開区間内の整数の個数で空区間は 0、計算量は O(log I)。区間更新は O(log I + K)。I は区間数、K は触れる区間数。
+
+- 同じ考え方を既存の [RangeSet](articles/ordered_set/RangeSet.md) に適用。左端をキーとする Treap の配列に集計を加える。通常の TreapSet は変更しない。更新は従来と同じ期待 O((K+1) log(I+2)) で、逆向きの区間も空扱い。
+- 旧 `library` に同名の区間集合はなく、整数の選択は TreapSet と同じ `kth(index)` にした。参照版の公開操作にはこの順位検索は見当たらず、左部分木の個数と現在の区間幅から選択する。区間の本数は従来どおり `len`、整数の総数は `covered_length`。
+- 常時集計は更新が遅くなるため不採用。3 本以上に交わる `count` か有効な `kth` の初回に O(I) で作り、以降は期待 O(log(I+2))。[PyPy での比較](RANGE_COUNT_BENCHMARK.md)。次は別分野の文字列検索で、既存の接尾辞配列を使った出現位置の範囲検索と qandori の対応操作を照合する。未調査のため追加するかは未定。
+
 ### 値を入れ替えながら上位・下位の和を取る
 
 2026-12-18に [qandori の索引](https://qandori.github.io/cp-library/) と [998800b のソースとライセンス（CC0-1.0）](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/LICENSE) を確認した。[PyPy の比較とメモリの注意点](TOPK_BOUNDARY_BENCHMARK.md)
@@ -118,7 +126,7 @@ exp・冪の平方分割は次数の3乗に依存する。圧縮後の有効次�
 
 ## 前からの残件
 
-- 2026-12-17にRangeSetの更新と明示的なcompactを検証。PyPyの混合更新は3.14→1.95秒。直後の再分割は回収すると約16%遅く自動化しない。[更新の測定](RANGE_SET_BENCHMARK.md)・[未整列区間からの一括構築](INTERVAL_BUILD_BENCHMARK.md)。区間内の個数を対数時間で返すには部分木の被覆長が必要で、通常のTreapSetには未導入。
+- 2026-12-17にRangeSetの更新と明示的なcompactを検証。PyPyの混合更新は3.14→1.95秒。直後の再分割は回収すると約16%遅く自動化しない。[更新の測定](RANGE_SET_BENCHMARK.md)・[未整列区間からの一括構築](INTERVAL_BUILD_BENCHMARK.md)。区間内の個数は上記のとおり 12 月 19 日に RangeSet で対応した。
 
 - 2026-12-16にTreapSetの配列縮小を明示的なcompact()として追加し、IntervalMapの既存の自動回収を再挿入から詰め直しに変更した。PyPy計100試行で、回収の起きる1区間削除は28.86→9.42ミリ秒、一括削除は58.31→44.90ミリ秒。即座に元の個数まで戻す場合は空き枠再利用より約43%遅く、配列縮小後もRSSが減らない場合があるため、TreapSetのdiscard自体には自動回収を入れない。PyPy関連51件とOrdered Set公式37ケースが成功し、遅い3ケース各5回を再測定した。[比較記録](TREAP_COMPACT_BENCHMARK.md)に条件と不利な入力を記載。次の候補はRangeSetの大量結合後に明示的な縮小を提供する価値の検証、TopKSumの個数辞書の割当調査、残る旧記事。Codon表記差は保留。
 

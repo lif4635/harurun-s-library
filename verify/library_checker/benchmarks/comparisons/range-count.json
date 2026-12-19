@@ -1,0 +1,1123 @@
+{
+  "baseline": "7e07b3181e2bde26d9562c8c85b9f29c25703fba",
+  "revision": "working",
+  "command": [
+    "/home/harurun/.pyenv/versions/pypy3.10-7.3.16/bin/pypy3",
+    "library_codex/benchmarks/compare_range_count.py",
+    "--repeat",
+    "5",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/range-count.json"
+  ],
+  "seed": 121927,
+  "python": "3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "scriptSha256": "9af2c6c66d5d240554c3e756457eda50dacf6f71ef159afd42be976e5f4fd007",
+  "sources": {
+    "before": {
+      "TreapSet": "\"\"\"順序・k番目・前後要素を対数時間で扱う乱択平衡二分探索木。\"\"\"\n\nfrom operator import add\n\nclass TreapSet:\n    __slots__ = (\n        \"root\", \"key\", \"priority\", \"left\", \"right\", \"parent\", \"size\", \"state\", \"_free\"\n    )\n\n    def __init__(self, values=()):\n        self.root = -1\n        self.key = []\n        self.priority = []\n        self.left = []\n        self.right = []\n        self.parent = []\n        self.size = []\n        self.state = 0x9E3779B97F4A7C15\n        self._free = -1\n        tail = -1\n        descending = None\n        it = iter(values)\n        for value in it:\n            if tail < 0:\n                self.root = tail = self._new(value)\n                continue\n            previous = self.key[tail]\n            if previous == value:\n                continue\n            if descending is None:\n                descending = value < previous\n                outer, inner = (self.left, self.right) if descending else (self.right, self.left)\n            elif (value < previous) != descending:\n                self._update_up(tail)\n                self.add(value)\n                for key in it:\n                    self.add(key)\n                return\n            node = self._new(value)\n            child = -1\n            while tail >= 0 and self.priority[node] < self.priority[tail]:\n                self._update(tail)\n                child = tail\n                tail = self.parent[tail]\n            if child >= 0:\n                inner[node] = child\n                self.parent[child] = node\n            if tail < 0:\n                self.root = node\n            else:\n                outer[tail] = node\n                self.parent[node] = tail\n            tail = node\n        if tail >= 0:\n            self._update_up(tail)\n\n    def _random(self):\n        value = self.state\n        value ^= value << 7 & ((1 << 64) - 1)\n        value ^= value >> 9\n        self.state = value\n        return value\n\n    def _new(self, key):\n        node = self._free\n        if node >= 0:\n            self._free = self.parent[node]\n            self.key[node] = key\n            self.priority[node] = self._random()\n            self.parent[node] = -1\n            self.size[node] = 1\n            return node\n        node = len(self.key)\n        self.key.append(key)\n        self.priority.append(self._random())\n        self.left.append(-1)\n        self.right.append(-1)\n        self.parent.append(-1)\n        self.size.append(1)\n        return node\n\n    def _update(self, node):\n        left = self.left[node]\n        right = self.right[node]\n        self.size[node] = 1 + (\n            self.size[left] if left >= 0 else 0\n        ) + (self.size[right] if right >= 0 else 0)\n\n    def _update_up(self, node):\n        while node >= 0:\n            self._update(node)\n            node = self.parent[node]\n\n    def _rotate(self, node):\n        parent = self.parent[node]\n        grandparent = self.parent[parent]\n        if self.left[parent] == node:\n            middle = self.right[node]\n            self.right[node] = parent\n            self.left[parent] = middle\n        else:\n            middle = self.left[node]\n            self.left[node] = parent\n            self.right[parent] = middle\n        if middle >= 0:\n            self.parent[middle] = parent\n        self.parent[parent] = node\n        self.parent[node] = grandparent\n        if grandparent < 0:\n            self.root = node\n        elif self.left[grandparent] == parent:\n            self.left[grandparent] = node\n        else:\n            self.right[grandparent] = node\n        self._update(parent)\n        self._update(node)\n\n    def _find(self, key):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if key == current:\n                return node\n            node = self.left[node] if key < current else self.right[node]\n        return -1\n\n    def add(self, key):\n        if self.root < 0:\n            self.root = self._new(key)\n            return True\n        node = self.root\n        while True:\n            current = self.key[node]\n            if key == current:\n                return False\n            if key < current:\n                child = self.left[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.left[node] = child\n                    self.parent[child] = node\n                    break\n            else:\n                child = self.right[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.right[node] = child\n                    self.parent[child] = node\n                    break\n            node = child\n        self._update_up(node)\n        while self.parent[child] >= 0 and self.priority[child] < self.priority[self.parent[child]]:\n            self._rotate(child)\n        self._update_up(self.parent[child])\n        return True\n\n    insert = add\n\n    def discard(self, key):\n        node = self._find(key)\n        if node < 0:\n            return False\n        while self.left[node] >= 0 and self.right[node] >= 0:\n            left = self.left[node]\n            right = self.right[node]\n            if self.priority[left] < self.priority[right]:\n                self._rotate(left)\n            else:\n                self._rotate(right)\n        parent = self.parent[node]\n        child = self.left[node] if self.left[node] >= 0 else self.right[node]\n        if child >= 0:\n            self.parent[child] = parent\n        if parent < 0:\n            self.root = child\n        elif self.left[parent] == node:\n            self.left[parent] = child\n        else:\n            self.right[parent] = child\n        self._update_up(parent)\n        self.left[node] = self.right[node] = -1\n        self.key[node] = 0\n        self.size[node] = 0\n        self.parent[node] = self._free\n        self._free = node\n        return True\n\n    erase = discard\n\n    def compact(self):\n        if self._free < 0:\n            return\n        n = len(self)\n        nodes = [self.root] if n else []\n        left = [-1] * n\n        right = [-1] * n\n        parent = [-1] * n\n        for i, node in enumerate(nodes):\n            child = self.left[node]\n            if child >= 0:\n                left[i] = len(nodes)\n                parent[len(nodes)] = i\n                nodes.append(child)\n            child = self.right[node]\n            if child >= 0:\n                right[i] = len(nodes)\n                parent[len(nodes)] = i\n                nodes.append(child)\n        key = [self.key[node] for node in nodes]\n        priority = [self.priority[node] for node in nodes]\n        size = [self.size[node] for node in nodes]\n        self.key, self.priority, self.size = key, priority, size\n        self.left, self.right, self.parent = left, right, parent\n        self.root = 0 if n else -1\n        self._free = -1\n\n    def bisect_left(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] < key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n\n    lower_bound = bisect_left\n\n    def bisect_right(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] <= key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n\n    upper_bound = bisect_right\n\n    def kth(self, index):\n        if index < 0 or index >= len(self):\n            raise IndexError(\"kth index out of range\")\n        node = self.root\n        while True:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if index < left_size:\n                node = left\n            elif index == left_size:\n                return self.key[node]\n            else:\n                index -= left_size + 1\n                node = self.right[node]\n\n    def ge(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current < key:\n                node = self.right[node]\n            else:\n                default = current\n                node = self.left[node]\n        return default\n\n    def gt(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current <= key:\n                node = self.right[node]\n            else:\n                default = current\n                node = self.left[node]\n        return default\n\n    def le(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current <= key:\n                default = current\n                node = self.right[node]\n            else:\n                node = self.left[node]\n        return default\n\n    def lt(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current < key:\n                default = current\n                node = self.right[node]\n            else:\n                node = self.left[node]\n        return default\n\n    def min(self):\n        return self.kth(0)\n\n    def max(self):\n        return self.kth(len(self) - 1)\n\n    def __contains__(self, key):\n        return self._find(key) >= 0\n\n    def __len__(self):\n        root = self.root\n        return self.size[root] if root >= 0 else 0\n\n    def __iter__(self):\n        stack = []\n        node = self.root\n        while stack or node >= 0:\n            while node >= 0:\n                stack.append(node)\n                node = self.left[node]\n            node = stack.pop()\n            yield self.key[node]\n            node = self.right[node]\n\n    def tolist(self):\n        \"\"\"保持するkeyを昇順listで返す。O(N)。\"\"\"\n        return list(self)\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"TreapSet(%r)\" % self.tolist()\n",
+      "RangeSet": "\"\"\"整数集合を互いに交わらない半開区間 $[left, right)$ で保持する。\"\"\"\n\nfrom library_codex.ordered_set.TreapSet import TreapSet\n\nclass RangeSet:\n    \"\"\"A set of integers stored as disjoint half-open intervals.\"\"\"\n    __slots__ = (\"starts\", \"ends\", \"covered_length\")\n\n    def __init__(self, intervals=()):\n        self.ends = {}\n        self.covered_length = 0\n        pairs = []\n        left = right = None\n        ordered = True\n        for l, r in intervals:\n            if l >= r:\n                continue\n            if right is None:\n                left, right = l, r\n            elif l > right or r < left:\n                if r < left:\n                    ordered = False\n                pairs.append((left, right))\n                left, right = l, r\n            else:\n                if l < left:\n                    left = l\n                    ordered = False\n                if r > right:\n                    right = r\n        if right is None:\n            self.starts = TreapSet()\n            return\n        pairs.append((left, right))\n        if not ordered:\n            pairs.sort(key=lambda p: p[0])\n        left, right = pairs[0]\n        total = 0\n        for l, r in pairs:\n            if l > right:\n                self.ends[left] = right\n                total += right - left\n                left, right = l, r\n            elif r > right:\n                right = r\n        self.ends[left] = right\n        self.covered_length = total + right - left\n        self.starts = TreapSet(self.ends)\n\n    def add(self, left, right):\n        \"\"\"Add every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        start = starts.le(left)\n        if start is not None and ends[start] >= left:\n            if ends[start] >= right:\n                return 0\n            left = start\n            covered = ends[start] - start\n        else:\n            covered = 0\n        start = starts.gt(left)\n        if covered and start is not None and ends[start] < right:\n            starts.discard(left)\n            del ends[left]\n        while start is not None and start <= right:\n            end = ends.pop(start)\n            covered += end - start\n            starts.discard(start)\n            if end >= right:\n                right = end\n                break\n            start = starts.ge(left)\n        if left not in ends:\n            starts.add(left)\n        ends[left] = right\n        added = right - left - covered\n        self.covered_length += added\n        return added\n\n    def discard(self, left, right):\n        \"\"\"Remove every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        removed = 0\n        start = starts.le(left)\n        if start is not None and start < left and ends[start] > left:\n            end = ends[start]\n            ends[start] = left\n            if end >= right:\n                if end > right:\n                    starts.add(right)\n                    ends[right] = end\n                self.covered_length -= right - left\n                return right - left\n            removed = end - left\n        if start != left:\n            start = starts.ge(left)\n        while start is not None and start < right:\n            end = ends.pop(start)\n            starts.discard(start)\n            if end > right:\n                starts.add(right)\n                ends[right] = end\n                removed += right - start\n                break\n            removed += end - start\n            start = starts.ge(left)\n        self.covered_length -= removed\n        return removed\n\n    erase = discard\n\n    def compact(self):\n        self.starts.compact()\n        self.ends = {start: self.ends[start] for start in self.starts}\n\n    def contains(self, value):\n        \"\"\"Return whether value belongs to one of the stored intervals.\"\"\"\n        start = self.starts.le(value)\n        return start is not None and value < self.ends[start]\n\n    def covers(self, left, right):\n        if left >= right:\n            return True\n        start = self.starts.le(left)\n        return start is not None and self.ends[start] >= right\n\n    def intersects(self, left, right):\n        if left >= right:\n            return False\n        start = self.starts.lt(right)\n        return start is not None and self.ends[start] > left\n\n    def next(self, value):\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return value\n        return self.starts.gt(value)\n\n    def prev(self, value):\n        start = self.starts.le(value)\n        if start is not None:\n            return min(value, self.ends[start] - 1)\n        return None\n\n    def mex(self, value=0):\n        \"\"\"Return the smallest integer at least value that is not stored.\"\"\"\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return self.ends[start]\n        return value\n\n    def intervals(self):\n        \"\"\"Return disjoint half-open intervals [left, right) by left endpoint.\"\"\"\n        return [(start, self.ends[start]) for start in self.starts]\n\n    def __len__(self):\n        \"\"\"Return the number of disjoint intervals, not covered integers.\"\"\"\n        return len(self.starts)\n\n    def __str__(self):\n        return str(self.intervals())\n\n    def __repr__(self):\n        return \"RangeSet(%r)\" % self.intervals()\n"
+    },
+    "after": {
+      "TreapSet": "\"\"\"順序・k番目・前後要素を対数時間で扱う乱択平衡二分探索木。\"\"\"\n\nfrom operator import add\n\nclass TreapSet:\n    __slots__ = (\n        \"root\", \"key\", \"priority\", \"left\", \"right\", \"parent\", \"size\", \"state\", \"_free\"\n    )\n\n    def __init__(self, values=()):\n        self.root = -1\n        self.key = []\n        self.priority = []\n        self.left = []\n        self.right = []\n        self.parent = []\n        self.size = []\n        self.state = 0x9E3779B97F4A7C15\n        self._free = -1\n        tail = -1\n        descending = None\n        it = iter(values)\n        for value in it:\n            if tail < 0:\n                self.root = tail = self._new(value)\n                continue\n            previous = self.key[tail]\n            if previous == value:\n                continue\n            if descending is None:\n                descending = value < previous\n                outer, inner = (self.left, self.right) if descending else (self.right, self.left)\n            elif (value < previous) != descending:\n                self._update_up(tail)\n                self.add(value)\n                for key in it:\n                    self.add(key)\n                return\n            node = self._new(value)\n            child = -1\n            while tail >= 0 and self.priority[node] < self.priority[tail]:\n                self._update(tail)\n                child = tail\n                tail = self.parent[tail]\n            if child >= 0:\n                inner[node] = child\n                self.parent[child] = node\n            if tail < 0:\n                self.root = node\n            else:\n                outer[tail] = node\n                self.parent[node] = tail\n            tail = node\n        if tail >= 0:\n            self._update_up(tail)\n\n    def _random(self):\n        value = self.state\n        value ^= value << 7 & ((1 << 64) - 1)\n        value ^= value >> 9\n        self.state = value\n        return value\n\n    def _new(self, key):\n        node = self._free\n        if node >= 0:\n            self._free = self.parent[node]\n            self.key[node] = key\n            self.priority[node] = self._random()\n            self.parent[node] = -1\n            self.size[node] = 1\n            return node\n        node = len(self.key)\n        self.key.append(key)\n        self.priority.append(self._random())\n        self.left.append(-1)\n        self.right.append(-1)\n        self.parent.append(-1)\n        self.size.append(1)\n        return node\n\n    def _update(self, node):\n        left = self.left[node]\n        right = self.right[node]\n        self.size[node] = 1 + (\n            self.size[left] if left >= 0 else 0\n        ) + (self.size[right] if right >= 0 else 0)\n\n    def _update_up(self, node):\n        while node >= 0:\n            self._update(node)\n            node = self.parent[node]\n\n    def _rotate(self, node):\n        parent = self.parent[node]\n        grandparent = self.parent[parent]\n        if self.left[parent] == node:\n            middle = self.right[node]\n            self.right[node] = parent\n            self.left[parent] = middle\n        else:\n            middle = self.left[node]\n            self.left[node] = parent\n            self.right[parent] = middle\n        if middle >= 0:\n            self.parent[middle] = parent\n        self.parent[parent] = node\n        self.parent[node] = grandparent\n        if grandparent < 0:\n            self.root = node\n        elif self.left[grandparent] == parent:\n            self.left[grandparent] = node\n        else:\n            self.right[grandparent] = node\n        self._update(parent)\n        self._update(node)\n\n    def _find(self, key):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if key == current:\n                return node\n            node = self.left[node] if key < current else self.right[node]\n        return -1\n\n    def add(self, key):\n        if self.root < 0:\n            self.root = self._new(key)\n            return True\n        node = self.root\n        while True:\n            current = self.key[node]\n            if key == current:\n                return False\n            if key < current:\n                child = self.left[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.left[node] = child\n                    self.parent[child] = node\n                    break\n            else:\n                child = self.right[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.right[node] = child\n                    self.parent[child] = node\n                    break\n            node = child\n        self._update_up(node)\n        while self.parent[child] >= 0 and self.priority[child] < self.priority[self.parent[child]]:\n            self._rotate(child)\n        self._update_up(self.parent[child])\n        return True\n\n    insert = add\n\n    def discard(self, key):\n        node = self._find(key)\n        if node < 0:\n            return False\n        while self.left[node] >= 0 and self.right[node] >= 0:\n            left = self.left[node]\n            right = self.right[node]\n            if self.priority[left] < self.priority[right]:\n                self._rotate(left)\n            else:\n                self._rotate(right)\n        parent = self.parent[node]\n        child = self.left[node] if self.left[node] >= 0 else self.right[node]\n        if child >= 0:\n            self.parent[child] = parent\n        if parent < 0:\n            self.root = child\n        elif self.left[parent] == node:\n            self.left[parent] = child\n        else:\n            self.right[parent] = child\n        self._update_up(parent)\n        self.left[node] = self.right[node] = -1\n        self.key[node] = 0\n        self.size[node] = 0\n        self.parent[node] = self._free\n        self._free = node\n        return True\n\n    erase = discard\n\n    def compact(self):\n        if self._free < 0:\n            return\n        n = len(self)\n        nodes = [self.root] if n else []\n        left = [-1] * n\n        right = [-1] * n\n        parent = [-1] * n\n        for i, node in enumerate(nodes):\n            child = self.left[node]\n            if child >= 0:\n                left[i] = len(nodes)\n                parent[len(nodes)] = i\n                nodes.append(child)\n            child = self.right[node]\n            if child >= 0:\n                right[i] = len(nodes)\n                parent[len(nodes)] = i\n                nodes.append(child)\n        key = [self.key[node] for node in nodes]\n        priority = [self.priority[node] for node in nodes]\n        size = [self.size[node] for node in nodes]\n        self.key, self.priority, self.size = key, priority, size\n        self.left, self.right, self.parent = left, right, parent\n        self.root = 0 if n else -1\n        self._free = -1\n\n    def bisect_left(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] < key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n\n    lower_bound = bisect_left\n\n    def bisect_right(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] <= key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n\n    upper_bound = bisect_right\n\n    def kth(self, index):\n        if index < 0 or index >= len(self):\n            raise IndexError(\"kth index out of range\")\n        node = self.root\n        while True:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if index < left_size:\n                node = left\n            elif index == left_size:\n                return self.key[node]\n            else:\n                index -= left_size + 1\n                node = self.right[node]\n\n    def ge(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current < key:\n                node = self.right[node]\n            else:\n                default = current\n                node = self.left[node]\n        return default\n\n    def gt(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current <= key:\n                node = self.right[node]\n            else:\n                default = current\n                node = self.left[node]\n        return default\n\n    def le(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current <= key:\n                default = current\n                node = self.right[node]\n            else:\n                node = self.left[node]\n        return default\n\n    def lt(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current < key:\n                default = current\n                node = self.right[node]\n            else:\n                node = self.left[node]\n        return default\n\n    def min(self):\n        return self.kth(0)\n\n    def max(self):\n        return self.kth(len(self) - 1)\n\n    def __contains__(self, key):\n        return self._find(key) >= 0\n\n    def __len__(self):\n        root = self.root\n        return self.size[root] if root >= 0 else 0\n\n    def __iter__(self):\n        stack = []\n        node = self.root\n        while stack or node >= 0:\n            while node >= 0:\n                stack.append(node)\n                node = self.left[node]\n            node = stack.pop()\n            yield self.key[node]\n            node = self.right[node]\n\n    def tolist(self):\n        \"\"\"保持するkeyを昇順listで返す。O(N)。\"\"\"\n        return list(self)\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"TreapSet(%r)\" % self.tolist()\n",
+      "RangeSet": "\"\"\"整数集合を互いに交わらない半開区間 $[left, right)$ で保持する。\"\"\"\n\nfrom library_codex.ordered_set.TreapSet import TreapSet\n\n\nclass _RangeStarts(TreapSet):\n    __slots__ = (\"ends\", \"sums\")\n\n    def __init__(self, starts, ends):\n        self.ends = ends\n        self.sums = []\n        super().__init__(starts)\n\n    def _new(self, key):\n        node = super()._new(key)\n        if node == len(self.sums):\n            self.sums.append(0)\n        self.sums[node] = self.ends[key] - key\n        return node\n\n    def _update(self, node):\n        left = self.left[node]\n        right = self.right[node]\n        key = self.key[node]\n        total = self.ends[key] - key\n        size = 1\n        if left >= 0:\n            total += self.sums[left]\n            size += self.size[left]\n        if right >= 0:\n            total += self.sums[right]\n            size += self.size[right]\n        self.sums[node] = total\n        self.size[node] = size\n\n    def _prefix(self, value):\n        node = self.root\n        total = 0\n        while node >= 0:\n            start = self.key[node]\n            if value <= start:\n                node = self.left[node]\n            else:\n                right = self.right[node]\n                end = self.ends[start]\n                total += self.sums[node]\n                if right >= 0:\n                    total -= self.sums[right]\n                if value <= end:\n                    return total - (end - value)\n                node = right\n        return total\n\n\nclass RangeSet:\n    \"\"\"A set of integers stored as disjoint half-open intervals.\"\"\"\n    __slots__ = (\"starts\", \"ends\", \"covered_length\")\n\n    def __init__(self, intervals=()):\n        self.ends = {}\n        self.covered_length = 0\n        pairs = []\n        left = right = None\n        ordered = True\n        for l, r in intervals:\n            if l >= r:\n                continue\n            if right is None:\n                left, right = l, r\n            elif l > right or r < left:\n                if r < left:\n                    ordered = False\n                pairs.append((left, right))\n                left, right = l, r\n            else:\n                if l < left:\n                    left = l\n                    ordered = False\n                if r > right:\n                    right = r\n        if right is None:\n            self.starts = TreapSet()\n            return\n        pairs.append((left, right))\n        if not ordered:\n            pairs.sort(key=lambda p: p[0])\n        left, right = pairs[0]\n        total = 0\n        for l, r in pairs:\n            if l > right:\n                self.ends[left] = right\n                total += right - left\n                left, right = l, r\n            elif r > right:\n                right = r\n        self.ends[left] = right\n        self.covered_length = total + right - left\n        self.starts = TreapSet(self.ends)\n\n    def _index(self):\n        if not isinstance(self.starts, _RangeStarts):\n            self.starts = _RangeStarts(self.starts, self.ends)\n        return self.starts\n\n    def _put(self, start, end):\n        old = self.ends.get(start)\n        self.ends[start] = end\n        tree = self.starts\n        if old is None:\n            tree.add(start)\n        elif isinstance(tree, _RangeStarts):\n            delta = end - old\n            node = tree._find(start)\n            while node >= 0:\n                tree.sums[node] += delta\n                node = tree.parent[node]\n\n    def add(self, left, right):\n        \"\"\"Add every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        start = starts.le(left)\n        if start is not None and ends[start] >= left:\n            if ends[start] >= right:\n                return 0\n            left = start\n            covered = ends[start] - start\n        else:\n            covered = 0\n        start = starts.gt(left)\n        if covered and start is not None and ends[start] < right:\n            starts.discard(left)\n            del ends[left]\n        while start is not None and start <= right:\n            starts.discard(start)\n            end = ends.pop(start)\n            covered += end - start\n            if end >= right:\n                right = end\n                break\n            start = starts.ge(left)\n        self._put(left, right)\n        added = right - left - covered\n        self.covered_length += added\n        return added\n\n    def discard(self, left, right):\n        \"\"\"Remove every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        removed = 0\n        start = starts.le(left)\n        if start is not None and start < left and ends[start] > left:\n            end = ends[start]\n            self._put(start, left)\n            if end >= right:\n                if end > right:\n                    self._put(right, end)\n                self.covered_length -= right - left\n                return right - left\n            removed = end - left\n        if start != left:\n            start = starts.ge(left)\n        while start is not None and start < right:\n            starts.discard(start)\n            end = ends.pop(start)\n            if end > right:\n                self._put(right, end)\n                removed += right - start\n                break\n            removed += end - start\n            start = starts.ge(left)\n        self.covered_length -= removed\n        return removed\n\n    erase = discard\n\n    def compact(self):\n        self.ends = {start: self.ends[start] for start in self.starts}\n        if isinstance(self.starts, _RangeStarts):\n            self.starts = _RangeStarts(self.ends, self.ends)\n        else:\n            self.starts.compact()\n\n    def count(self, left, right):\n        if left >= right or not self.ends:\n            return 0\n        tree = self._index()\n        return tree._prefix(right) - tree._prefix(left)\n\n    def kth(self, index):\n        if index < 0 or index >= self.covered_length:\n            raise IndexError(\"kth index out of range\")\n        tree = self._index()\n        node = tree.root\n        while True:\n            left = tree.left[node]\n            if left >= 0:\n                if index < tree.sums[left]:\n                    node = left\n                    continue\n                index -= tree.sums[left]\n            start = tree.key[node]\n            width = self.ends[start] - start\n            if index < width:\n                return start + index\n            index -= width\n            node = tree.right[node]\n\n    def contains(self, value):\n        \"\"\"Return whether value belongs to one of the stored intervals.\"\"\"\n        start = self.starts.le(value)\n        return start is not None and value < self.ends[start]\n\n    def covers(self, left, right):\n        if left >= right:\n            return True\n        start = self.starts.le(left)\n        return start is not None and self.ends[start] >= right\n\n    def intersects(self, left, right):\n        if left >= right:\n            return False\n        start = self.starts.lt(right)\n        return start is not None and self.ends[start] > left\n\n    def next(self, value):\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return value\n        return self.starts.gt(value)\n\n    def prev(self, value):\n        start = self.starts.le(value)\n        if start is not None:\n            return min(value, self.ends[start] - 1)\n        return None\n\n    def mex(self, value=0):\n        \"\"\"Return the smallest integer at least value that is not stored.\"\"\"\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return self.ends[start]\n        return value\n\n    def intervals(self):\n        \"\"\"Return disjoint half-open intervals [left, right) by left endpoint.\"\"\"\n        return [(start, self.ends[start]) for start in self.starts]\n\n    def __len__(self):\n        \"\"\"Return the number of disjoint intervals, not covered integers.\"\"\"\n        return len(self.starts)\n\n    def __str__(self):\n        return str(self.intervals())\n\n    def __repr__(self):\n        return \"RangeSet(%r)\" % self.intervals()\n"
+    }
+  },
+  "sha256": {
+    "before": {
+      "TreapSet": "92d04f248fbc4d3abd895e0b37cfdb5a3b069e97df78d5949e9127470a671fdb",
+      "RangeSet": "5b6c54997ff93536465dbe865124fae182c27a5187c73474d2770daf4946a4ca"
+    },
+    "after": {
+      "TreapSet": "92d04f248fbc4d3abd895e0b37cfdb5a3b069e97df78d5949e9127470a671fdb",
+      "RangeSet": "1964b1741ca2b5d415efdacd1aa36d03e3a137b12eca5061e9e950e411dc2706"
+    }
+  },
+  "cases": {
+    "build": {
+      "n": 131072,
+      "q": 0,
+      "order": [
+        "before",
+        "after",
+        "after",
+        "before",
+        "before",
+        "after",
+        "after",
+        "before",
+        "before",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.10230429300281685,
+            "peakKiB": 128404,
+            "inputSha256": "d9ab52e93c34196d16b7bd5ce2493e029edad9fbaa74e7e789d7e978c30c70cf",
+            "outputSha256": "457a58c29355a3d6e677e1498dfabef543a64d91ae7b7dcdfb7e6534be1509d6"
+          },
+          {
+            "seconds": 0.12887367101211566,
+            "peakKiB": 128456,
+            "inputSha256": "d9ab52e93c34196d16b7bd5ce2493e029edad9fbaa74e7e789d7e978c30c70cf",
+            "outputSha256": "457a58c29355a3d6e677e1498dfabef543a64d91ae7b7dcdfb7e6534be1509d6"
+          },
+          {
+            "seconds": 0.1005208330025198,
+            "peakKiB": 128404,
+            "inputSha256": "d9ab52e93c34196d16b7bd5ce2493e029edad9fbaa74e7e789d7e978c30c70cf",
+            "outputSha256": "457a58c29355a3d6e677e1498dfabef543a64d91ae7b7dcdfb7e6534be1509d6"
+          },
+          {
+            "seconds": 0.11972000400419347,
+            "peakKiB": 128456,
+            "inputSha256": "d9ab52e93c34196d16b7bd5ce2493e029edad9fbaa74e7e789d7e978c30c70cf",
+            "outputSha256": "457a58c29355a3d6e677e1498dfabef543a64d91ae7b7dcdfb7e6534be1509d6"
+          },
+          {
+            "seconds": 0.10639004899712745,
+            "peakKiB": 128504,
+            "inputSha256": "d9ab52e93c34196d16b7bd5ce2493e029edad9fbaa74e7e789d7e978c30c70cf",
+            "outputSha256": "457a58c29355a3d6e677e1498dfabef543a64d91ae7b7dcdfb7e6534be1509d6"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.10667826600547414,
+            "peakKiB": 128400,
+            "inputSha256": "d9ab52e93c34196d16b7bd5ce2493e029edad9fbaa74e7e789d7e978c30c70cf",
+            "outputSha256": "457a58c29355a3d6e677e1498dfabef543a64d91ae7b7dcdfb7e6534be1509d6"
+          },
+          {
+            "seconds": 0.12154164699313696,
+            "peakKiB": 128520,
+            "inputSha256": "d9ab52e93c34196d16b7bd5ce2493e029edad9fbaa74e7e789d7e978c30c70cf",
+            "outputSha256": "457a58c29355a3d6e677e1498dfabef543a64d91ae7b7dcdfb7e6534be1509d6"
+          },
+          {
+            "seconds": 0.10632128099678084,
+            "peakKiB": 128308,
+            "inputSha256": "d9ab52e93c34196d16b7bd5ce2493e029edad9fbaa74e7e789d7e978c30c70cf",
+            "outputSha256": "457a58c29355a3d6e677e1498dfabef543a64d91ae7b7dcdfb7e6534be1509d6"
+          },
+          {
+            "seconds": 0.0991322769987164,
+            "peakKiB": 128428,
+            "inputSha256": "d9ab52e93c34196d16b7bd5ce2493e029edad9fbaa74e7e789d7e978c30c70cf",
+            "outputSha256": "457a58c29355a3d6e677e1498dfabef543a64d91ae7b7dcdfb7e6534be1509d6"
+          },
+          {
+            "seconds": 0.1045610759902047,
+            "peakKiB": 128424,
+            "inputSha256": "d9ab52e93c34196d16b7bd5ce2493e029edad9fbaa74e7e789d7e978c30c70cf",
+            "outputSha256": "457a58c29355a3d6e677e1498dfabef543a64d91ae7b7dcdfb7e6534be1509d6"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          106.39,
+          128456
+        ],
+        "after": [
+          106.321,
+          128424
+        ]
+      }
+    },
+    "mixed": {
+      "n": 32768,
+      "q": 16384,
+      "order": [
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "before",
+        "after",
+        "before",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.3125654250034131,
+            "peakKiB": 99732,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          },
+          {
+            "seconds": 0.31602165699587204,
+            "peakKiB": 99692,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          },
+          {
+            "seconds": 0.3227334690018324,
+            "peakKiB": 99652,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          },
+          {
+            "seconds": 0.3219443690031767,
+            "peakKiB": 99516,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          },
+          {
+            "seconds": 0.3095401519967709,
+            "peakKiB": 99516,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.3187216539954534,
+            "peakKiB": 99556,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          },
+          {
+            "seconds": 0.31078612500277814,
+            "peakKiB": 99600,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          },
+          {
+            "seconds": 0.3205085249937838,
+            "peakKiB": 99496,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          },
+          {
+            "seconds": 0.3130552640068345,
+            "peakKiB": 99520,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          },
+          {
+            "seconds": 0.31498932901013177,
+            "peakKiB": 99584,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          316.022,
+          99652
+        ],
+        "after": [
+          314.989,
+          99556
+        ]
+      }
+    },
+    "indexed": {
+      "n": 32768,
+      "q": 16384,
+      "order": [
+        "before",
+        "after",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "before",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.33410747500602156,
+            "peakKiB": 99672,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          },
+          {
+            "seconds": 0.3573001059994567,
+            "peakKiB": 99468,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          },
+          {
+            "seconds": 0.3452156489947811,
+            "peakKiB": 99564,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          },
+          {
+            "seconds": 0.3413784279982792,
+            "peakKiB": 99544,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          },
+          {
+            "seconds": 0.3472405709908344,
+            "peakKiB": 99576,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.43068786698859185,
+            "peakKiB": 100464,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          },
+          {
+            "seconds": 0.4323006649938179,
+            "peakKiB": 100988,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          },
+          {
+            "seconds": 0.429422857996542,
+            "peakKiB": 100344,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          },
+          {
+            "seconds": 0.4290498240006855,
+            "peakKiB": 100416,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          },
+          {
+            "seconds": 0.4512236159935128,
+            "peakKiB": 100436,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          345.216,
+          99564
+        ],
+        "after": [
+          430.688,
+          100436
+        ]
+      }
+    },
+    "split": {
+      "n": 1,
+      "q": 65536,
+      "order": [
+        "after",
+        "before",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "after",
+        "before"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.07598545200016815,
+            "peakKiB": 87052,
+            "inputSha256": "3a17a0a8ee19d88a09d64bc495dfe371f7bf152ac95a18c379da24afd9ef5d48",
+            "outputSha256": "e5926f06c12e81cc57d1752ea7fd772fcc638c0b30a8cfaa7511e8652296b092"
+          },
+          {
+            "seconds": 0.07533131001400761,
+            "peakKiB": 87096,
+            "inputSha256": "3a17a0a8ee19d88a09d64bc495dfe371f7bf152ac95a18c379da24afd9ef5d48",
+            "outputSha256": "e5926f06c12e81cc57d1752ea7fd772fcc638c0b30a8cfaa7511e8652296b092"
+          },
+          {
+            "seconds": 0.07285717799095437,
+            "peakKiB": 87012,
+            "inputSha256": "3a17a0a8ee19d88a09d64bc495dfe371f7bf152ac95a18c379da24afd9ef5d48",
+            "outputSha256": "e5926f06c12e81cc57d1752ea7fd772fcc638c0b30a8cfaa7511e8652296b092"
+          },
+          {
+            "seconds": 0.07439658200019039,
+            "peakKiB": 86840,
+            "inputSha256": "3a17a0a8ee19d88a09d64bc495dfe371f7bf152ac95a18c379da24afd9ef5d48",
+            "outputSha256": "e5926f06c12e81cc57d1752ea7fd772fcc638c0b30a8cfaa7511e8652296b092"
+          },
+          {
+            "seconds": 0.0738096709974343,
+            "peakKiB": 86976,
+            "inputSha256": "3a17a0a8ee19d88a09d64bc495dfe371f7bf152ac95a18c379da24afd9ef5d48",
+            "outputSha256": "e5926f06c12e81cc57d1752ea7fd772fcc638c0b30a8cfaa7511e8652296b092"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.10340581800846849,
+            "peakKiB": 87612,
+            "inputSha256": "3a17a0a8ee19d88a09d64bc495dfe371f7bf152ac95a18c379da24afd9ef5d48",
+            "outputSha256": "e5926f06c12e81cc57d1752ea7fd772fcc638c0b30a8cfaa7511e8652296b092"
+          },
+          {
+            "seconds": 0.10017318799509667,
+            "peakKiB": 87740,
+            "inputSha256": "3a17a0a8ee19d88a09d64bc495dfe371f7bf152ac95a18c379da24afd9ef5d48",
+            "outputSha256": "e5926f06c12e81cc57d1752ea7fd772fcc638c0b30a8cfaa7511e8652296b092"
+          },
+          {
+            "seconds": 0.10177887399913743,
+            "peakKiB": 87540,
+            "inputSha256": "3a17a0a8ee19d88a09d64bc495dfe371f7bf152ac95a18c379da24afd9ef5d48",
+            "outputSha256": "e5926f06c12e81cc57d1752ea7fd772fcc638c0b30a8cfaa7511e8652296b092"
+          },
+          {
+            "seconds": 0.09858328998961952,
+            "peakKiB": 87716,
+            "inputSha256": "3a17a0a8ee19d88a09d64bc495dfe371f7bf152ac95a18c379da24afd9ef5d48",
+            "outputSha256": "e5926f06c12e81cc57d1752ea7fd772fcc638c0b30a8cfaa7511e8652296b092"
+          },
+          {
+            "seconds": 0.1024052720022155,
+            "peakKiB": 87712,
+            "inputSha256": "3a17a0a8ee19d88a09d64bc495dfe371f7bf152ac95a18c379da24afd9ef5d48",
+            "outputSha256": "e5926f06c12e81cc57d1752ea7fd772fcc638c0b30a8cfaa7511e8652296b092"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          74.397,
+          87012
+        ],
+        "after": [
+          101.779,
+          87712
+        ]
+      }
+    },
+    "merge": {
+      "n": 65536,
+      "q": 1,
+      "order": [
+        "after",
+        "before",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.04231570099364035,
+            "peakKiB": 105420,
+            "inputSha256": "5b4dc29d8ba2681f2e08720a839f47610850873a7ec6b0fb9ed886e3332ce31a",
+            "outputSha256": "cdf095699ecfb2f2cfbdbf8e620b3af9ffa582734abd12a06626b3f9a9af0a6f"
+          },
+          {
+            "seconds": 0.04067796700110193,
+            "peakKiB": 105528,
+            "inputSha256": "5b4dc29d8ba2681f2e08720a839f47610850873a7ec6b0fb9ed886e3332ce31a",
+            "outputSha256": "cdf095699ecfb2f2cfbdbf8e620b3af9ffa582734abd12a06626b3f9a9af0a6f"
+          },
+          {
+            "seconds": 0.0442443030042341,
+            "peakKiB": 105624,
+            "inputSha256": "5b4dc29d8ba2681f2e08720a839f47610850873a7ec6b0fb9ed886e3332ce31a",
+            "outputSha256": "cdf095699ecfb2f2cfbdbf8e620b3af9ffa582734abd12a06626b3f9a9af0a6f"
+          },
+          {
+            "seconds": 0.04146943098749034,
+            "peakKiB": 105404,
+            "inputSha256": "5b4dc29d8ba2681f2e08720a839f47610850873a7ec6b0fb9ed886e3332ce31a",
+            "outputSha256": "cdf095699ecfb2f2cfbdbf8e620b3af9ffa582734abd12a06626b3f9a9af0a6f"
+          },
+          {
+            "seconds": 0.0419232389976969,
+            "peakKiB": 105460,
+            "inputSha256": "5b4dc29d8ba2681f2e08720a839f47610850873a7ec6b0fb9ed886e3332ce31a",
+            "outputSha256": "cdf095699ecfb2f2cfbdbf8e620b3af9ffa582734abd12a06626b3f9a9af0a6f"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.04314200999215245,
+            "peakKiB": 105752,
+            "inputSha256": "5b4dc29d8ba2681f2e08720a839f47610850873a7ec6b0fb9ed886e3332ce31a",
+            "outputSha256": "cdf095699ecfb2f2cfbdbf8e620b3af9ffa582734abd12a06626b3f9a9af0a6f"
+          },
+          {
+            "seconds": 0.048626539995893836,
+            "peakKiB": 105732,
+            "inputSha256": "5b4dc29d8ba2681f2e08720a839f47610850873a7ec6b0fb9ed886e3332ce31a",
+            "outputSha256": "cdf095699ecfb2f2cfbdbf8e620b3af9ffa582734abd12a06626b3f9a9af0a6f"
+          },
+          {
+            "seconds": 0.04351593799947295,
+            "peakKiB": 105676,
+            "inputSha256": "5b4dc29d8ba2681f2e08720a839f47610850873a7ec6b0fb9ed886e3332ce31a",
+            "outputSha256": "cdf095699ecfb2f2cfbdbf8e620b3af9ffa582734abd12a06626b3f9a9af0a6f"
+          },
+          {
+            "seconds": 0.055333102005533874,
+            "peakKiB": 105820,
+            "inputSha256": "5b4dc29d8ba2681f2e08720a839f47610850873a7ec6b0fb9ed886e3332ce31a",
+            "outputSha256": "cdf095699ecfb2f2cfbdbf8e620b3af9ffa582734abd12a06626b3f9a9af0a6f"
+          },
+          {
+            "seconds": 0.047824182009208016,
+            "peakKiB": 105584,
+            "inputSha256": "5b4dc29d8ba2681f2e08720a839f47610850873a7ec6b0fb9ed886e3332ce31a",
+            "outputSha256": "cdf095699ecfb2f2cfbdbf8e620b3af9ffa582734abd12a06626b3f9a9af0a6f"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          41.923,
+          105460
+        ],
+        "after": [
+          47.824,
+          105732
+        ]
+      }
+    },
+    "narrow": {
+      "n": 32768,
+      "q": 32768,
+      "order": [
+        "scan",
+        "static",
+        "after",
+        "scan",
+        "after",
+        "static",
+        "after",
+        "scan",
+        "static",
+        "after",
+        "scan",
+        "static",
+        "scan",
+        "after",
+        "static"
+      ],
+      "runs": {
+        "scan": [
+          {
+            "seconds": 0.038619586994173005,
+            "peakKiB": 93868,
+            "inputSha256": "c93e17a7804c58b3ebe57a97c97f651c8ef4788a17f090e5b4ac3cf6ecb475d2",
+            "outputSha256": "64f6ad08b4814982f3fa64419f13d3d092ceca0f236fdddfaa3509355b8344e8"
+          },
+          {
+            "seconds": 0.04191352101042867,
+            "peakKiB": 93404,
+            "inputSha256": "c93e17a7804c58b3ebe57a97c97f651c8ef4788a17f090e5b4ac3cf6ecb475d2",
+            "outputSha256": "64f6ad08b4814982f3fa64419f13d3d092ceca0f236fdddfaa3509355b8344e8"
+          },
+          {
+            "seconds": 0.04249793800408952,
+            "peakKiB": 93616,
+            "inputSha256": "c93e17a7804c58b3ebe57a97c97f651c8ef4788a17f090e5b4ac3cf6ecb475d2",
+            "outputSha256": "64f6ad08b4814982f3fa64419f13d3d092ceca0f236fdddfaa3509355b8344e8"
+          },
+          {
+            "seconds": 0.040048832990578376,
+            "peakKiB": 93348,
+            "inputSha256": "c93e17a7804c58b3ebe57a97c97f651c8ef4788a17f090e5b4ac3cf6ecb475d2",
+            "outputSha256": "64f6ad08b4814982f3fa64419f13d3d092ceca0f236fdddfaa3509355b8344e8"
+          },
+          {
+            "seconds": 0.04092112999933306,
+            "peakKiB": 93544,
+            "inputSha256": "c93e17a7804c58b3ebe57a97c97f651c8ef4788a17f090e5b4ac3cf6ecb475d2",
+            "outputSha256": "64f6ad08b4814982f3fa64419f13d3d092ceca0f236fdddfaa3509355b8344e8"
+          }
+        ],
+        "static": [
+          {
+            "seconds": 0.05404591100523248,
+            "peakKiB": 93776,
+            "inputSha256": "c93e17a7804c58b3ebe57a97c97f651c8ef4788a17f090e5b4ac3cf6ecb475d2",
+            "outputSha256": "64f6ad08b4814982f3fa64419f13d3d092ceca0f236fdddfaa3509355b8344e8"
+          },
+          {
+            "seconds": 0.055066827990231104,
+            "peakKiB": 93532,
+            "inputSha256": "c93e17a7804c58b3ebe57a97c97f651c8ef4788a17f090e5b4ac3cf6ecb475d2",
+            "outputSha256": "64f6ad08b4814982f3fa64419f13d3d092ceca0f236fdddfaa3509355b8344e8"
+          },
+          {
+            "seconds": 0.05861801499850117,
+            "peakKiB": 93328,
+            "inputSha256": "c93e17a7804c58b3ebe57a97c97f651c8ef4788a17f090e5b4ac3cf6ecb475d2",
+            "outputSha256": "64f6ad08b4814982f3fa64419f13d3d092ceca0f236fdddfaa3509355b8344e8"
+          },
+          {
+            "seconds": 0.05428729500272311,
+            "peakKiB": 93784,
+            "inputSha256": "c93e17a7804c58b3ebe57a97c97f651c8ef4788a17f090e5b4ac3cf6ecb475d2",
+            "outputSha256": "64f6ad08b4814982f3fa64419f13d3d092ceca0f236fdddfaa3509355b8344e8"
+          },
+          {
+            "seconds": 0.05413776999921538,
+            "peakKiB": 93604,
+            "inputSha256": "c93e17a7804c58b3ebe57a97c97f651c8ef4788a17f090e5b4ac3cf6ecb475d2",
+            "outputSha256": "64f6ad08b4814982f3fa64419f13d3d092ceca0f236fdddfaa3509355b8344e8"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.06965947299613617,
+            "peakKiB": 95088,
+            "inputSha256": "c93e17a7804c58b3ebe57a97c97f651c8ef4788a17f090e5b4ac3cf6ecb475d2",
+            "outputSha256": "64f6ad08b4814982f3fa64419f13d3d092ceca0f236fdddfaa3509355b8344e8"
+          },
+          {
+            "seconds": 0.06916878299671225,
+            "peakKiB": 94372,
+            "inputSha256": "c93e17a7804c58b3ebe57a97c97f651c8ef4788a17f090e5b4ac3cf6ecb475d2",
+            "outputSha256": "64f6ad08b4814982f3fa64419f13d3d092ceca0f236fdddfaa3509355b8344e8"
+          },
+          {
+            "seconds": 0.06991759200172964,
+            "peakKiB": 94588,
+            "inputSha256": "c93e17a7804c58b3ebe57a97c97f651c8ef4788a17f090e5b4ac3cf6ecb475d2",
+            "outputSha256": "64f6ad08b4814982f3fa64419f13d3d092ceca0f236fdddfaa3509355b8344e8"
+          },
+          {
+            "seconds": 0.07708252299926244,
+            "peakKiB": 94192,
+            "inputSha256": "c93e17a7804c58b3ebe57a97c97f651c8ef4788a17f090e5b4ac3cf6ecb475d2",
+            "outputSha256": "64f6ad08b4814982f3fa64419f13d3d092ceca0f236fdddfaa3509355b8344e8"
+          },
+          {
+            "seconds": 0.07079556799726561,
+            "peakKiB": 94456,
+            "inputSha256": "c93e17a7804c58b3ebe57a97c97f651c8ef4788a17f090e5b4ac3cf6ecb475d2",
+            "outputSha256": "64f6ad08b4814982f3fa64419f13d3d092ceca0f236fdddfaa3509355b8344e8"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "scan": [
+          40.921,
+          93544
+        ],
+        "static": [
+          54.287,
+          93604
+        ],
+        "after": [
+          69.918,
+          94456
+        ]
+      }
+    },
+    "single": {
+      "n": 32768,
+      "q": 1,
+      "order": [
+        "static",
+        "after",
+        "scan",
+        "static",
+        "scan",
+        "after",
+        "scan",
+        "static",
+        "after",
+        "scan",
+        "static",
+        "after",
+        "static",
+        "after",
+        "scan"
+      ],
+      "runs": {
+        "scan": [
+          {
+            "seconds": 5.338499613571912e-05,
+            "peakKiB": 89148,
+            "inputSha256": "fc720f47b6f889f21a4c45293a54288a3047236e5984f4b470db89c7229b801d",
+            "outputSha256": "30b9f724afab59d75bc8ebac09e285ef7802eb289b30a19563236e2d93f5ac07"
+          },
+          {
+            "seconds": 5.46810042578727e-05,
+            "peakKiB": 89044,
+            "inputSha256": "fc720f47b6f889f21a4c45293a54288a3047236e5984f4b470db89c7229b801d",
+            "outputSha256": "30b9f724afab59d75bc8ebac09e285ef7802eb289b30a19563236e2d93f5ac07"
+          },
+          {
+            "seconds": 6.0834005125798285e-05,
+            "peakKiB": 88924,
+            "inputSha256": "fc720f47b6f889f21a4c45293a54288a3047236e5984f4b470db89c7229b801d",
+            "outputSha256": "30b9f724afab59d75bc8ebac09e285ef7802eb289b30a19563236e2d93f5ac07"
+          },
+          {
+            "seconds": 9.89110121736303e-05,
+            "peakKiB": 89040,
+            "inputSha256": "fc720f47b6f889f21a4c45293a54288a3047236e5984f4b470db89c7229b801d",
+            "outputSha256": "30b9f724afab59d75bc8ebac09e285ef7802eb289b30a19563236e2d93f5ac07"
+          },
+          {
+            "seconds": 5.319199408404529e-05,
+            "peakKiB": 89204,
+            "inputSha256": "fc720f47b6f889f21a4c45293a54288a3047236e5984f4b470db89c7229b801d",
+            "outputSha256": "30b9f724afab59d75bc8ebac09e285ef7802eb289b30a19563236e2d93f5ac07"
+          }
+        ],
+        "static": [
+          {
+            "seconds": 0.011168768993229605,
+            "peakKiB": 89008,
+            "inputSha256": "fc720f47b6f889f21a4c45293a54288a3047236e5984f4b470db89c7229b801d",
+            "outputSha256": "30b9f724afab59d75bc8ebac09e285ef7802eb289b30a19563236e2d93f5ac07"
+          },
+          {
+            "seconds": 0.010861562011996284,
+            "peakKiB": 89112,
+            "inputSha256": "fc720f47b6f889f21a4c45293a54288a3047236e5984f4b470db89c7229b801d",
+            "outputSha256": "30b9f724afab59d75bc8ebac09e285ef7802eb289b30a19563236e2d93f5ac07"
+          },
+          {
+            "seconds": 0.01149839599383995,
+            "peakKiB": 88968,
+            "inputSha256": "fc720f47b6f889f21a4c45293a54288a3047236e5984f4b470db89c7229b801d",
+            "outputSha256": "30b9f724afab59d75bc8ebac09e285ef7802eb289b30a19563236e2d93f5ac07"
+          },
+          {
+            "seconds": 0.012011318991426378,
+            "peakKiB": 89144,
+            "inputSha256": "fc720f47b6f889f21a4c45293a54288a3047236e5984f4b470db89c7229b801d",
+            "outputSha256": "30b9f724afab59d75bc8ebac09e285ef7802eb289b30a19563236e2d93f5ac07"
+          },
+          {
+            "seconds": 0.010872084996663034,
+            "peakKiB": 89116,
+            "inputSha256": "fc720f47b6f889f21a4c45293a54288a3047236e5984f4b470db89c7229b801d",
+            "outputSha256": "30b9f724afab59d75bc8ebac09e285ef7802eb289b30a19563236e2d93f5ac07"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.026653534005163237,
+            "peakKiB": 91796,
+            "inputSha256": "fc720f47b6f889f21a4c45293a54288a3047236e5984f4b470db89c7229b801d",
+            "outputSha256": "30b9f724afab59d75bc8ebac09e285ef7802eb289b30a19563236e2d93f5ac07"
+          },
+          {
+            "seconds": 0.02548340300563723,
+            "peakKiB": 91732,
+            "inputSha256": "fc720f47b6f889f21a4c45293a54288a3047236e5984f4b470db89c7229b801d",
+            "outputSha256": "30b9f724afab59d75bc8ebac09e285ef7802eb289b30a19563236e2d93f5ac07"
+          },
+          {
+            "seconds": 0.030829288996756077,
+            "peakKiB": 91820,
+            "inputSha256": "fc720f47b6f889f21a4c45293a54288a3047236e5984f4b470db89c7229b801d",
+            "outputSha256": "30b9f724afab59d75bc8ebac09e285ef7802eb289b30a19563236e2d93f5ac07"
+          },
+          {
+            "seconds": 0.028224811001564376,
+            "peakKiB": 92360,
+            "inputSha256": "fc720f47b6f889f21a4c45293a54288a3047236e5984f4b470db89c7229b801d",
+            "outputSha256": "30b9f724afab59d75bc8ebac09e285ef7802eb289b30a19563236e2d93f5ac07"
+          },
+          {
+            "seconds": 0.027187394007341936,
+            "peakKiB": 92124,
+            "inputSha256": "fc720f47b6f889f21a4c45293a54288a3047236e5984f4b470db89c7229b801d",
+            "outputSha256": "30b9f724afab59d75bc8ebac09e285ef7802eb289b30a19563236e2d93f5ac07"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "scan": [
+          0.055,
+          89044
+        ],
+        "static": [
+          11.169,
+          89112
+        ],
+        "after": [
+          27.187,
+          91820
+        ]
+      }
+    },
+    "wide": {
+      "n": 16384,
+      "q": 1024,
+      "order": [
+        "after",
+        "static",
+        "scan",
+        "after",
+        "scan",
+        "static",
+        "scan",
+        "after",
+        "static",
+        "static",
+        "scan",
+        "after",
+        "after",
+        "scan",
+        "static"
+      ],
+      "runs": {
+        "scan": [
+          {
+            "seconds": 0.1650900550012011,
+            "peakKiB": 81916,
+            "inputSha256": "b7a0b457438356608055566c4835897f9644e7eca8a854916caa89db4a55abad",
+            "outputSha256": "24d4f2bced8799889584bfce56994899674a924453853d1cfbf891949f395375"
+          },
+          {
+            "seconds": 0.16817889500816818,
+            "peakKiB": 81852,
+            "inputSha256": "b7a0b457438356608055566c4835897f9644e7eca8a854916caa89db4a55abad",
+            "outputSha256": "24d4f2bced8799889584bfce56994899674a924453853d1cfbf891949f395375"
+          },
+          {
+            "seconds": 0.16808285999286454,
+            "peakKiB": 81896,
+            "inputSha256": "b7a0b457438356608055566c4835897f9644e7eca8a854916caa89db4a55abad",
+            "outputSha256": "24d4f2bced8799889584bfce56994899674a924453853d1cfbf891949f395375"
+          },
+          {
+            "seconds": 0.1666031360073248,
+            "peakKiB": 81888,
+            "inputSha256": "b7a0b457438356608055566c4835897f9644e7eca8a854916caa89db4a55abad",
+            "outputSha256": "24d4f2bced8799889584bfce56994899674a924453853d1cfbf891949f395375"
+          },
+          {
+            "seconds": 0.16596613900037482,
+            "peakKiB": 81888,
+            "inputSha256": "b7a0b457438356608055566c4835897f9644e7eca8a854916caa89db4a55abad",
+            "outputSha256": "24d4f2bced8799889584bfce56994899674a924453853d1cfbf891949f395375"
+          }
+        ],
+        "static": [
+          {
+            "seconds": 0.015402810007799417,
+            "peakKiB": 81912,
+            "inputSha256": "b7a0b457438356608055566c4835897f9644e7eca8a854916caa89db4a55abad",
+            "outputSha256": "24d4f2bced8799889584bfce56994899674a924453853d1cfbf891949f395375"
+          },
+          {
+            "seconds": 0.015061698999488726,
+            "peakKiB": 82208,
+            "inputSha256": "b7a0b457438356608055566c4835897f9644e7eca8a854916caa89db4a55abad",
+            "outputSha256": "24d4f2bced8799889584bfce56994899674a924453853d1cfbf891949f395375"
+          },
+          {
+            "seconds": 0.015498488006414846,
+            "peakKiB": 81940,
+            "inputSha256": "b7a0b457438356608055566c4835897f9644e7eca8a854916caa89db4a55abad",
+            "outputSha256": "24d4f2bced8799889584bfce56994899674a924453853d1cfbf891949f395375"
+          },
+          {
+            "seconds": 0.014768563996767625,
+            "peakKiB": 82208,
+            "inputSha256": "b7a0b457438356608055566c4835897f9644e7eca8a854916caa89db4a55abad",
+            "outputSha256": "24d4f2bced8799889584bfce56994899674a924453853d1cfbf891949f395375"
+          },
+          {
+            "seconds": 0.015047098000650294,
+            "peakKiB": 82268,
+            "inputSha256": "b7a0b457438356608055566c4835897f9644e7eca8a854916caa89db4a55abad",
+            "outputSha256": "24d4f2bced8799889584bfce56994899674a924453853d1cfbf891949f395375"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.028005943007883616,
+            "peakKiB": 83236,
+            "inputSha256": "b7a0b457438356608055566c4835897f9644e7eca8a854916caa89db4a55abad",
+            "outputSha256": "24d4f2bced8799889584bfce56994899674a924453853d1cfbf891949f395375"
+          },
+          {
+            "seconds": 0.028539008999359794,
+            "peakKiB": 82912,
+            "inputSha256": "b7a0b457438356608055566c4835897f9644e7eca8a854916caa89db4a55abad",
+            "outputSha256": "24d4f2bced8799889584bfce56994899674a924453853d1cfbf891949f395375"
+          },
+          {
+            "seconds": 0.02922671400301624,
+            "peakKiB": 83168,
+            "inputSha256": "b7a0b457438356608055566c4835897f9644e7eca8a854916caa89db4a55abad",
+            "outputSha256": "24d4f2bced8799889584bfce56994899674a924453853d1cfbf891949f395375"
+          },
+          {
+            "seconds": 0.02824746498663444,
+            "peakKiB": 83196,
+            "inputSha256": "b7a0b457438356608055566c4835897f9644e7eca8a854916caa89db4a55abad",
+            "outputSha256": "24d4f2bced8799889584bfce56994899674a924453853d1cfbf891949f395375"
+          },
+          {
+            "seconds": 0.0273948479880346,
+            "peakKiB": 83000,
+            "inputSha256": "b7a0b457438356608055566c4835897f9644e7eca8a854916caa89db4a55abad",
+            "outputSha256": "24d4f2bced8799889584bfce56994899674a924453853d1cfbf891949f395375"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "scan": [
+          166.603,
+          81888
+        ],
+        "static": [
+          15.062,
+          82208
+        ],
+        "after": [
+          28.247,
+          83168
+        ]
+      }
+    },
+    "kth": {
+      "n": 16384,
+      "q": 1024,
+      "order": [
+        "scan",
+        "after",
+        "static",
+        "scan",
+        "static",
+        "after",
+        "after",
+        "static",
+        "scan",
+        "static",
+        "scan",
+        "after",
+        "scan",
+        "static",
+        "after"
+      ],
+      "runs": {
+        "scan": [
+          {
+            "seconds": 0.3281938690051902,
+            "peakKiB": 81376,
+            "inputSha256": "701969fc0e5affa9b7a75c0513fa41ffac629607c4dbfed511361049fd8e9944",
+            "outputSha256": "7c0c472506ece0ece707ff61e5f0831df9ea0e0a792f5e68665d4202a1a951dc"
+          },
+          {
+            "seconds": 0.34403597300115507,
+            "peakKiB": 81332,
+            "inputSha256": "701969fc0e5affa9b7a75c0513fa41ffac629607c4dbfed511361049fd8e9944",
+            "outputSha256": "7c0c472506ece0ece707ff61e5f0831df9ea0e0a792f5e68665d4202a1a951dc"
+          },
+          {
+            "seconds": 0.3296039400011068,
+            "peakKiB": 81276,
+            "inputSha256": "701969fc0e5affa9b7a75c0513fa41ffac629607c4dbfed511361049fd8e9944",
+            "outputSha256": "7c0c472506ece0ece707ff61e5f0831df9ea0e0a792f5e68665d4202a1a951dc"
+          },
+          {
+            "seconds": 0.3484828689979622,
+            "peakKiB": 81248,
+            "inputSha256": "701969fc0e5affa9b7a75c0513fa41ffac629607c4dbfed511361049fd8e9944",
+            "outputSha256": "7c0c472506ece0ece707ff61e5f0831df9ea0e0a792f5e68665d4202a1a951dc"
+          },
+          {
+            "seconds": 0.33077817999583203,
+            "peakKiB": 81472,
+            "inputSha256": "701969fc0e5affa9b7a75c0513fa41ffac629607c4dbfed511361049fd8e9944",
+            "outputSha256": "7c0c472506ece0ece707ff61e5f0831df9ea0e0a792f5e68665d4202a1a951dc"
+          }
+        ],
+        "static": [
+          {
+            "seconds": 0.01240202299959492,
+            "peakKiB": 82076,
+            "inputSha256": "701969fc0e5affa9b7a75c0513fa41ffac629607c4dbfed511361049fd8e9944",
+            "outputSha256": "7c0c472506ece0ece707ff61e5f0831df9ea0e0a792f5e68665d4202a1a951dc"
+          },
+          {
+            "seconds": 0.011919071999727748,
+            "peakKiB": 81340,
+            "inputSha256": "701969fc0e5affa9b7a75c0513fa41ffac629607c4dbfed511361049fd8e9944",
+            "outputSha256": "7c0c472506ece0ece707ff61e5f0831df9ea0e0a792f5e68665d4202a1a951dc"
+          },
+          {
+            "seconds": 0.011918860007426701,
+            "peakKiB": 81392,
+            "inputSha256": "701969fc0e5affa9b7a75c0513fa41ffac629607c4dbfed511361049fd8e9944",
+            "outputSha256": "7c0c472506ece0ece707ff61e5f0831df9ea0e0a792f5e68665d4202a1a951dc"
+          },
+          {
+            "seconds": 0.011899371995241381,
+            "peakKiB": 81372,
+            "inputSha256": "701969fc0e5affa9b7a75c0513fa41ffac629607c4dbfed511361049fd8e9944",
+            "outputSha256": "7c0c472506ece0ece707ff61e5f0831df9ea0e0a792f5e68665d4202a1a951dc"
+          },
+          {
+            "seconds": 0.012588886995217763,
+            "peakKiB": 81448,
+            "inputSha256": "701969fc0e5affa9b7a75c0513fa41ffac629607c4dbfed511361049fd8e9944",
+            "outputSha256": "7c0c472506ece0ece707ff61e5f0831df9ea0e0a792f5e68665d4202a1a951dc"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.027384332002839074,
+            "peakKiB": 82284,
+            "inputSha256": "701969fc0e5affa9b7a75c0513fa41ffac629607c4dbfed511361049fd8e9944",
+            "outputSha256": "7c0c472506ece0ece707ff61e5f0831df9ea0e0a792f5e68665d4202a1a951dc"
+          },
+          {
+            "seconds": 0.029300911002792418,
+            "peakKiB": 82588,
+            "inputSha256": "701969fc0e5affa9b7a75c0513fa41ffac629607c4dbfed511361049fd8e9944",
+            "outputSha256": "7c0c472506ece0ece707ff61e5f0831df9ea0e0a792f5e68665d4202a1a951dc"
+          },
+          {
+            "seconds": 0.02820219099521637,
+            "peakKiB": 82416,
+            "inputSha256": "701969fc0e5affa9b7a75c0513fa41ffac629607c4dbfed511361049fd8e9944",
+            "outputSha256": "7c0c472506ece0ece707ff61e5f0831df9ea0e0a792f5e68665d4202a1a951dc"
+          },
+          {
+            "seconds": 0.02747369499411434,
+            "peakKiB": 82452,
+            "inputSha256": "701969fc0e5affa9b7a75c0513fa41ffac629607c4dbfed511361049fd8e9944",
+            "outputSha256": "7c0c472506ece0ece707ff61e5f0831df9ea0e0a792f5e68665d4202a1a951dc"
+          },
+          {
+            "seconds": 0.028193958001793362,
+            "peakKiB": 82076,
+            "inputSha256": "701969fc0e5affa9b7a75c0513fa41ffac629607c4dbfed511361049fd8e9944",
+            "outputSha256": "7c0c472506ece0ece707ff61e5f0831df9ea0e0a792f5e68665d4202a1a951dc"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "scan": [
+          330.778,
+          81332
+        ],
+        "static": [
+          11.919,
+          81392
+        ],
+        "after": [
+          28.194,
+          82416
+        ]
+      }
+    },
+    "live": {
+      "n": 8192,
+      "q": 2048,
+      "order": [
+        "scan",
+        "after",
+        "scan",
+        "after",
+        "scan",
+        "after",
+        "scan",
+        "after",
+        "after",
+        "scan"
+      ],
+      "runs": {
+        "scan": [
+          {
+            "seconds": 0.2720894119993318,
+            "peakKiB": 80796,
+            "inputSha256": "57b9303f52a4cd516c32b056c1395fed5b57cb0e24ee370094416a23bfbbf792",
+            "outputSha256": "28be2515d91c6266c2d7eb768fad21de229d3f7917bb276b3d8dd98dd0964d8e"
+          },
+          {
+            "seconds": 0.2799202830065042,
+            "peakKiB": 80828,
+            "inputSha256": "57b9303f52a4cd516c32b056c1395fed5b57cb0e24ee370094416a23bfbbf792",
+            "outputSha256": "28be2515d91c6266c2d7eb768fad21de229d3f7917bb276b3d8dd98dd0964d8e"
+          },
+          {
+            "seconds": 0.2872271469968837,
+            "peakKiB": 80904,
+            "inputSha256": "57b9303f52a4cd516c32b056c1395fed5b57cb0e24ee370094416a23bfbbf792",
+            "outputSha256": "28be2515d91c6266c2d7eb768fad21de229d3f7917bb276b3d8dd98dd0964d8e"
+          },
+          {
+            "seconds": 0.2738114629901247,
+            "peakKiB": 80752,
+            "inputSha256": "57b9303f52a4cd516c32b056c1395fed5b57cb0e24ee370094416a23bfbbf792",
+            "outputSha256": "28be2515d91c6266c2d7eb768fad21de229d3f7917bb276b3d8dd98dd0964d8e"
+          },
+          {
+            "seconds": 0.27368664200184867,
+            "peakKiB": 80888,
+            "inputSha256": "57b9303f52a4cd516c32b056c1395fed5b57cb0e24ee370094416a23bfbbf792",
+            "outputSha256": "28be2515d91c6266c2d7eb768fad21de229d3f7917bb276b3d8dd98dd0964d8e"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.132603455989738,
+            "peakKiB": 83164,
+            "inputSha256": "57b9303f52a4cd516c32b056c1395fed5b57cb0e24ee370094416a23bfbbf792",
+            "outputSha256": "28be2515d91c6266c2d7eb768fad21de229d3f7917bb276b3d8dd98dd0964d8e"
+          },
+          {
+            "seconds": 0.14201010401302483,
+            "peakKiB": 83132,
+            "inputSha256": "57b9303f52a4cd516c32b056c1395fed5b57cb0e24ee370094416a23bfbbf792",
+            "outputSha256": "28be2515d91c6266c2d7eb768fad21de229d3f7917bb276b3d8dd98dd0964d8e"
+          },
+          {
+            "seconds": 0.13553262800269295,
+            "peakKiB": 83212,
+            "inputSha256": "57b9303f52a4cd516c32b056c1395fed5b57cb0e24ee370094416a23bfbbf792",
+            "outputSha256": "28be2515d91c6266c2d7eb768fad21de229d3f7917bb276b3d8dd98dd0964d8e"
+          },
+          {
+            "seconds": 0.13035019600647502,
+            "peakKiB": 83184,
+            "inputSha256": "57b9303f52a4cd516c32b056c1395fed5b57cb0e24ee370094416a23bfbbf792",
+            "outputSha256": "28be2515d91c6266c2d7eb768fad21de229d3f7917bb276b3d8dd98dd0964d8e"
+          },
+          {
+            "seconds": 0.13356728899816517,
+            "peakKiB": 83144,
+            "inputSha256": "57b9303f52a4cd516c32b056c1395fed5b57cb0e24ee370094416a23bfbbf792",
+            "outputSha256": "28be2515d91c6266c2d7eb768fad21de229d3f7917bb276b3d8dd98dd0964d8e"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "scan": [
+          273.811,
+          80828
+        ],
+        "after": [
+          133.567,
+          83164
+        ]
+      }
+    }
+  }
+}

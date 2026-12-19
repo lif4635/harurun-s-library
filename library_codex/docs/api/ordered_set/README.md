@@ -15,7 +15,7 @@
 | [`PersistentBinaryTrie`](PersistentBinaryTrie.md) | 過去versionの整数multisetでk番目・xor最小を扱う永続binary trie。 | 0 | 1 | 6 |
 | [`PersistentRBSTSet`](PersistentRBSTSet.md) | 更新ごとに過去のrootを残す永続randomized BST集合。 | 0 | 1 | 12 |
 | [`PointSetRangeFrequency`](PointSetRangeFrequency.md) | 一点変更される列で、区間内の指定値の出現回数を数える構造。 | 0 | 1 | 5 |
-| [`RangeSet`](RangeSet.md) | 区間追加・区間削除・被覆判定・最初の空き番号（mex） | 0 | 1 | 13 |
+| [`RangeSet`](RangeSet.md) | 区間の追加・削除、区間内の個数、k 番目の整数、最初の空き番号（mex） | 0 | 1 | 15 |
 | [`RetroactivePriorityQueue`](RetroactivePriorityQueue.md) | 過去のpush/popを編集し、全操作の実行後に残る整数を管理する。 | 0 | 1 | 11 |
 | [`TopKSum`](TopKSum.md) | 上位・下位k個の和・k番目の値・kの変更 | 0 | 1 | 5 |
 | [`TreapSet`](TreapSet.md) | 重複しない値を昇順に管理し、追加・削除、k番目、指定値の前後を検索する集合。 | 0 | 1 | 18 |

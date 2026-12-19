@@ -2,36 +2,13 @@
 
 ## 主な機能
 
-使用中の番号を半開区間 `[left, right)` ごとに管理する。leftを含み、rightは含まない。
+整数集合 $$S$$ に半開区間 $$[l,r)$$ 内の整数を追加・削除する。重なる区間や接する区間は 1 本にまとめる。
 
-- `add`・`discard` — 区間をまとめて登録・解除する。
-- `covers`・`intersects` — 区間全体が登録済みか、1個でも登録済みかを調べる。
-- `mex(x)` — x以上で最初の空き番号を探す。
+- `count(l, r)`：$$l\le x<r$$ を満たす $$x\in S$$ の個数。
+- `kth(i)`：$$S$$ の小さい方から $$i+1$$ 番目の整数。最小値は `kth(0)`。
+- `mex(x)`：$$x$$ 以上で最初の空き番号。
 
 ## 使い方
-
-最初から使用中の区間が分かっているときは、順不同でまとめて渡せる。
-
-```python
-from library_codex.ordered_set.RangeSet import RangeSet
-
-initial = [(7, 9), (2, 5), (12, 13), (5, 8), (2, 4)]
-booked = RangeSet(initial)
-assert booked.intervals() == [(2, 9), (12, 13)]
-assert booked.covered_length == 8
-assert len(booked) == 2
-assert booked.mex(3) == 9
-assert booked.add(9, 12) == 3
-assert booked.intervals() == [(2, 13)]
-```
-
-最初の4本のうち、`[5, 8)` が `[2, 5)` と `[7, 9)` をつなぐ。`[2, 4)` はすでに含まれるので、登録されるのは2から8までと12の計8個。空きの `[9, 12)` を追加すると1本になる。
-
-- 各要素は半開区間の両端。リストでもジェネレータでもよく、入力のリストは並べ替えない。
-- `add` と同じく `left >= right` の組は無視する。
-- 入力がM本なら期待O(M log(M+2))時間。左端が昇順ならソートが不要で期待O(M)時間。構築中は最大O(M)の作業領域を使う。
-
-## 空集合から更新する
 
 ```python
 from library_codex.ordered_set.RangeSet import RangeSet
@@ -42,24 +19,26 @@ added_second = used.add(5, 9)
 merged = used.intervals()
 removed = used.discard(4, 7)
 remaining = used.intervals()
-count = used.covered_length
-pieces = len(used)
-next_free = used.mex(3)
-has_right_end = used.contains(9)
+assert merged == [(2, 9)]
+assert remaining == [(2, 4), (7, 9)]
+assert (added_first, added_second, removed) == (4, 3, 3)
 ```
 
-- `added_first`は4。整数2・3・4・5を追加する。
-- `added_second`は3。すでにある5は数えず、6・7・8だけが増える。
-- `merged`は`[(2, 9)]`。要素の2値は半開区間`[2, 9)`の両端。
-- `removed`は3。整数4・5・6を削除する。
-- `remaining`は`[(2, 4), (7, 9)]`。半開区間`[2, 4)`と`[7, 9)`を左端の昇順に返す。
-- `count`は4で、整数の個数。`pieces`は2で、区間の本数。
-- `next_free`は4。指定した3以上で最初に登録されていない整数。
-- `has_right_end`はFalse。右端9は含まれない。
+`add` と `discard` は実際に増減した個数を返す。2 回目の追加では 5 はすでにあるので、増えるのは 6, 7, 8 の 3 個。削除後は $$S=\{2,3,7,8\}$$。
+
+```python
+count = used.covered_length
+pieces = len(used)
+assert (count, pieces) == (4, 2)
+assert used.count(3, 8) == 2
+assert used.kth(2) == 7
+```
+
+- `covered_length` は集合全体の整数の個数、`len(used)` は区間の本数。
+- $$[3,8)$$ に含まれるのは 3 と 7。右端の 8 は数えない。
+- `kth(i)` は `i < 0` または `i >= used.covered_length` なら `IndexError`。
 
 ## 登録済みの番号を探す
-
-先ほどの `used` には 2, 3, 7, 8 が入っている。5 の近くで使用中の番号を探すなら `prev` と `next`、空き番号を探すなら `mex` を使う。
 
 ```python
 assert used.prev(5) == 3
@@ -67,54 +46,55 @@ assert used.next(5) == 7
 assert used.mex(5) == 5
 assert used.prev(7) == used.next(7) == 7
 assert used.next(9) is None
+next_free, has_right_end = used.mex(3), used.contains(9)
+assert next_free == 4 and not has_right_end
 assert used.covers(2, 4)
 assert not used.covers(3, 8)
 assert used.intersects(3, 8)
 assert not used.intersects(4, 7)
 ```
 
-- `prev` と `next` は指定値自身も候補にし、見つからなければ `None` を返す。
-- `covers` は区間内の全整数が登録済みか、`intersects` は1個でも登録済みかを返す。空区間なら順に `True` と `False`。
-- どの検索も期待O(log(I+2))。区間内の整数を列挙しない。
+`prev` と `next` は指定値自身を含めて探し、候補がなければ `None` を返す。`covers` は区間全体、`intersects` は少なくとも 1 個の整数が登録済みかを判定する。
 
-## 接する区間と空区間
+## 初期区間と空区間
+
+初期区間は順不同・重複可。`intervals()` は各半開区間の両端を左端の昇順に返す。
 
 ```python
-ranges = RangeSet()
-ranges.add(-3, 0)
-ranges.add(0, 2)
-joined = ranges.intervals()
-from_negative = ranges.mex(-2)
+initial = [(7, 9), (2, 5), (12, 13), (5, 8), (2, 4)]
+booked = RangeSet(initial)
+assert booked.intervals() == [(2, 9), (12, 13)]
+assert booked.covered_length == 8
+assert len(booked) == 2
+assert booked.mex(3) == 9
+assert booked.add(9, 12) == 3
+assert booked.intervals() == [(2, 13)]
+
+ranges = RangeSet([(-3, 0), (0, 2)])
+joined, from_negative = ranges.intervals(), ranges.mex(-2)
 empty_added = ranges.add(2, 2)
+assert joined == [(-3, 2)]
+assert from_negative == 2 and empty_added == 0
 ```
 
-- `joined`は`[(-3, 2)]`で、半開区間`[-3, 2)`。整数の隙間がないため1区間になる。
-- `from_negative`は2。mexの開始位置には負数も渡せる。
-- `empty_added`は0。`left >= right`の追加・削除は何も変えず0を返す。
+`left >= right` なら空区間として扱う。`add`・`discard`・`count` は 0、`covers` は `True`、`intersects` は `False` を返す。
 
-## 大量に結合したあとのメモリ
+## 計算量とメモリ
+
+保持する区間の本数を $$I$$、更新で結合・削除・分割する区間の本数を $$K$$ とする。
+
+- `count`・`kth`・前後の検索・包含判定は期待 $$O(\log(I+2))$$。`count` と `kth` は下記の初回構築を除く。
+- 追加・削除は期待 $$O((K+1)\log(I+2))$$。
+- `covered_length` と `len` は $$O(1)$$、`intervals()` は $$O(I)$$。
+
+`count` の範囲が 3 本以上の区間と交わるか、初めて `kth` で要素を取り出すときに、部分木ごとの整数の個数を一度だけ計算する。構築には $$O(I)$$ 時間・領域を使い、以降は追加・削除と同時に個数を更新する。
+
+削除した領域は次の追加で再利用するため、削除だけでは配列を縮めない。多数の区間を結合した後は `compact()` で残った区間に合わせて詰め直せる。
 
 ```python
-ids = RangeSet()
-for x in range(0, 20, 2):
-    ids.add(x, x + 1)
+ids = RangeSet((x, x + 1) for x in range(0, 20, 2))
 ids.add(0, 19)
 ids.compact()
 reduced = ids.intervals()
+assert reduced == [(0, 19)]
 ```
-
-10本が1本にまとまり、`reduced` は `[(0, 19)]` になる。`compact()` は残った区間に合わせて配列と辞書を詰め直す。すぐに区間が増えるなら、呼ばずに空き枠を再利用する方がよい。プロセスの使用メモリが必ず減るわけではない。
-
-## 計算量
-
-保持区間数をIとすると、包含判定とmexは期待O(log(I+2))。追加・削除は処理する区間数をKとして期待O((K+1) log(I+2))。10億個の連続した整数も1区間として扱える。
-
-## 注意点
-
-- 重なる区間と端点が接する区間は結合する。重複して追加しても個数は増えない。
-
-- 端点と検索値は整数を渡す。実数の区間集合や、同じ値を複数回数える多重集合ではない。
-- `intervals()`は端点の組を並べた新しいlist。整数を全部展開したlistではない。
-- `covered_length`を読むだけならO(1)、`intervals()`はO(I)。
-- `starts`・`ends`・`covered_length`を直接書き換えない。更新には`add`・`discard`を使う。
-- 内部Treapは削除したノードの領域を次の追加で再利用する。削除だけでは配列を縮めない。配列の長さは直近の`compact()`以降に同時に保持した区間数の最大値まで。

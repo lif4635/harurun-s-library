@@ -58,8 +58,8 @@ MODULE_OVERRIDES = {
         "O(N log N)、短い入力では O(M(N-M+1))",
     ),
     "ordered_set/RangeSet.py": (
-        "区間追加・区間削除・被覆判定・最初の空き番号（mex）",
-        "区間数I、触れる区間数Kに対して、contains・mexは期待O(log(I+2))、add・discardは期待O((K+1) log(I+2))",
+        "区間の追加・削除、区間内の個数、k 番目の整数、最初の空き番号（mex）",
+        "区間数 I、触れる区間数 K に対し、検索は期待O(log(I+2))、count・kth 共通の初回構築は O(I)、更新は期待O((K+1) log(I+2))",
     ),
     "algorithm/SequenceOrdering.py": ("一点更新の各時点の配列を辞書順に座標圧縮する", "更新の記録は償却 O(1)、一括処理時の配列比較は O(log(N+1))"),
     "convolution/AdvancedSeries.py": ("指数合成・等比点評価など高度なFPS変換", "主に高速多項式演算依存"),

@@ -303,6 +303,7 @@ MODULE_CAPABILITIES.update({
         r"整数集合を、互いに交わらない半開区間 $[\mathrm{left},\mathrm{right})$ の列として保持できる。",
         "順不同の初期区間をまとめて渡すと、重なる区間や端点が接する区間を結合してから保持する。",
         "半開区間を一括更新し、全体が登録済みか、1個でも登録済みかを判定できる。",
+        "指定した区間内の整数の個数と、集合全体で小さい方から k 番目の整数を求める。",
         "指定値の前後の登録済み整数と、指定値以上の最初の空き番号を探せる。",
     ),
     "algorithm/IntegerUtilities.py": (
@@ -2127,6 +2128,18 @@ API_DETAILS_BY_SYMBOL.update({
         "returnFormat": "None",
         "returnDescription": "値は返さない。保持区間と整数の個数は変わらず、引き続き更新できる。",
     },
+    ("ordered_set/RangeSet.py", "RangeSet", "count"): {
+        "description": "半開区間 `[left, right)` に含まれる登録済みの整数を数える。3 本以上の区間にまたがるときだけ、kth と共通の集計が必要になる。",
+        "argumentDescriptions": {"left": "含める左端。", "right": "含めない右端。"},
+        "returnFormat": "int",
+        "returnDescription": "条件を満たす整数の個数。区間の本数ではなく、同じ整数は 1 回だけ数える。`left >= right` なら 0。",
+    },
+    ("ordered_set/RangeSet.py", "RangeSet", "kth"): {
+        "description": "集合全体を昇順に並べたときの指定位置の整数を求める。",
+        "argumentDescriptions": {"index": "0 が最小値。`0 <= index < covered_length` の範囲外なら `IndexError`。"},
+        "returnFormat": "int",
+        "returnDescription": "登録済みの整数を昇順に並べた列の `index` 番目。`kth(0)` は最小値、`kth(covered_length - 1)` は最大値。",
+    },
     ("ordered_set/RangeSet.py", "RangeSet", "covers"): {
         "description": "半開区間 [left, right) の整数がすべて登録済みか調べる。",
         "argumentDescriptions": {"left": "含める左端。", "right": "含めない右端。"},
@@ -2253,8 +2266,8 @@ CLASS_DETAILS_BY_SYMBOL = {
             "intervals": "半開区間 `[left, right)` の両端を整数の組で渡す。順不同・重複可。省略すると空集合。左端が右端以上なら無視する。",
         },
         "constructorCreates": (
-            "指定した区間の和集合を作る。add・discardは半開区間を一括更新し、"
-            "containsで1点、covers・intersectsで区間を調べる。prev・nextは登録済みの番号、mexは空き番号を探す。"
+            "指定した区間の和集合を作る。add・discard で更新し、count で区間内の個数、"
+            "kth で指定順位の整数、mex で最初の空き番号を求める。"
         ),
     },
     ("tree/AuxiliaryTree.py", "AuxiliaryTree"): {
@@ -2422,6 +2435,8 @@ COMPLEXITY_BY_MODULE = {
     },
     "ordered_set/RangeSet.py": {
         "RangeSet": "引数なしはO(1)。入力M本で期待O(M log(M+2))、左端が昇順なら期待O(M)。作業領域O(M)",
+        "count": "期待O(log(I+2))。3 本以上と交わり集計が未構築なら別途 O(I) 時間・領域。I は区間数",
+        "kth": "期待O(log(I+2))。count と共有する集計が未構築なら別途 O(I) 時間・領域。I は区間数",
         "compact": "期待O(I+1)時間・追加空間。旧領域の解放込みで期待O(P+D+1)時間。Iは区間数、Pは元の配列長、Dは元の辞書容量",
         "covers": "期待O(log(I+2))。Iは保持区間数",
         "intersects": "期待O(log(I+2))。Iは保持区間数",

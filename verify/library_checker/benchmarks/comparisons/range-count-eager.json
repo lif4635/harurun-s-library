@@ -1,0 +1,244 @@
+{
+  "baseline": "7e07b3181e2bde26d9562c8c85b9f29c25703fba",
+  "revision": "working",
+  "command": [
+    "/home/harurun/.pyenv/versions/pypy3.10-7.3.16/bin/pypy3",
+    "library_codex/benchmarks/compare_range_count.py",
+    "--repeat",
+    "2",
+    "--cases",
+    "build",
+    "mixed",
+    "split",
+    "merge",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/range-count-eager.json"
+  ],
+  "seed": 121927,
+  "python": "3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "scriptSha256": "c6ffdcce4779323b1862e900bffc2ee9ea3b0075d0c706207732f5c14b307856",
+  "sources": {
+    "before": {
+      "TreapSet": "\"\"\"順序・k番目・前後要素を対数時間で扱う乱択平衡二分探索木。\"\"\"\n\nfrom operator import add\n\nclass TreapSet:\n    __slots__ = (\n        \"root\", \"key\", \"priority\", \"left\", \"right\", \"parent\", \"size\", \"state\", \"_free\"\n    )\n\n    def __init__(self, values=()):\n        self.root = -1\n        self.key = []\n        self.priority = []\n        self.left = []\n        self.right = []\n        self.parent = []\n        self.size = []\n        self.state = 0x9E3779B97F4A7C15\n        self._free = -1\n        tail = -1\n        descending = None\n        it = iter(values)\n        for value in it:\n            if tail < 0:\n                self.root = tail = self._new(value)\n                continue\n            previous = self.key[tail]\n            if previous == value:\n                continue\n            if descending is None:\n                descending = value < previous\n                outer, inner = (self.left, self.right) if descending else (self.right, self.left)\n            elif (value < previous) != descending:\n                self._update_up(tail)\n                self.add(value)\n                for key in it:\n                    self.add(key)\n                return\n            node = self._new(value)\n            child = -1\n            while tail >= 0 and self.priority[node] < self.priority[tail]:\n                self._update(tail)\n                child = tail\n                tail = self.parent[tail]\n            if child >= 0:\n                inner[node] = child\n                self.parent[child] = node\n            if tail < 0:\n                self.root = node\n            else:\n                outer[tail] = node\n                self.parent[node] = tail\n            tail = node\n        if tail >= 0:\n            self._update_up(tail)\n\n    def _random(self):\n        value = self.state\n        value ^= value << 7 & ((1 << 64) - 1)\n        value ^= value >> 9\n        self.state = value\n        return value\n\n    def _new(self, key):\n        node = self._free\n        if node >= 0:\n            self._free = self.parent[node]\n            self.key[node] = key\n            self.priority[node] = self._random()\n            self.parent[node] = -1\n            self.size[node] = 1\n            return node\n        node = len(self.key)\n        self.key.append(key)\n        self.priority.append(self._random())\n        self.left.append(-1)\n        self.right.append(-1)\n        self.parent.append(-1)\n        self.size.append(1)\n        return node\n\n    def _update(self, node):\n        left = self.left[node]\n        right = self.right[node]\n        self.size[node] = 1 + (\n            self.size[left] if left >= 0 else 0\n        ) + (self.size[right] if right >= 0 else 0)\n\n    def _update_up(self, node):\n        while node >= 0:\n            self._update(node)\n            node = self.parent[node]\n\n    def _rotate(self, node):\n        parent = self.parent[node]\n        grandparent = self.parent[parent]\n        if self.left[parent] == node:\n            middle = self.right[node]\n            self.right[node] = parent\n            self.left[parent] = middle\n        else:\n            middle = self.left[node]\n            self.left[node] = parent\n            self.right[parent] = middle\n        if middle >= 0:\n            self.parent[middle] = parent\n        self.parent[parent] = node\n        self.parent[node] = grandparent\n        if grandparent < 0:\n            self.root = node\n        elif self.left[grandparent] == parent:\n            self.left[grandparent] = node\n        else:\n            self.right[grandparent] = node\n        self._update(parent)\n        self._update(node)\n\n    def _find(self, key):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if key == current:\n                return node\n            node = self.left[node] if key < current else self.right[node]\n        return -1\n\n    def add(self, key):\n        if self.root < 0:\n            self.root = self._new(key)\n            return True\n        node = self.root\n        while True:\n            current = self.key[node]\n            if key == current:\n                return False\n            if key < current:\n                child = self.left[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.left[node] = child\n                    self.parent[child] = node\n                    break\n            else:\n                child = self.right[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.right[node] = child\n                    self.parent[child] = node\n                    break\n            node = child\n        self._update_up(node)\n        while self.parent[child] >= 0 and self.priority[child] < self.priority[self.parent[child]]:\n            self._rotate(child)\n        self._update_up(self.parent[child])\n        return True\n\n    insert = add\n\n    def discard(self, key):\n        node = self._find(key)\n        if node < 0:\n            return False\n        while self.left[node] >= 0 and self.right[node] >= 0:\n            left = self.left[node]\n            right = self.right[node]\n            if self.priority[left] < self.priority[right]:\n                self._rotate(left)\n            else:\n                self._rotate(right)\n        parent = self.parent[node]\n        child = self.left[node] if self.left[node] >= 0 else self.right[node]\n        if child >= 0:\n            self.parent[child] = parent\n        if parent < 0:\n            self.root = child\n        elif self.left[parent] == node:\n            self.left[parent] = child\n        else:\n            self.right[parent] = child\n        self._update_up(parent)\n        self.left[node] = self.right[node] = -1\n        self.key[node] = 0\n        self.size[node] = 0\n        self.parent[node] = self._free\n        self._free = node\n        return True\n\n    erase = discard\n\n    def compact(self):\n        if self._free < 0:\n            return\n        n = len(self)\n        nodes = [self.root] if n else []\n        left = [-1] * n\n        right = [-1] * n\n        parent = [-1] * n\n        for i, node in enumerate(nodes):\n            child = self.left[node]\n            if child >= 0:\n                left[i] = len(nodes)\n                parent[len(nodes)] = i\n                nodes.append(child)\n            child = self.right[node]\n            if child >= 0:\n                right[i] = len(nodes)\n                parent[len(nodes)] = i\n                nodes.append(child)\n        key = [self.key[node] for node in nodes]\n        priority = [self.priority[node] for node in nodes]\n        size = [self.size[node] for node in nodes]\n        self.key, self.priority, self.size = key, priority, size\n        self.left, self.right, self.parent = left, right, parent\n        self.root = 0 if n else -1\n        self._free = -1\n\n    def bisect_left(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] < key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n\n    lower_bound = bisect_left\n\n    def bisect_right(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] <= key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n\n    upper_bound = bisect_right\n\n    def kth(self, index):\n        if index < 0 or index >= len(self):\n            raise IndexError(\"kth index out of range\")\n        node = self.root\n        while True:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if index < left_size:\n                node = left\n            elif index == left_size:\n                return self.key[node]\n            else:\n                index -= left_size + 1\n                node = self.right[node]\n\n    def ge(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current < key:\n                node = self.right[node]\n            else:\n                default = current\n                node = self.left[node]\n        return default\n\n    def gt(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current <= key:\n                node = self.right[node]\n            else:\n                default = current\n                node = self.left[node]\n        return default\n\n    def le(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current <= key:\n                default = current\n                node = self.right[node]\n            else:\n                node = self.left[node]\n        return default\n\n    def lt(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current < key:\n                default = current\n                node = self.right[node]\n            else:\n                node = self.left[node]\n        return default\n\n    def min(self):\n        return self.kth(0)\n\n    def max(self):\n        return self.kth(len(self) - 1)\n\n    def __contains__(self, key):\n        return self._find(key) >= 0\n\n    def __len__(self):\n        root = self.root\n        return self.size[root] if root >= 0 else 0\n\n    def __iter__(self):\n        stack = []\n        node = self.root\n        while stack or node >= 0:\n            while node >= 0:\n                stack.append(node)\n                node = self.left[node]\n            node = stack.pop()\n            yield self.key[node]\n            node = self.right[node]\n\n    def tolist(self):\n        \"\"\"保持するkeyを昇順listで返す。O(N)。\"\"\"\n        return list(self)\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"TreapSet(%r)\" % self.tolist()\n",
+      "RangeSet": "\"\"\"整数集合を互いに交わらない半開区間 $[left, right)$ で保持する。\"\"\"\n\nfrom library_codex.ordered_set.TreapSet import TreapSet\n\nclass RangeSet:\n    \"\"\"A set of integers stored as disjoint half-open intervals.\"\"\"\n    __slots__ = (\"starts\", \"ends\", \"covered_length\")\n\n    def __init__(self, intervals=()):\n        self.ends = {}\n        self.covered_length = 0\n        pairs = []\n        left = right = None\n        ordered = True\n        for l, r in intervals:\n            if l >= r:\n                continue\n            if right is None:\n                left, right = l, r\n            elif l > right or r < left:\n                if r < left:\n                    ordered = False\n                pairs.append((left, right))\n                left, right = l, r\n            else:\n                if l < left:\n                    left = l\n                    ordered = False\n                if r > right:\n                    right = r\n        if right is None:\n            self.starts = TreapSet()\n            return\n        pairs.append((left, right))\n        if not ordered:\n            pairs.sort(key=lambda p: p[0])\n        left, right = pairs[0]\n        total = 0\n        for l, r in pairs:\n            if l > right:\n                self.ends[left] = right\n                total += right - left\n                left, right = l, r\n            elif r > right:\n                right = r\n        self.ends[left] = right\n        self.covered_length = total + right - left\n        self.starts = TreapSet(self.ends)\n\n    def add(self, left, right):\n        \"\"\"Add every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        start = starts.le(left)\n        if start is not None and ends[start] >= left:\n            if ends[start] >= right:\n                return 0\n            left = start\n            covered = ends[start] - start\n        else:\n            covered = 0\n        start = starts.gt(left)\n        if covered and start is not None and ends[start] < right:\n            starts.discard(left)\n            del ends[left]\n        while start is not None and start <= right:\n            end = ends.pop(start)\n            covered += end - start\n            starts.discard(start)\n            if end >= right:\n                right = end\n                break\n            start = starts.ge(left)\n        if left not in ends:\n            starts.add(left)\n        ends[left] = right\n        added = right - left - covered\n        self.covered_length += added\n        return added\n\n    def discard(self, left, right):\n        \"\"\"Remove every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        removed = 0\n        start = starts.le(left)\n        if start is not None and start < left and ends[start] > left:\n            end = ends[start]\n            ends[start] = left\n            if end >= right:\n                if end > right:\n                    starts.add(right)\n                    ends[right] = end\n                self.covered_length -= right - left\n                return right - left\n            removed = end - left\n        if start != left:\n            start = starts.ge(left)\n        while start is not None and start < right:\n            end = ends.pop(start)\n            starts.discard(start)\n            if end > right:\n                starts.add(right)\n                ends[right] = end\n                removed += right - start\n                break\n            removed += end - start\n            start = starts.ge(left)\n        self.covered_length -= removed\n        return removed\n\n    erase = discard\n\n    def compact(self):\n        self.starts.compact()\n        self.ends = {start: self.ends[start] for start in self.starts}\n\n    def contains(self, value):\n        \"\"\"Return whether value belongs to one of the stored intervals.\"\"\"\n        start = self.starts.le(value)\n        return start is not None and value < self.ends[start]\n\n    def covers(self, left, right):\n        if left >= right:\n            return True\n        start = self.starts.le(left)\n        return start is not None and self.ends[start] >= right\n\n    def intersects(self, left, right):\n        if left >= right:\n            return False\n        start = self.starts.lt(right)\n        return start is not None and self.ends[start] > left\n\n    def next(self, value):\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return value\n        return self.starts.gt(value)\n\n    def prev(self, value):\n        start = self.starts.le(value)\n        if start is not None:\n            return min(value, self.ends[start] - 1)\n        return None\n\n    def mex(self, value=0):\n        \"\"\"Return the smallest integer at least value that is not stored.\"\"\"\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return self.ends[start]\n        return value\n\n    def intervals(self):\n        \"\"\"Return disjoint half-open intervals [left, right) by left endpoint.\"\"\"\n        return [(start, self.ends[start]) for start in self.starts]\n\n    def __len__(self):\n        \"\"\"Return the number of disjoint intervals, not covered integers.\"\"\"\n        return len(self.starts)\n\n    def __str__(self):\n        return str(self.intervals())\n\n    def __repr__(self):\n        return \"RangeSet(%r)\" % self.intervals()\n"
+    },
+    "after": {
+      "TreapSet": "\"\"\"順序・k番目・前後要素を対数時間で扱う乱択平衡二分探索木。\"\"\"\n\nfrom operator import add\n\nclass TreapSet:\n    __slots__ = (\n        \"root\", \"key\", \"priority\", \"left\", \"right\", \"parent\", \"size\", \"state\", \"_free\"\n    )\n\n    def __init__(self, values=()):\n        self.root = -1\n        self.key = []\n        self.priority = []\n        self.left = []\n        self.right = []\n        self.parent = []\n        self.size = []\n        self.state = 0x9E3779B97F4A7C15\n        self._free = -1\n        tail = -1\n        descending = None\n        it = iter(values)\n        for value in it:\n            if tail < 0:\n                self.root = tail = self._new(value)\n                continue\n            previous = self.key[tail]\n            if previous == value:\n                continue\n            if descending is None:\n                descending = value < previous\n                outer, inner = (self.left, self.right) if descending else (self.right, self.left)\n            elif (value < previous) != descending:\n                self._update_up(tail)\n                self.add(value)\n                for key in it:\n                    self.add(key)\n                return\n            node = self._new(value)\n            child = -1\n            while tail >= 0 and self.priority[node] < self.priority[tail]:\n                self._update(tail)\n                child = tail\n                tail = self.parent[tail]\n            if child >= 0:\n                inner[node] = child\n                self.parent[child] = node\n            if tail < 0:\n                self.root = node\n            else:\n                outer[tail] = node\n                self.parent[node] = tail\n            tail = node\n        if tail >= 0:\n            self._update_up(tail)\n\n    def _random(self):\n        value = self.state\n        value ^= value << 7 & ((1 << 64) - 1)\n        value ^= value >> 9\n        self.state = value\n        return value\n\n    def _new(self, key):\n        node = self._free\n        if node >= 0:\n            self._free = self.parent[node]\n            self.key[node] = key\n            self.priority[node] = self._random()\n            self.parent[node] = -1\n            self.size[node] = 1\n            return node\n        node = len(self.key)\n        self.key.append(key)\n        self.priority.append(self._random())\n        self.left.append(-1)\n        self.right.append(-1)\n        self.parent.append(-1)\n        self.size.append(1)\n        return node\n\n    def _update(self, node):\n        left = self.left[node]\n        right = self.right[node]\n        self.size[node] = 1 + (\n            self.size[left] if left >= 0 else 0\n        ) + (self.size[right] if right >= 0 else 0)\n\n    def _update_up(self, node):\n        while node >= 0:\n            self._update(node)\n            node = self.parent[node]\n\n    def _rotate(self, node):\n        parent = self.parent[node]\n        grandparent = self.parent[parent]\n        if self.left[parent] == node:\n            middle = self.right[node]\n            self.right[node] = parent\n            self.left[parent] = middle\n        else:\n            middle = self.left[node]\n            self.left[node] = parent\n            self.right[parent] = middle\n        if middle >= 0:\n            self.parent[middle] = parent\n        self.parent[parent] = node\n        self.parent[node] = grandparent\n        if grandparent < 0:\n            self.root = node\n        elif self.left[grandparent] == parent:\n            self.left[grandparent] = node\n        else:\n            self.right[grandparent] = node\n        self._update(parent)\n        self._update(node)\n\n    def _find(self, key):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if key == current:\n                return node\n            node = self.left[node] if key < current else self.right[node]\n        return -1\n\n    def add(self, key):\n        if self.root < 0:\n            self.root = self._new(key)\n            return True\n        node = self.root\n        while True:\n            current = self.key[node]\n            if key == current:\n                return False\n            if key < current:\n                child = self.left[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.left[node] = child\n                    self.parent[child] = node\n                    break\n            else:\n                child = self.right[node]\n                if child < 0:\n                    child = self._new(key)\n                    self.right[node] = child\n                    self.parent[child] = node\n                    break\n            node = child\n        self._update_up(node)\n        while self.parent[child] >= 0 and self.priority[child] < self.priority[self.parent[child]]:\n            self._rotate(child)\n        self._update_up(self.parent[child])\n        return True\n\n    insert = add\n\n    def discard(self, key):\n        node = self._find(key)\n        if node < 0:\n            return False\n        while self.left[node] >= 0 and self.right[node] >= 0:\n            left = self.left[node]\n            right = self.right[node]\n            if self.priority[left] < self.priority[right]:\n                self._rotate(left)\n            else:\n                self._rotate(right)\n        parent = self.parent[node]\n        child = self.left[node] if self.left[node] >= 0 else self.right[node]\n        if child >= 0:\n            self.parent[child] = parent\n        if parent < 0:\n            self.root = child\n        elif self.left[parent] == node:\n            self.left[parent] = child\n        else:\n            self.right[parent] = child\n        self._update_up(parent)\n        self.left[node] = self.right[node] = -1\n        self.key[node] = 0\n        self.size[node] = 0\n        self.parent[node] = self._free\n        self._free = node\n        return True\n\n    erase = discard\n\n    def compact(self):\n        if self._free < 0:\n            return\n        n = len(self)\n        nodes = [self.root] if n else []\n        left = [-1] * n\n        right = [-1] * n\n        parent = [-1] * n\n        for i, node in enumerate(nodes):\n            child = self.left[node]\n            if child >= 0:\n                left[i] = len(nodes)\n                parent[len(nodes)] = i\n                nodes.append(child)\n            child = self.right[node]\n            if child >= 0:\n                right[i] = len(nodes)\n                parent[len(nodes)] = i\n                nodes.append(child)\n        key = [self.key[node] for node in nodes]\n        priority = [self.priority[node] for node in nodes]\n        size = [self.size[node] for node in nodes]\n        self.key, self.priority, self.size = key, priority, size\n        self.left, self.right, self.parent = left, right, parent\n        self.root = 0 if n else -1\n        self._free = -1\n\n    def bisect_left(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] < key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n\n    lower_bound = bisect_left\n\n    def bisect_right(self, key):\n        node = self.root\n        result = 0\n        while node >= 0:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if self.key[node] <= key:\n                result += left_size + 1\n                node = self.right[node]\n            else:\n                node = left\n        return result\n\n    upper_bound = bisect_right\n\n    def kth(self, index):\n        if index < 0 or index >= len(self):\n            raise IndexError(\"kth index out of range\")\n        node = self.root\n        while True:\n            left = self.left[node]\n            left_size = self.size[left] if left >= 0 else 0\n            if index < left_size:\n                node = left\n            elif index == left_size:\n                return self.key[node]\n            else:\n                index -= left_size + 1\n                node = self.right[node]\n\n    def ge(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current < key:\n                node = self.right[node]\n            else:\n                default = current\n                node = self.left[node]\n        return default\n\n    def gt(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current <= key:\n                node = self.right[node]\n            else:\n                default = current\n                node = self.left[node]\n        return default\n\n    def le(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current <= key:\n                default = current\n                node = self.right[node]\n            else:\n                node = self.left[node]\n        return default\n\n    def lt(self, key, default=None):\n        node = self.root\n        while node >= 0:\n            current = self.key[node]\n            if current < key:\n                default = current\n                node = self.right[node]\n            else:\n                node = self.left[node]\n        return default\n\n    def min(self):\n        return self.kth(0)\n\n    def max(self):\n        return self.kth(len(self) - 1)\n\n    def __contains__(self, key):\n        return self._find(key) >= 0\n\n    def __len__(self):\n        root = self.root\n        return self.size[root] if root >= 0 else 0\n\n    def __iter__(self):\n        stack = []\n        node = self.root\n        while stack or node >= 0:\n            while node >= 0:\n                stack.append(node)\n                node = self.left[node]\n            node = stack.pop()\n            yield self.key[node]\n            node = self.right[node]\n\n    def tolist(self):\n        \"\"\"保持するkeyを昇順listで返す。O(N)。\"\"\"\n        return list(self)\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"TreapSet(%r)\" % self.tolist()\n",
+      "RangeSet": "\"\"\"整数集合を互いに交わらない半開区間 $[left, right)$ で保持する。\"\"\"\n\nfrom library_codex.ordered_set.TreapSet import TreapSet\n\n\nclass _RangeStarts(TreapSet):\n    __slots__ = (\"ends\", \"sums\")\n\n    def __init__(self, ends):\n        self.ends = ends\n        self.sums = []\n        super().__init__(ends)\n\n    def _new(self, key):\n        node = super()._new(key)\n        if node == len(self.sums):\n            self.sums.append(0)\n        self.sums[node] = self.ends[key] - key\n        return node\n\n    def _update(self, node):\n        left = self.left[node]\n        right = self.right[node]\n        key = self.key[node]\n        total = self.ends[key] - key\n        size = 1\n        if left >= 0:\n            total += self.sums[left]\n            size += self.size[left]\n        if right >= 0:\n            total += self.sums[right]\n            size += self.size[right]\n        self.sums[node] = total\n        self.size[node] = size\n\n    def _put(self, start, end):\n        old = self.ends.get(start)\n        self.ends[start] = end\n        if old is None:\n            self.add(start)\n        elif old != end:\n            delta = end - old\n            node = self._find(start)\n            while node >= 0:\n                self.sums[node] += delta\n                node = self.parent[node]\n\n    def _prefix(self, value):\n        node = self.root\n        total = 0\n        while node >= 0:\n            start = self.key[node]\n            if value <= start:\n                node = self.left[node]\n            else:\n                right = self.right[node]\n                end = self.ends[start]\n                total += self.sums[node]\n                if right >= 0:\n                    total -= self.sums[right]\n                if value <= end:\n                    return total - (end - value)\n                node = right\n        return total\n\n\nclass RangeSet:\n    \"\"\"A set of integers stored as disjoint half-open intervals.\"\"\"\n    __slots__ = (\"starts\", \"ends\", \"covered_length\")\n\n    def __init__(self, intervals=()):\n        self.ends = {}\n        self.covered_length = 0\n        pairs = []\n        left = right = None\n        ordered = True\n        for l, r in intervals:\n            if l >= r:\n                continue\n            if right is None:\n                left, right = l, r\n            elif l > right or r < left:\n                if r < left:\n                    ordered = False\n                pairs.append((left, right))\n                left, right = l, r\n            else:\n                if l < left:\n                    left = l\n                    ordered = False\n                if r > right:\n                    right = r\n        if right is None:\n            self.starts = _RangeStarts(self.ends)\n            return\n        pairs.append((left, right))\n        if not ordered:\n            pairs.sort(key=lambda p: p[0])\n        left, right = pairs[0]\n        total = 0\n        for l, r in pairs:\n            if l > right:\n                self.ends[left] = right\n                total += right - left\n                left, right = l, r\n            elif r > right:\n                right = r\n        self.ends[left] = right\n        self.covered_length = total + right - left\n        self.starts = _RangeStarts(self.ends)\n\n    def add(self, left, right):\n        \"\"\"Add every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        start = starts.le(left)\n        if start is not None and ends[start] >= left:\n            if ends[start] >= right:\n                return 0\n            left = start\n            covered = ends[start] - start\n        else:\n            covered = 0\n        start = starts.gt(left)\n        if covered and start is not None and ends[start] < right:\n            starts.discard(left)\n            del ends[left]\n        while start is not None and start <= right:\n            starts.discard(start)\n            end = ends.pop(start)\n            covered += end - start\n            if end >= right:\n                right = end\n                break\n            start = starts.ge(left)\n        starts._put(left, right)\n        added = right - left - covered\n        self.covered_length += added\n        return added\n\n    def discard(self, left, right):\n        \"\"\"Remove every integer in the half-open interval [left, right).\"\"\"\n        if left >= right:\n            return 0\n        starts = self.starts\n        ends = self.ends\n        removed = 0\n        start = starts.le(left)\n        if start is not None and start < left and ends[start] > left:\n            end = ends[start]\n            starts._put(start, left)\n            if end >= right:\n                if end > right:\n                    starts._put(right, end)\n                self.covered_length -= right - left\n                return right - left\n            removed = end - left\n        if start != left:\n            start = starts.ge(left)\n        while start is not None and start < right:\n            starts.discard(start)\n            end = ends.pop(start)\n            if end > right:\n                starts._put(right, end)\n                removed += right - start\n                break\n            removed += end - start\n            start = starts.ge(left)\n        self.covered_length -= removed\n        return removed\n\n    erase = discard\n\n    def compact(self):\n        rebuild = self.starts._free >= 0\n        self.starts.compact()\n        self.ends = self.starts.ends = {start: self.ends[start] for start in self.starts}\n        if rebuild:\n            self.starts.sums = [0] * len(self.starts)\n            for node in range(len(self.starts) - 1, -1, -1):\n                self.starts._update(node)\n\n    def count(self, left, right):\n        if left >= right:\n            return 0\n        return self.starts._prefix(right) - self.starts._prefix(left)\n\n    def kth(self, index):\n        if index < 0 or index >= self.covered_length:\n            raise IndexError(\"kth index out of range\")\n        tree = self.starts\n        node = tree.root\n        while True:\n            left = tree.left[node]\n            if left >= 0:\n                if index < tree.sums[left]:\n                    node = left\n                    continue\n                index -= tree.sums[left]\n            start = tree.key[node]\n            width = self.ends[start] - start\n            if index < width:\n                return start + index\n            index -= width\n            node = tree.right[node]\n\n    def contains(self, value):\n        \"\"\"Return whether value belongs to one of the stored intervals.\"\"\"\n        start = self.starts.le(value)\n        return start is not None and value < self.ends[start]\n\n    def covers(self, left, right):\n        if left >= right:\n            return True\n        start = self.starts.le(left)\n        return start is not None and self.ends[start] >= right\n\n    def intersects(self, left, right):\n        if left >= right:\n            return False\n        start = self.starts.lt(right)\n        return start is not None and self.ends[start] > left\n\n    def next(self, value):\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return value\n        return self.starts.gt(value)\n\n    def prev(self, value):\n        start = self.starts.le(value)\n        if start is not None:\n            return min(value, self.ends[start] - 1)\n        return None\n\n    def mex(self, value=0):\n        \"\"\"Return the smallest integer at least value that is not stored.\"\"\"\n        start = self.starts.le(value)\n        if start is not None and value < self.ends[start]:\n            return self.ends[start]\n        return value\n\n    def intervals(self):\n        \"\"\"Return disjoint half-open intervals [left, right) by left endpoint.\"\"\"\n        return [(start, self.ends[start]) for start in self.starts]\n\n    def __len__(self):\n        \"\"\"Return the number of disjoint intervals, not covered integers.\"\"\"\n        return len(self.starts)\n\n    def __str__(self):\n        return str(self.intervals())\n\n    def __repr__(self):\n        return \"RangeSet(%r)\" % self.intervals()\n"
+    }
+  },
+  "sha256": {
+    "before": {
+      "TreapSet": "92d04f248fbc4d3abd895e0b37cfdb5a3b069e97df78d5949e9127470a671fdb",
+      "RangeSet": "5b6c54997ff93536465dbe865124fae182c27a5187c73474d2770daf4946a4ca"
+    },
+    "after": {
+      "TreapSet": "92d04f248fbc4d3abd895e0b37cfdb5a3b069e97df78d5949e9127470a671fdb",
+      "RangeSet": "00b75ba03a2796ddf2b9c6cbfe4ac812fee403c6bb448af0b5ae476f6d3cb1c0"
+    }
+  },
+  "cases": {
+    "build": {
+      "n": 131072,
+      "q": 0,
+      "order": [
+        "before",
+        "after",
+        "after",
+        "before"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.12291655100125354,
+            "peakKiB": 128068,
+            "inputSha256": "d9ab52e93c34196d16b7bd5ce2493e029edad9fbaa74e7e789d7e978c30c70cf",
+            "outputSha256": "457a58c29355a3d6e677e1498dfabef543a64d91ae7b7dcdfb7e6534be1509d6"
+          },
+          {
+            "seconds": 0.12272213799587917,
+            "peakKiB": 127920,
+            "inputSha256": "d9ab52e93c34196d16b7bd5ce2493e029edad9fbaa74e7e789d7e978c30c70cf",
+            "outputSha256": "457a58c29355a3d6e677e1498dfabef543a64d91ae7b7dcdfb7e6534be1509d6"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.17112092100433074,
+            "peakKiB": 132944,
+            "inputSha256": "d9ab52e93c34196d16b7bd5ce2493e029edad9fbaa74e7e789d7e978c30c70cf",
+            "outputSha256": "457a58c29355a3d6e677e1498dfabef543a64d91ae7b7dcdfb7e6534be1509d6"
+          },
+          {
+            "seconds": 0.11470380100945476,
+            "peakKiB": 131736,
+            "inputSha256": "d9ab52e93c34196d16b7bd5ce2493e029edad9fbaa74e7e789d7e978c30c70cf",
+            "outputSha256": "457a58c29355a3d6e677e1498dfabef543a64d91ae7b7dcdfb7e6534be1509d6"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          122.819,
+          127994.0
+        ],
+        "after": [
+          142.912,
+          132340.0
+        ]
+      }
+    },
+    "mixed": {
+      "n": 32768,
+      "q": 16384,
+      "order": [
+        "after",
+        "before",
+        "before",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.3142473979969509,
+            "peakKiB": 98028,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          },
+          {
+            "seconds": 0.32706783700268716,
+            "peakKiB": 97964,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.404853212996386,
+            "peakKiB": 100328,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          },
+          {
+            "seconds": 0.3957133590010926,
+            "peakKiB": 100596,
+            "inputSha256": "ea8341a2a56e6e3db76c731734ed8942a5cb5d5fece217a9f3ebb97c71496aad",
+            "outputSha256": "4f853635921f57c50a57b6575d66a2917e6bf2a2be3ad45c3dce8aa3f37c5778"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          320.658,
+          97996.0
+        ],
+        "after": [
+          400.283,
+          100462.0
+        ]
+      }
+    },
+    "split": {
+      "n": 1,
+      "q": 65536,
+      "order": [
+        "after",
+        "before",
+        "before",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.07304481600294821,
+            "peakKiB": 87044,
+            "inputSha256": "3a17a0a8ee19d88a09d64bc495dfe371f7bf152ac95a18c379da24afd9ef5d48",
+            "outputSha256": "e5926f06c12e81cc57d1752ea7fd772fcc638c0b30a8cfaa7511e8652296b092"
+          },
+          {
+            "seconds": 0.0675835809961427,
+            "peakKiB": 87224,
+            "inputSha256": "3a17a0a8ee19d88a09d64bc495dfe371f7bf152ac95a18c379da24afd9ef5d48",
+            "outputSha256": "e5926f06c12e81cc57d1752ea7fd772fcc638c0b30a8cfaa7511e8652296b092"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.1161513510014629,
+            "peakKiB": 88988,
+            "inputSha256": "3a17a0a8ee19d88a09d64bc495dfe371f7bf152ac95a18c379da24afd9ef5d48",
+            "outputSha256": "e5926f06c12e81cc57d1752ea7fd772fcc638c0b30a8cfaa7511e8652296b092"
+          },
+          {
+            "seconds": 0.1103388229967095,
+            "peakKiB": 89088,
+            "inputSha256": "3a17a0a8ee19d88a09d64bc495dfe371f7bf152ac95a18c379da24afd9ef5d48",
+            "outputSha256": "e5926f06c12e81cc57d1752ea7fd772fcc638c0b30a8cfaa7511e8652296b092"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          70.314,
+          87134.0
+        ],
+        "after": [
+          113.245,
+          89038.0
+        ]
+      }
+    },
+    "merge": {
+      "n": 65536,
+      "q": 1,
+      "order": [
+        "before",
+        "after",
+        "before",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.03766582898970228,
+            "peakKiB": 105100,
+            "inputSha256": "5b4dc29d8ba2681f2e08720a839f47610850873a7ec6b0fb9ed886e3332ce31a",
+            "outputSha256": "cdf095699ecfb2f2cfbdbf8e620b3af9ffa582734abd12a06626b3f9a9af0a6f"
+          },
+          {
+            "seconds": 0.0378791950060986,
+            "peakKiB": 105144,
+            "inputSha256": "5b4dc29d8ba2681f2e08720a839f47610850873a7ec6b0fb9ed886e3332ce31a",
+            "outputSha256": "cdf095699ecfb2f2cfbdbf8e620b3af9ffa582734abd12a06626b3f9a9af0a6f"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.04972450299828779,
+            "peakKiB": 106228,
+            "inputSha256": "5b4dc29d8ba2681f2e08720a839f47610850873a7ec6b0fb9ed886e3332ce31a",
+            "outputSha256": "cdf095699ecfb2f2cfbdbf8e620b3af9ffa582734abd12a06626b3f9a9af0a6f"
+          },
+          {
+            "seconds": 0.049774889994296245,
+            "peakKiB": 106384,
+            "inputSha256": "5b4dc29d8ba2681f2e08720a839f47610850873a7ec6b0fb9ed886e3332ce31a",
+            "outputSha256": "cdf095699ecfb2f2cfbdbf8e620b3af9ffa582734abd12a06626b3f9a9af0a6f"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          37.773,
+          105122.0
+        ],
+        "after": [
+          49.75,
+          106306.0
+        ]
+      }
+    }
+  }
+}
