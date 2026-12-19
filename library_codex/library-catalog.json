@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-19T10:18:07+00:00",
+  "generatedAt": "2026-12-19T18:07:27+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "6a45ffab22cbfbb6c7e338c7f32c38fe9637f7d4ff48879eb7d46c6af84f616d",
-  "inputStamp": "66e58f365a79267fbe51c36b6796c5320a2adce97097ee17109e4673abc12906",
+  "sourceFingerprint": "22c8dfad229006543edf63267318993904733d8772536df3c8bb82fd3255ecc7",
+  "inputStamp": "36606a949cd8e1ab83b40c8da18d40799bfe83072320f38b0306882a0c4d4f59",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 427,
-    "articles": 177,
+    "articles": 178,
     "functions": 561,
     "classes": 253,
-    "methods": 1652,
+    "methods": 1657,
     "tests": 1475
   },
   "categories": [
@@ -364,7 +364,7 @@
       "modules": 18,
       "functions": 26,
       "classes": 2,
-      "methods": 3
+      "methods": 8
     },
     {
       "slug": "game",
@@ -78477,12 +78477,17 @@
       "domainLabel": "Geometry",
       "name": "ConvexPolygon",
       "modulePath": "library_codex.geometry.ConvexPolygon",
-      "summary": "Logarithmic point containment for a static convex polygon.。",
+      "summary": "凸多角形の内外判定・内積が最大の頂点・外部からの接点。",
       "capabilities": [
-        "静的な凸多角形に対し、点が内部・境界・外部のどこにあるか対数時間で判定できる。",
-        "時計回りの入力は内部で反転し、反時計回りとして保持する。"
+        "点が凸多角形の内部・境界・外部のどこにあるかを判定する。",
+        "指定した方向との内積が最大になる頂点を求める。",
+        "外部の点から引いた 2 本の接線の接点を求める。"
       ],
-      "article": null,
+      "article": {
+        "title": "凸多角形の内外判定・極点・接線",
+        "markdown": "## 主な機能\n\n凸多角形の頂点を周に沿って与える。頂点数を $$N$$ とすると、構築は `O(N)`、以下の各操作は `O(log(N+2))`。\n\n- `location(p)` — 点 $$p$$ が内部なら 1、境界上なら 0、外部なら -1。\n- `support((a, b))` — $$ax+by$$ を最大にする頂点 $$(x,y)$$ を返す。\n- `tangents(p)` — 外部の点 $$p$$ から引ける 2 本の接線の接点を返す。\n\n## 使い方\n\n```python\nfrom library_codex.geometry.ConvexPolygon import ConvexPolygon\n\npoly = ConvexPolygon([(0, 0), (1, 0), (4, 0), (4, 3), (0, 3)])\nassert poly.location((3, 0)) == 0\nassert not poly.contains((3, 0), boundary=False)\nx, y = poly.support((2, -1))\nassert (x, y) == (4, 0)\nassert 2*x - y == 8\n```\n\n底辺の途中に `(1, 0)` があっても、`(3, 0)` は同じ底辺の上にある。\n\n### 右側の点から引いた接線\n\n```python\np = (6, 1)\na, b = poly.tangents(p)\nassert a == (4, 0)\nassert b == (4, 3)\nassert poly.tangents((2, 1)) is None\n```\n\n- `a` は、点 `p` から `a` に向かうと多角形が右側にある接点。\n- `b` は、点 `p` から `b` に向かうと多角形が左側にある接点。\n\n## 注意点\n\n- `support` の最大値が同じ頂点が複数あるときは、座標の辞書順で最小の頂点を返す。頂点がなければ `None`。\n- `tangents` は点が内部・境界上にあるとき、または頂点がないときは `None`。接線が辺と重なる場合は手前の端点を返す。\n- 1 点だけの入力や線分も扱える。外から見て接点が 1 つなら、同じ点を 2 回返す。\n- 点の集合が周回順でない場合は、先に `convex_hull(points)` で凸包を作る。整数座標なら丸め誤差はない。\n\n## 仕組み\n\n辺の途中の点を除いた頂点列を反時計回りにたどる。外部の点が辺の進行方向の右側にある辺は、周上で連続する。その区間の両端が接点になる。大きな多角形では、この区間に含まれる辺と含まれない辺を 1 本ずつ求め、そこから両端を二分探索する。",
+        "sourcePath": "library_codex/docs/articles/geometry/ConvexPolygon.md"
+      },
       "searchTerms": [
         "ConvexPolygon",
         "Convex Polygon",
@@ -78492,51 +78497,55 @@
         "幾何",
         "凸多角形",
         "point in convex polygon",
-        "内外判定"
+        "内外判定",
+        "接線",
+        "極点",
+        "最大内積",
+        "支持点"
       ],
-      "complexity": "実装依存",
+      "complexity": "構築 O(N)、各検索 O(log(N+2))",
       "sourcePath": "library_codex/geometry/ConvexPolygon.py",
-      "inputFingerprint": "f171d38b40ce1cd5f0c84aabb9a74c45ac207f58f63530ed3dfd40fd2efaf640",
+      "inputFingerprint": "13acdc70a9661db8fb84016dfd7e411eb0cd650c998660c63a318e0a040b8cab",
       "importCode": "from library_codex.geometry.ConvexPolygon import ConvexPolygon",
-      "sourceCode": "\"\"\"Logarithmic point containment for a static convex polygon.\"\"\"\n\nfrom library_codex.geometry.Orientation import cross\n\n\ndef _on_segment(first, second, point):\n    return (\n        cross(first, second, point) == 0\n        and min(first[0], second[0]) <= point[0] <= max(first[0], second[0])\n        and min(first[1], second[1]) <= point[1] <= max(first[1], second[1])\n    )\n\n\nclass ConvexPolygon:\n    \"\"\"Store a counterclockwise convex polygon for O(log N) containment.\"\"\"\n\n    __slots__ = (\"points\", \"n\")\n\n    def __init__(self, polygon, validate=True):\n        points = list(polygon)\n        if len(points) > 1 and points[0] == points[-1]:\n            points.pop()\n        if len(points) >= 3:\n            area = sum(\n                points[index][0] * points[(index + 1) % len(points)][1]\n                - points[index][1] * points[(index + 1) % len(points)][0]\n                for index in range(len(points))\n            )\n            if area < 0:\n                points.reverse()\n            if validate:\n                signs = [\n                    cross(points[index - 1], points[index], points[(index + 1) % len(points)])\n                    for index in range(len(points))\n                ]\n                if any(value < 0 for value in signs) or not any(value > 0 for value in signs):\n                    raise ValueError(\"polygon must be convex with nonzero area\")\n        self.points = points\n        self.n = len(points)\n\n    def location(self, point):\n        \"\"\"Return 1 inside, 0 on the boundary, and -1 outside.\"\"\"\n        points = self.points\n        n = self.n\n        if n == 0:\n            return -1\n        if n == 1:\n            return 0 if point == points[0] else -1\n        if n == 2:\n            return 0 if _on_segment(points[0], points[1], point) else -1\n        first_side = cross(points[0], points[1], point)\n        last_side = cross(points[0], points[-1], point)\n        if first_side < 0 or last_side > 0:\n            return -1\n        if first_side == 0:\n            return 0 if _on_segment(points[0], points[1], point) else -1\n        if last_side == 0:\n            return 0 if _on_segment(points[0], points[-1], point) else -1\n        lower = 1\n        upper = n - 1\n        while upper - lower > 1:\n            middle = (lower + upper) >> 1\n            if cross(points[0], points[middle], point) >= 0:\n                lower = middle\n            else:\n                upper = middle\n        side = cross(points[lower], points[upper], point)\n        return 1 if side > 0 else 0 if side == 0 else -1\n\n    def contains(self, point, boundary=True):\n        \"\"\"Return whether the point is inside, optionally including boundary.\"\"\"\n        location = self.location(point)\n        return location >= 0 if boundary else location > 0\n\n    __contains__ = contains\n",
-      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: geometry/Orientation.py\n\"\"\"2次元点の外積と向きを整数演算で判定する。\"\"\"\n\ndef cross(origin, first, second):\n    \"\"\"ベクトル origin→first と origin→second の外積を返す。O(1)。\"\"\"\n    return (first[0] - origin[0]) * (second[1] - origin[1]) - (first[1] - origin[1]) * (second[0] - origin[0])\n\ndef orientation(first, second, third):\n    \"\"\"3点の向きを反時計回りなら1、時計回りなら-1、一直線なら0で返す。O(1)。\"\"\"\n    value = cross(first, second, third)\n    return (value > 0) - (value < 0)\n\n# 本体\n\"\"\"Logarithmic point containment for a static convex polygon.\"\"\"\n\ndef _on_segment(first, second, point):\n    return cross(first, second, point) == 0 and min(first[0], second[0]) <= point[0] <= max(first[0], second[0]) and (min(first[1], second[1]) <= point[1] <= max(first[1], second[1]))\n\nclass ConvexPolygon:\n    \"\"\"Store a counterclockwise convex polygon for O(log N) containment.\"\"\"\n    __slots__ = ('points', 'n')\n\n    def __init__(self, polygon, validate=True):\n        points = list(polygon)\n        if len(points) > 1 and points[0] == points[-1]:\n            points.pop()\n        if len(points) >= 3:\n            area = sum((points[index][0] * points[(index + 1) % len(points)][1] - points[index][1] * points[(index + 1) % len(points)][0] for index in range(len(points))))\n            if area < 0:\n                points.reverse()\n            if validate:\n                signs = [cross(points[index - 1], points[index], points[(index + 1) % len(points)]) for index in range(len(points))]\n                if any((value < 0 for value in signs)) or not any((value > 0 for value in signs)):\n                    raise ValueError('polygon must be convex with nonzero area')\n        self.points = points\n        self.n = len(points)\n\n    def location(self, point):\n        \"\"\"Return 1 inside, 0 on the boundary, and -1 outside.\"\"\"\n        points = self.points\n        n = self.n\n        if n == 0:\n            return -1\n        if n == 1:\n            return 0 if point == points[0] else -1\n        if n == 2:\n            return 0 if _on_segment(points[0], points[1], point) else -1\n        first_side = cross(points[0], points[1], point)\n        last_side = cross(points[0], points[-1], point)\n        if first_side < 0 or last_side > 0:\n            return -1\n        if first_side == 0:\n            return 0 if _on_segment(points[0], points[1], point) else -1\n        if last_side == 0:\n            return 0 if _on_segment(points[0], points[-1], point) else -1\n        lower = 1\n        upper = n - 1\n        while upper - lower > 1:\n            middle = lower + upper >> 1\n            if cross(points[0], points[middle], point) >= 0:\n                lower = middle\n            else:\n                upper = middle\n        side = cross(points[lower], points[upper], point)\n        return 1 if side > 0 else 0 if side == 0 else -1\n\n    def contains(self, point, boundary=True):\n        \"\"\"Return whether the point is inside, optionally including boundary.\"\"\"\n        location = self.location(point)\n        return location >= 0 if boundary else location > 0\n    __contains__ = contains\n",
+      "sourceCode": "from library_codex.geometry.Orientation import cross\n\n\n_SUPPORT_SCAN = 64\n_TANGENT_SCAN = 128\n\n\ndef _on_segment(first, second, point):\n    return (\n        cross(first, second, point) == 0\n        and min(first[0], second[0]) <= point[0] <= max(first[0], second[0])\n        and min(first[1], second[1]) <= point[1] <= max(first[1], second[1])\n    )\n\n\ndef _corners(points, validate):\n    n = len(points)\n    if n < 3:\n        return points\n    vertices = points\n    for i in range(n):\n        if vertices[i] == vertices[i - 1]:\n            vertices = [p for j, p in enumerate(points) if p != points[j - 1]]\n            break\n    corners = vertices\n    turn = 0\n    for i, point in enumerate(vertices):\n        side = cross(vertices[i - 1], point, vertices[(i + 1) % len(vertices)])\n        if not side:\n            if corners is vertices:\n                corners = vertices[:i]\n        else:\n            if validate and turn and (turn < 0) != (side < 0):\n                raise ValueError(\"polygon must be convex\")\n            turn = side\n            if corners is not vertices:\n                corners.append(point)\n    if not turn:\n        if validate:\n            raise ValueError(\"polygon must have nonzero area\")\n        return [min(points), max(points)]\n    if turn < 0:\n        points.reverse()\n        if corners is not points:\n            corners.reverse()\n    return corners\n\n\ndef _sector(points, point, reverse):\n    x, y = points[0]\n    dx = point[0] - x\n    dy = point[1] - y\n    if reverse:\n        dx, dy = -dx, -dy\n    lo = 1\n    hi = len(points) - 1\n    while hi - lo > 1:\n        mid = (lo + hi) >> 1\n        u, v = points[mid]\n        if (u - x) * dy >= (v - y) * dx:\n            lo = mid\n        else:\n            hi = mid\n    return lo\n\n\ndef _transition(vertices, point, lo, hi, visible):\n    if lo > hi:\n        lo -= len(vertices)\n    while hi - lo > 1:\n        mid = (lo + hi) >> 1\n        if (cross(vertices[mid], vertices[mid + 1], point) < 0) == visible:\n            hi = mid\n        else:\n            lo = mid\n    return vertices[hi]\n\n\nclass ConvexPolygon:\n    __slots__ = (\"points\", \"n\", \"_vertices\", \"_lo\", \"_hi\")\n\n    def __init__(self, polygon, validate=True):\n        points = list(polygon)\n        if len(points) > 1 and points[0] == points[-1]:\n            points.pop()\n        vertices = _corners(points, validate)\n        self.points = points\n        self.n = len(points)\n        self._vertices = vertices\n        if len(vertices) > _SUPPORT_SCAN:\n            self._lo = vertices.index(min(vertices))\n            self._hi = vertices.index(max(vertices))\n\n    def location(self, point):\n        points = self._vertices\n        n = len(points)\n        if n == 0:\n            return -1\n        if n == 1:\n            return 0 if point == points[0] else -1\n        if n == 2:\n            return 0 if _on_segment(points[0], points[1], point) else -1\n        first_side = cross(points[0], points[1], point)\n        last_side = cross(points[0], points[-1], point)\n        if first_side < 0 or last_side > 0:\n            return -1\n        if first_side == 0:\n            return 0 if _on_segment(points[0], points[1], point) else -1\n        if last_side == 0:\n            return 0 if _on_segment(points[0], points[-1], point) else -1\n        lower = 1\n        upper = n - 1\n        while upper - lower > 1:\n            middle = (lower + upper) >> 1\n            if cross(points[0], points[middle], point) >= 0:\n                lower = middle\n            else:\n                upper = middle\n        side = cross(points[lower], points[upper], point)\n        return 1 if side > 0 else 0 if side == 0 else -1\n\n    def contains(self, point, boundary=True):\n        \"\"\"Return whether the point is inside, optionally including boundary.\"\"\"\n        location = self.location(point)\n        return location >= 0 if boundary else location > 0\n\n    __contains__ = contains\n\n    def support(self, direction):\n        vertices = self._vertices\n        if not vertices:\n            return None\n        dx, dy = direction\n        if len(vertices) <= _SUPPORT_SCAN:\n            best = vertices[0]\n            score = best[0] * dx + best[1] * dy\n            for p in vertices:\n                value = p[0] * dx + p[1] * dy\n                if value > score or (value == score and p < best):\n                    best, score = p, value\n            return best\n        lo = self._lo\n        hi = self._hi\n        if not dy:\n            if dx <= 0:\n                return vertices[lo]\n            if vertices[hi - 1][0] == vertices[hi][0]:\n                hi -= 1\n            return vertices[hi]\n        if dy > 0:\n            lo, hi = hi, lo\n        if lo > hi:\n            lo -= len(vertices)\n        while lo < hi:\n            mid = (lo + hi) >> 1\n            x, y = vertices[mid]\n            u, v = vertices[mid + 1]\n            change = (u - x) * dx + (v - y) * dy\n            if change > 0 or (not change and dy > 0):\n                lo = mid + 1\n            else:\n                hi = mid\n        return vertices[lo]\n\n    def tangents(self, point):\n        vertices = self._vertices\n        n = len(vertices)\n        if not n:\n            return None\n        if n <= 2:\n            a, b = vertices[0], vertices[-1]\n            side = cross(point, a, b)\n            if side:\n                return (a, b) if side < 0 else (b, a)\n            if _on_segment(a, b, point):\n                return None\n            x, y = point\n            da = (a[0] - x) ** 2 + (a[1] - y) ** 2\n            db = (b[0] - x) ** 2 + (b[1] - y) ** 2\n            p = a if da <= db else b\n            return p, p\n        if n <= _TANGENT_SCAN:\n            a = b = None\n            visible = cross(vertices[-1], vertices[0], point) < 0\n            for i in range(n):\n                current = cross(vertices[i], vertices[(i + 1) % n], point) < 0\n                if current != visible:\n                    if current:\n                        a = vertices[i]\n                    else:\n                        b = vertices[i]\n                    visible = current\n            return None if a is None else (a, b)\n        first = cross(vertices[0], vertices[1], point)\n        last = cross(vertices[-1], vertices[0], point)\n        if first < 0:\n            front = 0\n        elif last < 0:\n            front = n - 1\n        else:\n            front = _sector(vertices, point, False)\n            if cross(vertices[front], vertices[front + 1], point) >= 0:\n                return None\n        if first > 0:\n            back = 0\n        elif last > 0:\n            back = n - 1\n        else:\n            back = _sector(vertices, point, True)\n        return (_transition(vertices, point, back, front, True),\n                _transition(vertices, point, front, back, False))\n\n    def tolist(self):\n        return self.points.copy()\n\n    def __str__(self):\n        return str(self.points)\n\n    def __repr__(self):\n        return f\"ConvexPolygon({self.points!r})\"\n",
+      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: geometry/Orientation.py\n\"\"\"2次元点の外積と向きを整数演算で判定する。\"\"\"\n\ndef cross(origin, first, second):\n    \"\"\"ベクトル origin→first と origin→second の外積を返す。O(1)。\"\"\"\n    return (first[0] - origin[0]) * (second[1] - origin[1]) - (first[1] - origin[1]) * (second[0] - origin[0])\n\ndef orientation(first, second, third):\n    \"\"\"3点の向きを反時計回りなら1、時計回りなら-1、一直線なら0で返す。O(1)。\"\"\"\n    value = cross(first, second, third)\n    return (value > 0) - (value < 0)\n\n# 本体\n_SUPPORT_SCAN = 64\n_TANGENT_SCAN = 128\n\ndef _on_segment(first, second, point):\n    return cross(first, second, point) == 0 and min(first[0], second[0]) <= point[0] <= max(first[0], second[0]) and (min(first[1], second[1]) <= point[1] <= max(first[1], second[1]))\n\ndef _corners(points, validate):\n    n = len(points)\n    if n < 3:\n        return points\n    vertices = points\n    for i in range(n):\n        if vertices[i] == vertices[i - 1]:\n            vertices = [p for j, p in enumerate(points) if p != points[j - 1]]\n            break\n    corners = vertices\n    turn = 0\n    for i, point in enumerate(vertices):\n        side = cross(vertices[i - 1], point, vertices[(i + 1) % len(vertices)])\n        if not side:\n            if corners is vertices:\n                corners = vertices[:i]\n        else:\n            if validate and turn and ((turn < 0) != (side < 0)):\n                raise ValueError('polygon must be convex')\n            turn = side\n            if corners is not vertices:\n                corners.append(point)\n    if not turn:\n        if validate:\n            raise ValueError('polygon must have nonzero area')\n        return [min(points), max(points)]\n    if turn < 0:\n        points.reverse()\n        if corners is not points:\n            corners.reverse()\n    return corners\n\ndef _sector(points, point, reverse):\n    x, y = points[0]\n    dx = point[0] - x\n    dy = point[1] - y\n    if reverse:\n        dx, dy = (-dx, -dy)\n    lo = 1\n    hi = len(points) - 1\n    while hi - lo > 1:\n        mid = lo + hi >> 1\n        u, v = points[mid]\n        if (u - x) * dy >= (v - y) * dx:\n            lo = mid\n        else:\n            hi = mid\n    return lo\n\ndef _transition(vertices, point, lo, hi, visible):\n    if lo > hi:\n        lo -= len(vertices)\n    while hi - lo > 1:\n        mid = lo + hi >> 1\n        if (cross(vertices[mid], vertices[mid + 1], point) < 0) == visible:\n            hi = mid\n        else:\n            lo = mid\n    return vertices[hi]\n\nclass ConvexPolygon:\n    __slots__ = ('points', 'n', '_vertices', '_lo', '_hi')\n\n    def __init__(self, polygon, validate=True):\n        points = list(polygon)\n        if len(points) > 1 and points[0] == points[-1]:\n            points.pop()\n        vertices = _corners(points, validate)\n        self.points = points\n        self.n = len(points)\n        self._vertices = vertices\n        if len(vertices) > _SUPPORT_SCAN:\n            self._lo = vertices.index(min(vertices))\n            self._hi = vertices.index(max(vertices))\n\n    def location(self, point):\n        points = self._vertices\n        n = len(points)\n        if n == 0:\n            return -1\n        if n == 1:\n            return 0 if point == points[0] else -1\n        if n == 2:\n            return 0 if _on_segment(points[0], points[1], point) else -1\n        first_side = cross(points[0], points[1], point)\n        last_side = cross(points[0], points[-1], point)\n        if first_side < 0 or last_side > 0:\n            return -1\n        if first_side == 0:\n            return 0 if _on_segment(points[0], points[1], point) else -1\n        if last_side == 0:\n            return 0 if _on_segment(points[0], points[-1], point) else -1\n        lower = 1\n        upper = n - 1\n        while upper - lower > 1:\n            middle = lower + upper >> 1\n            if cross(points[0], points[middle], point) >= 0:\n                lower = middle\n            else:\n                upper = middle\n        side = cross(points[lower], points[upper], point)\n        return 1 if side > 0 else 0 if side == 0 else -1\n\n    def contains(self, point, boundary=True):\n        \"\"\"Return whether the point is inside, optionally including boundary.\"\"\"\n        location = self.location(point)\n        return location >= 0 if boundary else location > 0\n    __contains__ = contains\n\n    def support(self, direction):\n        vertices = self._vertices\n        if not vertices:\n            return None\n        dx, dy = direction\n        if len(vertices) <= _SUPPORT_SCAN:\n            best = vertices[0]\n            score = best[0] * dx + best[1] * dy\n            for p in vertices:\n                value = p[0] * dx + p[1] * dy\n                if value > score or (value == score and p < best):\n                    best, score = (p, value)\n            return best\n        lo = self._lo\n        hi = self._hi\n        if not dy:\n            if dx <= 0:\n                return vertices[lo]\n            if vertices[hi - 1][0] == vertices[hi][0]:\n                hi -= 1\n            return vertices[hi]\n        if dy > 0:\n            lo, hi = (hi, lo)\n        if lo > hi:\n            lo -= len(vertices)\n        while lo < hi:\n            mid = lo + hi >> 1\n            x, y = vertices[mid]\n            u, v = vertices[mid + 1]\n            change = (u - x) * dx + (v - y) * dy\n            if change > 0 or (not change and dy > 0):\n                lo = mid + 1\n            else:\n                hi = mid\n        return vertices[lo]\n\n    def tangents(self, point):\n        vertices = self._vertices\n        n = len(vertices)\n        if not n:\n            return None\n        if n <= 2:\n            a, b = (vertices[0], vertices[-1])\n            side = cross(point, a, b)\n            if side:\n                return (a, b) if side < 0 else (b, a)\n            if _on_segment(a, b, point):\n                return None\n            x, y = point\n            da = (a[0] - x) ** 2 + (a[1] - y) ** 2\n            db = (b[0] - x) ** 2 + (b[1] - y) ** 2\n            p = a if da <= db else b\n            return (p, p)\n        if n <= _TANGENT_SCAN:\n            a = b = None\n            visible = cross(vertices[-1], vertices[0], point) < 0\n            for i in range(n):\n                current = cross(vertices[i], vertices[(i + 1) % n], point) < 0\n                if current != visible:\n                    if current:\n                        a = vertices[i]\n                    else:\n                        b = vertices[i]\n                    visible = current\n            return None if a is None else (a, b)\n        first = cross(vertices[0], vertices[1], point)\n        last = cross(vertices[-1], vertices[0], point)\n        if first < 0:\n            front = 0\n        elif last < 0:\n            front = n - 1\n        else:\n            front = _sector(vertices, point, False)\n            if cross(vertices[front], vertices[front + 1], point) >= 0:\n                return None\n        if first > 0:\n            back = 0\n        elif last > 0:\n            back = n - 1\n        else:\n            back = _sector(vertices, point, True)\n        return (_transition(vertices, point, back, front, True), _transition(vertices, point, front, back, False))\n\n    def tolist(self):\n        return self.points.copy()\n\n    def __str__(self):\n        return str(self.points)\n\n    def __repr__(self):\n        return f'ConvexPolygon({self.points!r})'\n",
       "bundledDependencies": [
         "library_codex.geometry.Orientation"
       ],
       "counts": {
         "functions": 0,
         "classes": 1,
-        "methods": 2
+        "methods": 7
       },
       "functions": [],
       "classes": [
         {
           "name": "ConvexPolygon",
-          "summary": "凸多角形を反時計回りに正規化し、扇形への二分探索で点の内外を判定する。",
-          "description": "凸多角形を反時計回りに正規化し、扇形への二分探索で点の内外を判定する。",
+          "summary": "周に沿って並べた頂点から、繰り返し検索するための凸多角形を作る。",
+          "description": "周に沿って並べた頂点から、繰り返し検索するための凸多角形を作る。",
           "searchTerms": [
             "ConvexPolygon",
             "Convex Polygon",
             "ConvexPolygon(polygon, validate=True)"
           ],
           "constructor": "ConvexPolygon(polygon, validate=True)",
-          "constructorArguments": "polygon: 周上の順番に並べた頂点列。先頭頂点を末尾へ重ねてもよい。 · validate: True なら凸性と非零面積を構築時に検査する。省略時: True",
+          "constructorArguments": "polygon: 時計回りまたは反時計回りの座標 (x, y) の列。始点の再掲、連続する重複、辺の途中の点も可。 · validate: True なら閉じ点を除いた後に 3 点以上ある場合、曲がる向きの不一致や面積 0 を ValueError にする。自己交差は検査しない。省略時: True",
           "constructorArgumentDetails": [
             {
               "name": "polygon",
-              "description": "周上の順番に並べた頂点列。先頭頂点を末尾へ重ねてもよい"
+              "description": "時計回りまたは反時計回りの座標 (x, y) の列。始点の再掲、連続する重複、辺の途中の点も可"
             },
             {
               "name": "validate",
-              "description": "True なら凸性と非零面積を構築時に検査する。省略時は True"
+              "description": "True なら閉じ点を除いた後に 3 点以上ある場合、曲がる向きの不一致や面積 0 を ValueError にする。自己交差は検査しない。省略時は True"
             }
           ],
           "constructorReturns": "ConvexPolygon instance",
           "constructorReturnFormat": "ConvexPolygon",
-          "constructorReturnDescription": "location と contains を繰り返し O(log N) で呼べる静的な凸多角形を作る。",
-          "constructorCreates": "location と contains を繰り返し O(log N) で呼べる静的な凸多角形を作る。",
-          "constructorComplexity": "構築 O(N)",
-          "constructorSourceLine": 19,
+          "constructorReturnDescription": "location で点の位置、support で内積が最大の頂点、tangents で外部からの接点を調べられる。構築後に頂点は変更しない。",
+          "constructorCreates": "location で点の位置、support で内積が最大の頂点、tangents で外部からの接点を調べられる。構築後に頂点は変更しない。",
+          "constructorComplexity": "O(N) 時間・領域。N は入力頂点数",
+          "constructorSourceLine": 82,
           "methods": [
             {
               "name": "location",
@@ -78558,8 +78567,8 @@
               "returns": "int — 内部なら 1、辺または頂点上なら 0、外部なら -1。",
               "returnFormat": "int",
               "returnDescription": "内部なら 1、辺または頂点上なら 0、外部なら -1。",
-              "complexity": "O(log N)",
-              "sourceLine": 41
+              "complexity": "O(log(N+2))",
+              "sourceLine": 94
             },
             {
               "name": "contains",
@@ -78582,11 +78591,125 @@
                   "description": "True なら辺・頂点上も含むとみなす。"
                 }
               ],
-              "returns": "bool — 指定した boundary の扱いで point が多角形に含まれれば True。",
+              "returns": "bool — 内部なら True。境界上では boundary の値、外部なら False。",
               "returnFormat": "bool",
-              "returnDescription": "指定した boundary の扱いで point が多角形に含まれれば True。",
-              "complexity": "O(log N)",
-              "sourceLine": 70
+              "returnDescription": "内部なら True。境界上では boundary の値、外部なら False。",
+              "complexity": "O(log(N+2))",
+              "sourceLine": 122
+            },
+            {
+              "name": "support",
+              "kind": "method",
+              "signature": "support(direction)",
+              "summary": "指定した方向に最も突き出た頂点を求める。",
+              "description": "指定した方向に最も突き出た頂点を求める。",
+              "searchTerms": [
+                "support",
+                "support(direction)"
+              ],
+              "arguments": "direction: 方向ベクトル (dx, dy)。長さを 1 にする必要はない。",
+              "argumentDetails": [
+                {
+                  "name": "direction",
+                  "description": "方向ベクトル (dx, dy)。長さを 1 にする必要はない。"
+                }
+              ],
+              "returns": "tuple[int, int] | None — x * dx + y * dy が最大になる頂点 (x, y)。同点なら座標の辞書順で最小の点。方向が (0, 0) なら全頂点が同点。空なら None。",
+              "returnFormat": "tuple[int, int] | None",
+              "returnDescription": "x * dx + y * dy が最大になる頂点 (x, y)。同点なら座標の辞書順で最小の点。方向が (0, 0) なら全頂点が同点。空なら None。",
+              "complexity": "O(log(N+2))",
+              "sourceLine": 129
+            },
+            {
+              "name": "tangents",
+              "kind": "method",
+              "signature": "tangents(point)",
+              "summary": "外部の点から凸多角形に引いた 2 本の接線の接点を求める。",
+              "description": "外部の点から凸多角形に引いた 2 本の接線の接点を求める。",
+              "searchTerms": [
+                "tangents",
+                "tangents(point)"
+              ],
+              "arguments": "point: 接線を引く点 P の座標 (x, y)。",
+              "argumentDetails": [
+                {
+                  "name": "point",
+                  "description": "接線を引く点 P の座標 (x, y)。"
+                }
+              ],
+              "returns": "tuple[tuple[int, int], tuple[int, int]] | None — 接点の組 (a, b)。辺と重なるときは P に近い端点。P が内部・境界上、または頂点が空なら None。",
+              "returnFormat": "tuple[tuple[int, int], tuple[int, int]] | None",
+              "returnDescription": "接点の組 (a, b)。辺と重なるときは P に近い端点。P が内部・境界上、または頂点が空なら None。",
+              "complexity": "O(log(N+2))",
+              "sourceLine": 165,
+              "returnParts": [
+                {
+                  "name": "a",
+                  "format": "tuple[int, int]",
+                  "description": "P から a へ向かうと、多角形全体が進行方向の右側か直線上にある。"
+                },
+                {
+                  "name": "b",
+                  "format": "tuple[int, int]",
+                  "description": "P から b へ向かうと、多角形全体が進行方向の左側か直線上にある。"
+                }
+              ]
+            },
+            {
+              "name": "tolist",
+              "kind": "method",
+              "signature": "tolist()",
+              "summary": "保持している頂点列のコピーを得る。",
+              "description": "保持している頂点列のコピーを得る。",
+              "searchTerms": [
+                "tolist",
+                "tolist()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "list[tuple[int, int]] — 末尾の閉じ点を 1 つ除いた反時計回りの座標列。途中の共線点や連続する重複は残す。",
+              "returnFormat": "list[tuple[int, int]]",
+              "returnDescription": "末尾の閉じ点を 1 つ除いた反時計回りの座標列。途中の共線点や連続する重複は残す。",
+              "complexity": "O(N)",
+              "sourceLine": 213
+            },
+            {
+              "name": "__str__",
+              "kind": "method",
+              "signature": "__str__()",
+              "summary": "保持している頂点を周回順に表示する。",
+              "description": "保持している頂点を周回順に表示する。",
+              "searchTerms": [
+                "__str__",
+                "str",
+                "__str__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — tolist() と同じ頂点列の文字列表現。",
+              "returnFormat": "str",
+              "returnDescription": "tolist() と同じ頂点列の文字列表現。",
+              "complexity": "O(N+出力長)",
+              "sourceLine": 216
+            },
+            {
+              "name": "__repr__",
+              "kind": "method",
+              "signature": "__repr__()",
+              "summary": "型名と頂点列を表示する。",
+              "description": "型名と頂点列を表示する。",
+              "searchTerms": [
+                "__repr__",
+                "repr",
+                "__repr__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — ConvexPolygon([...]) の括弧内に頂点列が並ぶ。",
+              "returnFormat": "str",
+              "returnDescription": "ConvexPolygon([...]) の括弧内に頂点列が並ぶ。",
+              "complexity": "O(N+出力長)",
+              "sourceLine": 219
             }
           ]
         }

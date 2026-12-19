@@ -9,12 +9,20 @@
 
 ## 分野別の比較
 
+### 凸多角形の極点と接線
+
+2026-12-20（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [79c2ed5 の整数多角形](https://github.com/qandori/cp-library/blob/79c2ed55a637c5e6b157b86b09ee423c578bbe6e/integer_geometry/polygon.hpp)・[多角形](https://github.com/qandori/cp-library/blob/79c2ed55a637c5e6b157b86b09ee423c578bbe6e/geometry/polygon.hpp)・[動的凸包](https://github.com/qandori/cp-library/blob/79c2ed55a637c5e6b157b86b09ee423c578bbe6e/geometry/dynamic_convex_hull.hpp)・[整数版](https://github.com/qandori/cp-library/blob/79c2ed55a637c5e6b157b86b09ee423c578bbe6e/integer_geometry/dynamic_convex_hull.hpp)・[仕様](https://github.com/qandori/cp-library/blob/79c2ed55a637c5e6b157b86b09ee423c578bbe6e/docs/dynamic_convex_hull.md)・[CC0-1.0](https://github.com/qandori/cp-library/blob/79c2ed55a637c5e6b157b86b09ee423c578bbe6e/LICENSE) を確認。調べた静的多角形には接点対の検索は見当たらない。動的凸包の `support` は上下の凸鎖を分け、内積を最大にする頂点を O(log H) で返す。空なら値なし、同点なら任意。H は凸包の頂点数。
+
+- [kemuniku/cplib f835598 の凸多角形](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/geometry/convex_polygon.nim)（[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）では連続する重複と辺の途中の点を除いて内外判定する。こちらは従来の `points`、`n` を保ち、検索用の頂点だけを絞る。既定では従来どおり 3 点以上の全共線入力を拒否する。
+- 旧 `library/geometry/convex_hull.py` は凸包の構築用。固定した多角形の検索には更新用の木を持たず、既存の [ConvexPolygon](articles/geometry/ConvexPolygon.md) に統合した。`support` は同点なら辞書順最小。内積値は返した座標から求められるので別名や値専用メソッドは追加しない。`tangents` は外部の点から見える辺の列を探し、両端の座標を返す。[PyPy 比較と境界条件](CONVEX_POLYGON_BENCHMARK.md)。
+- 次の候補は別分野のグラフ。無向グラフの橋・関節点の削除後に 2 頂点が連結かを問う操作について、既存の分解・木の API と参照先の対応を調べる。採否は未定。
+
 ### 接尾辞配列で出現位置の範囲を求める
 
 2026-12-19、[qandori の索引](https://qandori.github.io/cp-library/) と 998800b の [接尾辞配列](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/string/suffix_array.hpp)、[接尾辞木の仕様](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/docs/suffix_tree.md)・[実装](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/string/suffix_tree.hpp)、[CC0-1.0](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/LICENSE) を確認。検索は配列の構築関数とは別の接尾辞木にある。木は親・深さ・接尾辞配列の区間を保持する。長さ M の文字列の検索は O(M)、整数列は値の種類数を D として O(M log D)。頂点の出現区間は O(1) で、位置の列挙は接尾辞の辞書順。空文字列は末尾も含む N+1 箇所。
 
 - 旧 `library/string/string.py` は接尾辞配列と最長共通接頭辞長を使う。現行の [SuffixArray](articles/string/SuffixArray.md) に既に検索・件数・位置列挙があるので別の木は追加しない。空の接尾辞は含めず、空の検索語は従来どおり N 箇所。[KMP](articles/string/StringSearch.md) では N+1 箇所。
-- 本文内の部分文字列は順位が分かるため、一致区間の両端だけを探す。通常の検索語は最悪 O((M+1) log(N+2))、同じ本文の部分文字列は区間最小値の前処理後 O(log(N+2))。[PyPy 比較と不利な条件](SUFFIX_SEARCH_BENCHMARK.md)。次は別分野で、幾何の凸多角形への接線・極点検索を既存 API と照合する。追加の要否は未調査。
+- 本文内の部分文字列は順位が分かるため、一致区間の両端だけを探す。通常の検索語は最悪 O((M+1) log(N+2))、同じ本文の部分文字列は区間最小値の前処理後 O(log(N+2))。[PyPy 比較と不利な条件](SUFFIX_SEARCH_BENCHMARK.md)。
 
 ### 整数集合の区間内の個数と順位
 

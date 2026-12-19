@@ -13,26 +13,7 @@ from library_codex.geometry.CircleGeometry import (
     circle_line_intersections,
     tangent_points,
 )
-from library_codex.geometry.ConvexHull import convex_hull
-from library_codex.geometry.ConvexPolygon import ConvexPolygon
-from library_codex.geometry.PointInPolygon import point_location
 from library_codex.graph_connectivity.FunctionalGraph import FunctionalGraph
-
-
-def test_convex_polygon_against_general_location():
-    rng = random.Random(481023)
-    for _ in range(500):
-        points = {(rng.randrange(-20, 21), rng.randrange(-20, 21)) for _ in range(30)}
-        hull = convex_hull(points, keep_collinear=False)
-        if len(hull) < 3:
-            continue
-        solver = ConvexPolygon(hull)
-        reverse = ConvexPolygon(list(reversed(hull)))
-        for _ in range(100):
-            point = (rng.randrange(-25, 26), rng.randrange(-25, 26))
-            expected = point_location(hull, point)
-            assert solver.location(point) == expected
-            assert reverse.location(point) == expected
 
 
 def test_circle_geometry():

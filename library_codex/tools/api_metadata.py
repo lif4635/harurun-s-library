@@ -5369,7 +5369,7 @@ SEARCH_TERMS_BY_MODULE.update({
         "区間最頻値", "range mode", "最頻出要素",
     ),
     "geometry/ConvexPolygon.py": (
-        "凸多角形", "point in convex polygon", "内外判定",
+        "凸多角形", "point in convex polygon", "内外判定", "接線", "極点", "最大内積", "支持点",
     ),
     "geometry/CircleGeometry.py": (
         "円の交点", "circle intersection", "接点",
@@ -5402,8 +5402,9 @@ MODULE_CAPABILITIES.update({
         "最頻値が複数ある場合は、その query 区間で最初に現れる値を一意に返す。",
     ),
     "geometry/ConvexPolygon.py": (
-        "静的な凸多角形に対し、点が内部・境界・外部のどこにあるか対数時間で判定できる。",
-        "時計回りの入力は内部で反転し、反時計回りとして保持する。",
+        "点が凸多角形の内部・境界・外部のどこにあるかを判定する。",
+        "指定した方向との内積が最大になる頂点を求める。",
+        "外部の点から引いた 2 本の接線の接点を求める。",
     ),
     "geometry/CircleGeometry.py": (
         "円と無限直線、二つの円の交点を求められる。",
@@ -5426,11 +5427,11 @@ CLASS_DETAILS_BY_SYMBOL.update({
         },
     },
     ("geometry/ConvexPolygon.py", "ConvexPolygon"): {
-        "description": "凸多角形を反時計回りに正規化し、扇形への二分探索で点の内外を判定する。",
-        "constructorCreates": "location と contains を繰り返し O(log N) で呼べる静的な凸多角形を作る。",
+        "description": "周に沿って並べた頂点から、繰り返し検索するための凸多角形を作る。",
+        "constructorCreates": "location で点の位置、support で内積が最大の頂点、tangents で外部からの接点を調べられる。構築後に頂点は変更しない。",
         "argumentDescriptions": {
-            "polygon": "周上の順番に並べた頂点列。先頭頂点を末尾へ重ねてもよい。",
-            "validate": "True なら凸性と非零面積を構築時に検査する。",
+            "polygon": "時計回りまたは反時計回りの座標 (x, y) の列。始点の再掲、連続する重複、辺の途中の点も可。",
+            "validate": "True なら閉じ点を除いた後に 3 点以上ある場合、曲がる向きの不一致や面積 0 を ValueError にする。自己交差は検査しない。",
         },
     },
 })
@@ -5496,7 +5497,36 @@ API_DETAILS_BY_SYMBOL.update({
         "description": "点が凸多角形に含まれるか bool で返す。",
         "argumentDescriptions": {"point": "判定する (x, y)。", "boundary": "True なら辺・頂点上も含むとみなす。"},
         "returnFormat": "bool",
-        "returnDescription": "指定した boundary の扱いで point が多角形に含まれれば True。",
+        "returnDescription": "内部なら True。境界上では boundary の値、外部なら False。",
+    },
+    ("geometry/ConvexPolygon.py", "ConvexPolygon", "support"): {
+        "description": "指定した方向に最も突き出た頂点を求める。",
+        "argumentDescriptions": {"direction": "方向ベクトル (dx, dy)。長さを 1 にする必要はない。"},
+        "returnFormat": "tuple[int, int] | None",
+        "returnDescription": "`x * dx + y * dy` が最大になる頂点 (x, y)。同点なら座標の辞書順で最小の点。方向が (0, 0) なら全頂点が同点。空なら None。",
+    },
+    ("geometry/ConvexPolygon.py", "ConvexPolygon", "tangents"): {
+        "description": "外部の点から凸多角形に引いた 2 本の接線の接点を求める。",
+        "argumentDescriptions": {"point": "接線を引く点 P の座標 (x, y)。"},
+        "returnFormat": "tuple[tuple[int, int], tuple[int, int]] | None",
+        "returnDescription": "接点の組 (a, b)。辺と重なるときは P に近い端点。P が内部・境界上、または頂点が空なら None。",
+        "returnParts": (
+            {"name": "a", "format": "tuple[int, int]", "description": "P から a へ向かうと、多角形全体が進行方向の右側か直線上にある。"},
+            {"name": "b", "format": "tuple[int, int]", "description": "P から b へ向かうと、多角形全体が進行方向の左側か直線上にある。"},
+        ),
+    },
+    ("geometry/ConvexPolygon.py", "ConvexPolygon", "tolist"): {
+        "description": "保持している頂点列のコピーを得る。",
+        "returnFormat": "list[tuple[int, int]]",
+        "returnDescription": "末尾の閉じ点を 1 つ除いた反時計回りの座標列。途中の共線点や連続する重複は残す。",
+    },
+    ("geometry/ConvexPolygon.py", "ConvexPolygon", "__str__"): {
+        "description": "保持している頂点を周回順に表示する。",
+        "returnFormat": "str", "returnDescription": "tolist() と同じ頂点列の文字列表現。",
+    },
+    ("geometry/ConvexPolygon.py", "ConvexPolygon", "__repr__"): {
+        "description": "型名と頂点列を表示する。",
+        "returnFormat": "str", "returnDescription": "ConvexPolygon([...]) の括弧内に頂点列が並ぶ。",
     },
     ("geometry/CircleGeometry.py", None, "circle_line_intersections"): {
         "description": "円と、二点を通る無限直線の共有点を求める。線分との交差判定ではない。",
@@ -5590,7 +5620,12 @@ COMPLEXITY_BY_MODULE.update({
         "tolist": "O(N)時間・追加領域", "__str__": "O(N+出力文字数)", "__repr__": "O(N+出力文字数)",
     },
     "range_query/StaticRangeMode.py": {"StaticRangeMode": "期待O(N ceil(N/B))時間、O(N + ceil(N/B)^2)領域。B=block_size、既定値は約sqrt(N)。hash・等値比較をO(1)とする", "count": "期待O(log(N+1))。hash・等値比較をO(1)とする", "mode": "O(B)。B=block_size"},
-    "geometry/ConvexPolygon.py": {"ConvexPolygon": "構築 O(N)", "location": "O(log N)", "contains": "O(log N)"},
+    "geometry/ConvexPolygon.py": {
+        "ConvexPolygon": "O(N) 時間・領域。N は入力頂点数",
+        "location": "O(log(N+2))", "contains": "O(log(N+2))",
+        "support": "O(log(N+2))", "tangents": "O(log(N+2))",
+        "tolist": "O(N)", "__str__": "O(N+出力長)", "__repr__": "O(N+出力長)",
+    },
     "geometry/CircleGeometry.py": {"circle_line_intersections": "O(1)", "circle_circle_intersections": "O(1)", "tangent_points": "O(1)"},
     "algorithm/Sorting.py": {**COMPLEXITY_BY_MODULE.get("algorithm/Sorting.py", {}), "inverse_permutation": "O(N)", "compose_permutations": "O(N)", "permutation_cycles": "O(N)", "permutation_power": "O(N)"},
     "tree/LCA.py": {**COMPLEXITY_BY_MODULE.get("tree/LCA.py", {}), "on_path": "O(1)", "path_intersection": "O(1)"},
@@ -8010,6 +8045,7 @@ MODULE_CAPABILITIES["linear_algebra/Adjugate.py"] = (
     "階数N−1の行列では、非零の列から同次方程式の非零解を取り出せる。",
 )
 MODULE_OVERVIEWS = {
+    "geometry/ConvexPolygon.py": ("凸多角形の内外判定・内積が最大の頂点・外部からの接点", "構築 O(N)、各検索 O(log(N+2))"),
     "range_query/StaticThresholdSearch.py": ("固定配列でしきい値を満たす最初・最後の添字を探す。", "構築O(N+1)、検索O(log(N+2))"),
     "algorithm/PermutationGroup.py": (
         "置換群の生成元の簡約と位数の計算",

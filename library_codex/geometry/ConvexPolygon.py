@@ -1,6 +1,8 @@
-"""Logarithmic point containment for a static convex polygon."""
-
 from library_codex.geometry.Orientation import cross
+
+
+_SUPPORT_SCAN = 64
+_TANGENT_SCAN = 128
 
 
 def _on_segment(first, second, point):
@@ -11,37 +13,87 @@ def _on_segment(first, second, point):
     )
 
 
-class ConvexPolygon:
-    """Store a counterclockwise convex polygon for O(log N) containment."""
+def _corners(points, validate):
+    n = len(points)
+    if n < 3:
+        return points
+    vertices = points
+    for i in range(n):
+        if vertices[i] == vertices[i - 1]:
+            vertices = [p for j, p in enumerate(points) if p != points[j - 1]]
+            break
+    corners = vertices
+    turn = 0
+    for i, point in enumerate(vertices):
+        side = cross(vertices[i - 1], point, vertices[(i + 1) % len(vertices)])
+        if not side:
+            if corners is vertices:
+                corners = vertices[:i]
+        else:
+            if validate and turn and (turn < 0) != (side < 0):
+                raise ValueError("polygon must be convex")
+            turn = side
+            if corners is not vertices:
+                corners.append(point)
+    if not turn:
+        if validate:
+            raise ValueError("polygon must have nonzero area")
+        return [min(points), max(points)]
+    if turn < 0:
+        points.reverse()
+        if corners is not points:
+            corners.reverse()
+    return corners
 
-    __slots__ = ("points", "n")
+
+def _sector(points, point, reverse):
+    x, y = points[0]
+    dx = point[0] - x
+    dy = point[1] - y
+    if reverse:
+        dx, dy = -dx, -dy
+    lo = 1
+    hi = len(points) - 1
+    while hi - lo > 1:
+        mid = (lo + hi) >> 1
+        u, v = points[mid]
+        if (u - x) * dy >= (v - y) * dx:
+            lo = mid
+        else:
+            hi = mid
+    return lo
+
+
+def _transition(vertices, point, lo, hi, visible):
+    if lo > hi:
+        lo -= len(vertices)
+    while hi - lo > 1:
+        mid = (lo + hi) >> 1
+        if (cross(vertices[mid], vertices[mid + 1], point) < 0) == visible:
+            hi = mid
+        else:
+            lo = mid
+    return vertices[hi]
+
+
+class ConvexPolygon:
+    __slots__ = ("points", "n", "_vertices", "_lo", "_hi")
 
     def __init__(self, polygon, validate=True):
         points = list(polygon)
         if len(points) > 1 and points[0] == points[-1]:
             points.pop()
-        if len(points) >= 3:
-            area = sum(
-                points[index][0] * points[(index + 1) % len(points)][1]
-                - points[index][1] * points[(index + 1) % len(points)][0]
-                for index in range(len(points))
-            )
-            if area < 0:
-                points.reverse()
-            if validate:
-                signs = [
-                    cross(points[index - 1], points[index], points[(index + 1) % len(points)])
-                    for index in range(len(points))
-                ]
-                if any(value < 0 for value in signs) or not any(value > 0 for value in signs):
-                    raise ValueError("polygon must be convex with nonzero area")
+        vertices = _corners(points, validate)
         self.points = points
         self.n = len(points)
+        self._vertices = vertices
+        if len(vertices) > _SUPPORT_SCAN:
+            self._lo = vertices.index(min(vertices))
+            self._hi = vertices.index(max(vertices))
 
     def location(self, point):
-        """Return 1 inside, 0 on the boundary, and -1 outside."""
-        points = self.points
-        n = self.n
+        points = self._vertices
+        n = len(points)
         if n == 0:
             return -1
         if n == 1:
@@ -73,3 +125,96 @@ class ConvexPolygon:
         return location >= 0 if boundary else location > 0
 
     __contains__ = contains
+
+    def support(self, direction):
+        vertices = self._vertices
+        if not vertices:
+            return None
+        dx, dy = direction
+        if len(vertices) <= _SUPPORT_SCAN:
+            best = vertices[0]
+            score = best[0] * dx + best[1] * dy
+            for p in vertices:
+                value = p[0] * dx + p[1] * dy
+                if value > score or (value == score and p < best):
+                    best, score = p, value
+            return best
+        lo = self._lo
+        hi = self._hi
+        if not dy:
+            if dx <= 0:
+                return vertices[lo]
+            if vertices[hi - 1][0] == vertices[hi][0]:
+                hi -= 1
+            return vertices[hi]
+        if dy > 0:
+            lo, hi = hi, lo
+        if lo > hi:
+            lo -= len(vertices)
+        while lo < hi:
+            mid = (lo + hi) >> 1
+            x, y = vertices[mid]
+            u, v = vertices[mid + 1]
+            change = (u - x) * dx + (v - y) * dy
+            if change > 0 or (not change and dy > 0):
+                lo = mid + 1
+            else:
+                hi = mid
+        return vertices[lo]
+
+    def tangents(self, point):
+        vertices = self._vertices
+        n = len(vertices)
+        if not n:
+            return None
+        if n <= 2:
+            a, b = vertices[0], vertices[-1]
+            side = cross(point, a, b)
+            if side:
+                return (a, b) if side < 0 else (b, a)
+            if _on_segment(a, b, point):
+                return None
+            x, y = point
+            da = (a[0] - x) ** 2 + (a[1] - y) ** 2
+            db = (b[0] - x) ** 2 + (b[1] - y) ** 2
+            p = a if da <= db else b
+            return p, p
+        if n <= _TANGENT_SCAN:
+            a = b = None
+            visible = cross(vertices[-1], vertices[0], point) < 0
+            for i in range(n):
+                current = cross(vertices[i], vertices[(i + 1) % n], point) < 0
+                if current != visible:
+                    if current:
+                        a = vertices[i]
+                    else:
+                        b = vertices[i]
+                    visible = current
+            return None if a is None else (a, b)
+        first = cross(vertices[0], vertices[1], point)
+        last = cross(vertices[-1], vertices[0], point)
+        if first < 0:
+            front = 0
+        elif last < 0:
+            front = n - 1
+        else:
+            front = _sector(vertices, point, False)
+            if cross(vertices[front], vertices[front + 1], point) >= 0:
+                return None
+        if first > 0:
+            back = 0
+        elif last > 0:
+            back = n - 1
+        else:
+            back = _sector(vertices, point, True)
+        return (_transition(vertices, point, back, front, True),
+                _transition(vertices, point, front, back, False))
+
+    def tolist(self):
+        return self.points.copy()
+
+    def __str__(self):
+        return str(self.points)
+
+    def __repr__(self):
+        return f"ConvexPolygon({self.points!r})"

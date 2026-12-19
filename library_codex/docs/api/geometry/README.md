@@ -11,7 +11,7 @@
 | [`ConvexFurthest`](ConvexFurthest.md) | 凸多角形の各頂点から最遠の頂点 | 1 | 0 | 0 |
 | [`ConvexHull`](ConvexHull.md) | Andrewの単調鎖法による2次元凸包 | 1 | 0 | 0 |
 | [`ConvexLayers`](ConvexLayers.md) | 平面の点集合を凸包の境界ごとに剥がし、各層や各点の深さを求める。 | 2 | 0 | 0 |
-| [`ConvexPolygon`](ConvexPolygon.md) | Logarithmic point containment for a static convex polygon. | 0 | 1 | 2 |
+| [`ConvexPolygon`](ConvexPolygon.md) | 凸多角形の内外判定・内積が最大の頂点・外部からの接点 | 0 | 1 | 7 |
 | [`Delaunay`](Delaunay.md) | 平面の整数座標からドロネー三角形分割の辺を求める。 | 1 | 0 | 0 |
 | [`EuclideanMST`](EuclideanMST.md) | 平面上の点をユークリッド距離の合計が最小になる木で結ぶ。 | 1 | 0 | 0 |
 | [`FurthestPair`](FurthestPair.md) | 2次元点集合で距離が最大の2点を求める。 | 1 | 0 | 0 |
