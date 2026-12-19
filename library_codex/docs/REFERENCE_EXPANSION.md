@@ -9,13 +9,20 @@
 
 ## 分野別の比較
 
+### 接尾辞配列で出現位置の範囲を求める
+
+2026-12-19、[qandori の索引](https://qandori.github.io/cp-library/) と 998800b の [接尾辞配列](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/string/suffix_array.hpp)、[接尾辞木の仕様](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/docs/suffix_tree.md)・[実装](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/string/suffix_tree.hpp)、[CC0-1.0](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/LICENSE) を確認。検索は配列の構築関数とは別の接尾辞木にある。木は親・深さ・接尾辞配列の区間を保持する。長さ M の文字列の検索は O(M)、整数列は値の種類数を D として O(M log D)。頂点の出現区間は O(1) で、位置の列挙は接尾辞の辞書順。空文字列は末尾も含む N+1 箇所。
+
+- 旧 `library/string/string.py` は接尾辞配列と最長共通接頭辞長を使う。現行の [SuffixArray](articles/string/SuffixArray.md) に既に検索・件数・位置列挙があるので別の木は追加しない。空の接尾辞は含めず、空の検索語は従来どおり N 箇所。[KMP](articles/string/StringSearch.md) では N+1 箇所。
+- 本文内の部分文字列は順位が分かるため、一致区間の両端だけを探す。通常の検索語は最悪 O((M+1) log(N+2))、同じ本文の部分文字列は区間最小値の前処理後 O(log(N+2))。[PyPy 比較と不利な条件](SUFFIX_SEARCH_BENCHMARK.md)。次は別分野で、幾何の凸多角形への接線・極点検索を既存 API と照合する。追加の要否は未調査。
+
 ### 整数集合の区間内の個数と順位
 
 2026-12-19、[qandori の索引](https://qandori.github.io/cp-library/) と [998800b の仕様](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/docs/interval_set.md)、[実装](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/data_structure/interval_set.hpp)、[内部木](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/components/interval_tree.hpp)、[CC0-1.0](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/LICENSE) を確認。古い手元の ceec97a では区間を走査するが、この版は高さで平衡を保つ木に部分木の被覆長を持つ。`count(l,r)` は半開区間内の整数の個数で空区間は 0、計算量は O(log I)。区間更新は O(log I + K)。I は区間数、K は触れる区間数。
 
 - 同じ考え方を既存の [RangeSet](articles/ordered_set/RangeSet.md) に適用。左端をキーとする Treap の配列に集計を加える。通常の TreapSet は変更しない。更新は従来と同じ期待 O((K+1) log(I+2)) で、逆向きの区間も空扱い。
 - 旧 `library` に同名の区間集合はなく、整数の選択は TreapSet と同じ `kth(index)` にした。参照版の公開操作にはこの順位検索は見当たらず、左部分木の個数と現在の区間幅から選択する。区間の本数は従来どおり `len`、整数の総数は `covered_length`。
-- 常時集計は更新が遅くなるため不採用。3 本以上に交わる `count` か有効な `kth` の初回に O(I) で作り、以降は期待 O(log(I+2))。[PyPy での比較](RANGE_COUNT_BENCHMARK.md)。次は別分野の文字列検索で、既存の接尾辞配列を使った出現位置の範囲検索と qandori の対応操作を照合する。未調査のため追加するかは未定。
+- 常時集計は更新が遅くなるため不採用。3 本以上に交わる `count` か有効な `kth` の初回に O(I) で作り、以降は期待 O(log(I+2))。[PyPy での比較](RANGE_COUNT_BENCHMARK.md)。
 
 ### 値を入れ替えながら上位・下位の和を取る
 

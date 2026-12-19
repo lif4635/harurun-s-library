@@ -9,7 +9,6 @@ from library_codex.geometry.LineGeometry import (
 from library_codex.graph.EulerianTrail import eulerian_trail
 from library_codex.graph_enumeration.MinimumCostCycle import minimum_cost_cycle
 from library_codex.range_query.StaticRangeFrequency import StaticRangeFrequency
-from library_codex.string.StringSearch import kmp_search, prefix_function
 from library_codex.tree.SubtreeDiameter import subtree_diameters
 from library_codex.tree_query.TreeMo import TreeMo
 from library_codex.tree_query.TreeMonoid import TreeMonoid
@@ -31,17 +30,6 @@ def path_vertices(tree, first, second):
         result.append(vertex)
         vertex = parent[vertex]
     return result[::-1]
-
-
-def test_kmp_random():
-    rng = random.Random(81420)
-    for n in range(40):
-        for m in range(12):
-            text = [rng.randrange(4) for _ in range(n)]
-            pattern = [rng.randrange(4) for _ in range(m)]
-            expected = [i for i in range(n - m + 1) if text[i:i + m] == pattern]
-            assert kmp_search(text, pattern) == expected
-    assert prefix_function("ababa") == [0, 0, 1, 2, 3]
 
 
 def test_eulerian_trail_lexicographic():

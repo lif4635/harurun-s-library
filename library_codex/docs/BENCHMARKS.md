@@ -109,6 +109,7 @@
 
 ## 文字列・幾何
 
+- [接尾辞配列で出現位置の範囲を求める](SUFFIX_SEARCH_BENCHMARK.md)
 - [ユークリッド最小全域木とドロネー三角形分割](EUCLIDEAN_MST_BENCHMARK.md)
 - [凸包の層分解](CONVEX_LAYERS_BENCHMARK.md)
 - [三角形内の点数え上げ](TRIANGLE_POINT_COUNT_BENCHMARK.md)

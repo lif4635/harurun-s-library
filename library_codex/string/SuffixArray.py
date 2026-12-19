@@ -211,7 +211,7 @@ def lcp_array(sequence, suffix_array):
 class SuffixArray:
     __slots__ = (
         "sequence", "s", "n", "sa", "SA", "rank", "RSA", "lcp", "LCP",
-        "_rmq",
+        "_rmq", "_search_budget",
     )
 
     def __init__(self, sequence, upper=None):
@@ -230,6 +230,7 @@ class SuffixArray:
         self.lcp = lcp
         self.LCP = lcp
         self._rmq = None
+        self._search_budget = self.n
 
     def __len__(self):
         return self.n
@@ -290,39 +291,90 @@ class SuffixArray:
         m = len(pattern)
         i = suffix + common
         j = common
-        while i < n and j < m and sequence[i] == pattern[j]:
+        offset = 0
+        if isinstance(pattern, StaticSubstring):
+            offset = pattern.left
+            pattern = pattern.base.sequence
+        while i < n and j < m and sequence[i] == pattern[offset + j]:
             i += 1
             j += 1
         if j == m:
             return 0, j
-        if i == n or sequence[i] < pattern[j]:
+        if i == n or sequence[i] < pattern[offset + j]:
             return -1, j
         return 1, j
 
-    def _bound(self, pattern, upper):
-        left = -1
-        right = self.n
-        left_lcp = 0
-        right_lcp = 0
-        suffixes = self.sa
-        while right - left > 1:
-            middle = (left + right) >> 1
-            common = left_lcp if left_lcp < right_lcp else right_lcp
-            comparison, matched = self._compare_pattern(
-                suffixes[middle], pattern, common
-            )
-            if comparison < 0 or (upper and comparison == 0):
-                left = middle
-                left_lcp = matched
-            else:
-                right = middle
-                right_lcp = matched
-        return right
+    def _edge(self, rank, stop, step, size, pattern, common):
+        lcp = self.lcp
+        offset = -1 if step < 0 else 0
+        if rank + step == stop or lcp[rank + offset] < size:
+            return rank
+        rank += step
+        if pattern is None:
+            query = self._ensure_rmq().query
+            while abs(stop - rank) > 1:
+                mid = (rank + stop) >> 1
+                length = query(mid, rank) if step < 0 else query(rank, mid)
+                if length >= size:
+                    rank = mid
+                else:
+                    stop = mid
+        elif type(pattern) is str and type(self.sequence) is str:
+            sequence = self.sequence
+            suffixes = self.sa
+            while abs(stop - rank) > 1:
+                mid = (rank + stop) >> 1
+                if sequence.startswith(pattern, suffixes[mid]):
+                    rank = mid
+                else:
+                    stop = mid
+        else:
+            work = 0
+            while abs(stop - rank) > 1:
+                mid = (rank + stop) >> 1
+                cmp, matched = self._compare_pattern(self.sa[mid], pattern, common)
+                work += matched - common
+                if cmp:
+                    stop = mid
+                    common = matched
+                else:
+                    rank = mid
+            if size > 8 and isinstance(pattern, StaticSubstring) and pattern.base is self:
+                self._search_budget -= work
+        return rank
 
     def search(self, pattern):
         if not hasattr(pattern, "__len__"):
             pattern = list(pattern)
-        return self._bound(pattern, False), self._bound(pattern, True)
+        size = len(pattern)
+        if not size:
+            return 0, self.n
+        left = -1
+        right = self.n
+        left_lcp = right_lcp = 0
+        if isinstance(pattern, StaticSubstring) and pattern.base is self:
+            rank = self.rank[pattern.left]
+            if self._rmq is not None or (size > 8 and self._search_budget <= 0):
+                pattern = None
+        else:
+            suffixes = self.sa
+            while right - left > 1:
+                rank = (left + right) >> 1
+                common = left_lcp if left_lcp < right_lcp else right_lcp
+                cmp, matched = self._compare_pattern(suffixes[rank], pattern, common)
+                if cmp < 0:
+                    left = rank
+                    left_lcp = matched
+                elif cmp > 0:
+                    right = rank
+                    right_lcp = matched
+                else:
+                    break
+            else:
+                return right, right
+        lo = self._edge(rank, left, -1, size, pattern, left_lcp)
+        hi = self._edge(rank, right, 1, size, pattern, right_lcp)
+        return lo, hi + 1
 
     find_range = search
 
@@ -333,7 +385,9 @@ class SuffixArray:
     def occurrences(self, pattern, sort_positions=False):
         left, right = self.search(pattern)
         result = self.sa[left:right]
-        return sorted(result) if sort_positions else result
+        if sort_positions:
+            result.sort()
+        return result
 
     def distinct_substrings(self):
         n = self.n

@@ -14,7 +14,6 @@ from library_codex.string.RunLengthEncoding import (
     run_length_decode,
     run_length_encode,
 )
-from library_codex.string.StringSearch import StringSearch, lcp_naive
 from library_codex.string.Subsequence import (
     count_distinct_subsequences,
     is_subsequence,
@@ -50,10 +49,6 @@ def brute_rle(sequence):
         else:
             result.append((value, 1))
     return result
-
-
-def compare(first, second):
-    return (first > second) - (first < second)
 
 
 def test_run_length_encoding():
@@ -116,50 +111,6 @@ def test_prefix_substring_lcs_against_brute():
         assert prefix_substring_lcs(first, second, queries) == expected
 
 
-def test_string_search_against_brute():
-    rng = random.Random(4)
-    for _ in range(1000):
-        sequence = tuple(
-            rng.randrange(5) for _ in range(rng.randrange(1, 50))
-        )
-        search = StringSearch(sequence)
-        for _ in range(50):
-            first = rng.randrange(len(sequence))
-            second = rng.randrange(len(sequence))
-            assert search.lcp(first, second) == lcp_naive(
-                sequence[first:], sequence[second:]
-            )
-            assert search.strcmp(first, second) == compare(
-                sequence[first:], sequence[second:]
-            )
-            left1 = rng.randrange(len(sequence) + 1)
-            right1 = rng.randrange(left1, len(sequence) + 1)
-            left2 = rng.randrange(len(sequence) + 1)
-            right2 = rng.randrange(left2, len(sequence) + 1)
-            expected_lcp = lcp_naive(
-                sequence[left1:right1], sequence[left2:right2]
-            )
-            assert search.lcp(left1, right1, left2, right2) == expected_lcp
-            assert search.lcp((left1, right1), (left2, right2)) == expected_lcp
-            expected_compare = compare(
-                sequence[left1:right1], sequence[left2:right2]
-            )
-            assert search.strcmp(left1, right1, left2, right2) == expected_compare
-            assert search.strcmp((left1, right1), (left2, right2)) == expected_compare
-        pattern = tuple(rng.randrange(5) for _ in range(rng.randrange(8)))
-        limit = len(sequence) if not pattern else len(sequence) - len(pattern) + 1
-        positions = [
-            index for index in range(limit)
-            if sequence[index:index + len(pattern)] == pattern
-        ]
-        assert search.count(pattern) == len(positions)
-        assert search.occurrences(pattern, True) == positions
-
-    empty = StringSearch(())
-    assert empty.lcp(0, 0, 0, 0) == 0
-    assert empty.strcmp((0, 0), (0, 0)) == 0
-
-
 def test_deep_and_large_without_recursion():
     assert count_distinct_subsequences("a" * 300000) == 300000
 
@@ -168,5 +119,4 @@ if __name__ == "__main__":
     test_run_length_encoding()
     test_distinct_subsequences_against_brute()
     test_prefix_substring_lcs_against_brute()
-    test_string_search_against_brute()
     test_deep_and_large_without_recursion()

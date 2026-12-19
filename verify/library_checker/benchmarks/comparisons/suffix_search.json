@@ -1,0 +1,1299 @@
+{
+  "baseline": "c2308ebd8e18c9637dcc1b806227adce30d91a72",
+  "revision": "working",
+  "command": [
+    "/home/harurun/.pyenv/versions/pypy3.10-7.3.16/bin/pypy3",
+    "library_codex/benchmarks/compare_suffix_search.py",
+    "--repeat",
+    "5",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/suffix_search.json"
+  ],
+  "seed": 121949,
+  "python": "3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "scriptSha256": "2b14242d37f981276c664469e3359e87eb175d6c4c51dc8bee4bf4263109c2ab",
+  "sources": {
+    "before": {
+      "range_query/StaticRMQ": "class StaticRMQ:\n    __slots__ = (\n        \"n\", \"block_size\", \"block_shift\", \"block_mask\", \"values\", \"masks\",\n        \"prefix_min\", \"suffix_min\", \"table\"\n    )\n\n    def __init__(self, values):\n        values = list(values)\n        n = len(values)\n        logn = max(1, n.bit_length())\n        block_size = 1 << (logn - 1).bit_length()\n        block_shift = block_size.bit_length() - 1\n        masks = [0] * n\n        prefix_min = [0] * n\n        suffix_min = [0] * n\n        block_min = []\n\n        for left in range(0, n, block_size):\n            right = min(left + block_size, n)\n            mask = 0\n            best = left\n            for i in range(left, right):\n                x = values[i]\n                while mask:\n                    top = mask.bit_length() - 1\n                    if values[left + top] <= x:\n                        break\n                    mask ^= 1 << top\n                mask |= 1 << (i - left)\n                masks[i] = mask\n                if values[i] < values[best]:\n                    best = i\n                prefix_min[i] = best\n            block_min.append(best)\n            best = right - 1\n            for i in range(right - 1, left - 1, -1):\n                if values[i] <= values[best]:\n                    best = i\n                suffix_min[i] = best\n\n        table = []\n        if block_min:\n            table.append(block_min)\n            width = 2\n            while width <= len(block_min):\n                half = width >> 1\n                prev = table[-1]\n                cur = [0] * (len(block_min) - width + 1)\n                for i in range(len(cur)):\n                    x = prev[i]\n                    y = prev[i + half]\n                    cur[i] = x if values[x] <= values[y] else y\n                table.append(cur)\n                width <<= 1\n\n        self.n = n\n        self.block_size = block_size\n        self.block_shift = block_shift\n        self.block_mask = block_size - 1\n        self.values = values\n        self.masks = masks\n        self.prefix_min = prefix_min\n        self.suffix_min = suffix_min\n        self.table = table\n\n    def _small_argmin(self, l, r):\n        base = l >> self.block_shift << self.block_shift\n        mask = self.masks[r - 1] & ~((1 << (l & self.block_mask)) - 1)\n        return base + ((mask & -mask).bit_length() - 1)\n\n    def argmin(self, l, r):\n        assert 0 <= l < r <= self.n\n        shift = self.block_shift\n        left_block = l >> shift\n        right_block = (r - 1) >> shift\n        if left_block == right_block:\n            return self._small_argmin(l, r)\n\n        best = self.suffix_min[l]\n\n        first = left_block + 1\n        last = right_block\n        if first < last:\n            level = (last - first).bit_length() - 1\n            width = 1 << level\n            table = self.table[level]\n            x = table[first]\n            y = table[last - width]\n            middle = x if self.values[x] <= self.values[y] else y\n            if self.values[middle] < self.values[best]:\n                best = middle\n\n        right = self.prefix_min[r - 1]\n        if self.values[right] < self.values[best]:\n            best = right\n        return best\n\n    def query(self, l, r):\n        return self.values[self.argmin(l, r)]\n\n    prod = query\n\n    def __len__(self):\n        return self.n\n",
+      "string/SuffixArray": "from library_codex.range_query.StaticRMQ import StaticRMQ\n\n\ndef _sa_naive(sequence):\n    return sorted(range(len(sequence)), key=lambda i: sequence[i:])\n\n\ndef _sa_doubling(sequence):\n    n = len(sequence)\n    suffix_array = list(range(n))\n    rank = list(sequence)\n    temporary = [0] * n\n    length = 1\n    while length < n:\n        suffix_array.sort(\n            key=lambda i: (\n                rank[i], rank[i + length] if i + length < n else -1\n            )\n        )\n        temporary[suffix_array[0]] = 0\n        classes = 0\n        previous = suffix_array[0]\n        for current in suffix_array[1:]:\n            if rank[previous] != rank[current] or (\n                rank[previous + length] if previous + length < n else -1\n            ) != (rank[current + length] if current + length < n else -1):\n                classes += 1\n            temporary[current] = classes\n            previous = current\n        rank, temporary = temporary, rank\n        if classes == n - 1:\n            break\n        length <<= 1\n    return suffix_array\n\n\ndef _induce(sequence, is_s, sum_l, sum_s, lms):\n    n = len(sequence)\n    suffix_array = [-1] * n\n    bucket = sum_s.copy()\n    for position in lms:\n        if position != n:\n            symbol = sequence[position]\n            suffix_array[bucket[symbol]] = position\n            bucket[symbol] += 1\n    bucket = sum_l.copy()\n    symbol = sequence[n - 1]\n    suffix_array[bucket[symbol]] = n - 1\n    bucket[symbol] += 1\n    for i in range(n):\n        position = suffix_array[i]\n        if position >= 1 and not is_s[position - 1]:\n            position -= 1\n            symbol = sequence[position]\n            suffix_array[bucket[symbol]] = position\n            bucket[symbol] += 1\n    bucket = sum_l.copy()\n    for i in range(n - 1, -1, -1):\n        position = suffix_array[i]\n        if position >= 1 and is_s[position - 1]:\n            position -= 1\n            symbol = sequence[position] + 1\n            bucket[symbol] -= 1\n            suffix_array[bucket[symbol]] = position\n    return suffix_array\n\n\ndef sa_is(sequence, upper):\n    sequence = list(sequence)\n    assert upper >= 0 and all(0 <= symbol <= upper for symbol in sequence)\n    frames = []\n    current = sequence\n    current_upper = upper\n\n    while True:\n        n = len(current)\n        if n == 0:\n            result = []\n        elif n == 1:\n            result = [0]\n        elif n == 2:\n            result = [0, 1] if current[0] < current[1] else [1, 0]\n        elif n < 10:\n            result = _sa_naive(current)\n        elif n < 40:\n            result = _sa_doubling(current)\n        else:\n            is_s = [False] * n\n            for i in range(n - 2, -1, -1):\n                is_s[i] = (\n                    is_s[i + 1]\n                    if current[i] == current[i + 1]\n                    else current[i] < current[i + 1]\n                )\n            sum_l = [0] * (current_upper + 1)\n            sum_s = [0] * (current_upper + 1)\n            for i in range(n):\n                if is_s[i]:\n                    sum_l[current[i] + 1] += 1\n                else:\n                    sum_s[current[i]] += 1\n            for i in range(current_upper + 1):\n                sum_s[i] += sum_l[i]\n                if i < current_upper:\n                    sum_l[i + 1] += sum_s[i]\n\n            lms_map = [-1] * (n + 1)\n            lms = []\n            for i in range(1, n):\n                if not is_s[i - 1] and is_s[i]:\n                    lms_map[i] = len(lms)\n                    lms.append(i)\n            result = _induce(current, is_s, sum_l, sum_s, lms)\n            m = len(lms)\n            if m:\n                sorted_lms = [position for position in result if lms_map[position] != -1]\n                reduced = [0] * m\n                reduced_upper = 0\n                reduced[lms_map[sorted_lms[0]]] = 0\n                for i in range(1, m):\n                    left = sorted_lms[i - 1]\n                    right = sorted_lms[i]\n                    left_index = lms_map[left]\n                    right_index = lms_map[right]\n                    left_end = lms[left_index + 1] if left_index + 1 < m else n\n                    right_end = lms[right_index + 1] if right_index + 1 < m else n\n                    same = left_end - left == right_end - right\n                    if same:\n                        while left < left_end and current[left] == current[right]:\n                            left += 1\n                            right += 1\n                        if left == n or current[left] != current[right]:\n                            same = False\n                    if not same:\n                        reduced_upper += 1\n                    reduced[lms_map[sorted_lms[i]]] = reduced_upper\n\n                if reduced_upper + 1 == m:\n                    reduced_sa = [0] * m\n                    for i, value in enumerate(reduced):\n                        reduced_sa[value] = i\n                    sorted_lms = [lms[i] for i in reduced_sa]\n                    result = _induce(current, is_s, sum_l, sum_s, sorted_lms)\n                else:\n                    frames.append((current, is_s, sum_l, sum_s, lms))\n                    current = reduced\n                    current_upper = reduced_upper\n                    continue\n\n        while frames:\n            previous, is_s, sum_l, sum_s, lms = frames.pop()\n            sorted_lms = [lms[i] for i in result]\n            result = _induce(previous, is_s, sum_l, sum_s, sorted_lms)\n        return result\n\n\ndef _compress(sequence):\n    values = sorted(set(sequence))\n    index = {value: i for i, value in enumerate(values)}\n    return [index[value] for value in sequence], len(values) - 1\n\n\ndef suffix_array(sequence, upper=None):\n    if isinstance(sequence, str):\n        converted = list(map(ord, sequence))\n        if not converted:\n            return []\n        maximum = max(converted)\n        if maximum <= 255:\n            return sa_is(converted, 255)\n        converted, maximum = _compress(converted)\n        return sa_is(converted, maximum)\n    if isinstance(sequence, (bytes, bytearray)):\n        return sa_is(sequence, 255)\n    sequence = list(sequence)\n    if not sequence:\n        return []\n    if upper is not None:\n        return sa_is(sequence, upper)\n    converted, maximum = _compress(sequence)\n    return sa_is(converted, maximum)\n\n\ndef suffix_array_with_empty(sequence, upper=None):\n    return [len(sequence)] + suffix_array(sequence, upper)\n\n\ndef lcp_array(sequence, suffix_array):\n    n = len(sequence)\n    assert len(suffix_array) == n\n    if n == 0:\n        return []\n    rank = [0] * n\n    for i, suffix in enumerate(suffix_array):\n        rank[suffix] = i\n    lcp = [0] * (n - 1)\n    height = 0\n    for i in range(n):\n        if height:\n            height -= 1\n        position = rank[i]\n        if position == 0:\n            continue\n        j = suffix_array[position - 1]\n        while i + height < n and j + height < n and sequence[i + height] == sequence[j + height]:\n            height += 1\n        lcp[position - 1] = height\n    return lcp\n\n\nclass SuffixArray:\n    __slots__ = (\n        \"sequence\", \"s\", \"n\", \"sa\", \"SA\", \"rank\", \"RSA\", \"lcp\", \"LCP\",\n        \"_rmq\",\n    )\n\n    def __init__(self, sequence, upper=None):\n        self.sequence = sequence\n        self.s = sequence\n        self.n = len(sequence)\n        suffixes = suffix_array(sequence, upper)\n        rank = [0] * self.n\n        for i, suffix in enumerate(suffixes):\n            rank[suffix] = i\n        lcp = lcp_array(sequence, suffixes)\n        self.sa = suffixes\n        self.SA = suffixes\n        self.rank = rank\n        self.RSA = rank\n        self.lcp = lcp\n        self.LCP = lcp\n        self._rmq = None\n\n    def __len__(self):\n        return self.n\n\n    def __getitem__(self, index):\n        return self.sa[index]\n\n    def with_empty(self):\n        return [self.n] + self.sa\n\n    def _ensure_rmq(self):\n        rmq = self._rmq\n        if rmq is None:\n            rmq = StaticRMQ(self.lcp)\n            self._rmq = rmq\n        return rmq\n\n    def lcp_suffix(self, i, j):\n        assert 0 <= i < self.n and 0 <= j < self.n\n        if i == j:\n            return self.n - i\n        left = self.rank[i]\n        right = self.rank[j]\n        if left > right:\n            left, right = right, left\n        return self._ensure_rmq().query(left, right)\n\n    longest_common_prefix = lcp_suffix\n\n    def lcp_substring(self, left1, right1, left2, right2):\n        assert 0 <= left1 <= right1 <= self.n\n        assert 0 <= left2 <= right2 <= self.n\n        limit = min(right1 - left1, right2 - left2)\n        if limit == 0:\n            return 0\n        value = self.lcp_suffix(left1, left2)\n        return value if value < limit else limit\n\n    def compare_suffix(self, i, j):\n        assert 0 <= i < self.n and 0 <= j < self.n\n        if i == j:\n            return 0\n        return -1 if self.rank[i] < self.rank[j] else 1\n\n    def compare_substring(self, left1, right1, left2, right2):\n        common = self.lcp_substring(left1, right1, left2, right2)\n        end1 = left1 + common == right1\n        end2 = left2 + common == right2\n        if end1:\n            return 0 if end2 else -1\n        if end2:\n            return 1\n        return -1 if self.sequence[left1 + common] < self.sequence[left2 + common] else 1\n\n    def _compare_pattern(self, suffix, pattern, common):\n        sequence = self.sequence\n        n = self.n\n        m = len(pattern)\n        i = suffix + common\n        j = common\n        while i < n and j < m and sequence[i] == pattern[j]:\n            i += 1\n            j += 1\n        if j == m:\n            return 0, j\n        if i == n or sequence[i] < pattern[j]:\n            return -1, j\n        return 1, j\n\n    def _bound(self, pattern, upper):\n        left = -1\n        right = self.n\n        left_lcp = 0\n        right_lcp = 0\n        suffixes = self.sa\n        while right - left > 1:\n            middle = (left + right) >> 1\n            common = left_lcp if left_lcp < right_lcp else right_lcp\n            comparison, matched = self._compare_pattern(\n                suffixes[middle], pattern, common\n            )\n            if comparison < 0 or (upper and comparison == 0):\n                left = middle\n                left_lcp = matched\n            else:\n                right = middle\n                right_lcp = matched\n        return right\n\n    def search(self, pattern):\n        if not hasattr(pattern, \"__len__\"):\n            pattern = list(pattern)\n        return self._bound(pattern, False), self._bound(pattern, True)\n\n    find_range = search\n\n    def count(self, pattern):\n        left, right = self.search(pattern)\n        return right - left\n\n    def occurrences(self, pattern, sort_positions=False):\n        left, right = self.search(pattern)\n        result = self.sa[left:right]\n        return sorted(result) if sort_positions else result\n\n    def distinct_substrings(self):\n        n = self.n\n        return n * (n + 1) // 2 - sum(self.lcp)\n\n    number_of_substrings = distinct_substrings\n\n    def substring(self, left=0, right=None):\n        if right is None:\n            right = self.n\n        assert 0 <= left <= right <= self.n\n        return StaticSubstring(self, left, right)\n\n\nclass StaticSubstring:\n    __slots__ = (\"base\", \"left\", \"right\", \"l\", \"r\")\n\n    def __init__(self, base, left, right):\n        self.base = base\n        self.left = left\n        self.right = right\n        self.l = left\n        self.r = right\n\n    def __len__(self):\n        return self.right - self.left\n\n    def __getitem__(self, index):\n        if isinstance(index, slice):\n            start, stop, step = index.indices(len(self))\n            if step != 1:\n                return self.base.sequence[self.left:self.right][index]\n            return StaticSubstring(self.base, self.left + start, self.left + stop)\n        if index < 0:\n            index += len(self)\n        if not 0 <= index < len(self):\n            raise IndexError(\"substring index out of range\")\n        return self.base.sequence[self.left + index]\n\n    def __str__(self):\n        return str(self.base.sequence[self.left:self.right])\n\n    def lcp(self, other):\n        assert self.base is other.base\n        return self.base.lcp_substring(\n            self.left, self.right, other.left, other.right\n        )\n\n    def compare(self, other):\n        assert self.base is other.base\n        return self.base.compare_substring(\n            self.left, self.right, other.left, other.right\n        )\n\n    cmp = compare\n\n    def startswith(self, other):\n        return len(self) >= len(other) and self.lcp(other) == len(other)\n\n    starts_with = startswith\n\n    def __eq__(self, other):\n        return isinstance(other, StaticSubstring) and self.base is other.base and self.compare(other) == 0\n\n    def __lt__(self, other):\n        return self.compare(other) < 0\n\n    def __le__(self, other):\n        return self.compare(other) <= 0\n\n    def __gt__(self, other):\n        return self.compare(other) > 0\n\n    def __ge__(self, other):\n        return self.compare(other) >= 0\n"
+    },
+    "after": {
+      "range_query/StaticRMQ": "class StaticRMQ:\n    __slots__ = (\n        \"n\", \"block_size\", \"block_shift\", \"block_mask\", \"values\", \"masks\",\n        \"prefix_min\", \"suffix_min\", \"table\"\n    )\n\n    def __init__(self, values):\n        values = list(values)\n        n = len(values)\n        logn = max(1, n.bit_length())\n        block_size = 1 << (logn - 1).bit_length()\n        block_shift = block_size.bit_length() - 1\n        masks = [0] * n\n        prefix_min = [0] * n\n        suffix_min = [0] * n\n        block_min = []\n\n        for left in range(0, n, block_size):\n            right = min(left + block_size, n)\n            mask = 0\n            best = left\n            for i in range(left, right):\n                x = values[i]\n                while mask:\n                    top = mask.bit_length() - 1\n                    if values[left + top] <= x:\n                        break\n                    mask ^= 1 << top\n                mask |= 1 << (i - left)\n                masks[i] = mask\n                if values[i] < values[best]:\n                    best = i\n                prefix_min[i] = best\n            block_min.append(best)\n            best = right - 1\n            for i in range(right - 1, left - 1, -1):\n                if values[i] <= values[best]:\n                    best = i\n                suffix_min[i] = best\n\n        table = []\n        if block_min:\n            table.append(block_min)\n            width = 2\n            while width <= len(block_min):\n                half = width >> 1\n                prev = table[-1]\n                cur = [0] * (len(block_min) - width + 1)\n                for i in range(len(cur)):\n                    x = prev[i]\n                    y = prev[i + half]\n                    cur[i] = x if values[x] <= values[y] else y\n                table.append(cur)\n                width <<= 1\n\n        self.n = n\n        self.block_size = block_size\n        self.block_shift = block_shift\n        self.block_mask = block_size - 1\n        self.values = values\n        self.masks = masks\n        self.prefix_min = prefix_min\n        self.suffix_min = suffix_min\n        self.table = table\n\n    def _small_argmin(self, l, r):\n        base = l >> self.block_shift << self.block_shift\n        mask = self.masks[r - 1] & ~((1 << (l & self.block_mask)) - 1)\n        return base + ((mask & -mask).bit_length() - 1)\n\n    def argmin(self, l, r):\n        assert 0 <= l < r <= self.n\n        shift = self.block_shift\n        left_block = l >> shift\n        right_block = (r - 1) >> shift\n        if left_block == right_block:\n            return self._small_argmin(l, r)\n\n        best = self.suffix_min[l]\n\n        first = left_block + 1\n        last = right_block\n        if first < last:\n            level = (last - first).bit_length() - 1\n            width = 1 << level\n            table = self.table[level]\n            x = table[first]\n            y = table[last - width]\n            middle = x if self.values[x] <= self.values[y] else y\n            if self.values[middle] < self.values[best]:\n                best = middle\n\n        right = self.prefix_min[r - 1]\n        if self.values[right] < self.values[best]:\n            best = right\n        return best\n\n    def query(self, l, r):\n        return self.values[self.argmin(l, r)]\n\n    prod = query\n\n    def __len__(self):\n        return self.n\n",
+      "string/SuffixArray": "from library_codex.range_query.StaticRMQ import StaticRMQ\n\n\ndef _sa_naive(sequence):\n    return sorted(range(len(sequence)), key=lambda i: sequence[i:])\n\n\ndef _sa_doubling(sequence):\n    n = len(sequence)\n    suffix_array = list(range(n))\n    rank = list(sequence)\n    temporary = [0] * n\n    length = 1\n    while length < n:\n        suffix_array.sort(\n            key=lambda i: (\n                rank[i], rank[i + length] if i + length < n else -1\n            )\n        )\n        temporary[suffix_array[0]] = 0\n        classes = 0\n        previous = suffix_array[0]\n        for current in suffix_array[1:]:\n            if rank[previous] != rank[current] or (\n                rank[previous + length] if previous + length < n else -1\n            ) != (rank[current + length] if current + length < n else -1):\n                classes += 1\n            temporary[current] = classes\n            previous = current\n        rank, temporary = temporary, rank\n        if classes == n - 1:\n            break\n        length <<= 1\n    return suffix_array\n\n\ndef _induce(sequence, is_s, sum_l, sum_s, lms):\n    n = len(sequence)\n    suffix_array = [-1] * n\n    bucket = sum_s.copy()\n    for position in lms:\n        if position != n:\n            symbol = sequence[position]\n            suffix_array[bucket[symbol]] = position\n            bucket[symbol] += 1\n    bucket = sum_l.copy()\n    symbol = sequence[n - 1]\n    suffix_array[bucket[symbol]] = n - 1\n    bucket[symbol] += 1\n    for i in range(n):\n        position = suffix_array[i]\n        if position >= 1 and not is_s[position - 1]:\n            position -= 1\n            symbol = sequence[position]\n            suffix_array[bucket[symbol]] = position\n            bucket[symbol] += 1\n    bucket = sum_l.copy()\n    for i in range(n - 1, -1, -1):\n        position = suffix_array[i]\n        if position >= 1 and is_s[position - 1]:\n            position -= 1\n            symbol = sequence[position] + 1\n            bucket[symbol] -= 1\n            suffix_array[bucket[symbol]] = position\n    return suffix_array\n\n\ndef sa_is(sequence, upper):\n    sequence = list(sequence)\n    assert upper >= 0 and all(0 <= symbol <= upper for symbol in sequence)\n    frames = []\n    current = sequence\n    current_upper = upper\n\n    while True:\n        n = len(current)\n        if n == 0:\n            result = []\n        elif n == 1:\n            result = [0]\n        elif n == 2:\n            result = [0, 1] if current[0] < current[1] else [1, 0]\n        elif n < 10:\n            result = _sa_naive(current)\n        elif n < 40:\n            result = _sa_doubling(current)\n        else:\n            is_s = [False] * n\n            for i in range(n - 2, -1, -1):\n                is_s[i] = (\n                    is_s[i + 1]\n                    if current[i] == current[i + 1]\n                    else current[i] < current[i + 1]\n                )\n            sum_l = [0] * (current_upper + 1)\n            sum_s = [0] * (current_upper + 1)\n            for i in range(n):\n                if is_s[i]:\n                    sum_l[current[i] + 1] += 1\n                else:\n                    sum_s[current[i]] += 1\n            for i in range(current_upper + 1):\n                sum_s[i] += sum_l[i]\n                if i < current_upper:\n                    sum_l[i + 1] += sum_s[i]\n\n            lms_map = [-1] * (n + 1)\n            lms = []\n            for i in range(1, n):\n                if not is_s[i - 1] and is_s[i]:\n                    lms_map[i] = len(lms)\n                    lms.append(i)\n            result = _induce(current, is_s, sum_l, sum_s, lms)\n            m = len(lms)\n            if m:\n                sorted_lms = [position for position in result if lms_map[position] != -1]\n                reduced = [0] * m\n                reduced_upper = 0\n                reduced[lms_map[sorted_lms[0]]] = 0\n                for i in range(1, m):\n                    left = sorted_lms[i - 1]\n                    right = sorted_lms[i]\n                    left_index = lms_map[left]\n                    right_index = lms_map[right]\n                    left_end = lms[left_index + 1] if left_index + 1 < m else n\n                    right_end = lms[right_index + 1] if right_index + 1 < m else n\n                    same = left_end - left == right_end - right\n                    if same:\n                        while left < left_end and current[left] == current[right]:\n                            left += 1\n                            right += 1\n                        if left == n or current[left] != current[right]:\n                            same = False\n                    if not same:\n                        reduced_upper += 1\n                    reduced[lms_map[sorted_lms[i]]] = reduced_upper\n\n                if reduced_upper + 1 == m:\n                    reduced_sa = [0] * m\n                    for i, value in enumerate(reduced):\n                        reduced_sa[value] = i\n                    sorted_lms = [lms[i] for i in reduced_sa]\n                    result = _induce(current, is_s, sum_l, sum_s, sorted_lms)\n                else:\n                    frames.append((current, is_s, sum_l, sum_s, lms))\n                    current = reduced\n                    current_upper = reduced_upper\n                    continue\n\n        while frames:\n            previous, is_s, sum_l, sum_s, lms = frames.pop()\n            sorted_lms = [lms[i] for i in result]\n            result = _induce(previous, is_s, sum_l, sum_s, sorted_lms)\n        return result\n\n\ndef _compress(sequence):\n    values = sorted(set(sequence))\n    index = {value: i for i, value in enumerate(values)}\n    return [index[value] for value in sequence], len(values) - 1\n\n\ndef suffix_array(sequence, upper=None):\n    if isinstance(sequence, str):\n        converted = list(map(ord, sequence))\n        if not converted:\n            return []\n        maximum = max(converted)\n        if maximum <= 255:\n            return sa_is(converted, 255)\n        converted, maximum = _compress(converted)\n        return sa_is(converted, maximum)\n    if isinstance(sequence, (bytes, bytearray)):\n        return sa_is(sequence, 255)\n    sequence = list(sequence)\n    if not sequence:\n        return []\n    if upper is not None:\n        return sa_is(sequence, upper)\n    converted, maximum = _compress(sequence)\n    return sa_is(converted, maximum)\n\n\ndef suffix_array_with_empty(sequence, upper=None):\n    return [len(sequence)] + suffix_array(sequence, upper)\n\n\ndef lcp_array(sequence, suffix_array):\n    n = len(sequence)\n    assert len(suffix_array) == n\n    if n == 0:\n        return []\n    rank = [0] * n\n    for i, suffix in enumerate(suffix_array):\n        rank[suffix] = i\n    lcp = [0] * (n - 1)\n    height = 0\n    for i in range(n):\n        if height:\n            height -= 1\n        position = rank[i]\n        if position == 0:\n            continue\n        j = suffix_array[position - 1]\n        while i + height < n and j + height < n and sequence[i + height] == sequence[j + height]:\n            height += 1\n        lcp[position - 1] = height\n    return lcp\n\n\nclass SuffixArray:\n    __slots__ = (\n        \"sequence\", \"s\", \"n\", \"sa\", \"SA\", \"rank\", \"RSA\", \"lcp\", \"LCP\",\n        \"_rmq\", \"_search_budget\",\n    )\n\n    def __init__(self, sequence, upper=None):\n        self.sequence = sequence\n        self.s = sequence\n        self.n = len(sequence)\n        suffixes = suffix_array(sequence, upper)\n        rank = [0] * self.n\n        for i, suffix in enumerate(suffixes):\n            rank[suffix] = i\n        lcp = lcp_array(sequence, suffixes)\n        self.sa = suffixes\n        self.SA = suffixes\n        self.rank = rank\n        self.RSA = rank\n        self.lcp = lcp\n        self.LCP = lcp\n        self._rmq = None\n        self._search_budget = self.n\n\n    def __len__(self):\n        return self.n\n\n    def __getitem__(self, index):\n        return self.sa[index]\n\n    def with_empty(self):\n        return [self.n] + self.sa\n\n    def _ensure_rmq(self):\n        rmq = self._rmq\n        if rmq is None:\n            rmq = StaticRMQ(self.lcp)\n            self._rmq = rmq\n        return rmq\n\n    def lcp_suffix(self, i, j):\n        assert 0 <= i < self.n and 0 <= j < self.n\n        if i == j:\n            return self.n - i\n        left = self.rank[i]\n        right = self.rank[j]\n        if left > right:\n            left, right = right, left\n        return self._ensure_rmq().query(left, right)\n\n    longest_common_prefix = lcp_suffix\n\n    def lcp_substring(self, left1, right1, left2, right2):\n        assert 0 <= left1 <= right1 <= self.n\n        assert 0 <= left2 <= right2 <= self.n\n        limit = min(right1 - left1, right2 - left2)\n        if limit == 0:\n            return 0\n        value = self.lcp_suffix(left1, left2)\n        return value if value < limit else limit\n\n    def compare_suffix(self, i, j):\n        assert 0 <= i < self.n and 0 <= j < self.n\n        if i == j:\n            return 0\n        return -1 if self.rank[i] < self.rank[j] else 1\n\n    def compare_substring(self, left1, right1, left2, right2):\n        common = self.lcp_substring(left1, right1, left2, right2)\n        end1 = left1 + common == right1\n        end2 = left2 + common == right2\n        if end1:\n            return 0 if end2 else -1\n        if end2:\n            return 1\n        return -1 if self.sequence[left1 + common] < self.sequence[left2 + common] else 1\n\n    def _compare_pattern(self, suffix, pattern, common):\n        sequence = self.sequence\n        n = self.n\n        m = len(pattern)\n        i = suffix + common\n        j = common\n        offset = 0\n        if isinstance(pattern, StaticSubstring):\n            offset = pattern.left\n            pattern = pattern.base.sequence\n        while i < n and j < m and sequence[i] == pattern[offset + j]:\n            i += 1\n            j += 1\n        if j == m:\n            return 0, j\n        if i == n or sequence[i] < pattern[offset + j]:\n            return -1, j\n        return 1, j\n\n    def _edge(self, rank, stop, step, size, pattern, common):\n        lcp = self.lcp\n        offset = -1 if step < 0 else 0\n        if rank + step == stop or lcp[rank + offset] < size:\n            return rank\n        rank += step\n        if pattern is None:\n            query = self._ensure_rmq().query\n            while abs(stop - rank) > 1:\n                mid = (rank + stop) >> 1\n                length = query(mid, rank) if step < 0 else query(rank, mid)\n                if length >= size:\n                    rank = mid\n                else:\n                    stop = mid\n        elif type(pattern) is str and type(self.sequence) is str:\n            sequence = self.sequence\n            suffixes = self.sa\n            while abs(stop - rank) > 1:\n                mid = (rank + stop) >> 1\n                if sequence.startswith(pattern, suffixes[mid]):\n                    rank = mid\n                else:\n                    stop = mid\n        else:\n            work = 0\n            while abs(stop - rank) > 1:\n                mid = (rank + stop) >> 1\n                cmp, matched = self._compare_pattern(self.sa[mid], pattern, common)\n                work += matched - common\n                if cmp:\n                    stop = mid\n                    common = matched\n                else:\n                    rank = mid\n            if size > 8 and isinstance(pattern, StaticSubstring) and pattern.base is self:\n                self._search_budget -= work\n        return rank\n\n    def search(self, pattern):\n        if not hasattr(pattern, \"__len__\"):\n            pattern = list(pattern)\n        size = len(pattern)\n        if not size:\n            return 0, self.n\n        left = -1\n        right = self.n\n        left_lcp = right_lcp = 0\n        if isinstance(pattern, StaticSubstring) and pattern.base is self:\n            rank = self.rank[pattern.left]\n            if self._rmq is not None or (size > 8 and self._search_budget <= 0):\n                pattern = None\n        else:\n            suffixes = self.sa\n            while right - left > 1:\n                rank = (left + right) >> 1\n                common = left_lcp if left_lcp < right_lcp else right_lcp\n                cmp, matched = self._compare_pattern(suffixes[rank], pattern, common)\n                if cmp < 0:\n                    left = rank\n                    left_lcp = matched\n                elif cmp > 0:\n                    right = rank\n                    right_lcp = matched\n                else:\n                    break\n            else:\n                return right, right\n        lo = self._edge(rank, left, -1, size, pattern, left_lcp)\n        hi = self._edge(rank, right, 1, size, pattern, right_lcp)\n        return lo, hi + 1\n\n    find_range = search\n\n    def count(self, pattern):\n        left, right = self.search(pattern)\n        return right - left\n\n    def occurrences(self, pattern, sort_positions=False):\n        left, right = self.search(pattern)\n        result = self.sa[left:right]\n        if sort_positions:\n            result.sort()\n        return result\n\n    def distinct_substrings(self):\n        n = self.n\n        return n * (n + 1) // 2 - sum(self.lcp)\n\n    number_of_substrings = distinct_substrings\n\n    def substring(self, left=0, right=None):\n        if right is None:\n            right = self.n\n        assert 0 <= left <= right <= self.n\n        return StaticSubstring(self, left, right)\n\n\nclass StaticSubstring:\n    __slots__ = (\"base\", \"left\", \"right\", \"l\", \"r\")\n\n    def __init__(self, base, left, right):\n        self.base = base\n        self.left = left\n        self.right = right\n        self.l = left\n        self.r = right\n\n    def __len__(self):\n        return self.right - self.left\n\n    def __getitem__(self, index):\n        if isinstance(index, slice):\n            start, stop, step = index.indices(len(self))\n            if step != 1:\n                return self.base.sequence[self.left:self.right][index]\n            return StaticSubstring(self.base, self.left + start, self.left + stop)\n        if index < 0:\n            index += len(self)\n        if not 0 <= index < len(self):\n            raise IndexError(\"substring index out of range\")\n        return self.base.sequence[self.left + index]\n\n    def __str__(self):\n        return str(self.base.sequence[self.left:self.right])\n\n    def lcp(self, other):\n        assert self.base is other.base\n        return self.base.lcp_substring(\n            self.left, self.right, other.left, other.right\n        )\n\n    def compare(self, other):\n        assert self.base is other.base\n        return self.base.compare_substring(\n            self.left, self.right, other.left, other.right\n        )\n\n    cmp = compare\n\n    def startswith(self, other):\n        return len(self) >= len(other) and self.lcp(other) == len(other)\n\n    starts_with = startswith\n\n    def __eq__(self, other):\n        return isinstance(other, StaticSubstring) and self.base is other.base and self.compare(other) == 0\n\n    def __lt__(self, other):\n        return self.compare(other) < 0\n\n    def __le__(self, other):\n        return self.compare(other) <= 0\n\n    def __gt__(self, other):\n        return self.compare(other) > 0\n\n    def __ge__(self, other):\n        return self.compare(other) >= 0\n"
+    }
+  },
+  "sha256": {
+    "before": {
+      "range_query/StaticRMQ": "cd646b846e7dda98aa24df008469ab0a2576dda0286bff8f21bb027bc8740851",
+      "string/SuffixArray": "3b9bbe50cf3f91d8caf63677fdded131d5046289d59f10ffc38eef5d1bce3be0"
+    },
+    "after": {
+      "range_query/StaticRMQ": "cd646b846e7dda98aa24df008469ab0a2576dda0286bff8f21bb027bc8740851",
+      "string/SuffixArray": "9f9c653c3a73a0dfe25c5f32786a5bfdc4e9a805e0f8d0f61cec221e5b8a9279"
+    }
+  },
+  "cases": {
+    "short": {
+      "n": 65536,
+      "q": 32768,
+      "m": 3,
+      "order": [
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "after",
+        "before",
+        "before",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.09321068599820137,
+            "peakKiB": 84740,
+            "rmq": false,
+            "inputSha256": "998658f1b90b48e943c596db5397ec909cb0256d39aa61693722f0a56b059e4e",
+            "outputSha256": "dcd96be3704e7f89b1d1b1c0957c3b130779846c770d9cbe4bbe25cda533e11f"
+          },
+          {
+            "seconds": 0.08389676400111057,
+            "peakKiB": 84880,
+            "rmq": false,
+            "inputSha256": "998658f1b90b48e943c596db5397ec909cb0256d39aa61693722f0a56b059e4e",
+            "outputSha256": "dcd96be3704e7f89b1d1b1c0957c3b130779846c770d9cbe4bbe25cda533e11f"
+          },
+          {
+            "seconds": 0.08171903400216252,
+            "peakKiB": 84744,
+            "rmq": false,
+            "inputSha256": "998658f1b90b48e943c596db5397ec909cb0256d39aa61693722f0a56b059e4e",
+            "outputSha256": "dcd96be3704e7f89b1d1b1c0957c3b130779846c770d9cbe4bbe25cda533e11f"
+          },
+          {
+            "seconds": 0.08211130398558453,
+            "peakKiB": 84652,
+            "rmq": false,
+            "inputSha256": "998658f1b90b48e943c596db5397ec909cb0256d39aa61693722f0a56b059e4e",
+            "outputSha256": "dcd96be3704e7f89b1d1b1c0957c3b130779846c770d9cbe4bbe25cda533e11f"
+          },
+          {
+            "seconds": 0.08249350299593061,
+            "peakKiB": 84484,
+            "rmq": false,
+            "inputSha256": "998658f1b90b48e943c596db5397ec909cb0256d39aa61693722f0a56b059e4e",
+            "outputSha256": "dcd96be3704e7f89b1d1b1c0957c3b130779846c770d9cbe4bbe25cda533e11f"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.08293106601922773,
+            "peakKiB": 85096,
+            "rmq": false,
+            "inputSha256": "998658f1b90b48e943c596db5397ec909cb0256d39aa61693722f0a56b059e4e",
+            "outputSha256": "dcd96be3704e7f89b1d1b1c0957c3b130779846c770d9cbe4bbe25cda533e11f"
+          },
+          {
+            "seconds": 0.07652206599595957,
+            "peakKiB": 85208,
+            "rmq": false,
+            "inputSha256": "998658f1b90b48e943c596db5397ec909cb0256d39aa61693722f0a56b059e4e",
+            "outputSha256": "dcd96be3704e7f89b1d1b1c0957c3b130779846c770d9cbe4bbe25cda533e11f"
+          },
+          {
+            "seconds": 0.07851078899693675,
+            "peakKiB": 84952,
+            "rmq": false,
+            "inputSha256": "998658f1b90b48e943c596db5397ec909cb0256d39aa61693722f0a56b059e4e",
+            "outputSha256": "dcd96be3704e7f89b1d1b1c0957c3b130779846c770d9cbe4bbe25cda533e11f"
+          },
+          {
+            "seconds": 0.07788491601240821,
+            "peakKiB": 85032,
+            "rmq": false,
+            "inputSha256": "998658f1b90b48e943c596db5397ec909cb0256d39aa61693722f0a56b059e4e",
+            "outputSha256": "dcd96be3704e7f89b1d1b1c0957c3b130779846c770d9cbe4bbe25cda533e11f"
+          },
+          {
+            "seconds": 0.0888725719996728,
+            "peakKiB": 85136,
+            "rmq": false,
+            "inputSha256": "998658f1b90b48e943c596db5397ec909cb0256d39aa61693722f0a56b059e4e",
+            "outputSha256": "dcd96be3704e7f89b1d1b1c0957c3b130779846c770d9cbe4bbe25cda533e11f"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          82.494,
+          84740
+        ],
+        "after": [
+          78.511,
+          85096
+        ]
+      }
+    },
+    "absent": {
+      "n": 65536,
+      "q": 32768,
+      "m": 12,
+      "order": [
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "after",
+        "before",
+        "before",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.09855191598762758,
+            "peakKiB": 84704,
+            "rmq": false,
+            "inputSha256": "8dce954525f70fb9e260188ac7f1a7f36ac5e37816f89d75c3fe6f2503d6ec6a",
+            "outputSha256": "77fb5bbb30bf68dd84c8d440ea0f86c226819f909d9a9b7275eee26f4360588f"
+          },
+          {
+            "seconds": 0.10065415897406638,
+            "peakKiB": 85176,
+            "rmq": false,
+            "inputSha256": "8dce954525f70fb9e260188ac7f1a7f36ac5e37816f89d75c3fe6f2503d6ec6a",
+            "outputSha256": "77fb5bbb30bf68dd84c8d440ea0f86c226819f909d9a9b7275eee26f4360588f"
+          },
+          {
+            "seconds": 0.09804417000850663,
+            "peakKiB": 85236,
+            "rmq": false,
+            "inputSha256": "8dce954525f70fb9e260188ac7f1a7f36ac5e37816f89d75c3fe6f2503d6ec6a",
+            "outputSha256": "77fb5bbb30bf68dd84c8d440ea0f86c226819f909d9a9b7275eee26f4360588f"
+          },
+          {
+            "seconds": 0.09628450599848293,
+            "peakKiB": 84652,
+            "rmq": false,
+            "inputSha256": "8dce954525f70fb9e260188ac7f1a7f36ac5e37816f89d75c3fe6f2503d6ec6a",
+            "outputSha256": "77fb5bbb30bf68dd84c8d440ea0f86c226819f909d9a9b7275eee26f4360588f"
+          },
+          {
+            "seconds": 0.10057684700586833,
+            "peakKiB": 85204,
+            "rmq": false,
+            "inputSha256": "8dce954525f70fb9e260188ac7f1a7f36ac5e37816f89d75c3fe6f2503d6ec6a",
+            "outputSha256": "77fb5bbb30bf68dd84c8d440ea0f86c226819f909d9a9b7275eee26f4360588f"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.061996371019631624,
+            "peakKiB": 85320,
+            "rmq": false,
+            "inputSha256": "8dce954525f70fb9e260188ac7f1a7f36ac5e37816f89d75c3fe6f2503d6ec6a",
+            "outputSha256": "77fb5bbb30bf68dd84c8d440ea0f86c226819f909d9a9b7275eee26f4360588f"
+          },
+          {
+            "seconds": 0.06093889201292768,
+            "peakKiB": 85432,
+            "rmq": false,
+            "inputSha256": "8dce954525f70fb9e260188ac7f1a7f36ac5e37816f89d75c3fe6f2503d6ec6a",
+            "outputSha256": "77fb5bbb30bf68dd84c8d440ea0f86c226819f909d9a9b7275eee26f4360588f"
+          },
+          {
+            "seconds": 0.05989268302801065,
+            "peakKiB": 85200,
+            "rmq": false,
+            "inputSha256": "8dce954525f70fb9e260188ac7f1a7f36ac5e37816f89d75c3fe6f2503d6ec6a",
+            "outputSha256": "77fb5bbb30bf68dd84c8d440ea0f86c226819f909d9a9b7275eee26f4360588f"
+          },
+          {
+            "seconds": 0.06120945900329389,
+            "peakKiB": 85208,
+            "rmq": false,
+            "inputSha256": "8dce954525f70fb9e260188ac7f1a7f36ac5e37816f89d75c3fe6f2503d6ec6a",
+            "outputSha256": "77fb5bbb30bf68dd84c8d440ea0f86c226819f909d9a9b7275eee26f4360588f"
+          },
+          {
+            "seconds": 0.061156993004260585,
+            "peakKiB": 85196,
+            "rmq": false,
+            "inputSha256": "8dce954525f70fb9e260188ac7f1a7f36ac5e37816f89d75c3fe6f2503d6ec6a",
+            "outputSha256": "77fb5bbb30bf68dd84c8d440ea0f86c226819f909d9a9b7275eee26f4360588f"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          98.552,
+          85176
+        ],
+        "after": [
+          61.157,
+          85208
+        ]
+      }
+    },
+    "unique": {
+      "n": 65536,
+      "q": 32768,
+      "m": 16,
+      "order": [
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "before",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.09756824100622907,
+            "peakKiB": 85368,
+            "rmq": false,
+            "inputSha256": "8999bb405252a0d9477e193314b3b25ef842e4d2d11df574a8546b38d27b2bee",
+            "outputSha256": "8fc6813cf6c754a733191e337f085bab449b7718e639abe82d65f6587b83ab24"
+          },
+          {
+            "seconds": 0.10252681802376173,
+            "peakKiB": 85456,
+            "rmq": false,
+            "inputSha256": "8999bb405252a0d9477e193314b3b25ef842e4d2d11df574a8546b38d27b2bee",
+            "outputSha256": "8fc6813cf6c754a733191e337f085bab449b7718e639abe82d65f6587b83ab24"
+          },
+          {
+            "seconds": 0.10348850398440845,
+            "peakKiB": 85172,
+            "rmq": false,
+            "inputSha256": "8999bb405252a0d9477e193314b3b25ef842e4d2d11df574a8546b38d27b2bee",
+            "outputSha256": "8fc6813cf6c754a733191e337f085bab449b7718e639abe82d65f6587b83ab24"
+          },
+          {
+            "seconds": 0.09648108098190278,
+            "peakKiB": 85488,
+            "rmq": false,
+            "inputSha256": "8999bb405252a0d9477e193314b3b25ef842e4d2d11df574a8546b38d27b2bee",
+            "outputSha256": "8fc6813cf6c754a733191e337f085bab449b7718e639abe82d65f6587b83ab24"
+          },
+          {
+            "seconds": 0.09627590997843072,
+            "peakKiB": 85216,
+            "rmq": false,
+            "inputSha256": "8999bb405252a0d9477e193314b3b25ef842e4d2d11df574a8546b38d27b2bee",
+            "outputSha256": "8fc6813cf6c754a733191e337f085bab449b7718e639abe82d65f6587b83ab24"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.06208737302222289,
+            "peakKiB": 85632,
+            "rmq": false,
+            "inputSha256": "8999bb405252a0d9477e193314b3b25ef842e4d2d11df574a8546b38d27b2bee",
+            "outputSha256": "8fc6813cf6c754a733191e337f085bab449b7718e639abe82d65f6587b83ab24"
+          },
+          {
+            "seconds": 0.06180732598295435,
+            "peakKiB": 85548,
+            "rmq": false,
+            "inputSha256": "8999bb405252a0d9477e193314b3b25ef842e4d2d11df574a8546b38d27b2bee",
+            "outputSha256": "8fc6813cf6c754a733191e337f085bab449b7718e639abe82d65f6587b83ab24"
+          },
+          {
+            "seconds": 0.0597303929971531,
+            "peakKiB": 85460,
+            "rmq": false,
+            "inputSha256": "8999bb405252a0d9477e193314b3b25ef842e4d2d11df574a8546b38d27b2bee",
+            "outputSha256": "8fc6813cf6c754a733191e337f085bab449b7718e639abe82d65f6587b83ab24"
+          },
+          {
+            "seconds": 0.06281781799043529,
+            "peakKiB": 85580,
+            "rmq": false,
+            "inputSha256": "8999bb405252a0d9477e193314b3b25ef842e4d2d11df574a8546b38d27b2bee",
+            "outputSha256": "8fc6813cf6c754a733191e337f085bab449b7718e639abe82d65f6587b83ab24"
+          },
+          {
+            "seconds": 0.06705777099705301,
+            "peakKiB": 85672,
+            "rmq": false,
+            "inputSha256": "8999bb405252a0d9477e193314b3b25ef842e4d2d11df574a8546b38d27b2bee",
+            "outputSha256": "8fc6813cf6c754a733191e337f085bab449b7718e639abe82d65f6587b83ab24"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          97.568,
+          85368
+        ],
+        "after": [
+          62.087,
+          85580
+        ]
+      }
+    },
+    "periodic": {
+      "n": 65536,
+      "q": 2048,
+      "m": 1024,
+      "order": [
+        "after",
+        "before",
+        "after",
+        "before",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.09839286800706759,
+            "peakKiB": 83800,
+            "rmq": false,
+            "inputSha256": "addaaae8a49ba9788a4da3b72d1ef7fcb376e3b25c723946b076dbe75e36df2d",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.09969019499840215,
+            "peakKiB": 83864,
+            "rmq": false,
+            "inputSha256": "addaaae8a49ba9788a4da3b72d1ef7fcb376e3b25c723946b076dbe75e36df2d",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.0975612249749247,
+            "peakKiB": 83776,
+            "rmq": false,
+            "inputSha256": "addaaae8a49ba9788a4da3b72d1ef7fcb376e3b25c723946b076dbe75e36df2d",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.10223062199656852,
+            "peakKiB": 83660,
+            "rmq": false,
+            "inputSha256": "addaaae8a49ba9788a4da3b72d1ef7fcb376e3b25c723946b076dbe75e36df2d",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.10047871599090286,
+            "peakKiB": 83648,
+            "rmq": false,
+            "inputSha256": "addaaae8a49ba9788a4da3b72d1ef7fcb376e3b25c723946b076dbe75e36df2d",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.04277489800006151,
+            "peakKiB": 84160,
+            "rmq": false,
+            "inputSha256": "addaaae8a49ba9788a4da3b72d1ef7fcb376e3b25c723946b076dbe75e36df2d",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.043565883999690413,
+            "peakKiB": 84036,
+            "rmq": false,
+            "inputSha256": "addaaae8a49ba9788a4da3b72d1ef7fcb376e3b25c723946b076dbe75e36df2d",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.042247494973707944,
+            "peakKiB": 84236,
+            "rmq": false,
+            "inputSha256": "addaaae8a49ba9788a4da3b72d1ef7fcb376e3b25c723946b076dbe75e36df2d",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.04977866401895881,
+            "peakKiB": 83952,
+            "rmq": false,
+            "inputSha256": "addaaae8a49ba9788a4da3b72d1ef7fcb376e3b25c723946b076dbe75e36df2d",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.04513401599251665,
+            "peakKiB": 84104,
+            "rmq": false,
+            "inputSha256": "addaaae8a49ba9788a4da3b72d1ef7fcb376e3b25c723946b076dbe75e36df2d",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          99.69,
+          83776
+        ],
+        "after": [
+          43.566,
+          84104
+        ]
+      }
+    },
+    "near_miss": {
+      "n": 65536,
+      "q": 2048,
+      "m": 1024,
+      "order": [
+        "before",
+        "after",
+        "before",
+        "after",
+        "after",
+        "before",
+        "before",
+        "after",
+        "after",
+        "before"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.08017117099370807,
+            "peakKiB": 83920,
+            "rmq": false,
+            "inputSha256": "41120a7df515da65f9f4527dea8f2e6a41bdb66ffb465a88cf5d1502d4eefefc",
+            "outputSha256": "9226fc8b25c77f6140c669f5690f05010478a50e80782ba09cea60fbd5ce484c"
+          },
+          {
+            "seconds": 0.08115196999278851,
+            "peakKiB": 83772,
+            "rmq": false,
+            "inputSha256": "41120a7df515da65f9f4527dea8f2e6a41bdb66ffb465a88cf5d1502d4eefefc",
+            "outputSha256": "9226fc8b25c77f6140c669f5690f05010478a50e80782ba09cea60fbd5ce484c"
+          },
+          {
+            "seconds": 0.07891530101187527,
+            "peakKiB": 83576,
+            "rmq": false,
+            "inputSha256": "41120a7df515da65f9f4527dea8f2e6a41bdb66ffb465a88cf5d1502d4eefefc",
+            "outputSha256": "9226fc8b25c77f6140c669f5690f05010478a50e80782ba09cea60fbd5ce484c"
+          },
+          {
+            "seconds": 0.07999902800656855,
+            "peakKiB": 83860,
+            "rmq": false,
+            "inputSha256": "41120a7df515da65f9f4527dea8f2e6a41bdb66ffb465a88cf5d1502d4eefefc",
+            "outputSha256": "9226fc8b25c77f6140c669f5690f05010478a50e80782ba09cea60fbd5ce484c"
+          },
+          {
+            "seconds": 0.08092269199551083,
+            "peakKiB": 83732,
+            "rmq": false,
+            "inputSha256": "41120a7df515da65f9f4527dea8f2e6a41bdb66ffb465a88cf5d1502d4eefefc",
+            "outputSha256": "9226fc8b25c77f6140c669f5690f05010478a50e80782ba09cea60fbd5ce484c"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.047841813997365534,
+            "peakKiB": 83952,
+            "rmq": false,
+            "inputSha256": "41120a7df515da65f9f4527dea8f2e6a41bdb66ffb465a88cf5d1502d4eefefc",
+            "outputSha256": "9226fc8b25c77f6140c669f5690f05010478a50e80782ba09cea60fbd5ce484c"
+          },
+          {
+            "seconds": 0.047362045996123925,
+            "peakKiB": 84028,
+            "rmq": false,
+            "inputSha256": "41120a7df515da65f9f4527dea8f2e6a41bdb66ffb465a88cf5d1502d4eefefc",
+            "outputSha256": "9226fc8b25c77f6140c669f5690f05010478a50e80782ba09cea60fbd5ce484c"
+          },
+          {
+            "seconds": 0.04737364800530486,
+            "peakKiB": 84132,
+            "rmq": false,
+            "inputSha256": "41120a7df515da65f9f4527dea8f2e6a41bdb66ffb465a88cf5d1502d4eefefc",
+            "outputSha256": "9226fc8b25c77f6140c669f5690f05010478a50e80782ba09cea60fbd5ce484c"
+          },
+          {
+            "seconds": 0.04747879400383681,
+            "peakKiB": 83984,
+            "rmq": false,
+            "inputSha256": "41120a7df515da65f9f4527dea8f2e6a41bdb66ffb465a88cf5d1502d4eefefc",
+            "outputSha256": "9226fc8b25c77f6140c669f5690f05010478a50e80782ba09cea60fbd5ce484c"
+          },
+          {
+            "seconds": 0.047073238994926214,
+            "peakKiB": 83872,
+            "rmq": false,
+            "inputSha256": "41120a7df515da65f9f4527dea8f2e6a41bdb66ffb465a88cf5d1502d4eefefc",
+            "outputSha256": "9226fc8b25c77f6140c669f5690f05010478a50e80782ba09cea60fbd5ce484c"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          80.171,
+          83772
+        ],
+        "after": [
+          47.374,
+          83984
+        ]
+      }
+    },
+    "view_unique": {
+      "n": 65536,
+      "q": 8192,
+      "m": 512,
+      "order": [
+        "after",
+        "slice",
+        "before",
+        "slice",
+        "before",
+        "after",
+        "before",
+        "slice",
+        "after",
+        "before",
+        "slice",
+        "after",
+        "after",
+        "before",
+        "slice"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.09018867998383939,
+            "peakKiB": 83692,
+            "rmq": false,
+            "inputSha256": "d6148b4403e1933d40b1ae8c7e592d69d2e46cf28900d5a247d591ef24b38074",
+            "outputSha256": "a546b90756a770725176291763c68d6a4cbbaf2becb882de88f4d1d3b0d56c7a"
+          },
+          {
+            "seconds": 0.09354585700202733,
+            "peakKiB": 83568,
+            "rmq": false,
+            "inputSha256": "d6148b4403e1933d40b1ae8c7e592d69d2e46cf28900d5a247d591ef24b38074",
+            "outputSha256": "a546b90756a770725176291763c68d6a4cbbaf2becb882de88f4d1d3b0d56c7a"
+          },
+          {
+            "seconds": 0.08877056199708022,
+            "peakKiB": 83496,
+            "rmq": false,
+            "inputSha256": "d6148b4403e1933d40b1ae8c7e592d69d2e46cf28900d5a247d591ef24b38074",
+            "outputSha256": "a546b90756a770725176291763c68d6a4cbbaf2becb882de88f4d1d3b0d56c7a"
+          },
+          {
+            "seconds": 0.0885389230097644,
+            "peakKiB": 83208,
+            "rmq": false,
+            "inputSha256": "d6148b4403e1933d40b1ae8c7e592d69d2e46cf28900d5a247d591ef24b38074",
+            "outputSha256": "a546b90756a770725176291763c68d6a4cbbaf2becb882de88f4d1d3b0d56c7a"
+          },
+          {
+            "seconds": 0.08809231998748146,
+            "peakKiB": 83456,
+            "rmq": false,
+            "inputSha256": "d6148b4403e1933d40b1ae8c7e592d69d2e46cf28900d5a247d591ef24b38074",
+            "outputSha256": "a546b90756a770725176291763c68d6a4cbbaf2becb882de88f4d1d3b0d56c7a"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.006905084999743849,
+            "peakKiB": 83192,
+            "rmq": false,
+            "inputSha256": "d6148b4403e1933d40b1ae8c7e592d69d2e46cf28900d5a247d591ef24b38074",
+            "outputSha256": "a546b90756a770725176291763c68d6a4cbbaf2becb882de88f4d1d3b0d56c7a"
+          },
+          {
+            "seconds": 0.00679765100358054,
+            "peakKiB": 83480,
+            "rmq": false,
+            "inputSha256": "d6148b4403e1933d40b1ae8c7e592d69d2e46cf28900d5a247d591ef24b38074",
+            "outputSha256": "a546b90756a770725176291763c68d6a4cbbaf2becb882de88f4d1d3b0d56c7a"
+          },
+          {
+            "seconds": 0.007301960984477773,
+            "peakKiB": 83008,
+            "rmq": false,
+            "inputSha256": "d6148b4403e1933d40b1ae8c7e592d69d2e46cf28900d5a247d591ef24b38074",
+            "outputSha256": "a546b90756a770725176291763c68d6a4cbbaf2becb882de88f4d1d3b0d56c7a"
+          },
+          {
+            "seconds": 0.0065430449903942645,
+            "peakKiB": 83484,
+            "rmq": false,
+            "inputSha256": "d6148b4403e1933d40b1ae8c7e592d69d2e46cf28900d5a247d591ef24b38074",
+            "outputSha256": "a546b90756a770725176291763c68d6a4cbbaf2becb882de88f4d1d3b0d56c7a"
+          },
+          {
+            "seconds": 0.00672629798646085,
+            "peakKiB": 83256,
+            "rmq": false,
+            "inputSha256": "d6148b4403e1933d40b1ae8c7e592d69d2e46cf28900d5a247d591ef24b38074",
+            "outputSha256": "a546b90756a770725176291763c68d6a4cbbaf2becb882de88f4d1d3b0d56c7a"
+          }
+        ],
+        "slice": [
+          {
+            "seconds": 0.05096812199917622,
+            "peakKiB": 83440,
+            "rmq": false,
+            "inputSha256": "d6148b4403e1933d40b1ae8c7e592d69d2e46cf28900d5a247d591ef24b38074",
+            "outputSha256": "a546b90756a770725176291763c68d6a4cbbaf2becb882de88f4d1d3b0d56c7a"
+          },
+          {
+            "seconds": 0.05339288301183842,
+            "peakKiB": 83312,
+            "rmq": false,
+            "inputSha256": "d6148b4403e1933d40b1ae8c7e592d69d2e46cf28900d5a247d591ef24b38074",
+            "outputSha256": "a546b90756a770725176291763c68d6a4cbbaf2becb882de88f4d1d3b0d56c7a"
+          },
+          {
+            "seconds": 0.05176775099243969,
+            "peakKiB": 83448,
+            "rmq": false,
+            "inputSha256": "d6148b4403e1933d40b1ae8c7e592d69d2e46cf28900d5a247d591ef24b38074",
+            "outputSha256": "a546b90756a770725176291763c68d6a4cbbaf2becb882de88f4d1d3b0d56c7a"
+          },
+          {
+            "seconds": 0.050855769019108266,
+            "peakKiB": 83396,
+            "rmq": false,
+            "inputSha256": "d6148b4403e1933d40b1ae8c7e592d69d2e46cf28900d5a247d591ef24b38074",
+            "outputSha256": "a546b90756a770725176291763c68d6a4cbbaf2becb882de88f4d1d3b0d56c7a"
+          },
+          {
+            "seconds": 0.05006729598972015,
+            "peakKiB": 83452,
+            "rmq": false,
+            "inputSha256": "d6148b4403e1933d40b1ae8c7e592d69d2e46cf28900d5a247d591ef24b38074",
+            "outputSha256": "a546b90756a770725176291763c68d6a4cbbaf2becb882de88f4d1d3b0d56c7a"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          88.771,
+          83496
+        ],
+        "after": [
+          6.798,
+          83256
+        ],
+        "slice": [
+          50.968,
+          83440
+        ]
+      }
+    },
+    "view_periodic": {
+      "n": 65536,
+      "q": 2048,
+      "m": 1024,
+      "order": [
+        "before",
+        "slice",
+        "after",
+        "before",
+        "slice",
+        "after",
+        "before",
+        "slice",
+        "after",
+        "before",
+        "slice",
+        "after",
+        "slice",
+        "after",
+        "before"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.11894347399356775,
+            "peakKiB": 81496,
+            "rmq": false,
+            "inputSha256": "d98eea8231fea6a0701f1367bd2b77d3cf75ef4ff56ae3945c93e2052128f6c0",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.1228071200021077,
+            "peakKiB": 81564,
+            "rmq": false,
+            "inputSha256": "d98eea8231fea6a0701f1367bd2b77d3cf75ef4ff56ae3945c93e2052128f6c0",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.11821584001882002,
+            "peakKiB": 81372,
+            "rmq": false,
+            "inputSha256": "d98eea8231fea6a0701f1367bd2b77d3cf75ef4ff56ae3945c93e2052128f6c0",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.14643421498476528,
+            "peakKiB": 81480,
+            "rmq": false,
+            "inputSha256": "d98eea8231fea6a0701f1367bd2b77d3cf75ef4ff56ae3945c93e2052128f6c0",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.11781206101295538,
+            "peakKiB": 81428,
+            "rmq": false,
+            "inputSha256": "d98eea8231fea6a0701f1367bd2b77d3cf75ef4ff56ae3945c93e2052128f6c0",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.08137072701356374,
+            "peakKiB": 81728,
+            "rmq": true,
+            "inputSha256": "d98eea8231fea6a0701f1367bd2b77d3cf75ef4ff56ae3945c93e2052128f6c0",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.0820661960169673,
+            "peakKiB": 81608,
+            "rmq": true,
+            "inputSha256": "d98eea8231fea6a0701f1367bd2b77d3cf75ef4ff56ae3945c93e2052128f6c0",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.07859797799028456,
+            "peakKiB": 81792,
+            "rmq": true,
+            "inputSha256": "d98eea8231fea6a0701f1367bd2b77d3cf75ef4ff56ae3945c93e2052128f6c0",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.07727987502585165,
+            "peakKiB": 81700,
+            "rmq": true,
+            "inputSha256": "d98eea8231fea6a0701f1367bd2b77d3cf75ef4ff56ae3945c93e2052128f6c0",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.07947057101409882,
+            "peakKiB": 81892,
+            "rmq": true,
+            "inputSha256": "d98eea8231fea6a0701f1367bd2b77d3cf75ef4ff56ae3945c93e2052128f6c0",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          }
+        ],
+        "slice": [
+          {
+            "seconds": 0.04152804802288301,
+            "peakKiB": 81864,
+            "rmq": false,
+            "inputSha256": "d98eea8231fea6a0701f1367bd2b77d3cf75ef4ff56ae3945c93e2052128f6c0",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.04126962399459444,
+            "peakKiB": 81708,
+            "rmq": false,
+            "inputSha256": "d98eea8231fea6a0701f1367bd2b77d3cf75ef4ff56ae3945c93e2052128f6c0",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.04276765199028887,
+            "peakKiB": 81824,
+            "rmq": false,
+            "inputSha256": "d98eea8231fea6a0701f1367bd2b77d3cf75ef4ff56ae3945c93e2052128f6c0",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.049966990016400814,
+            "peakKiB": 81844,
+            "rmq": false,
+            "inputSha256": "d98eea8231fea6a0701f1367bd2b77d3cf75ef4ff56ae3945c93e2052128f6c0",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          },
+          {
+            "seconds": 0.04208721101167612,
+            "peakKiB": 81820,
+            "rmq": false,
+            "inputSha256": "d98eea8231fea6a0701f1367bd2b77d3cf75ef4ff56ae3945c93e2052128f6c0",
+            "outputSha256": "252a1d13ebe3b0f774727a296dc79973b31a0836cac4bd2c73886ad25098c1fc"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          118.943,
+          81480
+        ],
+        "after": [
+          79.471,
+          81728
+        ],
+        "slice": [
+          42.087,
+          81824
+        ]
+      }
+    },
+    "view_long": {
+      "n": 65536,
+      "q": 1024,
+      "m": 8192,
+      "order": [
+        "before",
+        "after",
+        "slice",
+        "before",
+        "slice",
+        "after",
+        "after",
+        "slice",
+        "before",
+        "before",
+        "slice",
+        "after",
+        "before",
+        "after",
+        "slice"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.2619008799956646,
+            "peakKiB": 82000,
+            "rmq": false,
+            "inputSha256": "52f77319e44f149206ac72e73bea80dbdafe2bd3cf4122629e1ad1d102fccb61",
+            "outputSha256": "936e858da03bc85c4fbcb0e599c76b21c6ef3a71be9f525fb9ecb6314182e5c5"
+          },
+          {
+            "seconds": 0.26254229800542817,
+            "peakKiB": 81984,
+            "rmq": false,
+            "inputSha256": "52f77319e44f149206ac72e73bea80dbdafe2bd3cf4122629e1ad1d102fccb61",
+            "outputSha256": "936e858da03bc85c4fbcb0e599c76b21c6ef3a71be9f525fb9ecb6314182e5c5"
+          },
+          {
+            "seconds": 0.2622374269994907,
+            "peakKiB": 81952,
+            "rmq": false,
+            "inputSha256": "52f77319e44f149206ac72e73bea80dbdafe2bd3cf4122629e1ad1d102fccb61",
+            "outputSha256": "936e858da03bc85c4fbcb0e599c76b21c6ef3a71be9f525fb9ecb6314182e5c5"
+          },
+          {
+            "seconds": 0.2582156030111946,
+            "peakKiB": 81948,
+            "rmq": false,
+            "inputSha256": "52f77319e44f149206ac72e73bea80dbdafe2bd3cf4122629e1ad1d102fccb61",
+            "outputSha256": "936e858da03bc85c4fbcb0e599c76b21c6ef3a71be9f525fb9ecb6314182e5c5"
+          },
+          {
+            "seconds": 0.2595539000176359,
+            "peakKiB": 81920,
+            "rmq": false,
+            "inputSha256": "52f77319e44f149206ac72e73bea80dbdafe2bd3cf4122629e1ad1d102fccb61",
+            "outputSha256": "936e858da03bc85c4fbcb0e599c76b21c6ef3a71be9f525fb9ecb6314182e5c5"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.054812893009511754,
+            "peakKiB": 81668,
+            "rmq": true,
+            "inputSha256": "52f77319e44f149206ac72e73bea80dbdafe2bd3cf4122629e1ad1d102fccb61",
+            "outputSha256": "936e858da03bc85c4fbcb0e599c76b21c6ef3a71be9f525fb9ecb6314182e5c5"
+          },
+          {
+            "seconds": 0.05382400599773973,
+            "peakKiB": 81612,
+            "rmq": true,
+            "inputSha256": "52f77319e44f149206ac72e73bea80dbdafe2bd3cf4122629e1ad1d102fccb61",
+            "outputSha256": "936e858da03bc85c4fbcb0e599c76b21c6ef3a71be9f525fb9ecb6314182e5c5"
+          },
+          {
+            "seconds": 0.05360559601103887,
+            "peakKiB": 81544,
+            "rmq": true,
+            "inputSha256": "52f77319e44f149206ac72e73bea80dbdafe2bd3cf4122629e1ad1d102fccb61",
+            "outputSha256": "936e858da03bc85c4fbcb0e599c76b21c6ef3a71be9f525fb9ecb6314182e5c5"
+          },
+          {
+            "seconds": 0.05207098298706114,
+            "peakKiB": 81524,
+            "rmq": true,
+            "inputSha256": "52f77319e44f149206ac72e73bea80dbdafe2bd3cf4122629e1ad1d102fccb61",
+            "outputSha256": "936e858da03bc85c4fbcb0e599c76b21c6ef3a71be9f525fb9ecb6314182e5c5"
+          },
+          {
+            "seconds": 0.05766673097969033,
+            "peakKiB": 81636,
+            "rmq": true,
+            "inputSha256": "52f77319e44f149206ac72e73bea80dbdafe2bd3cf4122629e1ad1d102fccb61",
+            "outputSha256": "936e858da03bc85c4fbcb0e599c76b21c6ef3a71be9f525fb9ecb6314182e5c5"
+          }
+        ],
+        "slice": [
+          {
+            "seconds": 0.07046638600877486,
+            "peakKiB": 81504,
+            "rmq": false,
+            "inputSha256": "52f77319e44f149206ac72e73bea80dbdafe2bd3cf4122629e1ad1d102fccb61",
+            "outputSha256": "936e858da03bc85c4fbcb0e599c76b21c6ef3a71be9f525fb9ecb6314182e5c5"
+          },
+          {
+            "seconds": 0.07029201701516286,
+            "peakKiB": 81588,
+            "rmq": false,
+            "inputSha256": "52f77319e44f149206ac72e73bea80dbdafe2bd3cf4122629e1ad1d102fccb61",
+            "outputSha256": "936e858da03bc85c4fbcb0e599c76b21c6ef3a71be9f525fb9ecb6314182e5c5"
+          },
+          {
+            "seconds": 0.0713591409730725,
+            "peakKiB": 81728,
+            "rmq": false,
+            "inputSha256": "52f77319e44f149206ac72e73bea80dbdafe2bd3cf4122629e1ad1d102fccb61",
+            "outputSha256": "936e858da03bc85c4fbcb0e599c76b21c6ef3a71be9f525fb9ecb6314182e5c5"
+          },
+          {
+            "seconds": 0.07053466001525521,
+            "peakKiB": 81544,
+            "rmq": false,
+            "inputSha256": "52f77319e44f149206ac72e73bea80dbdafe2bd3cf4122629e1ad1d102fccb61",
+            "outputSha256": "936e858da03bc85c4fbcb0e599c76b21c6ef3a71be9f525fb9ecb6314182e5c5"
+          },
+          {
+            "seconds": 0.07090189802693203,
+            "peakKiB": 81640,
+            "rmq": false,
+            "inputSha256": "52f77319e44f149206ac72e73bea80dbdafe2bd3cf4122629e1ad1d102fccb61",
+            "outputSha256": "936e858da03bc85c4fbcb0e599c76b21c6ef3a71be9f525fb9ecb6314182e5c5"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          261.901,
+          81952
+        ],
+        "after": [
+          53.824,
+          81612
+        ],
+        "slice": [
+          70.535,
+          81588
+        ]
+      }
+    },
+    "view_once": {
+      "n": 65536,
+      "q": 1,
+      "m": 3,
+      "order": [
+        "after",
+        "before",
+        "slice",
+        "slice",
+        "after",
+        "before",
+        "after",
+        "before",
+        "slice",
+        "slice",
+        "after",
+        "before",
+        "slice",
+        "before",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.0002307230024598539,
+            "peakKiB": 81656,
+            "rmq": false,
+            "inputSha256": "215c2704a3da086d160a59e26252bd30e91a3987378b54f514402837d30bee48",
+            "outputSha256": "36b2cfc80ffa5250c8a351c8921ef0ca1b01fcc098fc3062e4f5d95ca1e66094"
+          },
+          {
+            "seconds": 0.00016575402696616948,
+            "peakKiB": 81704,
+            "rmq": false,
+            "inputSha256": "215c2704a3da086d160a59e26252bd30e91a3987378b54f514402837d30bee48",
+            "outputSha256": "36b2cfc80ffa5250c8a351c8921ef0ca1b01fcc098fc3062e4f5d95ca1e66094"
+          },
+          {
+            "seconds": 0.00016850998508743942,
+            "peakKiB": 81520,
+            "rmq": false,
+            "inputSha256": "215c2704a3da086d160a59e26252bd30e91a3987378b54f514402837d30bee48",
+            "outputSha256": "36b2cfc80ffa5250c8a351c8921ef0ca1b01fcc098fc3062e4f5d95ca1e66094"
+          },
+          {
+            "seconds": 0.00018846499733626842,
+            "peakKiB": 81392,
+            "rmq": false,
+            "inputSha256": "215c2704a3da086d160a59e26252bd30e91a3987378b54f514402837d30bee48",
+            "outputSha256": "36b2cfc80ffa5250c8a351c8921ef0ca1b01fcc098fc3062e4f5d95ca1e66094"
+          },
+          {
+            "seconds": 0.00016049700207076967,
+            "peakKiB": 81380,
+            "rmq": false,
+            "inputSha256": "215c2704a3da086d160a59e26252bd30e91a3987378b54f514402837d30bee48",
+            "outputSha256": "36b2cfc80ffa5250c8a351c8921ef0ca1b01fcc098fc3062e4f5d95ca1e66094"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.0001010590058285743,
+            "peakKiB": 82348,
+            "rmq": false,
+            "inputSha256": "215c2704a3da086d160a59e26252bd30e91a3987378b54f514402837d30bee48",
+            "outputSha256": "36b2cfc80ffa5250c8a351c8921ef0ca1b01fcc098fc3062e4f5d95ca1e66094"
+          },
+          {
+            "seconds": 9.743901318870485e-05,
+            "peakKiB": 82168,
+            "rmq": false,
+            "inputSha256": "215c2704a3da086d160a59e26252bd30e91a3987378b54f514402837d30bee48",
+            "outputSha256": "36b2cfc80ffa5250c8a351c8921ef0ca1b01fcc098fc3062e4f5d95ca1e66094"
+          },
+          {
+            "seconds": 9.713802137412131e-05,
+            "peakKiB": 82344,
+            "rmq": false,
+            "inputSha256": "215c2704a3da086d160a59e26252bd30e91a3987378b54f514402837d30bee48",
+            "outputSha256": "36b2cfc80ffa5250c8a351c8921ef0ca1b01fcc098fc3062e4f5d95ca1e66094"
+          },
+          {
+            "seconds": 9.634700836613774e-05,
+            "peakKiB": 82296,
+            "rmq": false,
+            "inputSha256": "215c2704a3da086d160a59e26252bd30e91a3987378b54f514402837d30bee48",
+            "outputSha256": "36b2cfc80ffa5250c8a351c8921ef0ca1b01fcc098fc3062e4f5d95ca1e66094"
+          },
+          {
+            "seconds": 0.00010770797962322831,
+            "peakKiB": 82248,
+            "rmq": false,
+            "inputSha256": "215c2704a3da086d160a59e26252bd30e91a3987378b54f514402837d30bee48",
+            "outputSha256": "36b2cfc80ffa5250c8a351c8921ef0ca1b01fcc098fc3062e4f5d95ca1e66094"
+          }
+        ],
+        "slice": [
+          {
+            "seconds": 5.602699820883572e-05,
+            "peakKiB": 82240,
+            "rmq": false,
+            "inputSha256": "215c2704a3da086d160a59e26252bd30e91a3987378b54f514402837d30bee48",
+            "outputSha256": "36b2cfc80ffa5250c8a351c8921ef0ca1b01fcc098fc3062e4f5d95ca1e66094"
+          },
+          {
+            "seconds": 6.113902782090008e-05,
+            "peakKiB": 81796,
+            "rmq": false,
+            "inputSha256": "215c2704a3da086d160a59e26252bd30e91a3987378b54f514402837d30bee48",
+            "outputSha256": "36b2cfc80ffa5250c8a351c8921ef0ca1b01fcc098fc3062e4f5d95ca1e66094"
+          },
+          {
+            "seconds": 6.0766993556171656e-05,
+            "peakKiB": 82244,
+            "rmq": false,
+            "inputSha256": "215c2704a3da086d160a59e26252bd30e91a3987378b54f514402837d30bee48",
+            "outputSha256": "36b2cfc80ffa5250c8a351c8921ef0ca1b01fcc098fc3062e4f5d95ca1e66094"
+          },
+          {
+            "seconds": 5.6518998462706804e-05,
+            "peakKiB": 81960,
+            "rmq": false,
+            "inputSha256": "215c2704a3da086d160a59e26252bd30e91a3987378b54f514402837d30bee48",
+            "outputSha256": "36b2cfc80ffa5250c8a351c8921ef0ca1b01fcc098fc3062e4f5d95ca1e66094"
+          },
+          {
+            "seconds": 5.5308977607637644e-05,
+            "peakKiB": 82296,
+            "rmq": false,
+            "inputSha256": "215c2704a3da086d160a59e26252bd30e91a3987378b54f514402837d30bee48",
+            "outputSha256": "36b2cfc80ffa5250c8a351c8921ef0ca1b01fcc098fc3062e4f5d95ca1e66094"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          0.169,
+          81520
+        ],
+        "after": [
+          0.097,
+          82296
+        ],
+        "slice": [
+          0.057,
+          82240
+        ]
+      }
+    },
+    "view_long_once": {
+      "n": 65536,
+      "q": 1,
+      "m": 1024,
+      "order": [
+        "after",
+        "slice",
+        "before",
+        "before",
+        "slice",
+        "after",
+        "slice",
+        "before",
+        "after",
+        "slice",
+        "before",
+        "after",
+        "after",
+        "before",
+        "slice"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.002688929991563782,
+            "peakKiB": 81512,
+            "rmq": false,
+            "inputSha256": "78ff92746c892185a344dde3b68cefa7fe242ce3f6d9d35f559172ef3ccf1f68",
+            "outputSha256": "3e2e6f4463176d0bdbbb021db169691b634401371ce6ddca0fcf745ce2bac644"
+          },
+          {
+            "seconds": 0.0026096100045833737,
+            "peakKiB": 81556,
+            "rmq": false,
+            "inputSha256": "78ff92746c892185a344dde3b68cefa7fe242ce3f6d9d35f559172ef3ccf1f68",
+            "outputSha256": "3e2e6f4463176d0bdbbb021db169691b634401371ce6ddca0fcf745ce2bac644"
+          },
+          {
+            "seconds": 0.0024600639881100506,
+            "peakKiB": 81620,
+            "rmq": false,
+            "inputSha256": "78ff92746c892185a344dde3b68cefa7fe242ce3f6d9d35f559172ef3ccf1f68",
+            "outputSha256": "3e2e6f4463176d0bdbbb021db169691b634401371ce6ddca0fcf745ce2bac644"
+          },
+          {
+            "seconds": 0.0025014569982886314,
+            "peakKiB": 81492,
+            "rmq": false,
+            "inputSha256": "78ff92746c892185a344dde3b68cefa7fe242ce3f6d9d35f559172ef3ccf1f68",
+            "outputSha256": "3e2e6f4463176d0bdbbb021db169691b634401371ce6ddca0fcf745ce2bac644"
+          },
+          {
+            "seconds": 0.002537764987209812,
+            "peakKiB": 81740,
+            "rmq": false,
+            "inputSha256": "78ff92746c892185a344dde3b68cefa7fe242ce3f6d9d35f559172ef3ccf1f68",
+            "outputSha256": "3e2e6f4463176d0bdbbb021db169691b634401371ce6ddca0fcf745ce2bac644"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.0013230500044301152,
+            "peakKiB": 82404,
+            "rmq": false,
+            "inputSha256": "78ff92746c892185a344dde3b68cefa7fe242ce3f6d9d35f559172ef3ccf1f68",
+            "outputSha256": "3e2e6f4463176d0bdbbb021db169691b634401371ce6ddca0fcf745ce2bac644"
+          },
+          {
+            "seconds": 0.0012254840112291276,
+            "peakKiB": 82252,
+            "rmq": false,
+            "inputSha256": "78ff92746c892185a344dde3b68cefa7fe242ce3f6d9d35f559172ef3ccf1f68",
+            "outputSha256": "3e2e6f4463176d0bdbbb021db169691b634401371ce6ddca0fcf745ce2bac644"
+          },
+          {
+            "seconds": 0.0011864099942613393,
+            "peakKiB": 82288,
+            "rmq": false,
+            "inputSha256": "78ff92746c892185a344dde3b68cefa7fe242ce3f6d9d35f559172ef3ccf1f68",
+            "outputSha256": "3e2e6f4463176d0bdbbb021db169691b634401371ce6ddca0fcf745ce2bac644"
+          },
+          {
+            "seconds": 0.0016132410091813654,
+            "peakKiB": 82024,
+            "rmq": false,
+            "inputSha256": "78ff92746c892185a344dde3b68cefa7fe242ce3f6d9d35f559172ef3ccf1f68",
+            "outputSha256": "3e2e6f4463176d0bdbbb021db169691b634401371ce6ddca0fcf745ce2bac644"
+          },
+          {
+            "seconds": 0.0011818160128314048,
+            "peakKiB": 82312,
+            "rmq": false,
+            "inputSha256": "78ff92746c892185a344dde3b68cefa7fe242ce3f6d9d35f559172ef3ccf1f68",
+            "outputSha256": "3e2e6f4463176d0bdbbb021db169691b634401371ce6ddca0fcf745ce2bac644"
+          }
+        ],
+        "slice": [
+          {
+            "seconds": 0.0002808010031003505,
+            "peakKiB": 82288,
+            "rmq": false,
+            "inputSha256": "78ff92746c892185a344dde3b68cefa7fe242ce3f6d9d35f559172ef3ccf1f68",
+            "outputSha256": "3e2e6f4463176d0bdbbb021db169691b634401371ce6ddca0fcf745ce2bac644"
+          },
+          {
+            "seconds": 0.00028667697915807366,
+            "peakKiB": 82304,
+            "rmq": false,
+            "inputSha256": "78ff92746c892185a344dde3b68cefa7fe242ce3f6d9d35f559172ef3ccf1f68",
+            "outputSha256": "3e2e6f4463176d0bdbbb021db169691b634401371ce6ddca0fcf745ce2bac644"
+          },
+          {
+            "seconds": 0.00028919699252583086,
+            "peakKiB": 82084,
+            "rmq": false,
+            "inputSha256": "78ff92746c892185a344dde3b68cefa7fe242ce3f6d9d35f559172ef3ccf1f68",
+            "outputSha256": "3e2e6f4463176d0bdbbb021db169691b634401371ce6ddca0fcf745ce2bac644"
+          },
+          {
+            "seconds": 0.00031390899675898254,
+            "peakKiB": 82180,
+            "rmq": false,
+            "inputSha256": "78ff92746c892185a344dde3b68cefa7fe242ce3f6d9d35f559172ef3ccf1f68",
+            "outputSha256": "3e2e6f4463176d0bdbbb021db169691b634401371ce6ddca0fcf745ce2bac644"
+          },
+          {
+            "seconds": 0.00030394000350497663,
+            "peakKiB": 82308,
+            "rmq": false,
+            "inputSha256": "78ff92746c892185a344dde3b68cefa7fe242ce3f6d9d35f559172ef3ccf1f68",
+            "outputSha256": "3e2e6f4463176d0bdbbb021db169691b634401371ce6ddca0fcf745ce2bac644"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          2.538,
+          81556
+        ],
+        "after": [
+          1.225,
+          82288
+        ],
+        "slice": [
+          0.289,
+          82288
+        ]
+      }
+    }
+  }
+}

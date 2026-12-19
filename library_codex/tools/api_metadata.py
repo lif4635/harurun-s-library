@@ -275,8 +275,12 @@ MODULE_CAPABILITIES = {
         "Eulerのφ関数とMöbius関数を素因数分解結果から計算できる。",
     ),
     "string/SuffixArray.py": (
-        "文字列または整数列のsuffix arrayとLCP配列を構築できる。",
-        "patternに一致するsuffixの範囲を二分探索し、出現位置を列挙できる。",
+        "接尾辞を辞書順に並べ、隣同士が先頭から何文字一致するかを求める。",
+        "本文中の部分文字列をコピーせずに検索し、同じ文字列が現れる位置を列挙する。",
+    ),
+    "string/StringSearch.py": (
+        "KMP 法で重なる出現も含めて開始位置を昇順に列挙する。",
+        "同じ本文を繰り返し検索するときは、接尾辞配列を使って出現回数を求める。",
     ),
     "tree/HeavyLightDecomposition.py": (
         "木をheavy pathへ分解し、頂点path・辺pathを少数の半開区間へ変換できる。",
@@ -1445,9 +1449,6 @@ API_DETAILS_BY_SYMBOL.update({
     },
     ("string/Manacher.py", None, "enumerate_palindromes"): {
         "returnFormat": "list[int]", "returnDescription": "各中心で得られる回文半径を統合したlist。",
-    },
-    ("string/SuffixArray.py", None, "lcp_array"): {
-        "returnFormat": "list[int]", "returnDescription": "lcp[i]がsuffix_array[i]とsuffix_array[i+1]の最長共通接頭辞長となるlist。",
     },
     ("string/ZAlgorithm.py", None, "z_algorithm"): {
         "returnFormat": "list[int]", "returnDescription": "z[i]がsequenceとsequence[i:]の最長共通接頭辞長となるlist。",
@@ -3650,10 +3651,6 @@ API_DETAILS_BY_SYMBOL.update({
         "returnFormat": "list[int]",
         "returnDescription": "result[row]=sum(matrix[row][j]*vector[j]) mod modとなる行数長のベクトル。",
     },
-    ("string/SuffixArray.py", None, "suffix_array_with_empty"): {
-        "returnFormat": "list[int]",
-        "returnDescription": "空suffixの位置len(sequence)を先頭に加えたsuffix array。",
-    },
     ("union_find/EnumerateUnionFind.py", "EnumerateUnionFind", "merge"): {
         "returnFormat": "int",
         "returnDescription": "併合後の連結成分の代表頂点。既に同じ成分なら現在の代表頂点。",
@@ -3807,14 +3804,6 @@ API_DETAILS_BY_SYMBOL.update({
     },
     ("string/PrefixSubstringLCS.py", "PrefixSubstringLCS", "run"): {
         "returnFormat": "list[int]", "returnDescription": "登録したquery ID順のLCS長。",
-    },
-    ("string/StringSearch.py", "StringSearch", "search"): {
-        "returnFormat": "tuple[int, int]",
-        "returnDescription": "patternをprefixに持つsuffixがsuffix array上で占める半開区間(left,right)。",
-    },
-    ("string/SuffixArray.py", "SuffixArray", "search"): {
-        "returnFormat": "tuple[int, int]",
-        "returnDescription": "patternをprefixに持つsuffixがsuffix array上で占める半開区間(left,right)。",
     },
     ("optimization/RollbackMo.py", "RollbackMo", "add"): {
         "returnFormat": "int", "returnDescription": "追加したqueryの0-indexed ID。",
@@ -5131,16 +5120,16 @@ CLASS_DETAILS_BY_SYMBOL.update({
 
 API_DETAILS_BY_SYMBOL.update({
     ("string/StringSearch.py", None, "prefix_function"): {
-        "description": "各 prefix について、それ自身を除く最長の border の長さを KMP 法で求める。",
+        "description": "各接頭辞について、先頭と末尾で一致する最長の長さを求める。接頭辞全体は除く。",
         "argumentDescriptions": {"sequence": "比較可能な要素を並べた文字列または列。"},
         "returnFormat": "list[int]",
-        "returnDescription": "長さ len(sequence) の list。result[i] は sequence[:i+1] の最長の真の prefix 兼 suffix の長さ。",
+        "returnDescription": "本文と同じ長さの配列。result[i] は sequence[:k] と sequence[i+1-k:i+1] が等しくなる最大の k（0 ≤ k ≤ i）。",
     },
     ("string/StringSearch.py", None, "kmp_search"): {
-        "description": "sequence 中で pattern と一致する部分列の開始位置を、重なりも含めてすべて求める。",
-        "argumentDescriptions": {"sequence": "検索対象の列。", "pattern": "検索する pattern。空列も指定できる。"},
+        "description": "KMP 法で連続して一致する箇所をすべて探す。重なる出現も含む。",
+        "argumentDescriptions": {"sequence": "検索対象の列。", "pattern": "探す文字列または列。"},
         "returnFormat": "list[int]",
-        "returnDescription": "一致開始 index の昇順 list。pattern が空なら 0 から len(sequence) までの全境界を返す。",
+        "returnDescription": "開始位置を昇順に並べた配列。空列を探すと、末尾を含む 0 から len(sequence) までの全位置を返す。",
     },
     ("graph_flow/MaxFlow.py", "MaxFlowGraph", "residual_graph"): {
         "description": "現在の flow に対応する残余グラフを、頂点ごとの隣接 list として取り出す。",
@@ -8126,9 +8115,9 @@ MODULE_OVERVIEWS = {
     "string/RunEnumeration.py": ("最小周期付き極大run列挙（反復分割統治）", "$O(N\\log N)$"),
     "string/RunLengthEncoding.py": ("任意iterableの連長圧縮・復元", "$O(N)$"),
     "string/StaticString.py": ("SA共有substring view・複数view連結", "同一baseのLCP $O(1)$、index $O(\\log K)$"),
-    "string/StringSearch.py": ("Suffix Arrayによるsubstring LCP・比較・検索", "構築 $O(N)$、LCP・比較 $O(1)$"),
+    "string/StringSearch.py": ("KMP 法による出現位置の列挙・同じ本文の繰り返し検索", "KMP 法は $O(N+M)$"),
     "string/Subsequence.py": ("異なる部分列数・部分列判定", "期待 $O(N)$"),
-    "string/SuffixArray.py": ("非再帰SA-IS・LCP・検索・静的部分文字列比較", "構築 $O(N)$、LCP $O(1)$"),
+    "string/SuffixArray.py": ("接尾辞の辞書順・部分文字列の検索と比較", "英小文字の構築は $O(N)$、LCP は前処理後 $O(1)$"),
     "string/SuffixAutomaton.py": ("オンライン構築・出現/辞書順/LCS対応Suffix Automaton", "構築 $O(N)$、検索 $O(L)$"),
     "string/Trie.py": ("dict/固定alphabet対応Trie（重複・prefix件数・ID保持）", "追加・検索 $O(L)$"),
     "string/WildcardPatternMatching.py": ("両側wildcard対応の決定的pattern matching", "$O(KN\\log N)$、$1\\le K\\le3$"),
@@ -10207,4 +10196,102 @@ for _method, _description, _format, _returns, _arguments in (
 ):
     API_DETAILS_BY_SYMBOL[(_range_sum_module, "RangeAddRangeSum", _method)] = {
         "description": _description, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": _arguments,
+    }
+
+_sa_module = "string/SuffixArray.py"
+_search_module = "string/StringSearch.py"
+_sa_build = "英小文字・bytes は O(N)。整数上限 U 指定時は O(N+U)、座標圧縮時は O(N log(N+2))"
+_sa_lcp = "O(1)。区間最小値の表を初めて使うときだけ別途 O(N)"
+_sa_args = {
+    "sequence": "長さ N の文字列・バイト列・整数列。構築後は変更しない。",
+    "upper": "整数列の値が 0 以上 U 以下なら U を指定できる。省略時は整数列を座標圧縮する。",
+}
+_sa_suffixes = {"i": "本文中の開始位置。末尾は除く。", "j": "もう一方の開始位置。末尾は除く。"}
+_sa_ranges = {
+    "left1": "1 本目の開始位置。", "right1": "1 本目の右端。含まない。",
+    "left2": "2 本目の開始位置。", "right2": "2 本目の右端。含まない。",
+}
+_sa_cmp = "辞書順で 1 本目が 2 本目より小さければ -1、等しければ 0、大きければ 1。"
+_sa_order = "空の接尾辞を除く N 個の開始位置。sa[i] は辞書順で i 番目の接尾辞の開始位置。"
+_sa_empty = "先頭に空の接尾辞の位置 N を加えた長さ N+1 の接尾辞配列。"
+for _module, _owner in ((_sa_module, "SuffixArray"), (_search_module, "StringSearch")):
+    _sa_time = "O((M+1) log(N+2))。M は検索語長"
+    _sa_pattern = {"pattern": "探す文字列または列。"}
+    if _module == _sa_module:
+        _sa_pattern = {"pattern": "探す文字列・列、または substring で切り出した部分。"}
+        _sa_time += "。同じ本文の部分文字列は表の構築時に一度 O(N)、以後 O(log(N+2))"
+    CLASS_DETAILS_BY_SYMBOL[_module, _owner] = {
+        "description": "同じ本文を繰り返し検索し、部分文字列を辞書順で比較する。",
+        "argumentDescriptions": _sa_args,
+        "constructorCreates": "接尾辞配列 sa を作る。search で一致区間、count で件数、occurrences で本文中の開始位置を求める。",
+    }
+    COMPLEXITY_BY_MODULE.setdefault(_module, {}).update({
+        _owner: _sa_build, "search": _sa_time, "count": _sa_time,
+        "occurrences": _sa_time + "。列挙は別途 O(K)、位置順なら O(K log(K+2))。K は出現回数",
+    })
+    API_DETAILS_BY_SYMBOL[_module, _owner, "search"] = {
+        "description": "検索語で始まる接尾辞が、接尾辞配列のどこに並ぶかを求める。",
+        "argumentDescriptions": _sa_pattern, "returnFormat": "tuple[int, int]",
+        "returnDescription": "半開区間 [left, right)。sa[left:right] が出現位置の列。見つからなければ両端とも挿入位置、空の検索語なら [0, N)。",
+        "returnParts": (
+            {"name": "left", "format": "int", "description": "一致区間の先頭の順位。"},
+            {"name": "right", "format": "int", "description": "一致区間の直後の順位。right - left が出現回数。"},
+        ),
+    }
+    API_DETAILS_BY_SYMBOL[_module, _owner, "count"] = {
+        "description": "重なりを含めて出現回数を数える。",
+        "argumentDescriptions": _sa_pattern, "returnFormat": "int",
+        "returnDescription": "一致した開始位置の個数。空の検索語では本文の長さ N。",
+    }
+    API_DETAILS_BY_SYMBOL[_module, _owner, "occurrences"] = {
+        "description": "重なりを含めてすべての出現位置を列挙する。",
+        "argumentDescriptions": {**_sa_pattern, "sort_positions": "True なら本文中の位置が小さい順に並べる。"},
+        "returnFormat": "list[int]",
+        "returnDescription": "本文中の開始位置。既定は接尾辞の辞書順。見つからなければ空配列で、空の検索語では末尾を除く全位置。",
+    }
+
+CLASS_DETAILS_BY_SYMBOL[_sa_module, "StaticSubstring"] = {
+    "description": "本文の半開区間 [left, right) をコピーせずに参照する。",
+    "argumentDescriptions": {"base": "元の SuffixArray。", "left": "本文の開始位置。", "right": "本文の終了位置。含まない。"},
+    "constructorCreates": "同じ本文から切り出した区間と比較できる。base.search に渡すと同じ文字列を本文全体から探せる。",
+}
+_sa_other = {"other": "同じ SuffixArray から切り出した部分文字列。"}
+_sa_pair = {"arguments": "2 つの開始位置 i, j、または半開区間を (l1, r1), (l2, r2) か l1, r1, l2, r2 で指定。"}
+_sa_common = "先頭から連続して一致する要素数。先頭が異なるか、片方が空なら 0。"
+for _module, _owner, _name, _time, _description, _format, _returns, _args in (
+    (_sa_module, None, "sa_is", "O(N+U)", "値の範囲が分かる整数列の接尾辞を辞書順に並べる。", "list[int]", _sa_order, {"sequence": "0 以上 U 以下の整数列。", "upper": "値の上限 U。大きさ U+1 の作業配列を使う。"}),
+    (_sa_module, None, "suffix_array", _sa_build, "接尾辞を辞書順に並べ、開始位置を返す。", "list[int]", _sa_order, _sa_args),
+    (_sa_module, None, "suffix_array_with_empty", _sa_build, "空の接尾辞も含めて辞書順に並べる。", "list[int]", _sa_empty, _sa_args),
+    (_sa_module, None, "lcp_array", "O(N)", "辞書順で隣り合う接尾辞が先頭から何文字一致するかを求める。", "list[int]", "lcp[i] は sa[i] と sa[i+1] から始まる接尾辞の最長共通接頭辞長。N が 1 以下なら空配列。", {"sequence": "元の本文。", "suffix_array": "空の接尾辞を除いた本文の接尾辞配列 sa。"}),
+    (_sa_module, "SuffixArray", "__len__", "O(1)", "接尾辞の本数を数える。", "int", "空の接尾辞を除いた本数 N。", {}),
+    (_sa_module, "SuffixArray", "__getitem__", "整数 O(1)、スライス O(K)。K は取り出す個数", "辞書順の順位から本文の位置を引く。", "int | list[int]", "sa[index] と同じ開始位置またはその配列。", {"index": "接尾辞の順位またはスライス。"}),
+    (_sa_module, "SuffixArray", "with_empty", "O(N)", "空の接尾辞を含む配列を作る。", "list[int]", _sa_empty, {}),
+    (_sa_module, "SuffixArray", "lcp_suffix", _sa_lcp, "2 つの接尾辞の最長共通接頭辞長を求める。", "int", _sa_common, _sa_suffixes),
+    (_sa_module, "SuffixArray", "lcp_substring", _sa_lcp, "2 つの半開区間内で最長共通接頭辞長を求める。", "int", _sa_common, _sa_ranges),
+    (_sa_module, "SuffixArray", "compare_suffix", "O(1)", "位置 i と j から始まる接尾辞の辞書順を比べる。", "int", _sa_cmp, _sa_suffixes),
+    (_sa_module, "SuffixArray", "compare_substring", _sa_lcp, "2 つの半開区間の内容を辞書順で比べる。", "int", _sa_cmp, _sa_ranges),
+    (_sa_module, "SuffixArray", "distinct_substrings", "O(N)", "本文に現れる空でない部分文字列を数える。", "int", "内容が同じものを 1 回だけ数えた種類数。", {}),
+    (_sa_module, "SuffixArray", "substring", "O(1)", "本文の一部をコピーせずに切り出す。", "StaticSubstring", "半開区間 [left, right) の参照。search の引数や他の区間との比較に使える。", {"left": "含む左端。", "right": "含まない右端。省略時は末尾。"}),
+    (_sa_module, "StaticSubstring", "__len__", "O(1)", "区間の長さを返す。", "int", "right - left。", {}),
+    (_sa_module, "StaticSubstring", "__getitem__", "通常 O(1)。刻み幅が 1 以外のスライスは O(K)。K は元の区間長", "区間内の要素を読むか、さらに区間を切り出す。", "要素 | StaticSubstring | 元の列と同じ型", "整数なら 1 要素、刻み幅 1 のスライスなら参照、それ以外なら実際に取り出した列。", {"index": "この区間の左端を基準とする添字またはスライス。"}),
+    (_sa_module, "StaticSubstring", "__str__", "O(K+L)。K は区間長、L は出力長", "切り出した区間を表示する。", "str", "元の列の該当部分を str に渡した結果。", {}),
+    (_sa_module, "StaticSubstring", "lcp", _sa_lcp, "2 つの部分文字列の最長共通接頭辞長を求める。", "int", _sa_common, _sa_other),
+    (_sa_module, "StaticSubstring", "compare", _sa_lcp, "2 つの部分文字列を辞書順で比べる。", "int", _sa_cmp, _sa_other),
+    (_sa_module, "StaticSubstring", "startswith", _sa_lcp, "この部分文字列が other で始まるかを調べる。", "bool", "先頭が other と一致すると True。other が空でも True。", _sa_other),
+    (_search_module, None, "lcp_naive", "O(L+1)。L は一致した長さ", "2 つの列を先頭から直接比べる。", "int", _sa_common, {"first": "比較する列。", "second": "もう一方の列。"}),
+    (_search_module, "StringSearch", "lcp", _sa_lcp, "接尾辞または部分文字列の最長共通接頭辞長を求める。", "int", _sa_common, _sa_pair),
+    (_search_module, "StringSearch", "strcmp", "接尾辞は O(1)。部分文字列は " + _sa_lcp, "2 つの接尾辞または部分文字列を辞書順で比べる。", "int", _sa_cmp, _sa_pair),
+):
+    _key = _owner + "." + _name if _owner else _name
+    COMPLEXITY_BY_MODULE[_module][_key] = _time
+    API_DETAILS_BY_SYMBOL[_module, _owner, _name] = {
+        "description": _description, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": _args,
+    }
+
+for _method, _relation in (("__eq__", "等しい"), ("__lt__", "小さい"), ("__le__", "小さいか等しい"), ("__gt__", "大きい"), ("__ge__", "大きいか等しい")):
+    COMPLEXITY_BY_MODULE[_sa_module]["StaticSubstring." + _method] = _sa_lcp
+    API_DETAILS_BY_SYMBOL[_sa_module, "StaticSubstring", _method] = {
+        "description": "同じ本文の部分文字列を辞書順で比較する。",
+        "argumentDescriptions": _sa_other,
+        "returnFormat": "bool", "returnDescription": "左辺が右辺と" + _relation + "とき True。" if _method == "__eq__" else "左辺が右辺より" + _relation + "とき True。",
     }

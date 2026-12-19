@@ -129,6 +129,7 @@
 | [multivariate_convolution_cyclic](multivariate_convolution_cyclic.json) | 3 / 24 | 5 | 4.038 | 177.3 | 一致 |
 | [nim_product_64](nim_product_64.json) | 3 / 10 | 5 | 1.508 | 185.0 | 一致 |
 | [number_of_increasing_sequences_between_two_sequences](number_of_increasing_sequences_between_two_sequences.json) | 3 / 17 | 5 | 4.603 | 122.7 | 一致 |
+| [number_of_substrings](number_of_substrings.json) | 3 / 24 | 5 | 0.259 | 107.4 | 一致 |
 | [ordered_set](ordered_set.json) | 3 / 37 | 5 | 2.517 | 270.6 | 一致 |
 | [palindromes_in_deque](palindromes_in_deque.json) | 3 / 24 | 5 | 1.136 | 282.7 | 一致 |
 | [partition_function](partition_function.json) | 3 / 11 | 5 | 0.677 | 98.6 | 一致 |
@@ -190,6 +191,7 @@
 | [stirling_number_of_the_second_kind_fixed_k](stirling_number_of_the_second_kind_fixed_k.json) | 3 / 14 | 5 | 1.726 | 172.4 | 一致 |
 | [stirling_number_of_the_second_kind_small_p_large_n](stirling_number_of_the_second_kind_small_p_large_n.json) | 3 / 20 | 5 | 0.401 | 79.5 | 一致 |
 | [subset_convolution](subset_convolution.json) | 3 / 11 | 5 | 2.556 | 584.6 | 一致 |
+| [suffixarray](suffixarray.json) | 3 / 50 | 5 | 0.277 | 115.4 | 一致 |
 | [sum_of_exponential_times_polynomial](sum_of_exponential_times_polynomial.json) | 3 / 20 | 5 | 1.691 | 364.9 | 一致 |
 | [sum_of_exponential_times_polynomial_limit](sum_of_exponential_times_polynomial_limit.json) | 3 / 10 | 5 | 0.917 | 212.3 | 一致 |
 | [sum_of_multiplicative_function](sum_of_multiplicative_function.json) | 3 / 30 | 5 | 1.318 | 94.7 | 一致 |

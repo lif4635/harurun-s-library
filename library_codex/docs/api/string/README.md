@@ -20,9 +20,9 @@
 | [`RunEnumeration`](RunEnumeration.md) | 最小周期付き極大run列挙（反復分割統治） | 1 | 0 | 0 |
 | [`RunLengthEncoding`](RunLengthEncoding.md) | 任意iterableの連長圧縮・復元 | 2 | 0 | 0 |
 | [`StaticString`](StaticString.md) | SA共有substring view・複数view連結 | 3 | 3 | 37 |
-| [`StringSearch`](StringSearch.md) | Suffix Arrayによるsubstring LCP・比較・検索 | 3 | 1 | 5 |
+| [`StringSearch`](StringSearch.md) | KMP 法による出現位置の列挙・同じ本文の繰り返し検索 | 3 | 1 | 5 |
 | [`Subsequence`](Subsequence.md) | 異なる部分列数・部分列判定 | 2 | 0 | 0 |
-| [`SuffixArray`](SuffixArray.md) | 非再帰SA-IS・LCP・検索・静的部分文字列比較 | 4 | 2 | 23 |
+| [`SuffixArray`](SuffixArray.md) | 接尾辞の辞書順・部分文字列の検索と比較 | 4 | 2 | 23 |
 | [`SuffixAutomaton`](SuffixAutomaton.md) | オンライン構築・出現/辞書順/LCS対応Suffix Automaton | 0 | 1 | 29 |
 | [`Trie`](Trie.md) | dict/固定alphabet対応Trie（重複・prefix件数・ID保持） | 0 | 1 | 13 |
 | [`WildcardPatternMatching`](WildcardPatternMatching.md) | 両側wildcard対応の決定的pattern matching | 2 | 0 | 0 |
