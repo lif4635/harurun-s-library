@@ -9,6 +9,12 @@
 
 ## 分野別の比較
 
+### 一般グラフの最大重みマッチング
+
+2026-12-20、[qandori の索引](https://qandori.github.io/cp-library/) と a8a2d35 の [一般グラフの仕様](https://github.com/qandori/cp-library/blob/a8a2d3542b80f0035d192f03fcc4f2fdaa45b43c/docs/general_weighted_matching.md)・[密なグラフ向けの Blossom](https://github.com/qandori/cp-library/blob/a8a2d3542b80f0035d192f03fcc4f2fdaa45b43c/components/weighted_blossom.hpp)・[CC0-1.0](https://github.com/qandori/cp-library/blob/a8a2d3542b80f0035d192f03fcc4f2fdaa45b43c/LICENSE) を確認。自己ループと非正重みを無視し、多重辺の最大値を使う点は共通。参照先の `build()` は重み合計を返す。こちらは従来どおり `run()` が相手の配列を返し、成分ごとの別解法への切り替えや計算後の辺追加は扱わない。
+
+双対変数の変化量を累積し、各候補が選べる時刻を記録する。縮約用の端点は奇閉路が現れたときだけ持つ。未マッチの単独頂点からの候補を次の探索に持ち越し、密なグラフでの全辺の調べ直しを減らした。[PyPy の比較と適用条件](GRAPH_ALGORITHMS_BENCHMARK.md#一般マッチングの再測定)。
+
 ### 辺・頂点を一つ除いた後の連結性
 
 2026-12-20（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と 79c2ed5 の [LowLink](https://github.com/qandori/cp-library/blob/79c2ed55a637c5e6b157b86b09ee423c578bbe6e/graph/low_link.hpp)・[BlockCutTree](https://github.com/qandori/cp-library/blob/79c2ed55a637c5e6b157b86b09ee423c578bbe6e/graph/block_cut_tree.hpp)・[CC0-1.0](https://github.com/qandori/cp-library/blob/79c2ed55a637c5e6b157b86b09ee423c578bbe6e/LICENSE) を確認。LowLink は辺番号付き CSR を反復 DFS でたどり O(N+M) で橋と関節点を列挙する。親辺だけを番号で飛ばすので平行な辺は区別できる。BlockCutTree は頂点から森の節点への対応とブロックの頂点列を返す。調べた両ファイルには任意の削除後の連結判定や成分サイズの直接の問い合わせは見当たらない。

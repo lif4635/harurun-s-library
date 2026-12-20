@@ -40,6 +40,36 @@
 - 採用版は参照より約1.40〜1.66倍遅く、メモリも多い。最速と同等になったわけではない。
 - 参照は平坦な行列、採用版は行ごとの整数listと辺番号の間接参照を使う。残る差の要因別の寄与は測定していない。
 
+## 一般マッチングの再測定
+
+2026-12-20、Ryzen 7 3700X、WSL2、PyPy 7.3.16（Python 3.10.14）。[直前の版](https://github.com/lif4635/harurun-s-library/blob/0092f8682871f85b4a59b5efcba31859e94c57e5/verify/library_checker/solutions/general_weighted_matching.py)・[今回の実装](../graph_matching/GeneralWeightedMatching.py)・[提出 89280](https://judge.yosupo.jp/submission/89280) を同じ入力で比較した。旧記録の時間は流用していない。参照は 10 月に取得した提出で、現在の首位かどうかは調べていない。
+
+500 頂点、各 5 回。時間は起動・JIT・入出力を含む中央値（秒）、メモリは最大 RSS（MiB）。毎回独立したプロセスで順番を変え、45 回すべて公式チェッカーで検証した。
+
+| 入力 | 辺数 | 直前の版 | 今回 | 89280 | 直前の版 / 今回の時間 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| complete_plane_01 | 124,750 | 2.841 / 126.5 | 0.703 / 90.5 | 2.039 / 97.0 | 4.04 倍 |
+| complete_01 | 124,750 | 2.103 / 122.4 | 0.231 / 80.7 | 1.284 / 94.1 | 9.09 倍 |
+| sparse_01 | 198 | 0.257 / 99.8 | 0.106 / 62.7 | 0.186 / 91.5 | 2.43 倍 |
+
+[3 実装の比較記録](../../verify/library_checker/benchmarks/comparisons/general_weighted_matching-slack.json)。これとは別に [公式 24 ケース](../../verify/library_checker/results/general_weighted_matching.json) がローカルで全件通過し、最長は 0.874 秒。[そのうち遅い 3 ケースを各 5 回再測定](../../verify/library_checker/benchmarks/general_weighted_matching.json) した最大中央値は 0.682 秒。オンライン提出はしていない。
+
+### 省いた処理
+
+- 原頂点間の重みを行列から直接読む。縮約した奇閉路に出入りする端点の表は、縮約したときだけ確保し、展開したら解放する。疎な入力でも元の行列は必要で、空間は O(N²) のまま。
+- 交互木の探索では、外側の頂点からの辺の余裕が 0 になる時刻を保存する。双対変数を 1 減らすと余裕は未訪問への辺では 1、外側同士では 2 減る。最小の時刻と同時にその候補を集めるため、双対更新後に全頂点を走査し直す必要がない。
+- 縮約されていない未マッチ頂点は各探索の開始時に双対変数が等しい。この集合は増えないため、ある頂点へ最も重い辺を持つ候補がまだ集合内にあれば再利用できる。縮約済みの頂点はこの省略の対象外。初回の最悪時間は O(N³)。
+- 以前は重みが 3、739、610 の三角形で 2 回目の `run()` が停止しなかった。探索終了後は結果を保持し、再度呼ばれたら O(N) で相手の配列を作り直す。[専用テスト](../verify/graph_matching/test_general_weighted_matching.py) で部分集合 DP と照合する。
+
+### 比較の再現
+
+公式問題は `1814c4e5205517e368bb57a8d1127eb961cfeaae`。下記では 89280 の取得済みソースと一覧を使う。取得の手順はこの文書の末尾にある。リポジトリ直下で実行する。
+
+```sh
+git show --output=before.py 0092f8682871f85b4a59b5efcba31859e94c57e5:verify/library_checker/solutions/general_weighted_matching.py
+pypy3 library_codex/benchmarks/official_comparison.py --snapshot ../lc-matching-reference/general_weighted_matching-pypy3.json --problem /home/harurun/.cache/harurun-library-checker/problems/graph/general_weighted_matching --cases complete_plane_01 complete_01 sparse_01 --reviewed 89280 --variant before=before.py --variant library=verify/library_checker/solutions/general_weighted_matching.py --repeat 5 --timeout 30 --output verify/library_checker/benchmarks/comparisons/general_weighted_matching-slack.json
+```
+
 ## 辺追加SCC
 
 変更前は公式23ケース中、大きな閉路の2ケースが5秒制限でTLE。最終版は全件通過し、最大1.850秒だった。元のimportは単独実行コードへ展開できない形式だったため、変更前の測定コードではimportだけを修正している。

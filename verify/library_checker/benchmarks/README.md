@@ -75,7 +75,7 @@
 | [furthest_pair](furthest_pair.json) | 3 / 46 | 5 | 2.599 | 231.1 | 一致 |
 | [gcd_convolution](gcd_convolution.json) | 3 / 29 | 5 | 0.560 | 263.5 | 一致 |
 | [gcd_of_gaussian_integers](gcd_of_gaussian_integers.json) | 3 / 12 | 5 | 0.239 | 74.5 | 一致 |
-| [general_weighted_matching](general_weighted_matching.json) | 3 / 24 | 5 | 2.578 | 126.5 | 一致 |
+| [general_weighted_matching](general_weighted_matching.json) | 3 / 24 | 5 | 0.682 | 91.3 | 一致 |
 | [global_minimum_cut_of_dynamic_star_augmented_graph](global_minimum_cut_of_dynamic_star_augmented_graph.json) | 3 / 21 | 5 | 5.160 | 107.5 | 一致 |
 | [hafnian_of_matrix](hafnian_of_matrix.json) | 3 / 11 | 5 | 3.946 | 91.0 | 一致 |
 | [incremental_minimum_spanning_forest](incremental_minimum_spanning_forest.json) | 3 / 17 | 5 | 2.467 | 153.7 | 一致 |

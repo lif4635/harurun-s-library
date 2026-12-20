@@ -29,5 +29,5 @@ from library_codex.graph_matching.GeneralWeightedMatching import GeneralWeighted
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
-| [`add_edge(first, second, weight)`](../../../graph_matching/GeneralWeightedMatching.py#L38) | method | 2頂点の間に整数重みの無向辺を登録する。すべての辺をrunの前に追加する。 | `first`: 辺の一方の端点。<br>`second`: 辺のもう一方の端点。<br>`weight`: 辺を選んだときに加算する整数。0以下は無視する。同じ端点間では最大値だけを保持する。 | None — 登録した重みを更新する。自己ループは無視する。範囲外の頂点はIndexError。 | O(1) |
-| [`run()`](../../../graph_matching/GeneralWeightedMatching.py#L282) | method | 端点を共有しない辺を選び、重みの合計を最大にする。辺数の最大化ではない。 | なし | list[int] — 長さvertex_countのlist。result[v]は頂点vと組になる頂点番号、組にならない場合は-1。組になるu,vではresult[u]=vかつresult[v]=u。 | O(N³)時間、O(N²)領域。整数演算1回をO(1)とする |
+| [`add_edge(first, second, weight)`](../../../graph_matching/GeneralWeightedMatching.py#L31) | method | 2頂点の間に整数重みの無向辺を登録する。すべての辺をrunの前に追加する。 | `first`: 辺の一方の端点。<br>`second`: 辺のもう一方の端点。<br>`weight`: 辺を選んだときに加算する整数。0以下は無視する。同じ端点間では最大値だけを保持する。 | None — 登録した重みを更新する。自己ループは無視する。範囲外の頂点はIndexError。 | O(1) |
+| [`run()`](../../../graph_matching/GeneralWeightedMatching.py#L325) | method | 端点を共有しない辺を選び、重みの合計を最大にする。辺数の最大化ではない。 | なし | list[int] — 長さvertex_countのlist。result[v]は頂点vと組になる頂点番号、組にならない場合は-1。組になるu,vではresult[u]=vかつresult[v]=u。 | 初回 O(N³) 時間・O(N²) 空間。2 回目以降は配列のコピーに O(N)。整数演算は O(1) とする |

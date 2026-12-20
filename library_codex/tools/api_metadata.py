@@ -6940,7 +6940,7 @@ API_DETAILS_BY_SYMBOL[("graph_matching/GeneralWeightedMatching.py", "GeneralWeig
 COMPLEXITY_BY_MODULE["graph_matching/GeneralWeightedMatching.py"] = {
     "GeneralWeightedMatching": "O(N²)時間・領域。N=vertex_count",
     "add_edge": "O(1)",
-    "run": "O(N³)時間、O(N²)領域。整数演算1回をO(1)とする",
+    "run": "初回 O(N³) 時間・O(N²) 空間。2 回目以降は配列のコピーに O(N)。整数演算は O(1) とする",
 }
 
 _threshold = "range_query/StaticThresholdSearch.py"
