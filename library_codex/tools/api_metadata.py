@@ -10129,6 +10129,38 @@ for _method, _description, _format, _returns, _arg, _cost in (
     }
     COMPLEXITY_BY_MODULE[_fast_set][_method] = _cost
 
+_perm_module = "combinatorics/Permutations.py"
+MODULE_OVERVIEWS[_perm_module] = ("辞書順で前後の順列に移動・重複を除いて列挙", "前後に 1 回移動 O(N)")
+MODULE_CAPABILITIES[_perm_module] = (
+    "今の並びを辞書順で一つ後または一つ前の並びに書き換える。",
+    "同じ値を含む列から、長さを指定して異なる並びを一度ずつ取り出す。",
+)
+SEARCH_TERMS_BY_MODULE[_perm_module] = ("次の順列", "前の順列", "部分順列", "多重集合の順列", "重複なし")
+COMPLEXITY_BY_MODULE[_perm_module] = {
+    "next_permutation": "最悪 O(N) 時間、追加領域 O(1)",
+    "prev_permutation": "最悪 O(N) 時間、追加領域 O(1)",
+    "distinct_permutations": "準備 O(N log N)、1 件あたり償却 O(r+1)、追加領域 O(N)",
+}
+for _name, _direction, _end, _reset in (
+    ("next_permutation", "次", "最後", "昇順"),
+    ("prev_permutation", "前", "先頭", "降順"),
+):
+    API_DETAILS_BY_SYMBOL[_perm_module, None, _name] = {
+        "description": f"リスト a を辞書順で一つ{_direction}の並びに書き換える。",
+        "argumentDescriptions": {"a": "大小を比較できる N 要素のリスト。同じ値が複数あってもよい。"},
+        "returnFormat": "bool",
+        "returnDescription": f"{_direction}の並びに移れたら True。すでに{_end}なら a を{_reset}に戻して False。空や 1 要素でも False。",
+    }
+API_DETAILS_BY_SYMBOL[_perm_module, None, "distinct_permutations"] = {
+    "description": "入力から r 個を取り出して並べる方法を、同じ並びを除いて辞書順に列挙する。",
+    "argumentDescriptions": {
+        "values": "大小を比較できる N 要素の列。各値は入力に含まれる回数まで使える。",
+        "r": "並べる個数。省略時は全要素を使う。負の整数なら ValueError。",
+    },
+    "returnFormat": "Iterator[tuple[T, ...]]",
+    "returnDescription": "長さ r のタプルを辞書順の小さい方から一つずつ返す。r = 0 なら空タプル 1 個、r > N なら 0 個。",
+}
+
 _ip_module = "combinatorics/IntegerPartitions.py"
 MODULE_CAPABILITIES[_ip_module] = (
     "正整数の和で表す方法を、項の並べ替えを区別せず一つずつ取り出す。",

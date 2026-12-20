@@ -9,6 +9,12 @@
 
 ## 分野別の比較
 
+### 辞書順で隣の順列に移動する・値の重複を除く
+
+2026-12-21（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と bb43218 の [permutation_rank](https://github.com/qandori/cp-library/blob/bb432188e8e2573f14bcabf0f62c1d6d8f53966a/sequence/permutation_rank.hpp)（[CC0-1.0](https://github.com/qandori/cp-library/blob/bb432188e8e2573f14bcabf0f62c1d6d8f53966a/LICENSE)）を確認。順位の変換には既存の `FactorialNumberSystem` があるが、任意の比較可能な値を含む列で一つ進めるだけなら順位を計算する必要はない。旧 `library` に同名の操作は見当たらない。
+
+[kemuniku/cplib f835598](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/utils/itertools.nim)（[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）の `distinct_permutations` はソートして全長の順列を順に作る。[Permutations](articles/combinatorics/Permutations.md) では前後とも末尾の交換と反転でリストを書き換える。端では逆の端へ戻して False を返す。重複を含む部分順列は使える添字を配列でつなぎ、同じ深さでは等しい値を飛ばす。値が異なれば [itertools.permutations](https://docs.python.org/ja/3/library/itertools.html#itertools.permutations) を使う。組合せや直積には標準関数があるのでラッパーは追加しない。
+
 ### 整数分割を一つずつ取り出す・項数を指定する
 
 2026-12-21（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と bb43218 の [partition_number](https://github.com/qandori/cp-library/blob/bb432188e8e2573f14bcabf0f62c1d6d8f53966a/math/partition_number.hpp)・[single_partition](https://github.com/qandori/cp-library/blob/bb432188e8e2573f14bcabf0f62c1d6d8f53966a/math/single_partition.hpp)（[CC0-1.0](https://github.com/qandori/cp-library/blob/bb432188e8e2573f14bcabf0f62c1d6d8f53966a/LICENSE)）を確認。前者は上限までの分割数列、後者は一つの分割数を FPS の逆数から求める。0 の分割数は 1。どちらも分割の中身を列挙する関数ではなく、既存の `PartitionNumbers` とは別に扱う。

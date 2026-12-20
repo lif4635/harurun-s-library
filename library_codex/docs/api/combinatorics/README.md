@@ -16,6 +16,7 @@
 | [`GrayCode`](GrayCode.md) | 整数とGray codeを相互変換する。 | 3 | 0 | 0 |
 | [`IntegerPartitions`](IntegerPartitions.md) | 整数分割の列挙・項数指定 | 3 | 0 | 0 |
 | [`Langford`](Langford.md) | 通常・穴ありLangford列の構築 | 1 | 0 | 0 |
+| [`Permutations`](Permutations.md) | 辞書順で前後の順列に移動・重複を除いて列挙 | 3 | 0 | 0 |
 | [`PisanoPeriod`](PisanoPeriod.md) | Fibonacci数列を法としたときの周期を求める。 | 2 | 0 | 0 |
 | [`Polya`](Polya.md) | 回転や反転などの対称操作で一致する彩色を、まとめて1通りと数える。 | 1 | 1 | 5 |
 | [`QBinomial`](QBinomial.md) | 固定したqと素数の法で、q二項係数を繰り返し求める。 | 0 | 1 | 1 |

@@ -1,16 +1,16 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-20T18:09:15+00:00",
+  "generatedAt": "2026-12-20T20:24:53+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "236a36540c648ecb9d5a73e3b0a7e8f72023b61f8f8ffb2196ac2c735b6c8927",
-  "inputStamp": "6ed76a766bc1ef79fc93b91aae79c182649d9bcfef5c2cb83da057c6bb4b7169",
+  "sourceFingerprint": "c8f7f9d07858acef9ff66ceddfe4e80f0b33a645cef69c173e8ddc6bf71cae06",
+  "inputStamp": "4cd8b246fcca3a3c485dc1f713bd83b20a7c1bf1c548c2069b6e3b1db31f29d7",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
-    "modules": 428,
-    "articles": 181,
-    "functions": 563,
+    "modules": 429,
+    "articles": 182,
+    "functions": 566,
     "classes": 254,
     "methods": 1664,
     "tests": 1475
@@ -261,8 +261,8 @@
       "label": "組合せ",
       "domain": "math",
       "domainLabel": "Math",
-      "modules": 18,
-      "functions": 21,
+      "modules": 19,
+      "functions": 24,
       "classes": 10,
       "methods": 36
     },
@@ -421,7 +421,7 @@
     {
       "slug": "math",
       "label": "Math",
-      "modules": 63
+      "modules": 64
     },
     {
       "slug": "tree",
@@ -53261,6 +53261,127 @@
           "returnDescription": "1からnを各2回含むリスト。通常版は長さ2nで、n mod 4が0または3のとき存在する。穴あり版は長さ2n+1で、n mod 4が1または2のとき存在し、result[2*n-1]だけが0になる。穴も距離に数える。指定した種類が存在しなければNone。n=0は通常版なら[]、穴あり版ならNone。",
           "complexity": "O(n) 時間・領域。存在しない場合はO(1)",
           "sourceLine": 1
+        }
+      ],
+      "classes": []
+    },
+    {
+      "category": "combinatorics",
+      "categoryLabel": "組合せ",
+      "domain": "math",
+      "domainLabel": "Math",
+      "name": "Permutations",
+      "modulePath": "library_codex.combinatorics.Permutations",
+      "summary": "辞書順で前後の順列に移動・重複を除いて列挙。",
+      "capabilities": [
+        "今の並びを辞書順で一つ後または一つ前の並びに書き換える。",
+        "同じ値を含む列から、長さを指定して異なる並びを一度ずつ取り出す。"
+      ],
+      "article": {
+        "title": "辞書順で前後の順列に移動する・重複を除いて列挙する",
+        "markdown": "## 主な機能\n\n- `next_permutation(a)`：今のリストを辞書順で次の並びにする。\n- `prev_permutation(a)`：逆向きに一つ戻す。\n- `distinct_permutations(a, r)`：長さ $$r$$ の異なる並びを小さい順に列挙する。長さを省略すると全要素を使う。\n\n前後への移動は長さ $$N$$ に対して最悪 $$O(N)$$ 時間、追加領域は $$O(1)$$。\n\n## 使い方\n\n```python\nfrom library_codex.combinatorics.Permutations import next_permutation, prev_permutation, distinct_permutations\n\na = [1, 2, 1]\nok = next_permutation(a)\nassert ok and a == [2, 1, 1]\nok = next_permutation(a)\nassert not ok and a == [1, 1, 2]\nok = prev_permutation(a)\nassert not ok and a == [2, 1, 1]\n\nassert list(distinct_permutations(a, 2)) == [(1, 1), (1, 2), (2, 1)]\n```\n\n- 前後に移動できたら `True`。端を越えたら反対側に戻って `False`。並べ替えた結果は `a` に入る。\n- `distinct_permutations` は入力を書き換えない。上の例では `2` が一つしかないので `(2, 2)` は出ない。\n\n## 標準ライブラリとの使い分け\n\n```python\nfrom itertools import combinations, combinations_with_replacement, permutations, product\n\nassert list(permutations(\"AB\", 2)) == [(\"A\", \"B\"), (\"B\", \"A\")]\nassert list(combinations(\"AB\", 2)) == [(\"A\", \"B\")]\nassert list(combinations_with_replacement(\"AB\", 2)) == [(\"A\", \"A\"), (\"A\", \"B\"), (\"B\", \"B\")]\nassert list(product(\"AB\", repeat=2)) == [(\"A\", \"A\"), (\"A\", \"B\"), (\"B\", \"A\"), (\"B\", \"B\")]\n```\n\n[標準の itertools.permutations](https://docs.python.org/ja/3/library/itertools.html#itertools.permutations) は同じ値でも元の位置が違えば区別する。`\"AAB\"` では 6 件出る。値の並びだけを見るなら `distinct_permutations(\"AAB\")` で `AAB`、`ABA`、`BAA` の 3 件になる。",
+        "sourcePath": "library_codex/docs/articles/combinatorics/Permutations.md"
+      },
+      "searchTerms": [
+        "Permutations",
+        "library_codex.combinatorics.Permutations",
+        "library codex combinatorics Permutations",
+        "combinatorics/Permutations.py",
+        "組合せ",
+        "次の順列",
+        "前の順列",
+        "部分順列",
+        "多重集合の順列",
+        "重複なし"
+      ],
+      "complexity": "前後に 1 回移動 O(N)",
+      "sourcePath": "library_codex/combinatorics/Permutations.py",
+      "inputFingerprint": "ffd3445165794a686a8a72ccc76e49026ccc1bbdfc249dc0a883c04d2eae072d",
+      "importCode": "from library_codex.combinatorics.Permutations import next_permutation, prev_permutation, distinct_permutations",
+      "sourceCode": "\"\"\"辞書順で前後の順列へ移動し、重複のない順列・部分順列を列挙する。\"\"\"\n\nfrom itertools import permutations\nfrom operator import gt, index, lt\n\n\ndef _permutation_step(a, before):\n    i = len(a) - 2\n    while i >= 0 and not before(a[i], a[i + 1]):\n        i -= 1\n    if i < 0:\n        a.reverse()\n        return False\n    j = len(a) - 1\n    while not before(a[i], a[j]):\n        j -= 1\n    a[i], a[j] = a[j], a[i]\n    i += 1\n    j = len(a) - 1\n    while i < j:\n        a[i], a[j] = a[j], a[i]\n        i += 1\n        j -= 1\n    return True\n\n\ndef next_permutation(a):\n    \"\"\"a を次の順列に書き換える。最後なら昇順に戻して False を返す。\"\"\"\n    return _permutation_step(a, lt)\n\n\ndef prev_permutation(a):\n    \"\"\"a を前の順列に書き換える。先頭なら降順に戻して False を返す。\"\"\"\n    return _permutation_step(a, gt)\n\n\ndef distinct_permutations(values, r=None):\n    \"\"\"同じ並びを一度だけ、長さ r のタプルとして辞書順に返す。\"\"\"\n    if r is not None:\n        r = index(r)\n        if r < 0:\n            raise ValueError(\"r must be nonnegative\")\n        if r == 0:\n            yield ()\n            return\n    a = sorted(values)\n    n = len(a)\n    if r is None:\n        r = n\n    if r > n:\n        return\n    if all(a[i - 1] < a[i] for i in range(1, n)):\n        yield from permutations(a, r)\n        return\n    if r == n:\n        yield tuple(a)\n        while next_permutation(a):\n            yield tuple(a)\n        return\n    last = list(range(n))\n    for i in range(n - 2, -1, -1):\n        if not a[i] < a[i + 1]:\n            last[i] = last[i + 1]\n    link = list(range(1, n + 1)) + [0]\n    parent = [0] * r\n    chosen = [0] * r\n    row = [None] * r\n    depth = 0\n    prev = n\n    while True:\n        i = link[prev]\n        if i != n:\n            row[depth] = a[i]\n            if depth + 1 == r:\n                yield tuple(row)\n                prev = last[i]\n            else:\n                parent[depth] = prev\n                chosen[depth] = i\n                link[prev] = link[i]\n                depth += 1\n                prev = n\n        elif depth:\n            depth -= 1\n            i = chosen[depth]\n            link[parent[depth]] = i\n            prev = last[i]\n        else:\n            return\n",
+      "standaloneCode": "\"\"\"辞書順で前後の順列へ移動し、重複のない順列・部分順列を列挙する。\"\"\"\n\nfrom itertools import permutations\nfrom operator import gt, index, lt\n\n\ndef _permutation_step(a, before):\n    i = len(a) - 2\n    while i >= 0 and not before(a[i], a[i + 1]):\n        i -= 1\n    if i < 0:\n        a.reverse()\n        return False\n    j = len(a) - 1\n    while not before(a[i], a[j]):\n        j -= 1\n    a[i], a[j] = a[j], a[i]\n    i += 1\n    j = len(a) - 1\n    while i < j:\n        a[i], a[j] = a[j], a[i]\n        i += 1\n        j -= 1\n    return True\n\n\ndef next_permutation(a):\n    \"\"\"a を次の順列に書き換える。最後なら昇順に戻して False を返す。\"\"\"\n    return _permutation_step(a, lt)\n\n\ndef prev_permutation(a):\n    \"\"\"a を前の順列に書き換える。先頭なら降順に戻して False を返す。\"\"\"\n    return _permutation_step(a, gt)\n\n\ndef distinct_permutations(values, r=None):\n    \"\"\"同じ並びを一度だけ、長さ r のタプルとして辞書順に返す。\"\"\"\n    if r is not None:\n        r = index(r)\n        if r < 0:\n            raise ValueError(\"r must be nonnegative\")\n        if r == 0:\n            yield ()\n            return\n    a = sorted(values)\n    n = len(a)\n    if r is None:\n        r = n\n    if r > n:\n        return\n    if all(a[i - 1] < a[i] for i in range(1, n)):\n        yield from permutations(a, r)\n        return\n    if r == n:\n        yield tuple(a)\n        while next_permutation(a):\n            yield tuple(a)\n        return\n    last = list(range(n))\n    for i in range(n - 2, -1, -1):\n        if not a[i] < a[i + 1]:\n            last[i] = last[i + 1]\n    link = list(range(1, n + 1)) + [0]\n    parent = [0] * r\n    chosen = [0] * r\n    row = [None] * r\n    depth = 0\n    prev = n\n    while True:\n        i = link[prev]\n        if i != n:\n            row[depth] = a[i]\n            if depth + 1 == r:\n                yield tuple(row)\n                prev = last[i]\n            else:\n                parent[depth] = prev\n                chosen[depth] = i\n                link[prev] = link[i]\n                depth += 1\n                prev = n\n        elif depth:\n            depth -= 1\n            i = chosen[depth]\n            link[parent[depth]] = i\n            prev = last[i]\n        else:\n            return\n",
+      "bundledDependencies": [],
+      "counts": {
+        "functions": 3,
+        "classes": 0,
+        "methods": 0
+      },
+      "functions": [
+        {
+          "name": "next_permutation",
+          "kind": "function",
+          "signature": "next_permutation(a)",
+          "summary": "リスト a を辞書順で一つ次の並びに書き換える。",
+          "description": "リスト a を辞書順で一つ次の並びに書き換える。",
+          "searchTerms": [
+            "next_permutation",
+            "next permutation",
+            "next_permutation(a)"
+          ],
+          "arguments": "a: 大小を比較できる N 要素のリスト。同じ値が複数あってもよい。",
+          "argumentDetails": [
+            {
+              "name": "a",
+              "description": "大小を比較できる N 要素のリスト。同じ値が複数あってもよい。"
+            }
+          ],
+          "returns": "bool — 次の並びに移れたら True。すでに最後なら a を昇順に戻して False。空や 1 要素でも False。",
+          "returnFormat": "bool",
+          "returnDescription": "次の並びに移れたら True。すでに最後なら a を昇順に戻して False。空や 1 要素でも False。",
+          "complexity": "最悪 O(N) 時間、追加領域 O(1)",
+          "sourceLine": 27
+        },
+        {
+          "name": "prev_permutation",
+          "kind": "function",
+          "signature": "prev_permutation(a)",
+          "summary": "リスト a を辞書順で一つ前の並びに書き換える。",
+          "description": "リスト a を辞書順で一つ前の並びに書き換える。",
+          "searchTerms": [
+            "prev_permutation",
+            "prev permutation",
+            "prev_permutation(a)"
+          ],
+          "arguments": "a: 大小を比較できる N 要素のリスト。同じ値が複数あってもよい。",
+          "argumentDetails": [
+            {
+              "name": "a",
+              "description": "大小を比較できる N 要素のリスト。同じ値が複数あってもよい。"
+            }
+          ],
+          "returns": "bool — 前の並びに移れたら True。すでに先頭なら a を降順に戻して False。空や 1 要素でも False。",
+          "returnFormat": "bool",
+          "returnDescription": "前の並びに移れたら True。すでに先頭なら a を降順に戻して False。空や 1 要素でも False。",
+          "complexity": "最悪 O(N) 時間、追加領域 O(1)",
+          "sourceLine": 32
+        },
+        {
+          "name": "distinct_permutations",
+          "kind": "function",
+          "signature": "distinct_permutations(values, r=None)",
+          "summary": "入力から r 個を取り出して並べる方法を、同じ並びを除いて辞書順に列挙する。",
+          "description": "入力から r 個を取り出して並べる方法を、同じ並びを除いて辞書順に列挙する。",
+          "searchTerms": [
+            "distinct_permutations",
+            "distinct permutations",
+            "distinct_permutations(values, r=None)"
+          ],
+          "arguments": "values: 大小を比較できる N 要素の列。各値は入力に含まれる回数まで使える。 · r: 並べる個数。省略時は全要素を使う。負の整数なら ValueError。",
+          "argumentDetails": [
+            {
+              "name": "values",
+              "description": "大小を比較できる N 要素の列。各値は入力に含まれる回数まで使える。"
+            },
+            {
+              "name": "r",
+              "description": "並べる個数。省略時は全要素を使う。負の整数なら ValueError。"
+            }
+          ],
+          "returns": "Iterator[tuple[T, ...]] — 長さ r のタプルを辞書順の小さい方から一つずつ返す。r = 0 なら空タプル 1 個、r > N なら 0 個。",
+          "returnFormat": "Iterator[tuple[T, ...]]",
+          "returnDescription": "長さ r のタプルを辞書順の小さい方から一つずつ返す。r = 0 なら空タプル 1 個、r > N なら 0 個。",
+          "complexity": "準備 O(N log N)、1 件あたり償却 O(r+1)、追加領域 O(N)",
+          "sourceLine": 37
         }
       ],
       "classes": []
