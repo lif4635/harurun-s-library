@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-19T18:07:27+00:00",
+  "generatedAt": "2026-12-20T02:12:17+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "22c8dfad229006543edf63267318993904733d8772536df3c8bb82fd3255ecc7",
-  "inputStamp": "36606a949cd8e1ab83b40c8da18d40799bfe83072320f38b0306882a0c4d4f59",
+  "sourceFingerprint": "57bb849f2928032581bf32c105c964855fe3b577b14deb2de3cdbc5f4561cf15",
+  "inputStamp": "6ba67169e5ab78ee53eff1a4b559dae1cbb3a1012c9bc9f749168b4d6357e5fe",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
-    "modules": 427,
-    "articles": 178,
+    "modules": 428,
+    "articles": 179,
     "functions": 561,
-    "classes": 253,
-    "methods": 1657,
+    "classes": 254,
+    "methods": 1664,
     "tests": 1475
   },
   "categories": [
@@ -201,10 +201,10 @@
       "label": "連結性・分解",
       "domain": "graph",
       "domainLabel": "Graph",
-      "modules": 20,
+      "modules": 21,
       "functions": 16,
-      "classes": 14,
-      "methods": 81
+      "classes": 15,
+      "methods": 88
     },
     {
       "slug": "graph_flow",
@@ -416,7 +416,7 @@
     {
       "slug": "graph",
       "label": "Graph",
-      "modules": 83
+      "modules": 84
     },
     {
       "slug": "math",
@@ -40675,6 +40675,261 @@
         }
       ],
       "classes": []
+    },
+    {
+      "category": "graph_connectivity",
+      "categoryLabel": "連結性・分解",
+      "domain": "graph",
+      "domainLabel": "Graph",
+      "name": "CutConnectivity",
+      "modulePath": "library_codex.graph_connectivity.CutConnectivity",
+      "summary": "辺や頂点を一つ除いた後の連結判定・成分サイズ。",
+      "capabilities": [
+        "指定した辺や頂点を避けて u から v へ行けるかを判定する。",
+        "削除後に u から到達できる頂点数や、各頂点を一つずつ除いたときの連結成分数を求める。"
+      ],
+      "article": {
+        "title": "辺や頂点を一つ除いた後の連結性",
+        "markdown": "## 主な機能\n\n無向グラフの頂点 $$u$$ から $$v$$ へ、指定した辺を使わずに行けるか、あるいは指定した頂点を通らずに行けるかを判定する。削除は毎回元のグラフに対して行う。\n\n- 辺を除く場合：連結判定も、$$u$$ から行ける頂点数の取得も O(1)。\n- 頂点 $$x$$ を除く場合：どちらも O(log(d+2))。d は $$x$$ の次数。\n\n## 使い方\n\n三角形 0–1–2–0 に、辺 2–3 を足す。辺 0–2 がなくても 0–1–2–3 と進めるが、頂点 2 がないと 3 は孤立する。\n\n```python\nfrom library_codex.graph_connectivity.CutConnectivity import CutConnectivity\n\nedges = [(0, 1), (1, 2), (2, 0), (2, 3)]\ng = CutConnectivity(4, edges)\n\nassert g.without_edge(0, 3, 2)\nassert not g.without_vertex(0, 3, 2)\nassert g.size_without_vertex(0, 2) == 2\nassert g.size_without_edge(3, 3) == 1\nassert g.tolist() == [1, 1, 2, 1]\n```\n\n- `without_edge(0, 3, 2)` の末尾の `2` は辺番号。`edges[2]` だけを除く。多重辺は別々に指定できる。\n- `size_without_vertex(0, 2)` で数えたのは 0 と 1。始点も数に含む。\n- `g.tolist()[2]` は頂点 2 を除いた後の成分数。成分は {0, 1} と {3} の二つ。\n\n## 注意点\n\n- 一度だけ判定するなら、指定した辺や頂点を飛ばして BFS するほうが手軽で、前処理も要らない。\n- 始点か終点を除くと判定は `False`。始点を除いたときの頂点数は 0。\n- 自己ループや孤立点があってもよい。もともと別の成分にある頂点同士は常に `False`。\n- 前処理は N 頂点 M 辺で O(N+M) 時間・空間。`LowLink` を作ってあれば `CutConnectivity(lowlink)` で DFS の結果を再利用できる。\n\n## 仕組み\n\nDFS 木で $$x$$ の子 $$c$$ が $$\\mathrm{low}[c] \\geq \\mathrm{ord}[x]$$ を満たすと、$$x$$ を除いた後は $$c$$ の部分木だけで一つの成分になる。こうした部分木の訪問順の区間を並べておき、各頂点がどの区間に入るかを二分探索する。どの区間にも入らない頂点は、元の連結成分のうち親側に残る。\n\n辺を除く場合、橋だけが成分を分ける。橋の子側の部分木に $$u,v$$ が両方入るか、両方入らないなら、もともと連結だった二頂点は引き続き連結になる。",
+        "sourcePath": "library_codex/docs/articles/graph_connectivity/CutConnectivity.md"
+      },
+      "searchTerms": [
+        "CutConnectivity",
+        "Cut Connectivity",
+        "library_codex.graph_connectivity.CutConnectivity",
+        "library codex graph connectivity Cut Connectivity",
+        "graph_connectivity/CutConnectivity.py",
+        "連結性・分解",
+        "関節点",
+        "橋",
+        "頂点削除",
+        "辺削除",
+        "通行禁止",
+        "Forbidden Cities"
+      ],
+      "complexity": "構築 O(N+M)、辺 O(1)、頂点 O(log(d+2))",
+      "sourcePath": "library_codex/graph_connectivity/CutConnectivity.py",
+      "inputFingerprint": "3a1c2aadfee24865d952147c0c5a3480be46d7128b0c668c62571a27fc21e94e",
+      "importCode": "from library_codex.graph_connectivity.CutConnectivity import CutConnectivity",
+      "sourceCode": "\"\"\"無向グラフから辺か頂点を一つ除いたときの連結性と成分の大きさを求める。\"\"\"\n\nfrom bisect import bisect_right\n\nfrom library_codex.graph_connectivity.LowLink import LowLink\n\n\nclass CutConnectivity:\n    \"\"\"同じ無向グラフについて、毎回異なる辺や頂点を除いて調べる。\"\"\"\n\n    __slots__ = (\"_order\", \"_root\", \"_end\", \"_bridge\", \"_offset\", \"_starts\", \"_rest\", \"_count\")\n\n    def __init__(self, n, edges=None):\n        if isinstance(n, LowLink):\n            if edges is not None:\n                raise ValueError(\"edges must be omitted with LowLink\")\n            graph = n.build()\n            n = graph.n\n        else:\n            graph = LowLink(n, edges).build()\n        order = graph.order\n        parent = graph.parent\n        low = graph.low\n        visit = [0] * n\n        for v, i in enumerate(order):\n            visit[i] = v\n\n        root = [0] * n\n        end = list(range(1, n + 1))\n        offset = [0] * (n + 1)\n        count = 0\n        for i, v in enumerate(visit):\n            p = parent[v]\n            if p == -1:\n                root[v] = i\n                count += 1\n            else:\n                root[v] = root[p]\n                if low[v] >= order[p]:\n                    offset[p] += 1\n        total = 0\n        for v in range(n):\n            total += offset[v]\n            offset[v] = total\n        offset[n] = total\n\n        starts = [0] * total\n        bridge = [-1] * len(graph.edge_from)\n        rest = [-1] * n\n        for i in range(n - 1, -1, -1):\n            v = visit[i]\n            p = parent[v]\n            if p == -1:\n                continue\n            j = order[p]\n            if end[i] > end[j]:\n                end[j] = end[i]\n            if low[v] >= j:\n                offset[p] -= 1\n                starts[offset[p]] = i\n                rest[p] -= end[i] - i\n                if low[v] > j:\n                    bridge[graph.parent_edge[v]] = i\n        for v, r in enumerate(root):\n            rest[v] += end[r] - r\n\n        self._order = order\n        self._root = root\n        self._end = end\n        self._bridge = bridge\n        self._offset = offset\n        self._starts = starts\n        self._rest = rest\n        self._count = count\n\n    def _part(self, u, x):\n        left = self._offset[x]\n        right = self._offset[x + 1]\n        pos = self._order[u]\n        starts = self._starts\n        if left == right or pos < starts[left]:\n            return -1\n        i = starts[left] if right == left + 1 else starts[bisect_right(starts, pos, left, right) - 1]\n        return i if pos < self._end[i] else -1\n\n    def without_vertex(self, u, v, x):\n        \"\"\"頂点 x を通らずに u から v へ行けるかを返す。\"\"\"\n        n = len(self._order)\n        if not (0 <= u < n and 0 <= v < n and 0 <= x < n):\n            raise IndexError(\"vertex out of range\")\n        if u == x or v == x or self._root[u] != self._root[v]:\n            return False\n        return self._part(u, x) == self._part(v, x)\n\n    def without_edge(self, u, v, edge_id):\n        \"\"\"指定した辺だけを使わずに u から v へ行けるかを返す。\"\"\"\n        order = self._order\n        if not (0 <= u < len(order) and 0 <= v < len(order) and 0 <= edge_id < len(self._bridge)):\n            raise IndexError(\"vertex or edge out of range\")\n        if self._root[u] != self._root[v]:\n            return False\n        i = self._bridge[edge_id]\n        if i < 0:\n            return True\n        end = self._end[i]\n        return (i <= order[u] < end) == (i <= order[v] < end)\n\n    def size_without_vertex(self, u, x):\n        \"\"\"頂点 x を除いた後、u から到達できる頂点数を返す。\"\"\"\n        n = len(self._order)\n        if not (0 <= u < n and 0 <= x < n):\n            raise IndexError(\"vertex out of range\")\n        if u == x:\n            return 0\n        r = self._root[u]\n        if r != self._root[x]:\n            return self._end[r] - r\n        i = self._part(u, x)\n        return self._end[i] - i if i >= 0 else self._rest[x]\n\n    def size_without_edge(self, u, edge_id):\n        \"\"\"指定した辺を除いた後、u から到達できる頂点数を返す。\"\"\"\n        if not (0 <= u < len(self._order) and 0 <= edge_id < len(self._bridge)):\n            raise IndexError(\"vertex or edge out of range\")\n        r = self._root[u]\n        end = self._end\n        size = end[r] - r\n        i = self._bridge[edge_id]\n        if not r <= i < end[r]:\n            return size\n        cut = end[i] - i\n        return cut if i <= self._order[u] < end[i] else size - cut\n\n    def tolist(self):\n        \"\"\"頂点ごとに、その頂点を除いた後のグラフ全体の連結成分数を返す。\"\"\"\n        base = self._count - 1\n        off = self._offset\n        return [base + off[v + 1] - off[v] + (s > 0) for v, s in enumerate(self._rest)]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return f\"CutConnectivity({self.tolist()})\"\n",
+      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: graph_connectivity/LowLink.py\nclass LowLink:\n    __slots__ = ('n', 'graph', 'edge_from', 'edge_to', 'order', 'ord', 'low', 'parent', 'parent_edge', 'is_articulation', 'articulation', 'is_bridge', 'bridge_ids', 'bridges', 'bridge', '_built')\n\n    def __init__(self, n, edges=None):\n        assert n >= 0\n        self.n = n\n        self.graph = [[] for _ in range(n)]\n        self.edge_from = []\n        self.edge_to = []\n        self.order = []\n        self.ord = self.order\n        self.low = []\n        self.parent = []\n        self.parent_edge = []\n        self.is_articulation = []\n        self.articulation = []\n        self.is_bridge = []\n        self.bridge_ids = []\n        self.bridges = []\n        self.bridge = self.bridges\n        self._built = False\n        if edges is not None:\n            for u, v in edges:\n                self.add_edge(u, v)\n            self.build()\n\n    def add_edge(self, u, v):\n        assert not self._built\n        assert 0 <= u < self.n and 0 <= v < self.n\n        edge_id = len(self.edge_from)\n        self.edge_from.append(u)\n        self.edge_to.append(v)\n        self.graph[u].append(edge_id)\n        self.graph[v].append(edge_id)\n        return edge_id\n\n    def get_edge(self, edge_id):\n        return (self.edge_from[edge_id], self.edge_to[edge_id])\n\n    def build(self):\n        if self._built:\n            return self\n        self._built = True\n        n = self.n\n        graph = self.graph\n        edge_from = self.edge_from\n        edge_to = self.edge_to\n        order = [-1] * n\n        low = [-1] * n\n        parent = [-1] * n\n        parent_edge = [-1] * n\n        current = [0] * n\n        child_count = [0] * n\n        is_articulation = [False] * n\n        is_bridge = [False] * len(edge_from)\n        bridge_ids = []\n        timer = 0\n        for root in range(n):\n            if order[root] != -1:\n                continue\n            order[root] = low[root] = timer\n            timer += 1\n            stack = [root]\n            while stack:\n                v = stack[-1]\n                i = current[v]\n                if i < len(graph[v]):\n                    edge_id = graph[v][i]\n                    current[v] = i + 1\n                    if edge_id == parent_edge[v]:\n                        continue\n                    to = edge_from[edge_id] ^ edge_to[edge_id] ^ v\n                    if order[to] == -1:\n                        parent[to] = v\n                        parent_edge[to] = edge_id\n                        child_count[v] += 1\n                        order[to] = low[to] = timer\n                        timer += 1\n                        stack.append(to)\n                    elif order[to] < low[v]:\n                        low[v] = order[to]\n                    continue\n                stack.pop()\n                p = parent[v]\n                if p == -1:\n                    if child_count[v] >= 2:\n                        is_articulation[v] = True\n                    continue\n                if low[v] < low[p]:\n                    low[p] = low[v]\n                if low[v] > order[p]:\n                    edge_id = parent_edge[v]\n                    is_bridge[edge_id] = True\n                    bridge_ids.append(edge_id)\n                if parent[p] != -1 and low[v] >= order[p]:\n                    is_articulation[p] = True\n        bridges = []\n        for edge_id in bridge_ids:\n            u = edge_from[edge_id]\n            v = edge_to[edge_id]\n            bridges.append((u, v) if u < v else (v, u))\n        self.order = order\n        self.ord = order\n        self.low = low\n        self.parent = parent\n        self.parent_edge = parent_edge\n        self.is_articulation = is_articulation\n        self.articulation = [v for v in range(n) if is_articulation[v]]\n        self.is_bridge = is_bridge\n        self.bridge_ids = bridge_ids\n        self.bridges = bridges\n        self.bridge = bridges\n        return self\n    run = build\n\ndef lowlink(n, edges):\n    return LowLink(n, edges)\n\n# 本体\n\"\"\"無向グラフから辺か頂点を一つ除いたときの連結性と成分の大きさを求める。\"\"\"\nfrom bisect import bisect_right\n\nclass CutConnectivity:\n    \"\"\"同じ無向グラフについて、毎回異なる辺や頂点を除いて調べる。\"\"\"\n    __slots__ = ('_order', '_root', '_end', '_bridge', '_offset', '_starts', '_rest', '_count')\n\n    def __init__(self, n, edges=None):\n        if isinstance(n, LowLink):\n            if edges is not None:\n                raise ValueError('edges must be omitted with LowLink')\n            graph = n.build()\n            n = graph.n\n        else:\n            graph = LowLink(n, edges).build()\n        order = graph.order\n        parent = graph.parent\n        low = graph.low\n        visit = [0] * n\n        for v, i in enumerate(order):\n            visit[i] = v\n        root = [0] * n\n        end = list(range(1, n + 1))\n        offset = [0] * (n + 1)\n        count = 0\n        for i, v in enumerate(visit):\n            p = parent[v]\n            if p == -1:\n                root[v] = i\n                count += 1\n            else:\n                root[v] = root[p]\n                if low[v] >= order[p]:\n                    offset[p] += 1\n        total = 0\n        for v in range(n):\n            total += offset[v]\n            offset[v] = total\n        offset[n] = total\n        starts = [0] * total\n        bridge = [-1] * len(graph.edge_from)\n        rest = [-1] * n\n        for i in range(n - 1, -1, -1):\n            v = visit[i]\n            p = parent[v]\n            if p == -1:\n                continue\n            j = order[p]\n            if end[i] > end[j]:\n                end[j] = end[i]\n            if low[v] >= j:\n                offset[p] -= 1\n                starts[offset[p]] = i\n                rest[p] -= end[i] - i\n                if low[v] > j:\n                    bridge[graph.parent_edge[v]] = i\n        for v, r in enumerate(root):\n            rest[v] += end[r] - r\n        self._order = order\n        self._root = root\n        self._end = end\n        self._bridge = bridge\n        self._offset = offset\n        self._starts = starts\n        self._rest = rest\n        self._count = count\n\n    def _part(self, u, x):\n        left = self._offset[x]\n        right = self._offset[x + 1]\n        pos = self._order[u]\n        starts = self._starts\n        if left == right or pos < starts[left]:\n            return -1\n        i = starts[left] if right == left + 1 else starts[bisect_right(starts, pos, left, right) - 1]\n        return i if pos < self._end[i] else -1\n\n    def without_vertex(self, u, v, x):\n        \"\"\"頂点 x を通らずに u から v へ行けるかを返す。\"\"\"\n        n = len(self._order)\n        if not (0 <= u < n and 0 <= v < n and (0 <= x < n)):\n            raise IndexError('vertex out of range')\n        if u == x or v == x or self._root[u] != self._root[v]:\n            return False\n        return self._part(u, x) == self._part(v, x)\n\n    def without_edge(self, u, v, edge_id):\n        \"\"\"指定した辺だけを使わずに u から v へ行けるかを返す。\"\"\"\n        order = self._order\n        if not (0 <= u < len(order) and 0 <= v < len(order) and (0 <= edge_id < len(self._bridge))):\n            raise IndexError('vertex or edge out of range')\n        if self._root[u] != self._root[v]:\n            return False\n        i = self._bridge[edge_id]\n        if i < 0:\n            return True\n        end = self._end[i]\n        return (i <= order[u] < end) == (i <= order[v] < end)\n\n    def size_without_vertex(self, u, x):\n        \"\"\"頂点 x を除いた後、u から到達できる頂点数を返す。\"\"\"\n        n = len(self._order)\n        if not (0 <= u < n and 0 <= x < n):\n            raise IndexError('vertex out of range')\n        if u == x:\n            return 0\n        r = self._root[u]\n        if r != self._root[x]:\n            return self._end[r] - r\n        i = self._part(u, x)\n        return self._end[i] - i if i >= 0 else self._rest[x]\n\n    def size_without_edge(self, u, edge_id):\n        \"\"\"指定した辺を除いた後、u から到達できる頂点数を返す。\"\"\"\n        if not (0 <= u < len(self._order) and 0 <= edge_id < len(self._bridge)):\n            raise IndexError('vertex or edge out of range')\n        r = self._root[u]\n        end = self._end\n        size = end[r] - r\n        i = self._bridge[edge_id]\n        if not r <= i < end[r]:\n            return size\n        cut = end[i] - i\n        return cut if i <= self._order[u] < end[i] else size - cut\n\n    def tolist(self):\n        \"\"\"頂点ごとに、その頂点を除いた後のグラフ全体の連結成分数を返す。\"\"\"\n        base = self._count - 1\n        off = self._offset\n        return [base + off[v + 1] - off[v] + (s > 0) for v, s in enumerate(self._rest)]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return f'CutConnectivity({self.tolist()})'\n",
+      "bundledDependencies": [
+        "library_codex.graph_connectivity.LowLink"
+      ],
+      "counts": {
+        "functions": 0,
+        "classes": 1,
+        "methods": 7
+      },
+      "functions": [],
+      "classes": [
+        {
+          "name": "CutConnectivity",
+          "summary": "同じ無向グラフについて、辺または頂点を一つだけ除く独立な問い合わせに答える。",
+          "description": "同じ無向グラフについて、辺または頂点を一つだけ除く独立な問い合わせに答える。",
+          "searchTerms": [
+            "CutConnectivity",
+            "Cut Connectivity",
+            "CutConnectivity(n, edges=None)"
+          ],
+          "constructor": "CutConnectivity(n, edges=None)",
+          "constructorArguments": "n: 頂点数、または LowLink。後者では edges を省く。未構築なら build() を呼ぶ。 · edges: 無向辺 (u, v) の列。自己ループ・多重辺も入力順に別の番号を付ける。頂点数だけなら辺は空。省略時: None",
+          "constructorArgumentDetails": [
+            {
+              "name": "n",
+              "description": "頂点数、または LowLink。後者では edges を省く。未構築なら build() を呼ぶ"
+            },
+            {
+              "name": "edges",
+              "description": "無向辺 (u, v) の列。自己ループ・多重辺も入力順に別の番号を付ける。頂点数だけなら辺は空。省略時は None"
+            }
+          ],
+          "constructorReturns": "CutConnectivity instance",
+          "constructorReturnFormat": "CutConnectivity",
+          "constructorReturnDescription": "元の頂点番号と辺番号で、削除後の連結性と成分の大きさを調べられる。グラフ自体は変わらない。",
+          "constructorCreates": "元の頂点番号と辺番号で、削除後の連結性と成分の大きさを調べられる。グラフ自体は変わらない。",
+          "constructorComplexity": "O(N+M) 時間・空間。N は頂点数、M は辺数",
+          "constructorSourceLine": 13,
+          "methods": [
+            {
+              "name": "without_vertex",
+              "kind": "method",
+              "signature": "without_vertex(u, v, x)",
+              "summary": "頂点 x を通らずに u から v へ行けるかを判定する。",
+              "description": "頂点 x を通らずに u から v へ行けるかを判定する。",
+              "searchTerms": [
+                "without_vertex",
+                "without vertex",
+                "without_vertex(u, v, x)"
+              ],
+              "arguments": "u: 頂点番号 · v: 頂点番号 · x: 除く頂点。接続する辺もすべて除く。",
+              "argumentDetails": [
+                {
+                  "name": "u",
+                  "description": "頂点番号"
+                },
+                {
+                  "name": "v",
+                  "description": "頂点番号"
+                },
+                {
+                  "name": "x",
+                  "description": "除く頂点。接続する辺もすべて除く。"
+                }
+              ],
+              "returns": "bool — 経路があれば True。u または v が x なら False。",
+              "returnFormat": "bool",
+              "returnDescription": "経路があれば True。u または v が x なら False。",
+              "complexity": "O(log(d+2))。d は x の次数",
+              "sourceLine": 86
+            },
+            {
+              "name": "without_edge",
+              "kind": "method",
+              "signature": "without_edge(u, v, edge_id)",
+              "summary": "指定した辺を使わずに u から v へ行けるかを判定する。",
+              "description": "指定した辺を使わずに u から v へ行けるかを判定する。",
+              "searchTerms": [
+                "without_edge",
+                "without edge",
+                "without_edge(u, v, edge_id)"
+              ],
+              "arguments": "u: 頂点番号 · v: 頂点番号 · edge_id: 除く辺の番号。edges[edge_id] の 1 本だけを除く。",
+              "argumentDetails": [
+                {
+                  "name": "u",
+                  "description": "頂点番号"
+                },
+                {
+                  "name": "v",
+                  "description": "頂点番号"
+                },
+                {
+                  "name": "edge_id",
+                  "description": "除く辺の番号。edges[edge_id] の 1 本だけを除く。"
+                }
+              ],
+              "returns": "bool — 経路があれば True。もともと別の連結成分なら False。",
+              "returnFormat": "bool",
+              "returnDescription": "経路があれば True。もともと別の連結成分なら False。",
+              "complexity": "O(1)",
+              "sourceLine": 95
+            },
+            {
+              "name": "size_without_vertex",
+              "kind": "method",
+              "signature": "size_without_vertex(u, x)",
+              "summary": "頂点 x を除いた後の u の連結成分の大きさを求める。",
+              "description": "頂点 x を除いた後の u の連結成分の大きさを求める。",
+              "searchTerms": [
+                "size_without_vertex",
+                "size without vertex",
+                "size_without_vertex(u, x)"
+              ],
+              "arguments": "u: 頂点番号 · x: 除く頂点。接続する辺もすべて除く。",
+              "argumentDetails": [
+                {
+                  "name": "u",
+                  "description": "頂点番号"
+                },
+                {
+                  "name": "x",
+                  "description": "除く頂点。接続する辺もすべて除く。"
+                }
+              ],
+              "returns": "int — u 自身を含む到達可能な頂点数。u が x なら 0。",
+              "returnFormat": "int",
+              "returnDescription": "u 自身を含む到達可能な頂点数。u が x なら 0。",
+              "complexity": "O(log(d+2))。d は x の次数",
+              "sourceLine": 108
+            },
+            {
+              "name": "size_without_edge",
+              "kind": "method",
+              "signature": "size_without_edge(u, edge_id)",
+              "summary": "指定した辺を除いた後の u の連結成分の大きさを求める。",
+              "description": "指定した辺を除いた後の u の連結成分の大きさを求める。",
+              "searchTerms": [
+                "size_without_edge",
+                "size without edge",
+                "size_without_edge(u, edge_id)"
+              ],
+              "arguments": "u: 頂点番号 · edge_id: 除く辺の番号。edges[edge_id] の 1 本だけを除く。",
+              "argumentDetails": [
+                {
+                  "name": "u",
+                  "description": "頂点番号"
+                },
+                {
+                  "name": "edge_id",
+                  "description": "除く辺の番号。edges[edge_id] の 1 本だけを除く。"
+                }
+              ],
+              "returns": "int — u 自身を含む到達可能な頂点数。u が孤立すれば 1。",
+              "returnFormat": "int",
+              "returnDescription": "u 自身を含む到達可能な頂点数。u が孤立すれば 1。",
+              "complexity": "O(1)",
+              "sourceLine": 121
+            },
+            {
+              "name": "tolist",
+              "kind": "method",
+              "signature": "tolist()",
+              "summary": "各頂点を除いた後の連結成分数を一覧にする。",
+              "description": "各頂点を除いた後の連結成分数を一覧にする。",
+              "searchTerms": [
+                "tolist",
+                "tolist()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "list[int] — 長さ N の配列。要素 x は頂点 x だけを除いた後のグラフ全体の連結成分数。",
+              "returnFormat": "list[int]",
+              "returnDescription": "長さ N の配列。要素 x は頂点 x だけを除いた後のグラフ全体の連結成分数。",
+              "complexity": "O(N)",
+              "sourceLine": 134
+            },
+            {
+              "name": "__str__",
+              "kind": "method",
+              "signature": "__str__()",
+              "summary": "削除後の成分数を頂点順に表示する。",
+              "description": "削除後の成分数を頂点順に表示する。",
+              "searchTerms": [
+                "__str__",
+                "str",
+                "__str__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — tolist() と同じ順の配列の文字列表現。",
+              "returnFormat": "str",
+              "returnDescription": "tolist() と同じ順の配列の文字列表現。",
+              "complexity": "O(N+出力長)",
+              "sourceLine": 140
+            },
+            {
+              "name": "__repr__",
+              "kind": "method",
+              "signature": "__repr__()",
+              "summary": "型名と削除後の成分数を表示する。",
+              "description": "型名と削除後の成分数を表示する。",
+              "searchTerms": [
+                "__repr__",
+                "repr",
+                "__repr__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — CutConnectivity([...])。中身は tolist() の結果。",
+              "returnFormat": "str",
+              "returnDescription": "CutConnectivity([...])。中身は tolist() の結果。",
+              "complexity": "O(N+出力長)",
+              "sourceLine": 143
+            }
+          ]
+        }
+      ]
     },
     {
       "category": "graph_connectivity",

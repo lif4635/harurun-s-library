@@ -120,6 +120,10 @@ Lazy/Dual Segment TreeとSegment Tree Beatsの `tolist()` は、保留中の遅�
 
 `Frobenius.tolist()`は構築時の行列をmodで正規化した新しい二次元list。行・列は入力順で、直前の累乗結果や内部基底ではない。O(N²)時間・追加空間。`str`は同じ行列、`repr`は`Frobenius([[...], ...], mod=...)`。表示や返されたlistの変更で分解は変わらない。
 
+## 辺・頂点の削除後の連結性
+
+`CutConnectivity.tolist()[x]` は頂点 x だけを除いたときのグラフ全体の連結成分数。毎回新しい配列を O(N) 時間・空間で返す。`str` はその配列、`repr` は `CutConnectivity([...])`。表示しても削除は行わない。
+
 ## 凸多角形
 
 `ConvexPolygon.tolist()` は `points` のコピーを返す。時計回りの入力は反転し、始点を再掲した末尾の点は 1 つ除く。辺の途中の点や連続する重複は残す。`str` はその列、`repr` は `ConvexPolygon([...])`。列挙は O(N)、表示は O(N+出力長)。

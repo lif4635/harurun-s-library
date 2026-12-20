@@ -1,0 +1,1003 @@
+{
+  "baseline": "9bbc78ee1b12c49a0d0d262fca90ae5408919211",
+  "revision": "working",
+  "command": [
+    "/usr/bin/pypy3",
+    "library_codex/benchmarks/compare_cut_connectivity.py",
+    "--repeat",
+    "5",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/cut_connectivity.json"
+  ],
+  "seed": 20261220,
+  "python": "3.11.11 (7.3.19+dfsg-1~ppa1~ubuntu24.04, Feb 26 2025, 21:45:06)\n[PyPy 7.3.19 with GCC 13.3.0]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "scriptSha256": "53126ed852819cd7374f87bc02ed0544b8a5350bc2d7dd1a09f4e32f600df564",
+  "sources": {
+    "before": {
+      "graph_connectivity/LowLink": "class LowLink:\n    __slots__ = (\n        \"n\", \"graph\", \"edge_from\", \"edge_to\", \"order\", \"ord\", \"low\",\n        \"parent\", \"parent_edge\", \"is_articulation\", \"articulation\",\n        \"is_bridge\", \"bridge_ids\", \"bridges\", \"bridge\", \"_built\",\n    )\n\n    def __init__(self, n, edges=None):\n        assert n >= 0\n        self.n = n\n        self.graph = [[] for _ in range(n)]\n        self.edge_from = []\n        self.edge_to = []\n        self.order = []\n        self.ord = self.order\n        self.low = []\n        self.parent = []\n        self.parent_edge = []\n        self.is_articulation = []\n        self.articulation = []\n        self.is_bridge = []\n        self.bridge_ids = []\n        self.bridges = []\n        self.bridge = self.bridges\n        self._built = False\n        if edges is not None:\n            for u, v in edges:\n                self.add_edge(u, v)\n            self.build()\n\n    def add_edge(self, u, v):\n        assert not self._built\n        assert 0 <= u < self.n and 0 <= v < self.n\n        edge_id = len(self.edge_from)\n        self.edge_from.append(u)\n        self.edge_to.append(v)\n        self.graph[u].append(edge_id)\n        self.graph[v].append(edge_id)\n        return edge_id\n\n    def get_edge(self, edge_id):\n        return self.edge_from[edge_id], self.edge_to[edge_id]\n\n    def build(self):\n        if self._built:\n            return self\n        self._built = True\n        n = self.n\n        graph = self.graph\n        edge_from = self.edge_from\n        edge_to = self.edge_to\n        order = [-1] * n\n        low = [-1] * n\n        parent = [-1] * n\n        parent_edge = [-1] * n\n        current = [0] * n\n        child_count = [0] * n\n        is_articulation = [False] * n\n        is_bridge = [False] * len(edge_from)\n        bridge_ids = []\n        timer = 0\n\n        for root in range(n):\n            if order[root] != -1:\n                continue\n            order[root] = low[root] = timer\n            timer += 1\n            stack = [root]\n            while stack:\n                v = stack[-1]\n                i = current[v]\n                if i < len(graph[v]):\n                    edge_id = graph[v][i]\n                    current[v] = i + 1\n                    if edge_id == parent_edge[v]:\n                        continue\n                    to = edge_from[edge_id] ^ edge_to[edge_id] ^ v\n                    if order[to] == -1:\n                        parent[to] = v\n                        parent_edge[to] = edge_id\n                        child_count[v] += 1\n                        order[to] = low[to] = timer\n                        timer += 1\n                        stack.append(to)\n                    elif order[to] < low[v]:\n                        low[v] = order[to]\n                    continue\n\n                stack.pop()\n                p = parent[v]\n                if p == -1:\n                    if child_count[v] >= 2:\n                        is_articulation[v] = True\n                    continue\n                if low[v] < low[p]:\n                    low[p] = low[v]\n                if low[v] > order[p]:\n                    edge_id = parent_edge[v]\n                    is_bridge[edge_id] = True\n                    bridge_ids.append(edge_id)\n                if parent[p] != -1 and low[v] >= order[p]:\n                    is_articulation[p] = True\n\n        bridges = []\n        for edge_id in bridge_ids:\n            u = edge_from[edge_id]\n            v = edge_to[edge_id]\n            bridges.append((u, v) if u < v else (v, u))\n        self.order = order\n        self.ord = order\n        self.low = low\n        self.parent = parent\n        self.parent_edge = parent_edge\n        self.is_articulation = is_articulation\n        self.articulation = [v for v in range(n) if is_articulation[v]]\n        self.is_bridge = is_bridge\n        self.bridge_ids = bridge_ids\n        self.bridges = bridges\n        self.bridge = bridges\n        return self\n\n    run = build\n\n\ndef lowlink(n, edges):\n    return LowLink(n, edges)\n",
+      "graph_connectivity/TwoEdgeConnectedComponents": "from library_codex.graph_connectivity.LowLink import LowLink\n\n\nclass TwoEdgeConnectedComponents:\n    __slots__ = (\n        \"n\", \"lowlink\", \"component\", \"comp\", \"groups\", \"tree\",\n        \"edge_mapping\", \"num_components\", \"_built\",\n    )\n\n    def __init__(self, n, edges=None):\n        assert n >= 0\n        self.n = n\n        self.lowlink = LowLink(n)\n        self.component = []\n        self.comp = self.component\n        self.groups = []\n        self.tree = []\n        self.edge_mapping = []\n        self.num_components = 0\n        self._built = False\n        if edges is not None:\n            for u, v in edges:\n                self.add_edge(u, v)\n            self.build()\n\n    def add_edge(self, u, v):\n        assert not self._built\n        return self.lowlink.add_edge(u, v)\n\n    def build(self):\n        if self._built:\n            return self\n        self._built = True\n        lowlink = self.lowlink.build()\n        n = self.n\n        graph = lowlink.graph\n        edge_from = lowlink.edge_from\n        edge_to = lowlink.edge_to\n        is_bridge = lowlink.is_bridge\n        component = [-1] * n\n        groups = []\n\n        for root in range(n):\n            if component[root] != -1:\n                continue\n            cid = len(groups)\n            component[root] = cid\n            group = []\n            stack = [root]\n            while stack:\n                v = stack.pop()\n                group.append(v)\n                for edge_id in graph[v]:\n                    if is_bridge[edge_id]:\n                        continue\n                    to = edge_from[edge_id] ^ edge_to[edge_id] ^ v\n                    if component[to] == -1:\n                        component[to] = cid\n                        stack.append(to)\n            groups.append(group)\n\n        num_components = len(groups)\n        tree = [[] for _ in range(num_components)]\n        for edge_id in lowlink.bridge_ids:\n            u = component[edge_from[edge_id]]\n            v = component[edge_to[edge_id]]\n            tree[u].append(v)\n            tree[v].append(u)\n        edge_mapping = [-1] * len(edge_from)\n        for edge_id in range(len(edge_from)):\n            if not is_bridge[edge_id]:\n                edge_mapping[edge_id] = component[edge_from[edge_id]]\n\n        self.component = component\n        self.comp = component\n        self.groups = groups\n        self.tree = tree\n        self.edge_mapping = edge_mapping\n        self.num_components = num_components\n        return self\n\n    run = build\n\n    def __getitem__(self, vertex):\n        return self.component[vertex]\n\n    def get_components(self):\n        return self.groups\n\n    get_tecc_vertices = get_components\n\n    def get_edge_mapping(self):\n        return self.edge_mapping\n\n    def bridge_forest(self, with_edge_ids=False):\n        if not with_edge_ids:\n            return self.tree\n        forest = [[] for _ in range(self.num_components)]\n        component = self.component\n        lowlink = self.lowlink\n        for edge_id in lowlink.bridge_ids:\n            u = component[lowlink.edge_from[edge_id]]\n            v = component[lowlink.edge_to[edge_id]]\n            forest[u].append((v, edge_id))\n            forest[v].append((u, edge_id))\n        return forest\n\n\ndef two_edge_connected_components(n, edges):\n    return TwoEdgeConnectedComponents(n, edges)\n",
+      "graph_connectivity/BridgeForest": "\"\"\"無向グラフの橋を縮約した森で、頂点間の橋に関するqueryを処理する。\"\"\"\n\nfrom library_codex.graph_connectivity.TwoEdgeConnectedComponents import (\n    TwoEdgeConnectedComponents,\n)\n\n\nclass BridgeForest:\n    \"\"\"2-edge-connected componentを縮約した森とbinary liftingを構築する。\"\"\"\n\n    __slots__ = (\n        \"n\", \"decomposition\", \"component\", \"forest\", \"depth\", \"root\",\n        \"parent_bridge\", \"up\", \"tin\", \"tout\", \"_bridge_child\",\n    )\n\n    def __init__(self, n, edges):\n        edges = list(edges)\n        decomposition = TwoEdgeConnectedComponents(n, edges)\n        component = decomposition.component\n        forest = decomposition.bridge_forest(True)\n        count = decomposition.num_components\n        depth = [0] * count\n        root = [-1] * count\n        parent = [-1] * count\n        parent_bridge = [-1] * count\n        tin = [0] * count\n        tout = [0] * count\n        bridge_child = [-1] * len(edges)\n        timer = 0\n\n        for start in range(count):\n            if root[start] != -1:\n                continue\n            root[start] = start\n            stack = [(start, -1, -1, 0)]\n            while stack:\n                vertex, par, edge_id, phase = stack.pop()\n                if phase == 0:\n                    parent[vertex] = par\n                    parent_bridge[vertex] = edge_id\n                    tin[vertex] = timer\n                    timer += 1\n                    if edge_id != -1:\n                        bridge_child[edge_id] = vertex\n                    stack.append((vertex, par, edge_id, 1))\n                    for target, next_edge in reversed(forest[vertex]):\n                        if target == par:\n                            continue\n                        root[target] = start\n                        depth[target] = depth[vertex] + 1\n                        stack.append((target, vertex, next_edge, 0))\n                else:\n                    tout[vertex] = timer\n\n        levels = max(1, count.bit_length())\n        first = [vertex if par == -1 else par\n                 for vertex, par in enumerate(parent)]\n        up = [first]\n        for _ in range(1, levels):\n            previous = up[-1]\n            up.append([previous[previous[vertex]] for vertex in range(count)])\n\n        self.n = n\n        self.decomposition = decomposition\n        self.component = component\n        self.forest = forest\n        self.depth = depth\n        self.root = root\n        self.parent_bridge = parent_bridge\n        self.up = up\n        self.tin = tin\n        self.tout = tout\n        self._bridge_child = bridge_child\n\n    def _jump(self, vertex, distance):\n        level = 0\n        while distance:\n            if distance & 1:\n                vertex = self.up[level][vertex]\n            distance >>= 1\n            level += 1\n        return vertex\n\n    def _lca(self, first, second):\n        if self.root[first] != self.root[second]:\n            return -1\n        if self.depth[first] < self.depth[second]:\n            first, second = second, first\n        first = self._jump(first, self.depth[first] - self.depth[second])\n        if first == second:\n            return first\n        for level in range(len(self.up) - 1, -1, -1):\n            if self.up[level][first] != self.up[level][second]:\n                first = self.up[level][first]\n                second = self.up[level][second]\n        return self.up[0][first]\n\n    def bridge_distance(self, first, second):\n        \"\"\"二頂点を結ぶpathに含まれる橋の本数を返す。\"\"\"\n        if not 0 <= first < self.n or not 0 <= second < self.n:\n            raise IndexError(\"vertex is outside the graph\")\n        first = self.component[first]\n        second = self.component[second]\n        ancestor = self._lca(first, second)\n        if ancestor == -1:\n            return -1\n        return (\n            self.depth[first] + self.depth[second]\n            - (self.depth[ancestor] << 1)\n        )\n\n    def bridge_path(self, first, second):\n        \"\"\"firstからsecondへ進む順にpath上のbridge edge IDを返す。\"\"\"\n        if not 0 <= first < self.n or not 0 <= second < self.n:\n            raise IndexError(\"vertex is outside the graph\")\n        first = self.component[first]\n        second = self.component[second]\n        ancestor = self._lca(first, second)\n        if ancestor == -1:\n            return None\n        prefix = []\n        current = first\n        while current != ancestor:\n            prefix.append(self.parent_bridge[current])\n            current = self.up[0][current]\n        suffix = []\n        current = second\n        while current != ancestor:\n            suffix.append(self.parent_bridge[current])\n            current = self.up[0][current]\n        prefix.extend(reversed(suffix))\n        return prefix\n\n    def kth_bridge(self, first, second, k):\n        \"\"\"firstからsecondへのpathで0始まりk番目のbridge edge IDを返す。\"\"\"\n        if not 0 <= first < self.n or not 0 <= second < self.n:\n            raise IndexError(\"vertex is outside the graph\")\n        first = self.component[first]\n        second = self.component[second]\n        ancestor = self._lca(first, second)\n        if ancestor == -1:\n            raise ValueError(\"vertices are disconnected\")\n        first_length = self.depth[first] - self.depth[ancestor]\n        second_length = self.depth[second] - self.depth[ancestor]\n        if not 0 <= k < first_length + second_length:\n            raise IndexError(\"bridge index is outside the path\")\n        if k < first_length:\n            return self.parent_bridge[self._jump(first, k)]\n        offset = k - first_length\n        child = self._jump(second, second_length - offset - 1)\n        return self.parent_bridge[child]\n\n    def is_bridge_separator(self, edge_id, first, second):\n        \"\"\"edge_idを削除するとfirstとsecondが別成分になるか判定する。\"\"\"\n        if not 0 <= edge_id < len(self._bridge_child):\n            raise IndexError(\"edge ID is outside the graph\")\n        if not 0 <= first < self.n or not 0 <= second < self.n:\n            raise IndexError(\"vertex is outside the graph\")\n        child = self._bridge_child[edge_id]\n        if child == -1:\n            return False\n        first = self.component[first]\n        second = self.component[second]\n        if self.root[first] != self.root[second]:\n            return False\n        tin = self.tin\n        tout = self.tout\n        first_inside = tin[child] <= tin[first] < tout[child]\n        second_inside = tin[child] <= tin[second] < tout[child]\n        return first_inside != second_inside\n\n",
+      "graph_connectivity/BiconnectedComponents": "from library_codex.graph_connectivity.LowLink import LowLink\n\n\nclass BiconnectedComponents:\n    __slots__ = (\n        \"lowlink\", \"edge_components\", \"vertex_components\", \"component_of_edge\"\n    )\n\n    def __init__(self, vertex_count, edges=None):\n        if isinstance(vertex_count, LowLink):\n            lowlink = vertex_count.build()\n        else:\n            lowlink = LowLink(vertex_count, edges)\n        n = lowlink.n\n        graph = lowlink.graph\n        edge_from = lowlink.edge_from\n        edge_to = lowlink.edge_to\n        order = lowlink.order\n        low = lowlink.low\n        parent_edge = lowlink.parent_edge\n        edge_components = []\n        component_of_edge = [-1] * len(edge_from)\n        self_loops = [[] for _ in range(n)]\n        for edge_id, (first, second) in enumerate(zip(edge_from, edge_to)):\n            if first == second:\n                self_loops[first].append(edge_id)\n        for node in range(n):\n            for edge_id in self_loops[node]:\n                component_of_edge[edge_id] = len(edge_components)\n                edge_components.append([edge_id])\n\n        used = bytearray(n)\n        for root in range(n):\n            if used[root]:\n                continue\n            used[root] = 1\n            edge_stack = []\n            stack = [(root, 0)]\n            while stack:\n                node, index = stack[-1]\n                if index == len(graph[node]):\n                    stack.pop()\n                    edge_id = parent_edge[node]\n                    if edge_id >= 0:\n                        parent = edge_from[edge_id] ^ edge_to[edge_id] ^ node\n                        if low[node] >= order[parent]:\n                            component = []\n                            while edge_stack:\n                                current = edge_stack.pop()\n                                component.append(current)\n                                if current == edge_id:\n                                    break\n                            component_id = len(edge_components)\n                            for current in component:\n                                component_of_edge[current] = component_id\n                            edge_components.append(component)\n                    continue\n                edge_id = graph[node][index]\n                stack[-1] = (node, index + 1)\n                first = edge_from[edge_id]\n                second = edge_to[edge_id]\n                if first == second or edge_id == parent_edge[node]:\n                    continue\n                other = first ^ second ^ node\n                if parent_edge[other] == edge_id:\n                    edge_stack.append(edge_id)\n                    used[other] = 1\n                    stack.append((other, 0))\n                elif order[other] < order[node]:\n                    edge_stack.append(edge_id)\n            if edge_stack:\n                component_id = len(edge_components)\n                component = edge_stack[:]\n                for edge_id in component:\n                    component_of_edge[edge_id] = component_id\n                edge_components.append(component)\n                edge_stack.clear()\n\n        vertex_components = []\n        appeared = bytearray(n)\n        for component in edge_components:\n            vertices = []\n            for edge_id in component:\n                first = edge_from[edge_id]\n                second = edge_to[edge_id]\n                if not appeared[first]:\n                    appeared[first] = 1\n                    vertices.append(first)\n                if not appeared[second]:\n                    appeared[second] = 1\n                    vertices.append(second)\n            for vertex in vertices:\n                appeared[vertex] = 0\n            vertex_components.append(vertices)\n        incident = [0] * n\n        for vertices in vertex_components:\n            for vertex in vertices:\n                incident[vertex] += 1\n        for vertex in range(n):\n            if incident[vertex] == 0:\n                vertex_components.append([vertex])\n                edge_components.append([])\n        self.lowlink = lowlink\n        self.edge_components = edge_components\n        self.vertex_components = vertex_components\n        self.component_of_edge = component_of_edge\n\n    @property\n    def components(self):\n        return self.vertex_components\n\n    @property\n    def bc(self):\n        lowlink = self.lowlink\n        return [\n            [lowlink.get_edge(edge_id) for edge_id in component]\n            for component in self.edge_components\n        ]\n\n\nclass BlockCutTree:\n    __slots__ = (\n        \"biconnected\", \"tree\", \"articulation_count\", \"articulation_id\",\n        \"block_id\", \"vertex_id\"\n    )\n\n    def __init__(self, vertex_count, edges=None):\n        biconnected = (\n            vertex_count\n            if isinstance(vertex_count, BiconnectedComponents)\n            else BiconnectedComponents(vertex_count, edges)\n        )\n        lowlink = biconnected.lowlink\n        articulation = lowlink.articulation\n        articulation_id = [-1] * lowlink.n\n        for index, vertex in enumerate(articulation):\n            articulation_id[vertex] = index\n        articulation_count = len(articulation)\n        block_id = [\n            articulation_count + index\n            for index in range(len(biconnected.vertex_components))\n        ]\n        tree = [[] for _ in range(articulation_count + len(block_id))]\n        vertex_id = [-1] * lowlink.n\n        for index, vertices in enumerate(biconnected.vertex_components):\n            block = block_id[index]\n            for vertex in vertices:\n                articulation_node = articulation_id[vertex]\n                if articulation_node >= 0:\n                    tree[block].append(articulation_node)\n                    tree[articulation_node].append(block)\n                else:\n                    vertex_id[vertex] = block\n        for vertex in articulation:\n            vertex_id[vertex] = articulation_id[vertex]\n        self.biconnected = biconnected\n        self.tree = tree\n        self.articulation_count = articulation_count\n        self.articulation_id = articulation_id\n        self.block_id = block_id\n        self.vertex_id = vertex_id\n\n    def id(self, vertex):\n        return self.vertex_id[vertex]\n\n    def is_articulation(self, vertex):\n        return self.articulation_id[vertex] >= 0\n\n    is_arti = is_articulation\n\n    def __len__(self):\n        return len(self.tree)\n\n    def __getitem__(self, node):\n        return self.tree[node]\n\n\nBiConnectedComponents = BiconnectedComponents\n",
+      "range_query/StaticRMQ": "class StaticRMQ:\n    __slots__ = (\n        \"n\", \"block_size\", \"block_shift\", \"block_mask\", \"values\", \"masks\",\n        \"prefix_min\", \"suffix_min\", \"table\"\n    )\n\n    def __init__(self, values):\n        values = list(values)\n        n = len(values)\n        logn = max(1, n.bit_length())\n        block_size = 1 << (logn - 1).bit_length()\n        block_shift = block_size.bit_length() - 1\n        masks = [0] * n\n        prefix_min = [0] * n\n        suffix_min = [0] * n\n        block_min = []\n\n        for left in range(0, n, block_size):\n            right = min(left + block_size, n)\n            mask = 0\n            best = left\n            for i in range(left, right):\n                x = values[i]\n                while mask:\n                    top = mask.bit_length() - 1\n                    if values[left + top] <= x:\n                        break\n                    mask ^= 1 << top\n                mask |= 1 << (i - left)\n                masks[i] = mask\n                if values[i] < values[best]:\n                    best = i\n                prefix_min[i] = best\n            block_min.append(best)\n            best = right - 1\n            for i in range(right - 1, left - 1, -1):\n                if values[i] <= values[best]:\n                    best = i\n                suffix_min[i] = best\n\n        table = []\n        if block_min:\n            table.append(block_min)\n            width = 2\n            while width <= len(block_min):\n                half = width >> 1\n                prev = table[-1]\n                cur = [0] * (len(block_min) - width + 1)\n                for i in range(len(cur)):\n                    x = prev[i]\n                    y = prev[i + half]\n                    cur[i] = x if values[x] <= values[y] else y\n                table.append(cur)\n                width <<= 1\n\n        self.n = n\n        self.block_size = block_size\n        self.block_shift = block_shift\n        self.block_mask = block_size - 1\n        self.values = values\n        self.masks = masks\n        self.prefix_min = prefix_min\n        self.suffix_min = suffix_min\n        self.table = table\n\n    def _small_argmin(self, l, r):\n        base = l >> self.block_shift << self.block_shift\n        mask = self.masks[r - 1] & ~((1 << (l & self.block_mask)) - 1)\n        return base + ((mask & -mask).bit_length() - 1)\n\n    def argmin(self, l, r):\n        assert 0 <= l < r <= self.n\n        shift = self.block_shift\n        left_block = l >> shift\n        right_block = (r - 1) >> shift\n        if left_block == right_block:\n            return self._small_argmin(l, r)\n\n        best = self.suffix_min[l]\n\n        first = left_block + 1\n        last = right_block\n        if first < last:\n            level = (last - first).bit_length() - 1\n            width = 1 << level\n            table = self.table[level]\n            x = table[first]\n            y = table[last - width]\n            middle = x if self.values[x] <= self.values[y] else y\n            if self.values[middle] < self.values[best]:\n                best = middle\n\n        right = self.prefix_min[r - 1]\n        if self.values[right] < self.values[best]:\n            best = right\n        return best\n\n    def query(self, l, r):\n        return self.values[self.argmin(l, r)]\n\n    prod = query\n\n    def __len__(self):\n        return self.n\n",
+      "tree/EulerTour": "\"\"\"木のEuler tour順と部分木区間を構築する。\"\"\"\n\nfrom library_codex.range_query.StaticRMQ import StaticRMQ\n\ndef _edge(entry):\n    if isinstance(entry, int):\n        return entry, 1\n    return entry[0], entry[1]\n\nclass EulerTour:\n    __slots__ = (\n        \"n\",\n        \"down\",\n        \"up\",\n        \"parent\",\n        \"depth\",\n        \"component\",\n        \"tour\",\n        \"tour_depth\",\n        \"rmq\",\n    )\n\n    def __init__(self, tree, root=0):\n        n = len(tree)\n        if n == 0:\n            self.n = 0\n            self.down = []\n            self.up = []\n            self.parent = []\n            self.depth = []\n            self.component = []\n            self.tour = []\n            self.tour_depth = []\n            self.rmq = None\n            return\n        if not 0 <= root < n:\n            raise IndexError(\"root is out of range\")\n        down = [-1] * n\n        up = [-1] * n\n        parent = [-2] * n\n        depth = [0] * n\n        component = [-1] * n\n        tour = []\n        tour_depth = []\n        starts = [root]\n        starts.extend(node for node in range(n) if node != root)\n        component_id = 0\n        for start in starts:\n            if parent[start] != -2:\n                continue\n            parent[start] = -1\n            component[start] = component_id\n            down[start] = len(tour)\n            tour.append(start)\n            tour_depth.append(0)\n            stack = [[start, -1, 0]]\n            while stack:\n                node, par, index = stack[-1]\n                if index == len(tree[node]):\n                    up[node] = len(tour)\n                    stack.pop()\n                    if par >= 0:\n                        tour.append(par)\n                        tour_depth.append(depth[par])\n                    continue\n                entry = tree[node][index]\n                stack[-1][2] = index + 1\n                other, _ = _edge(entry)\n                if other == par:\n                    continue\n                if not 0 <= other < n or parent[other] != -2:\n                    raise ValueError(\"graph must be a forest\")\n                parent[other] = node\n                depth[other] = depth[node] + 1\n                component[other] = component_id\n                down[other] = len(tour)\n                tour.append(other)\n                tour_depth.append(depth[other])\n                stack.append([other, node, 0])\n            component_id += 1\n        self.n = n\n        self.down = down\n        self.up = up\n        self.parent = parent\n        self.depth = depth\n        self.component = component\n        self.tour = tour\n        self.tour_depth = tour_depth\n        self.rmq = StaticRMQ(tour_depth)\n\n    def idx(self, node):\n        return self.down[node], self.up[node]\n\n    def lca(self, first, second):\n        if self.component[first] != self.component[second]:\n            return -1\n        left = self.down[first]\n        right = self.down[second]\n        if left > right:\n            left, right = right, left\n        return self.tour[self.rmq.argmin(left, right + 1)]\n\n    def distance(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return -1\n        return (\n            self.depth[first]\n            + self.depth[second]\n            - (self.depth[ancestor] << 1)\n        )\n\n    dist = distance\n\n    def node_intervals(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return []\n        return [\n            (self.down[ancestor], self.down[first] + 1),\n            (self.down[ancestor] + 1, self.down[second] + 1),\n        ]\n\n    node_query = node_intervals\n\n    def edge_intervals(self, first, second):\n        ancestor = self.lca(first, second)\n        if ancestor < 0:\n            return []\n        left = self.down[ancestor] + 1\n        return [(left, self.down[first] + 1), (left, self.down[second] + 1)]\n\n    edge_query = edge_intervals\n\n    def subtree_interval(self, node):\n        return self.down[node], self.up[node]\n\n    subtree_query = subtree_interval\n\n    def __len__(self):\n        return len(self.tour)\n\n",
+      "tree/LCA": "\"\"\"木または森の2頂点に対するLCAと距離を取得する。\"\"\"\n\nfrom library_codex.tree.EulerTour import EulerTour\n\n\nclass LCA:\n    \"\"\"Euler tourとRMQでLCAをO(1)で返す。\"\"\"\n\n    __slots__ = (\"n\", \"parent\", \"depth\", \"component\", \"_euler\")\n\n    def __init__(self, edge, root=0):\n        \"\"\"Euler tourとRMQを構築する。O(N)。\"\"\"\n        euler = EulerTour(edge, root)\n        self.n = euler.n\n        self.parent = euler.parent\n        self.depth = euler.depth\n        self.component = euler.component\n        self._euler = euler\n\n    def __call__(self, u, v):\n        \"\"\"uとvのLCAを返す。異なる連結成分なら-1。O(1)。\"\"\"\n        return self._euler.lca(u, v)\n\n    def dis(self, u, v):\n        \"\"\"uとvの辺数距離を返す。異なる連結成分なら-1。O(1)。\"\"\"\n        return self._euler.distance(u, v)\n\n    def is_ancestor(self, u, v):\n        euler = self._euler\n        return euler.down[u] <= euler.down[v] < euler.up[u]\n\n    def subtree(self, v, edge=False):\n        euler = self._euler\n        start = euler.down[v]\n        left = (start + self.depth[v] + self.component[v]) >> 1\n        size = (euler.up[v] - start + 1) >> 1\n        return left + edge, left + size\n\n    def on_path(self, vertex, first, second):\n        euler = self._euler\n        if self.component[first] != self.component[second]:\n            return False\n        down = euler.down\n        l = down[vertex]\n        r = euler.up[vertex]\n        a = l <= down[first] < r\n        b = l <= down[second] < r\n        if a != b:\n            return True\n        return a and euler.lca(first, second) == vertex\n\n    def path_intersection(self, first, second, third, fourth):\n        component = self.component\n        if not component[first] == component[second] == component[third] == component[fourth]:\n            return None\n        lca = self._euler.lca\n        root = lca(first, second)\n        a = root ^ lca(first, third) ^ lca(second, third)\n        b = root ^ lca(first, fourth) ^ lca(second, fourth)\n        if a == b and not self.on_path(a, third, fourth):\n            return None\n        return a, b\n"
+    },
+    "after": {
+      "graph_connectivity/LowLink": "class LowLink:\n    __slots__ = (\n        \"n\", \"graph\", \"edge_from\", \"edge_to\", \"order\", \"ord\", \"low\",\n        \"parent\", \"parent_edge\", \"is_articulation\", \"articulation\",\n        \"is_bridge\", \"bridge_ids\", \"bridges\", \"bridge\", \"_built\",\n    )\n\n    def __init__(self, n, edges=None):\n        assert n >= 0\n        self.n = n\n        self.graph = [[] for _ in range(n)]\n        self.edge_from = []\n        self.edge_to = []\n        self.order = []\n        self.ord = self.order\n        self.low = []\n        self.parent = []\n        self.parent_edge = []\n        self.is_articulation = []\n        self.articulation = []\n        self.is_bridge = []\n        self.bridge_ids = []\n        self.bridges = []\n        self.bridge = self.bridges\n        self._built = False\n        if edges is not None:\n            for u, v in edges:\n                self.add_edge(u, v)\n            self.build()\n\n    def add_edge(self, u, v):\n        assert not self._built\n        assert 0 <= u < self.n and 0 <= v < self.n\n        edge_id = len(self.edge_from)\n        self.edge_from.append(u)\n        self.edge_to.append(v)\n        self.graph[u].append(edge_id)\n        self.graph[v].append(edge_id)\n        return edge_id\n\n    def get_edge(self, edge_id):\n        return self.edge_from[edge_id], self.edge_to[edge_id]\n\n    def build(self):\n        if self._built:\n            return self\n        self._built = True\n        n = self.n\n        graph = self.graph\n        edge_from = self.edge_from\n        edge_to = self.edge_to\n        order = [-1] * n\n        low = [-1] * n\n        parent = [-1] * n\n        parent_edge = [-1] * n\n        current = [0] * n\n        child_count = [0] * n\n        is_articulation = [False] * n\n        is_bridge = [False] * len(edge_from)\n        bridge_ids = []\n        timer = 0\n\n        for root in range(n):\n            if order[root] != -1:\n                continue\n            order[root] = low[root] = timer\n            timer += 1\n            stack = [root]\n            while stack:\n                v = stack[-1]\n                i = current[v]\n                if i < len(graph[v]):\n                    edge_id = graph[v][i]\n                    current[v] = i + 1\n                    if edge_id == parent_edge[v]:\n                        continue\n                    to = edge_from[edge_id] ^ edge_to[edge_id] ^ v\n                    if order[to] == -1:\n                        parent[to] = v\n                        parent_edge[to] = edge_id\n                        child_count[v] += 1\n                        order[to] = low[to] = timer\n                        timer += 1\n                        stack.append(to)\n                    elif order[to] < low[v]:\n                        low[v] = order[to]\n                    continue\n\n                stack.pop()\n                p = parent[v]\n                if p == -1:\n                    if child_count[v] >= 2:\n                        is_articulation[v] = True\n                    continue\n                if low[v] < low[p]:\n                    low[p] = low[v]\n                if low[v] > order[p]:\n                    edge_id = parent_edge[v]\n                    is_bridge[edge_id] = True\n                    bridge_ids.append(edge_id)\n                if parent[p] != -1 and low[v] >= order[p]:\n                    is_articulation[p] = True\n\n        bridges = []\n        for edge_id in bridge_ids:\n            u = edge_from[edge_id]\n            v = edge_to[edge_id]\n            bridges.append((u, v) if u < v else (v, u))\n        self.order = order\n        self.ord = order\n        self.low = low\n        self.parent = parent\n        self.parent_edge = parent_edge\n        self.is_articulation = is_articulation\n        self.articulation = [v for v in range(n) if is_articulation[v]]\n        self.is_bridge = is_bridge\n        self.bridge_ids = bridge_ids\n        self.bridges = bridges\n        self.bridge = bridges\n        return self\n\n    run = build\n\n\ndef lowlink(n, edges):\n    return LowLink(n, edges)\n",
+      "graph_connectivity/CutConnectivity": "\"\"\"無向グラフから辺か頂点を一つ除いたときの連結性と成分の大きさを求める。\"\"\"\n\nfrom bisect import bisect_right\n\nfrom library_codex.graph_connectivity.LowLink import LowLink\n\n\nclass CutConnectivity:\n    \"\"\"同じ無向グラフについて、毎回異なる辺や頂点を除いて調べる。\"\"\"\n\n    __slots__ = (\"_order\", \"_root\", \"_end\", \"_bridge\", \"_offset\", \"_starts\", \"_rest\", \"_count\")\n\n    def __init__(self, n, edges=None):\n        if isinstance(n, LowLink):\n            if edges is not None:\n                raise ValueError(\"edges must be omitted with LowLink\")\n            graph = n.build()\n            n = graph.n\n        else:\n            graph = LowLink(n, edges).build()\n        order = graph.order\n        parent = graph.parent\n        low = graph.low\n        visit = [0] * n\n        for v, i in enumerate(order):\n            visit[i] = v\n\n        root = [0] * n\n        end = list(range(1, n + 1))\n        offset = [0] * (n + 1)\n        count = 0\n        for i, v in enumerate(visit):\n            p = parent[v]\n            if p == -1:\n                root[v] = i\n                count += 1\n            else:\n                root[v] = root[p]\n                if low[v] >= order[p]:\n                    offset[p] += 1\n        total = 0\n        for v in range(n):\n            total += offset[v]\n            offset[v] = total\n        offset[n] = total\n\n        starts = [0] * total\n        bridge = [-1] * len(graph.edge_from)\n        rest = [-1] * n\n        for i in range(n - 1, -1, -1):\n            v = visit[i]\n            p = parent[v]\n            if p == -1:\n                continue\n            j = order[p]\n            if end[i] > end[j]:\n                end[j] = end[i]\n            if low[v] >= j:\n                offset[p] -= 1\n                starts[offset[p]] = i\n                rest[p] -= end[i] - i\n                if low[v] > j:\n                    bridge[graph.parent_edge[v]] = i\n        for v, r in enumerate(root):\n            rest[v] += end[r] - r\n\n        self._order = order\n        self._root = root\n        self._end = end\n        self._bridge = bridge\n        self._offset = offset\n        self._starts = starts\n        self._rest = rest\n        self._count = count\n\n    def _part(self, u, x):\n        left = self._offset[x]\n        right = self._offset[x + 1]\n        pos = self._order[u]\n        starts = self._starts\n        if left == right or pos < starts[left]:\n            return -1\n        i = starts[left] if right == left + 1 else starts[bisect_right(starts, pos, left, right) - 1]\n        return i if pos < self._end[i] else -1\n\n    def without_vertex(self, u, v, x):\n        \"\"\"頂点 x を通らずに u から v へ行けるかを返す。\"\"\"\n        n = len(self._order)\n        if not (0 <= u < n and 0 <= v < n and 0 <= x < n):\n            raise IndexError(\"vertex out of range\")\n        if u == x or v == x or self._root[u] != self._root[v]:\n            return False\n        return self._part(u, x) == self._part(v, x)\n\n    def without_edge(self, u, v, edge_id):\n        \"\"\"指定した辺だけを使わずに u から v へ行けるかを返す。\"\"\"\n        order = self._order\n        if not (0 <= u < len(order) and 0 <= v < len(order) and 0 <= edge_id < len(self._bridge)):\n            raise IndexError(\"vertex or edge out of range\")\n        if self._root[u] != self._root[v]:\n            return False\n        i = self._bridge[edge_id]\n        if i < 0:\n            return True\n        end = self._end[i]\n        return (i <= order[u] < end) == (i <= order[v] < end)\n\n    def size_without_vertex(self, u, x):\n        \"\"\"頂点 x を除いた後、u から到達できる頂点数を返す。\"\"\"\n        n = len(self._order)\n        if not (0 <= u < n and 0 <= x < n):\n            raise IndexError(\"vertex out of range\")\n        if u == x:\n            return 0\n        r = self._root[u]\n        if r != self._root[x]:\n            return self._end[r] - r\n        i = self._part(u, x)\n        return self._end[i] - i if i >= 0 else self._rest[x]\n\n    def size_without_edge(self, u, edge_id):\n        \"\"\"指定した辺を除いた後、u から到達できる頂点数を返す。\"\"\"\n        if not (0 <= u < len(self._order) and 0 <= edge_id < len(self._bridge)):\n            raise IndexError(\"vertex or edge out of range\")\n        r = self._root[u]\n        end = self._end\n        size = end[r] - r\n        i = self._bridge[edge_id]\n        if not r <= i < end[r]:\n            return size\n        cut = end[i] - i\n        return cut if i <= self._order[u] < end[i] else size - cut\n\n    def tolist(self):\n        \"\"\"頂点ごとに、その頂点を除いた後のグラフ全体の連結成分数を返す。\"\"\"\n        base = self._count - 1\n        off = self._offset\n        return [base + off[v + 1] - off[v] + (s > 0) for v, s in enumerate(self._rest)]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return f\"CutConnectivity({self.tolist()})\"\n"
+    }
+  },
+  "sha256": {
+    "before": {
+      "graph_connectivity/LowLink": "373fc78f20eb32342ce6f3317be3d33a42de0793d6278b0509e58c9bb4823b14",
+      "graph_connectivity/TwoEdgeConnectedComponents": "e4f3e2c89d765634ff60d53c122c51ec6f0d54be896aab0744c7a42943a04803",
+      "graph_connectivity/BridgeForest": "05d8e1fc687bb2c1b6715ee9273afc9cc7e44aac149bebe218feed507d8f910b",
+      "graph_connectivity/BiconnectedComponents": "54f39715f8aa47eef7b4fed0c01d60be8eaee6e5b8564796b8ee663765322aca",
+      "range_query/StaticRMQ": "cd646b846e7dda98aa24df008469ab0a2576dda0286bff8f21bb027bc8740851",
+      "tree/EulerTour": "2f929e0bab600cbeb13bec52fbd95fc37a3407810eb6cb27f9d3fbd0d490f9b2",
+      "tree/LCA": "0f01eab99bf75bc3a166a85f609c2092fc492c246fa8efa322d8ff0637e816bd"
+    },
+    "after": {
+      "graph_connectivity/LowLink": "373fc78f20eb32342ce6f3317be3d33a42de0793d6278b0509e58c9bb4823b14",
+      "graph_connectivity/CutConnectivity": "064d0d698d9719277be0cf34580373634c291124f8c6764b9143cf6904f4a997"
+    }
+  },
+  "cases": {
+    "vertex_once": {
+      "n": 16384,
+      "q": 1,
+      "order": [
+        "cut",
+        "bfs",
+        "bfs",
+        "cut",
+        "bfs",
+        "cut",
+        "bfs",
+        "cut",
+        "bfs",
+        "cut"
+      ],
+      "runs": {
+        "bfs": [
+          {
+            "seconds": 0.009862008999334648,
+            "buildSeconds": 0.005562032980378717,
+            "peakKiB": 85820,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          },
+          {
+            "seconds": 0.011251007992541417,
+            "buildSeconds": 0.0069278019946068525,
+            "peakKiB": 85924,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          },
+          {
+            "seconds": 0.009074822010006756,
+            "buildSeconds": 0.0052076069987379014,
+            "peakKiB": 85700,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          },
+          {
+            "seconds": 0.008815301989670843,
+            "buildSeconds": 0.005180934997042641,
+            "peakKiB": 85880,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          },
+          {
+            "seconds": 0.008907801995519549,
+            "buildSeconds": 0.005069363978691399,
+            "peakKiB": 85600,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          }
+        ],
+        "cut": [
+          {
+            "seconds": 0.032080153992865235,
+            "buildSeconds": 0.032052891998318955,
+            "peakKiB": 87780,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          },
+          {
+            "seconds": 0.032103239005664364,
+            "buildSeconds": 0.03208261899999343,
+            "peakKiB": 87852,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          },
+          {
+            "seconds": 0.029011965001700446,
+            "buildSeconds": 0.028996245993766934,
+            "peakKiB": 87768,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          },
+          {
+            "seconds": 0.030882887018378824,
+            "buildSeconds": 0.03086110600270331,
+            "peakKiB": 87724,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          },
+          {
+            "seconds": 0.03301798499887809,
+            "buildSeconds": 0.03299649400287308,
+            "peakKiB": 87736,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "bfs": [
+          9.075,
+          85820
+        ],
+        "cut": [
+          32.08,
+          87768
+        ]
+      },
+      "buildMs": {
+        "bfs": 5.208,
+        "cut": 32.053
+      }
+    },
+    "edge_once": {
+      "n": 16384,
+      "q": 1,
+      "order": [
+        "cut",
+        "bfs",
+        "cut",
+        "bfs",
+        "bfs",
+        "cut",
+        "cut",
+        "bfs",
+        "bfs",
+        "cut"
+      ],
+      "runs": {
+        "bfs": [
+          {
+            "seconds": 0.012624294002307579,
+            "buildSeconds": 0.0076227569952607155,
+            "peakKiB": 85492,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          },
+          {
+            "seconds": 0.010988772002747282,
+            "buildSeconds": 0.006018953019520268,
+            "peakKiB": 85708,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          },
+          {
+            "seconds": 0.011056074989028275,
+            "buildSeconds": 0.006419886980438605,
+            "peakKiB": 85828,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          },
+          {
+            "seconds": 0.011004999018041417,
+            "buildSeconds": 0.006192387023475021,
+            "peakKiB": 85676,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          },
+          {
+            "seconds": 0.008747232001041993,
+            "buildSeconds": 0.00498560699634254,
+            "peakKiB": 85608,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          }
+        ],
+        "cut": [
+          {
+            "seconds": 0.03112265799427405,
+            "buildSeconds": 0.031103477987926453,
+            "peakKiB": 87768,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          },
+          {
+            "seconds": 0.02997576998313889,
+            "buildSeconds": 0.029956985992612317,
+            "peakKiB": 87712,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          },
+          {
+            "seconds": 0.03165324300061911,
+            "buildSeconds": 0.031632653990527615,
+            "peakKiB": 87840,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          },
+          {
+            "seconds": 0.03336642301292159,
+            "buildSeconds": 0.03334332600934431,
+            "peakKiB": 87744,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          },
+          {
+            "seconds": 0.033009859995217994,
+            "buildSeconds": 0.03298808299587108,
+            "peakKiB": 87900,
+            "inputSha256": "8be8f556d89d9dba59471e6e68203748417d93abfacba79c3baf10f00f9f16d5",
+            "outputSha256": "b9ea5a740b54ecda84d5611ac11e6f52ae81487eb971a9c61be8e91b4a7f76aa"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "bfs": [
+          11.005,
+          85676
+        ],
+        "cut": [
+          31.653,
+          87768
+        ]
+      },
+      "buildMs": {
+        "bfs": 6.192,
+        "cut": 31.633
+      }
+    },
+    "vertex_bfs": {
+      "n": 4096,
+      "q": 2048,
+      "order": [
+        "bfs",
+        "cut",
+        "cut",
+        "bfs",
+        "bfs",
+        "cut",
+        "bfs",
+        "cut",
+        "bfs",
+        "cut"
+      ],
+      "runs": {
+        "bfs": [
+          {
+            "seconds": 0.16004524298477918,
+            "buildSeconds": 0.002836500992998481,
+            "peakKiB": 88028,
+            "inputSha256": "62b5a5b243fc758e4c178cdd98fc38cb92b478dbd2ff988efeaf617a10882a42",
+            "outputSha256": "07432d5a2b7da78cfc789554a785e605dbaade02a2f2833c4f405d9873c50906"
+          },
+          {
+            "seconds": 0.15776490300777368,
+            "buildSeconds": 0.0042379400110803545,
+            "peakKiB": 87684,
+            "inputSha256": "62b5a5b243fc758e4c178cdd98fc38cb92b478dbd2ff988efeaf617a10882a42",
+            "outputSha256": "07432d5a2b7da78cfc789554a785e605dbaade02a2f2833c4f405d9873c50906"
+          },
+          {
+            "seconds": 0.12955349902040325,
+            "buildSeconds": 0.0033969829964917153,
+            "peakKiB": 87880,
+            "inputSha256": "62b5a5b243fc758e4c178cdd98fc38cb92b478dbd2ff988efeaf617a10882a42",
+            "outputSha256": "07432d5a2b7da78cfc789554a785e605dbaade02a2f2833c4f405d9873c50906"
+          },
+          {
+            "seconds": 0.1317611249978654,
+            "buildSeconds": 0.002697291987715289,
+            "peakKiB": 87944,
+            "inputSha256": "62b5a5b243fc758e4c178cdd98fc38cb92b478dbd2ff988efeaf617a10882a42",
+            "outputSha256": "07432d5a2b7da78cfc789554a785e605dbaade02a2f2833c4f405d9873c50906"
+          },
+          {
+            "seconds": 0.1346082829986699,
+            "buildSeconds": 0.002753583015874028,
+            "peakKiB": 87876,
+            "inputSha256": "62b5a5b243fc758e4c178cdd98fc38cb92b478dbd2ff988efeaf617a10882a42",
+            "outputSha256": "07432d5a2b7da78cfc789554a785e605dbaade02a2f2833c4f405d9873c50906"
+          }
+        ],
+        "cut": [
+          {
+            "seconds": 0.038550472003407776,
+            "buildSeconds": 0.026873041002545506,
+            "peakKiB": 84412,
+            "inputSha256": "62b5a5b243fc758e4c178cdd98fc38cb92b478dbd2ff988efeaf617a10882a42",
+            "outputSha256": "07432d5a2b7da78cfc789554a785e605dbaade02a2f2833c4f405d9873c50906"
+          },
+          {
+            "seconds": 0.03298159901169129,
+            "buildSeconds": 0.02413193302345462,
+            "peakKiB": 84560,
+            "inputSha256": "62b5a5b243fc758e4c178cdd98fc38cb92b478dbd2ff988efeaf617a10882a42",
+            "outputSha256": "07432d5a2b7da78cfc789554a785e605dbaade02a2f2833c4f405d9873c50906"
+          },
+          {
+            "seconds": 0.03532060899306089,
+            "buildSeconds": 0.026325813989387825,
+            "peakKiB": 84280,
+            "inputSha256": "62b5a5b243fc758e4c178cdd98fc38cb92b478dbd2ff988efeaf617a10882a42",
+            "outputSha256": "07432d5a2b7da78cfc789554a785e605dbaade02a2f2833c4f405d9873c50906"
+          },
+          {
+            "seconds": 0.03278335300274193,
+            "buildSeconds": 0.023815349995857105,
+            "peakKiB": 84548,
+            "inputSha256": "62b5a5b243fc758e4c178cdd98fc38cb92b478dbd2ff988efeaf617a10882a42",
+            "outputSha256": "07432d5a2b7da78cfc789554a785e605dbaade02a2f2833c4f405d9873c50906"
+          },
+          {
+            "seconds": 0.03408798799500801,
+            "buildSeconds": 0.024547073000576347,
+            "peakKiB": 84664,
+            "inputSha256": "62b5a5b243fc758e4c178cdd98fc38cb92b478dbd2ff988efeaf617a10882a42",
+            "outputSha256": "07432d5a2b7da78cfc789554a785e605dbaade02a2f2833c4f405d9873c50906"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "bfs": [
+          134.608,
+          87880
+        ],
+        "cut": [
+          34.088,
+          84548
+        ]
+      },
+      "buildMs": {
+        "bfs": 2.837,
+        "cut": 24.547
+      }
+    },
+    "edge_bfs": {
+      "n": 4096,
+      "q": 2048,
+      "order": [
+        "cut",
+        "bfs",
+        "bfs",
+        "cut",
+        "bfs",
+        "cut",
+        "cut",
+        "bfs",
+        "bfs",
+        "cut"
+      ],
+      "runs": {
+        "bfs": [
+          {
+            "seconds": 0.14582420498481952,
+            "buildSeconds": 0.0031964329828042537,
+            "peakKiB": 88520,
+            "inputSha256": "45b6092b019f9228160ddda67c5a61a2315198ea9a8395b02cbc6481a8fcb3f3",
+            "outputSha256": "3387e953622270dfe7651876ed3a5f2ee0ccd4e0c4e3c2b301e6e6e904cd2414"
+          },
+          {
+            "seconds": 0.15098527900408953,
+            "buildSeconds": 0.0029227490012999624,
+            "peakKiB": 88524,
+            "inputSha256": "45b6092b019f9228160ddda67c5a61a2315198ea9a8395b02cbc6481a8fcb3f3",
+            "outputSha256": "3387e953622270dfe7651876ed3a5f2ee0ccd4e0c4e3c2b301e6e6e904cd2414"
+          },
+          {
+            "seconds": 0.13848721198155545,
+            "buildSeconds": 0.002976696996483952,
+            "peakKiB": 88628,
+            "inputSha256": "45b6092b019f9228160ddda67c5a61a2315198ea9a8395b02cbc6481a8fcb3f3",
+            "outputSha256": "3387e953622270dfe7651876ed3a5f2ee0ccd4e0c4e3c2b301e6e6e904cd2414"
+          },
+          {
+            "seconds": 0.13827358299749903,
+            "buildSeconds": 0.0026084849960170686,
+            "peakKiB": 88508,
+            "inputSha256": "45b6092b019f9228160ddda67c5a61a2315198ea9a8395b02cbc6481a8fcb3f3",
+            "outputSha256": "3387e953622270dfe7651876ed3a5f2ee0ccd4e0c4e3c2b301e6e6e904cd2414"
+          },
+          {
+            "seconds": 0.13409054701332934,
+            "buildSeconds": 0.0026167020259890705,
+            "peakKiB": 88752,
+            "inputSha256": "45b6092b019f9228160ddda67c5a61a2315198ea9a8395b02cbc6481a8fcb3f3",
+            "outputSha256": "3387e953622270dfe7651876ed3a5f2ee0ccd4e0c4e3c2b301e6e6e904cd2414"
+          }
+        ],
+        "cut": [
+          {
+            "seconds": 0.029894069011788815,
+            "buildSeconds": 0.02418939201743342,
+            "peakKiB": 84380,
+            "inputSha256": "45b6092b019f9228160ddda67c5a61a2315198ea9a8395b02cbc6481a8fcb3f3",
+            "outputSha256": "3387e953622270dfe7651876ed3a5f2ee0ccd4e0c4e3c2b301e6e6e904cd2414"
+          },
+          {
+            "seconds": 0.03163619298720732,
+            "buildSeconds": 0.0254716330091469,
+            "peakKiB": 84188,
+            "inputSha256": "45b6092b019f9228160ddda67c5a61a2315198ea9a8395b02cbc6481a8fcb3f3",
+            "outputSha256": "3387e953622270dfe7651876ed3a5f2ee0ccd4e0c4e3c2b301e6e6e904cd2414"
+          },
+          {
+            "seconds": 0.03448333599953912,
+            "buildSeconds": 0.026472541998373345,
+            "peakKiB": 84384,
+            "inputSha256": "45b6092b019f9228160ddda67c5a61a2315198ea9a8395b02cbc6481a8fcb3f3",
+            "outputSha256": "3387e953622270dfe7651876ed3a5f2ee0ccd4e0c4e3c2b301e6e6e904cd2414"
+          },
+          {
+            "seconds": 0.040476550988387316,
+            "buildSeconds": 0.03031185199506581,
+            "peakKiB": 84568,
+            "inputSha256": "45b6092b019f9228160ddda67c5a61a2315198ea9a8395b02cbc6481a8fcb3f3",
+            "outputSha256": "3387e953622270dfe7651876ed3a5f2ee0ccd4e0c4e3c2b301e6e6e904cd2414"
+          },
+          {
+            "seconds": 0.02918522502295673,
+            "buildSeconds": 0.023801144998287782,
+            "peakKiB": 84440,
+            "inputSha256": "45b6092b019f9228160ddda67c5a61a2315198ea9a8395b02cbc6481a8fcb3f3",
+            "outputSha256": "3387e953622270dfe7651876ed3a5f2ee0ccd4e0c4e3c2b301e6e6e904cd2414"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "bfs": [
+          138.487,
+          88524
+        ],
+        "cut": [
+          31.636,
+          84384
+        ]
+      },
+      "buildMs": {
+        "bfs": 2.923,
+        "cut": 25.472
+      }
+    },
+    "vertex_path": {
+      "n": 65536,
+      "q": 131072,
+      "order": [
+        "cut",
+        "block",
+        "block",
+        "cut",
+        "cut",
+        "block",
+        "block",
+        "cut",
+        "cut",
+        "block"
+      ],
+      "runs": {
+        "block": [
+          {
+            "seconds": 0.35760620501241647,
+            "buildSeconds": 0.2943701879994478,
+            "peakKiB": 196928,
+            "inputSha256": "f26fa7d89948ff74ef9ed2155be74adf5c89d590153a622043aec7279b068473",
+            "outputSha256": "5604bde52bf23d0e2e720b55e15e02c655befd79a62de7081d2af105897009dd"
+          },
+          {
+            "seconds": 0.3371087300183717,
+            "buildSeconds": 0.27927444901433773,
+            "peakKiB": 196848,
+            "inputSha256": "f26fa7d89948ff74ef9ed2155be74adf5c89d590153a622043aec7279b068473",
+            "outputSha256": "5604bde52bf23d0e2e720b55e15e02c655befd79a62de7081d2af105897009dd"
+          },
+          {
+            "seconds": 0.35374084100476466,
+            "buildSeconds": 0.2950761830143165,
+            "peakKiB": 196948,
+            "inputSha256": "f26fa7d89948ff74ef9ed2155be74adf5c89d590153a622043aec7279b068473",
+            "outputSha256": "5604bde52bf23d0e2e720b55e15e02c655befd79a62de7081d2af105897009dd"
+          },
+          {
+            "seconds": 0.3343636919744313,
+            "buildSeconds": 0.2819926659867633,
+            "peakKiB": 196880,
+            "inputSha256": "f26fa7d89948ff74ef9ed2155be74adf5c89d590153a622043aec7279b068473",
+            "outputSha256": "5604bde52bf23d0e2e720b55e15e02c655befd79a62de7081d2af105897009dd"
+          },
+          {
+            "seconds": 0.3334377810242586,
+            "buildSeconds": 0.27816961699863896,
+            "peakKiB": 197064,
+            "inputSha256": "f26fa7d89948ff74ef9ed2155be74adf5c89d590153a622043aec7279b068473",
+            "outputSha256": "5604bde52bf23d0e2e720b55e15e02c655befd79a62de7081d2af105897009dd"
+          }
+        ],
+        "cut": [
+          {
+            "seconds": 0.08952729401062243,
+            "buildSeconds": 0.057062736013904214,
+            "peakKiB": 124320,
+            "inputSha256": "f26fa7d89948ff74ef9ed2155be74adf5c89d590153a622043aec7279b068473",
+            "outputSha256": "5604bde52bf23d0e2e720b55e15e02c655befd79a62de7081d2af105897009dd"
+          },
+          {
+            "seconds": 0.08453298901440576,
+            "buildSeconds": 0.05205528100486845,
+            "peakKiB": 124020,
+            "inputSha256": "f26fa7d89948ff74ef9ed2155be74adf5c89d590153a622043aec7279b068473",
+            "outputSha256": "5604bde52bf23d0e2e720b55e15e02c655befd79a62de7081d2af105897009dd"
+          },
+          {
+            "seconds": 0.08825413801241666,
+            "buildSeconds": 0.05553811902063899,
+            "peakKiB": 124440,
+            "inputSha256": "f26fa7d89948ff74ef9ed2155be74adf5c89d590153a622043aec7279b068473",
+            "outputSha256": "5604bde52bf23d0e2e720b55e15e02c655befd79a62de7081d2af105897009dd"
+          },
+          {
+            "seconds": 0.09482764499261975,
+            "buildSeconds": 0.0565105389978271,
+            "peakKiB": 123884,
+            "inputSha256": "f26fa7d89948ff74ef9ed2155be74adf5c89d590153a622043aec7279b068473",
+            "outputSha256": "5604bde52bf23d0e2e720b55e15e02c655befd79a62de7081d2af105897009dd"
+          },
+          {
+            "seconds": 0.10262813098961487,
+            "buildSeconds": 0.06552956099039875,
+            "peakKiB": 124220,
+            "inputSha256": "f26fa7d89948ff74ef9ed2155be74adf5c89d590153a622043aec7279b068473",
+            "outputSha256": "5604bde52bf23d0e2e720b55e15e02c655befd79a62de7081d2af105897009dd"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "block": [
+          337.109,
+          196928
+        ],
+        "cut": [
+          89.527,
+          124220
+        ]
+      },
+      "buildMs": {
+        "block": 281.993,
+        "cut": 56.511
+      }
+    },
+    "vertex_star": {
+      "n": 65536,
+      "q": 131072,
+      "order": [
+        "cut",
+        "block",
+        "cut",
+        "block",
+        "cut",
+        "block",
+        "block",
+        "cut",
+        "cut",
+        "block"
+      ],
+      "runs": {
+        "block": [
+          {
+            "seconds": 0.2023229289916344,
+            "buildSeconds": 0.16114666999783367,
+            "peakKiB": 157588,
+            "inputSha256": "ea1fc51b690450043948e46269c386d548b1197068a3de1ff4f61c125263250b",
+            "outputSha256": "d7571e3662e75fd1f098f8b389266367349d10304e05bfa0f0385a0b9f32a626"
+          },
+          {
+            "seconds": 0.19631722700432874,
+            "buildSeconds": 0.15493629200500436,
+            "peakKiB": 156924,
+            "inputSha256": "ea1fc51b690450043948e46269c386d548b1197068a3de1ff4f61c125263250b",
+            "outputSha256": "d7571e3662e75fd1f098f8b389266367349d10304e05bfa0f0385a0b9f32a626"
+          },
+          {
+            "seconds": 0.21805870701791719,
+            "buildSeconds": 0.17818394201458432,
+            "peakKiB": 156992,
+            "inputSha256": "ea1fc51b690450043948e46269c386d548b1197068a3de1ff4f61c125263250b",
+            "outputSha256": "d7571e3662e75fd1f098f8b389266367349d10304e05bfa0f0385a0b9f32a626"
+          },
+          {
+            "seconds": 0.21482487101457082,
+            "buildSeconds": 0.1675918189866934,
+            "peakKiB": 157628,
+            "inputSha256": "ea1fc51b690450043948e46269c386d548b1197068a3de1ff4f61c125263250b",
+            "outputSha256": "d7571e3662e75fd1f098f8b389266367349d10304e05bfa0f0385a0b9f32a626"
+          },
+          {
+            "seconds": 0.19703871197998524,
+            "buildSeconds": 0.15749360498739406,
+            "peakKiB": 157612,
+            "inputSha256": "ea1fc51b690450043948e46269c386d548b1197068a3de1ff4f61c125263250b",
+            "outputSha256": "d7571e3662e75fd1f098f8b389266367349d10304e05bfa0f0385a0b9f32a626"
+          }
+        ],
+        "cut": [
+          {
+            "seconds": 0.15440892698825337,
+            "buildSeconds": 0.055743523000273854,
+            "peakKiB": 121348,
+            "inputSha256": "ea1fc51b690450043948e46269c386d548b1197068a3de1ff4f61c125263250b",
+            "outputSha256": "d7571e3662e75fd1f098f8b389266367349d10304e05bfa0f0385a0b9f32a626"
+          },
+          {
+            "seconds": 0.15396097901975736,
+            "buildSeconds": 0.0560984930198174,
+            "peakKiB": 120844,
+            "inputSha256": "ea1fc51b690450043948e46269c386d548b1197068a3de1ff4f61c125263250b",
+            "outputSha256": "d7571e3662e75fd1f098f8b389266367349d10304e05bfa0f0385a0b9f32a626"
+          },
+          {
+            "seconds": 0.1593296829960309,
+            "buildSeconds": 0.05450645400560461,
+            "peakKiB": 119844,
+            "inputSha256": "ea1fc51b690450043948e46269c386d548b1197068a3de1ff4f61c125263250b",
+            "outputSha256": "d7571e3662e75fd1f098f8b389266367349d10304e05bfa0f0385a0b9f32a626"
+          },
+          {
+            "seconds": 0.1587228279968258,
+            "buildSeconds": 0.05424163499264978,
+            "peakKiB": 120848,
+            "inputSha256": "ea1fc51b690450043948e46269c386d548b1197068a3de1ff4f61c125263250b",
+            "outputSha256": "d7571e3662e75fd1f098f8b389266367349d10304e05bfa0f0385a0b9f32a626"
+          },
+          {
+            "seconds": 0.1496576180215925,
+            "buildSeconds": 0.05274443200323731,
+            "peakKiB": 121432,
+            "inputSha256": "ea1fc51b690450043948e46269c386d548b1197068a3de1ff4f61c125263250b",
+            "outputSha256": "d7571e3662e75fd1f098f8b389266367349d10304e05bfa0f0385a0b9f32a626"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "block": [
+          202.323,
+          157588
+        ],
+        "cut": [
+          154.409,
+          120848
+        ]
+      },
+      "buildMs": {
+        "block": 161.147,
+        "cut": 54.506
+      }
+    },
+    "vertex_cycles": {
+      "n": 65536,
+      "q": 131072,
+      "order": [
+        "cut",
+        "block",
+        "block",
+        "cut",
+        "block",
+        "cut",
+        "cut",
+        "block",
+        "cut",
+        "block"
+      ],
+      "runs": {
+        "block": [
+          {
+            "seconds": 0.25010550901060924,
+            "buildSeconds": 0.20733959099743515,
+            "peakKiB": 171368,
+            "inputSha256": "defe5f9828c5a9cf25a435ac67576dde6e544d960f5fcaee67c14771450ce4d5",
+            "outputSha256": "acc98389321930f8fc8aeb3d1de21b81021570a835ead24a96a507110e8ca4d2"
+          },
+          {
+            "seconds": 0.234687682997901,
+            "buildSeconds": 0.19262385499314405,
+            "peakKiB": 170952,
+            "inputSha256": "defe5f9828c5a9cf25a435ac67576dde6e544d960f5fcaee67c14771450ce4d5",
+            "outputSha256": "acc98389321930f8fc8aeb3d1de21b81021570a835ead24a96a507110e8ca4d2"
+          },
+          {
+            "seconds": 0.24637849102145992,
+            "buildSeconds": 0.20067096702405252,
+            "peakKiB": 171380,
+            "inputSha256": "defe5f9828c5a9cf25a435ac67576dde6e544d960f5fcaee67c14771450ce4d5",
+            "outputSha256": "acc98389321930f8fc8aeb3d1de21b81021570a835ead24a96a507110e8ca4d2"
+          },
+          {
+            "seconds": 0.2548994179815054,
+            "buildSeconds": 0.2027470640023239,
+            "peakKiB": 171092,
+            "inputSha256": "defe5f9828c5a9cf25a435ac67576dde6e544d960f5fcaee67c14771450ce4d5",
+            "outputSha256": "acc98389321930f8fc8aeb3d1de21b81021570a835ead24a96a507110e8ca4d2"
+          },
+          {
+            "seconds": 0.2751673909951933,
+            "buildSeconds": 0.22729224897921085,
+            "peakKiB": 170980,
+            "inputSha256": "defe5f9828c5a9cf25a435ac67576dde6e544d960f5fcaee67c14771450ce4d5",
+            "outputSha256": "acc98389321930f8fc8aeb3d1de21b81021570a835ead24a96a507110e8ca4d2"
+          }
+        ],
+        "cut": [
+          {
+            "seconds": 0.07971449999604374,
+            "buildSeconds": 0.04819020800641738,
+            "peakKiB": 122364,
+            "inputSha256": "defe5f9828c5a9cf25a435ac67576dde6e544d960f5fcaee67c14771450ce4d5",
+            "outputSha256": "acc98389321930f8fc8aeb3d1de21b81021570a835ead24a96a507110e8ca4d2"
+          },
+          {
+            "seconds": 0.07800075699924491,
+            "buildSeconds": 0.04743307997705415,
+            "peakKiB": 122320,
+            "inputSha256": "defe5f9828c5a9cf25a435ac67576dde6e544d960f5fcaee67c14771450ce4d5",
+            "outputSha256": "acc98389321930f8fc8aeb3d1de21b81021570a835ead24a96a507110e8ca4d2"
+          },
+          {
+            "seconds": 0.08200443899841048,
+            "buildSeconds": 0.049781857000198215,
+            "peakKiB": 122400,
+            "inputSha256": "defe5f9828c5a9cf25a435ac67576dde6e544d960f5fcaee67c14771450ce4d5",
+            "outputSha256": "acc98389321930f8fc8aeb3d1de21b81021570a835ead24a96a507110e8ca4d2"
+          },
+          {
+            "seconds": 0.07992000799276866,
+            "buildSeconds": 0.048761087004095316,
+            "peakKiB": 122344,
+            "inputSha256": "defe5f9828c5a9cf25a435ac67576dde6e544d960f5fcaee67c14771450ce4d5",
+            "outputSha256": "acc98389321930f8fc8aeb3d1de21b81021570a835ead24a96a507110e8ca4d2"
+          },
+          {
+            "seconds": 0.09371775400359184,
+            "buildSeconds": 0.05719121699803509,
+            "peakKiB": 122384,
+            "inputSha256": "defe5f9828c5a9cf25a435ac67576dde6e544d960f5fcaee67c14771450ce4d5",
+            "outputSha256": "acc98389321930f8fc8aeb3d1de21b81021570a835ead24a96a507110e8ca4d2"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "block": [
+          250.106,
+          171092
+        ],
+        "cut": [
+          79.92,
+          122364
+        ]
+      },
+      "buildMs": {
+        "block": 202.747,
+        "cut": 48.761
+      }
+    },
+    "edge_path": {
+      "n": 65536,
+      "q": 131072,
+      "order": [
+        "bridge",
+        "cut",
+        "cut",
+        "bridge",
+        "cut",
+        "bridge",
+        "bridge",
+        "cut",
+        "bridge",
+        "cut"
+      ],
+      "runs": {
+        "bridge": [
+          {
+            "seconds": 0.17883499001618475,
+            "buildSeconds": 0.1465896160225384,
+            "peakKiB": 164624,
+            "inputSha256": "de3d7b32718c1f7c5bfe4f8ecbc47354943127cd41d45a5aaa5701d49d9972a0",
+            "outputSha256": "6b3a9390862eb6ae588fe7796cce69759d8d5f74631324fe9da11e8ba51d6155"
+          },
+          {
+            "seconds": 0.18562136401305906,
+            "buildSeconds": 0.1517749500053469,
+            "peakKiB": 164368,
+            "inputSha256": "de3d7b32718c1f7c5bfe4f8ecbc47354943127cd41d45a5aaa5701d49d9972a0",
+            "outputSha256": "6b3a9390862eb6ae588fe7796cce69759d8d5f74631324fe9da11e8ba51d6155"
+          },
+          {
+            "seconds": 0.16490914899623021,
+            "buildSeconds": 0.13366910300101154,
+            "peakKiB": 164676,
+            "inputSha256": "de3d7b32718c1f7c5bfe4f8ecbc47354943127cd41d45a5aaa5701d49d9972a0",
+            "outputSha256": "6b3a9390862eb6ae588fe7796cce69759d8d5f74631324fe9da11e8ba51d6155"
+          },
+          {
+            "seconds": 0.1767683619982563,
+            "buildSeconds": 0.14890613697934896,
+            "peakKiB": 164580,
+            "inputSha256": "de3d7b32718c1f7c5bfe4f8ecbc47354943127cd41d45a5aaa5701d49d9972a0",
+            "outputSha256": "6b3a9390862eb6ae588fe7796cce69759d8d5f74631324fe9da11e8ba51d6155"
+          },
+          {
+            "seconds": 0.1743345870054327,
+            "buildSeconds": 0.14497562200995162,
+            "peakKiB": 164660,
+            "inputSha256": "de3d7b32718c1f7c5bfe4f8ecbc47354943127cd41d45a5aaa5701d49d9972a0",
+            "outputSha256": "6b3a9390862eb6ae588fe7796cce69759d8d5f74631324fe9da11e8ba51d6155"
+          }
+        ],
+        "cut": [
+          {
+            "seconds": 0.08633465800085105,
+            "buildSeconds": 0.05990903897327371,
+            "peakKiB": 122736,
+            "inputSha256": "de3d7b32718c1f7c5bfe4f8ecbc47354943127cd41d45a5aaa5701d49d9972a0",
+            "outputSha256": "6b3a9390862eb6ae588fe7796cce69759d8d5f74631324fe9da11e8ba51d6155"
+          },
+          {
+            "seconds": 0.07883834600215778,
+            "buildSeconds": 0.05281481600832194,
+            "peakKiB": 122932,
+            "inputSha256": "de3d7b32718c1f7c5bfe4f8ecbc47354943127cd41d45a5aaa5701d49d9972a0",
+            "outputSha256": "6b3a9390862eb6ae588fe7796cce69759d8d5f74631324fe9da11e8ba51d6155"
+          },
+          {
+            "seconds": 0.08202712101046927,
+            "buildSeconds": 0.05502454799716361,
+            "peakKiB": 122808,
+            "inputSha256": "de3d7b32718c1f7c5bfe4f8ecbc47354943127cd41d45a5aaa5701d49d9972a0",
+            "outputSha256": "6b3a9390862eb6ae588fe7796cce69759d8d5f74631324fe9da11e8ba51d6155"
+          },
+          {
+            "seconds": 0.0780679450253956,
+            "buildSeconds": 0.05280448900884949,
+            "peakKiB": 122856,
+            "inputSha256": "de3d7b32718c1f7c5bfe4f8ecbc47354943127cd41d45a5aaa5701d49d9972a0",
+            "outputSha256": "6b3a9390862eb6ae588fe7796cce69759d8d5f74631324fe9da11e8ba51d6155"
+          },
+          {
+            "seconds": 0.0767573660123162,
+            "buildSeconds": 0.05142164902645163,
+            "peakKiB": 122652,
+            "inputSha256": "de3d7b32718c1f7c5bfe4f8ecbc47354943127cd41d45a5aaa5701d49d9972a0",
+            "outputSha256": "6b3a9390862eb6ae588fe7796cce69759d8d5f74631324fe9da11e8ba51d6155"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "bridge": [
+          176.768,
+          164624
+        ],
+        "cut": [
+          78.838,
+          122808
+        ]
+      },
+      "buildMs": {
+        "bridge": 146.59,
+        "cut": 52.815
+      }
+    },
+    "edge_cycles": {
+      "n": 65536,
+      "q": 131072,
+      "order": [
+        "cut",
+        "bridge",
+        "cut",
+        "bridge",
+        "bridge",
+        "cut",
+        "bridge",
+        "cut",
+        "cut",
+        "bridge"
+      ],
+      "runs": {
+        "bridge": [
+          {
+            "seconds": 0.11330994701711461,
+            "buildSeconds": 0.0913326750160195,
+            "peakKiB": 132356,
+            "inputSha256": "1a168d946e8ff5d2ee298bde07f4160e70cf206aeae529d0743d38baf501f07f",
+            "outputSha256": "eaadbcc1fbdd329471f8943a5b4e8c59e9c5d7237cb1a21678941f5a277c17ca"
+          },
+          {
+            "seconds": 0.11887188898981549,
+            "buildSeconds": 0.0944257130031474,
+            "peakKiB": 132176,
+            "inputSha256": "1a168d946e8ff5d2ee298bde07f4160e70cf206aeae529d0743d38baf501f07f",
+            "outputSha256": "eaadbcc1fbdd329471f8943a5b4e8c59e9c5d7237cb1a21678941f5a277c17ca"
+          },
+          {
+            "seconds": 0.12197409698273987,
+            "buildSeconds": 0.09722559197689407,
+            "peakKiB": 132340,
+            "inputSha256": "1a168d946e8ff5d2ee298bde07f4160e70cf206aeae529d0743d38baf501f07f",
+            "outputSha256": "eaadbcc1fbdd329471f8943a5b4e8c59e9c5d7237cb1a21678941f5a277c17ca"
+          },
+          {
+            "seconds": 0.11755675199674442,
+            "buildSeconds": 0.09192155799246393,
+            "peakKiB": 132104,
+            "inputSha256": "1a168d946e8ff5d2ee298bde07f4160e70cf206aeae529d0743d38baf501f07f",
+            "outputSha256": "eaadbcc1fbdd329471f8943a5b4e8c59e9c5d7237cb1a21678941f5a277c17ca"
+          },
+          {
+            "seconds": 0.11879355300334282,
+            "buildSeconds": 0.09552265901584178,
+            "peakKiB": 132168,
+            "inputSha256": "1a168d946e8ff5d2ee298bde07f4160e70cf206aeae529d0743d38baf501f07f",
+            "outputSha256": "eaadbcc1fbdd329471f8943a5b4e8c59e9c5d7237cb1a21678941f5a277c17ca"
+          }
+        ],
+        "cut": [
+          {
+            "seconds": 0.077757542981999,
+            "buildSeconds": 0.0545587069937028,
+            "peakKiB": 122172,
+            "inputSha256": "1a168d946e8ff5d2ee298bde07f4160e70cf206aeae529d0743d38baf501f07f",
+            "outputSha256": "eaadbcc1fbdd329471f8943a5b4e8c59e9c5d7237cb1a21678941f5a277c17ca"
+          },
+          {
+            "seconds": 0.07334394298959523,
+            "buildSeconds": 0.050870731996838,
+            "peakKiB": 122172,
+            "inputSha256": "1a168d946e8ff5d2ee298bde07f4160e70cf206aeae529d0743d38baf501f07f",
+            "outputSha256": "eaadbcc1fbdd329471f8943a5b4e8c59e9c5d7237cb1a21678941f5a277c17ca"
+          },
+          {
+            "seconds": 0.06836030702106655,
+            "buildSeconds": 0.04966363002313301,
+            "peakKiB": 122348,
+            "inputSha256": "1a168d946e8ff5d2ee298bde07f4160e70cf206aeae529d0743d38baf501f07f",
+            "outputSha256": "eaadbcc1fbdd329471f8943a5b4e8c59e9c5d7237cb1a21678941f5a277c17ca"
+          },
+          {
+            "seconds": 0.07176041201455519,
+            "buildSeconds": 0.05094047202146612,
+            "peakKiB": 122440,
+            "inputSha256": "1a168d946e8ff5d2ee298bde07f4160e70cf206aeae529d0743d38baf501f07f",
+            "outputSha256": "eaadbcc1fbdd329471f8943a5b4e8c59e9c5d7237cb1a21678941f5a277c17ca"
+          },
+          {
+            "seconds": 0.07803360899561085,
+            "buildSeconds": 0.052146183006698266,
+            "peakKiB": 122208,
+            "inputSha256": "1a168d946e8ff5d2ee298bde07f4160e70cf206aeae529d0743d38baf501f07f",
+            "outputSha256": "eaadbcc1fbdd329471f8943a5b4e8c59e9c5d7237cb1a21678941f5a277c17ca"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "bridge": [
+          118.794,
+          132176
+        ],
+        "cut": [
+          73.344,
+          122208
+        ]
+      },
+      "buildMs": {
+        "bridge": 94.426,
+        "cut": 50.94
+      }
+    }
+  }
+}

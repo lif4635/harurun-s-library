@@ -10129,6 +10129,45 @@ for _method, _description, _format, _returns, _arg, _cost in (
     }
     COMPLEXITY_BY_MODULE[_fast_set][_method] = _cost
 
+_cut_module = "graph_connectivity/CutConnectivity.py"
+_cut_vertex_time = "O(log(d+2))。d は x の次数"
+_cut_edge = {"edge_id": "除く辺の番号。edges[edge_id] の 1 本だけを除く。"}
+_cut_vertex = {"x": "除く頂点。接続する辺もすべて除く。"}
+MODULE_OVERVIEWS[_cut_module] = ("辺や頂点を一つ除いた後の連結判定・成分サイズ", "構築 O(N+M)、辺 O(1)、頂点 O(log(d+2))")
+MODULE_CAPABILITIES[_cut_module] = (
+    "指定した辺や頂点を避けて u から v へ行けるかを判定する。",
+    "削除後に u から到達できる頂点数や、各頂点を一つずつ除いたときの連結成分数を求める。",
+)
+SEARCH_TERMS_BY_MODULE[_cut_module] = ("関節点", "橋", "頂点削除", "辺削除", "通行禁止", "Forbidden Cities")
+CLASS_DETAILS_BY_SYMBOL[_cut_module, "CutConnectivity"] = {
+    "description": "同じ無向グラフについて、辺または頂点を一つだけ除く独立な問い合わせに答える。",
+    "argumentDescriptions": {
+        "n": "頂点数、または LowLink。後者では edges を省く。未構築なら build() を呼ぶ。",
+        "edges": "無向辺 (u, v) の列。自己ループ・多重辺も入力順に別の番号を付ける。頂点数だけなら辺は空。",
+    },
+    "constructorCreates": "元の頂点番号と辺番号で、削除後の連結性と成分の大きさを調べられる。グラフ自体は変わらない。",
+}
+COMPLEXITY_BY_MODULE[_cut_module] = {"CutConnectivity": "O(N+M) 時間・空間。N は頂点数、M は辺数"}
+for _method, _time, _description, _args, _format, _returns in (
+    ("without_vertex", _cut_vertex_time, "頂点 x を通らずに u から v へ行けるかを判定する。", _cut_vertex,
+     "bool", "経路があれば True。u または v が x なら False。"),
+    ("without_edge", "O(1)", "指定した辺を使わずに u から v へ行けるかを判定する。", _cut_edge,
+     "bool", "経路があれば True。もともと別の連結成分なら False。"),
+    ("size_without_vertex", _cut_vertex_time, "頂点 x を除いた後の u の連結成分の大きさを求める。", _cut_vertex,
+     "int", "u 自身を含む到達可能な頂点数。u が x なら 0。"),
+    ("size_without_edge", "O(1)", "指定した辺を除いた後の u の連結成分の大きさを求める。", _cut_edge,
+     "int", "u 自身を含む到達可能な頂点数。u が孤立すれば 1。"),
+    ("tolist", "O(N)", "各頂点を除いた後の連結成分数を一覧にする。", {},
+     "list[int]", "長さ N の配列。要素 x は頂点 x だけを除いた後のグラフ全体の連結成分数。"),
+    ("__str__", "O(N+出力長)", "削除後の成分数を頂点順に表示する。", {}, "str", "tolist() と同じ順の配列の文字列表現。"),
+    ("__repr__", "O(N+出力長)", "型名と削除後の成分数を表示する。", {}, "str", "CutConnectivity([...])。中身は tolist() の結果。"),
+):
+    COMPLEXITY_BY_MODULE[_cut_module][_method] = _time
+    API_DETAILS_BY_SYMBOL[_cut_module, "CutConnectivity", _method] = {
+        "description": _description, "argumentDescriptions": _args,
+        "returnFormat": _format, "returnDescription": _returns,
+    }
+
 _topk_module = "ordered_set/TopKSum.py"
 MODULE_OVERVIEWS[_topk_module] = ("上位・下位k個の和・k番目の値・kの変更", "追加・削除は償却O(log(N+2))、和とk番目の取得はO(1)")
 MODULE_CAPABILITIES[_topk_module] = (

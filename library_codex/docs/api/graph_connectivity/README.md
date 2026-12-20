@@ -12,6 +12,7 @@
 | [`Cactus`](Cactus.md) | 単純無向グラフがcactusか判定し、辺をcycleへ分解する。 | 2 | 0 | 0 |
 | [`ComplementGraph`](ComplementGraph.md) | 隣接listを明示的に反転せず、補グラフを幅優先探索する。 | 2 | 0 | 0 |
 | [`ConnectedComponents`](ConnectedComponents.md) | 無向グラフの連結成分番号と成分ごとの頂点を求める。 | 1 | 0 | 0 |
+| [`CutConnectivity`](CutConnectivity.md) | 辺や頂点を一つ除いた後の連結判定・成分サイズ | 0 | 1 | 7 |
 | [`DominatorTree`](DominatorTree.md) | 有向グラフで始点から各頂点への全経路が必ず通る直前の支配頂点を求める。 | 1 | 1 | 3 |
 | [`DynamicBipartiteGraph`](DynamicBipartiteGraph.md) | 辺追加される無向グラフの二部性を管理する。 | 0 | 1 | 5 |
 | [`FunctionalGraph`](FunctionalGraph.md) | Functional graph の周期分解・移動・距離 | 0 | 1 | 9 |

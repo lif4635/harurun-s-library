@@ -9,13 +9,20 @@
 
 ## 分野別の比較
 
+### 辺・頂点を一つ除いた後の連結性
+
+2026-12-20（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と 79c2ed5 の [LowLink](https://github.com/qandori/cp-library/blob/79c2ed55a637c5e6b157b86b09ee423c578bbe6e/graph/low_link.hpp)・[BlockCutTree](https://github.com/qandori/cp-library/blob/79c2ed55a637c5e6b157b86b09ee423c578bbe6e/graph/block_cut_tree.hpp)・[CC0-1.0](https://github.com/qandori/cp-library/blob/79c2ed55a637c5e6b157b86b09ee423c578bbe6e/LICENSE) を確認。LowLink は辺番号付き CSR を反復 DFS でたどり O(N+M) で橋と関節点を列挙する。親辺だけを番号で飛ばすので平行な辺は区別できる。BlockCutTree は頂点から森の節点への対応とブロックの頂点列を返す。調べた両ファイルには任意の削除後の連結判定や成分サイズの直接の問い合わせは見当たらない。
+
+- [kemuniku/cplib f835598](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/graph/lowlink.nim)（[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）は親、行きがけ・帰りがけ順、橋の両端を保存する。旧 `library/graph/lowlink.py` は隣接リストを取り関節点と橋の両端を返す。並行する辺を一本ずつ除くには端点だけでは指定できない。
+- [CutConnectivity](articles/graph_connectivity/CutConnectivity.md) は既存の `LowLink` の親辺と訪問順を再利用する。通常の橋列挙に新たな配列を負担させず、問い合わせる場合だけ切り離される部分木の区間を平坦な配列にまとめる。辺は O(1)、頂点は次数 d に対して O(log(d+2))。もともと非連結な場合も扱う。橋の列や距離を求める `BridgeForest` は変更しない。[既存の分解・BFS との比較](CUT_CONNECTIVITY_BENCHMARK.md)。
+- 次は数列の固定幅の窓について、最小値だけでなく最大値や極値の位置を求める操作と、同値が並ぶときにどの位置を返すかを比較する。既存の `SlidingWindowMinimum` への統合可否は未検証。
+
 ### 凸多角形の極点と接線
 
 2026-12-20（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [79c2ed5 の整数多角形](https://github.com/qandori/cp-library/blob/79c2ed55a637c5e6b157b86b09ee423c578bbe6e/integer_geometry/polygon.hpp)・[多角形](https://github.com/qandori/cp-library/blob/79c2ed55a637c5e6b157b86b09ee423c578bbe6e/geometry/polygon.hpp)・[動的凸包](https://github.com/qandori/cp-library/blob/79c2ed55a637c5e6b157b86b09ee423c578bbe6e/geometry/dynamic_convex_hull.hpp)・[整数版](https://github.com/qandori/cp-library/blob/79c2ed55a637c5e6b157b86b09ee423c578bbe6e/integer_geometry/dynamic_convex_hull.hpp)・[仕様](https://github.com/qandori/cp-library/blob/79c2ed55a637c5e6b157b86b09ee423c578bbe6e/docs/dynamic_convex_hull.md)・[CC0-1.0](https://github.com/qandori/cp-library/blob/79c2ed55a637c5e6b157b86b09ee423c578bbe6e/LICENSE) を確認。調べた静的多角形には接点対の検索は見当たらない。動的凸包の `support` は上下の凸鎖を分け、内積を最大にする頂点を O(log H) で返す。空なら値なし、同点なら任意。H は凸包の頂点数。
 
 - [kemuniku/cplib f835598 の凸多角形](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/geometry/convex_polygon.nim)（[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）では連続する重複と辺の途中の点を除いて内外判定する。こちらは従来の `points`、`n` を保ち、検索用の頂点だけを絞る。既定では従来どおり 3 点以上の全共線入力を拒否する。
 - 旧 `library/geometry/convex_hull.py` は凸包の構築用。固定した多角形の検索には更新用の木を持たず、既存の [ConvexPolygon](articles/geometry/ConvexPolygon.md) に統合した。`support` は同点なら辞書順最小。内積値は返した座標から求められるので別名や値専用メソッドは追加しない。`tangents` は外部の点から見える辺の列を探し、両端の座標を返す。[PyPy 比較と境界条件](CONVEX_POLYGON_BENCHMARK.md)。
-- 次の候補は別分野のグラフ。無向グラフの橋・関節点の削除後に 2 頂点が連結かを問う操作について、既存の分解・木の API と参照先の対応を調べる。採否は未定。
 
 ### 接尾辞配列で出現位置の範囲を求める
 
