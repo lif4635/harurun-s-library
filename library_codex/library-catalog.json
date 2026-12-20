@@ -1,16 +1,16 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-20T09:36:15+00:00",
+  "generatedAt": "2026-12-20T10:10:26+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "43f64e1a38db7a81d1a55c91f27badb416377c399ef5671c2c31ee4c63057100",
-  "inputStamp": "a2b5b786577784582ee7129989e327bd04c46060ed91b546373726aa760d6b8d",
+  "sourceFingerprint": "afe3913024d32bfedb06d5c2fe7ca67acd0240a655b6a862da235e0a4564b915",
+  "inputStamp": "512a978a2a7bd67fa924642e3347f0d7b161a44ba66dce92e8045185e0aa68cb",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 428,
-    "articles": 179,
-    "functions": 561,
+    "articles": 180,
+    "functions": 562,
     "classes": 254,
     "methods": 1664,
     "tests": 1475
@@ -152,7 +152,7 @@
       "domain": "data_structure",
       "domainLabel": "Data Structures",
       "modules": 14,
-      "functions": 3,
+      "functions": 4,
       "classes": 12,
       "methods": 108
     },
@@ -28597,7 +28597,7 @@
       ],
       "article": {
         "title": "先頭を削りながら列全体を集約する",
-        "markdown": "## 主な機能\n\n末尾へ値を追加し、先頭から値を取り除く列の全体を集約する。たとえば、長さKの窓を右へ動かしながらmin・gcd・行列積・関数合成を求めたいときに使う。削除する値の逆演算は不要。\n\n`SWAGQueue(op, identity)`で空のキューを作り、`append`で末尾に追加、`popleft`で先頭から削除する。`fold()`は現在の全体を先頭から末尾の順でまとめた値を返す。途中の要素の書き換えや、任意の区間の取得は扱わない。\n\n`op`1回の時間をTとすると、追加・削除は償却O(1+T)、全体の取得はO(1+T)。ただし削除1回だけを見ると最悪O(N(1+T))かかる。構築はO(1)、保持中の領域は要素と集約値がO(1)サイズならO(N)。Nは現在の要素数。\n\n## 使い方\n\n長さ3の各連続部分列の最小値を求める例。\n\n```python\nfrom library_codex.sequence_structure.SWAGQueue import SWAGQueue\n\nqueue = SWAGQueue(min, float(\"inf\"))\nminimums = []\nfor value in [3, 1, 4, 2, 5]:\n    queue.append(value)\n    if len(queue) > 3:\n        queue.popleft()\n    if len(queue) == 3:\n        minimums.append(queue.fold())\nremaining = queue.tolist()\n```\n\n- `minimums`は`[1, 1, 2]`。窓`[3, 1, 4]`、`[1, 4, 2]`、`[4, 2, 5]`の最小値。\n- `remaining`は`[4, 2, 5]`。残っている要素の順序で、集約値の履歴ではない。\n- `append`は値を返さない。`popleft`は削除した1要素を返す。\n- 空の`fold`は渡した`identity`、空の`popleft`は`IndexError`。\n\nminだけなら`SlidingWindowMinimum`の専用実装も使える。SWAGQueueは、結合則を満たす別の演算にも同じ操作を使える。\n\n## 関数合成の順序\n\n一次関数を係数の組`(a, b)`で表し、先頭の関数から順に適用する。`op(left, right)`は左の関数を適用した後で右の関数を適用するように定義する。\n\n$$\nf(x)=a_f x+b_f,\\quad g(x)=a_g x+b_g,\n\\qquad (g\\circ f)(x)=a_g a_f x+a_g b_f+b_g\n$$\n\n```python\ndef compose(left, right):\n    a, b = left\n    c, d = right\n    return c * a, c * b + d\n\nfunctions = SWAGQueue(compose, (1, 0))\nfunctions.append((2, 1))\nfunctions.append((3, 4))\ncombined = functions.fold()\nat_five = combined[0] * 5 + combined[1]\nremoved = functions.popleft()\nfunctions.append((5, 6))\nnext_combined = functions.fold()\n```\n\n- `combined`は`(6, 7)`、`at_five`は37。`2x+1`の後に`3x+4`を適用する。\n- `removed`は`(2, 1)`。削除した関数の係数。\n- `next_combined`は`(15, 26)`。残った`3x+4`の後に、新しく加えた`5x+6`を適用する。\n\n## 計算量の意味\n\n末尾側と先頭側の2本のstackに集約値を保持する。先頭側が空のときだけ末尾側の要素を移す。各要素の移動は高々1回なので、追加・削除を通した合計は操作数に比例する回数の`op`で済む。`fold`の`op`は高々1回で、全要素を走査しない。\n\nこれは`op`が何をしても定数時間という意味ではない。大きな行列の積、長くなる文字列の連結、巨大整数の計算では、その時間と集約値の大きさが別にかかる。\n\n## 注意点\n\n- `op`は結合則を満たす必要がある。交換則は不要で、列の順序は保たれる。括弧の付き方は内部で変わるので、減算などには使わない。\n- `identity`は左右どちらから結合しても値を変えない単位元。集約に利用する値の型に合わせて渡す。\n- `op`は引数を書き換えないこと。追加した要素や、`fold`が返した可変objectを後から書き換えない。内部の集約値と共有される場合がある。\n- `tolist`のlist自体は新しいが、要素は深いコピーではない。`str`・`repr`も現在の列を表示し、状態は変えない。\n- 浮動小数点数の演算は、括弧の付き方による丸め誤差がある。",
+        "markdown": "## 主な機能\n\n末尾へ値を追加し、先頭から値を取り除く列の全体を集約する。たとえば、長さKの窓を右へ動かしながらmin・gcd・行列積・関数合成を求めたいときに使う。削除する値の逆演算は不要。\n\n`SWAGQueue(op, identity)`で空のキューを作り、`append`で末尾に追加、`popleft`で先頭から削除する。`fold()`は現在の全体を先頭から末尾の順でまとめた値を返す。途中の要素の書き換えや、任意の区間の取得は扱わない。\n\n`op`1回の時間をTとすると、追加・削除は償却O(1+T)、全体の取得はO(1+T)。ただし削除1回だけを見ると最悪O(N(1+T))かかる。構築はO(1)、保持中の領域は要素と集約値がO(1)サイズならO(N)。Nは現在の要素数。\n\n## 使い方\n\n長さ3の各連続部分列の最小値を求める例。\n\n```python\nfrom library_codex.sequence_structure.SWAGQueue import SWAGQueue\n\nqueue = SWAGQueue(min, float(\"inf\"))\nminimums = []\nfor value in [3, 1, 4, 2, 5]:\n    queue.append(value)\n    if len(queue) > 3:\n        queue.popleft()\n    if len(queue) == 3:\n        minimums.append(queue.fold())\nremaining = queue.tolist()\n```\n\n- `minimums`は`[1, 1, 2]`。窓`[3, 1, 4]`、`[1, 4, 2]`、`[4, 2, 5]`の最小値。\n- `remaining`は`[4, 2, 5]`。残っている要素の順序で、集約値の履歴ではない。\n- `append`は値を返さない。`popleft`は削除した1要素を返す。\n- 空の`fold`は渡した`identity`、空の`popleft`は`IndexError`。\n\n区間の長さが一定で、最小値・最大値やその位置を求めるなら `SlidingWindowMinimum` が使える。\n\n## 関数合成の順序\n\n一次関数を係数の組`(a, b)`で表し、先頭の関数から順に適用する。`op(left, right)`は左の関数を適用した後で右の関数を適用するように定義する。\n\n$$\nf(x)=a_f x+b_f,\\quad g(x)=a_g x+b_g,\n\\qquad (g\\circ f)(x)=a_g a_f x+a_g b_f+b_g\n$$\n\n```python\ndef compose(left, right):\n    a, b = left\n    c, d = right\n    return c * a, c * b + d\n\nfunctions = SWAGQueue(compose, (1, 0))\nfunctions.append((2, 1))\nfunctions.append((3, 4))\ncombined = functions.fold()\nat_five = combined[0] * 5 + combined[1]\nremoved = functions.popleft()\nfunctions.append((5, 6))\nnext_combined = functions.fold()\n```\n\n- `combined`は`(6, 7)`、`at_five`は37。`2x+1`の後に`3x+4`を適用する。\n- `removed`は`(2, 1)`。削除した関数の係数。\n- `next_combined`は`(15, 26)`。残った`3x+4`の後に、新しく加えた`5x+6`を適用する。\n\n## 計算量の意味\n\n末尾側と先頭側の2本のstackに集約値を保持する。先頭側が空のときだけ末尾側の要素を移す。各要素の移動は高々1回なので、追加・削除を通した合計は操作数に比例する回数の`op`で済む。`fold`の`op`は高々1回で、全要素を走査しない。\n\nこれは`op`が何をしても定数時間という意味ではない。大きな行列の積、長くなる文字列の連結、巨大整数の計算では、その時間と集約値の大きさが別にかかる。\n\n## 注意点\n\n- `op`は結合則を満たす必要がある。交換則は不要で、列の順序は保たれる。括弧の付き方は内部で変わるので、減算などには使わない。\n- `identity`は左右どちらから結合しても値を変えない単位元。集約に利用する値の型に合わせて渡す。\n- `op`は引数を書き換えないこと。追加した要素や、`fold`が返した可変objectを後から書き換えない。内部の集約値と共有される場合がある。\n- `tolist`のlist自体は新しいが、要素は深いコピーではない。`str`・`repr`も現在の列を表示し、状態は変えない。\n- 浮動小数点数の演算は、括弧の付き方による丸め誤差がある。",
         "sourcePath": "library_codex/docs/articles/sequence_structure/SWAGQueue.md"
       },
       "searchTerms": [
@@ -28609,7 +28609,7 @@
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/sequence_structure/SWAGQueue.py",
-      "inputFingerprint": "b6ed94de5a5a5f98c59abc197accc77ebae264366507f886262691f824da841b",
+      "inputFingerprint": "c5ef6e1564074632516f771c1d633c055cc9ebcaa8ec95c56883884ef71ca449",
       "importCode": "from library_codex.sequence_structure.SWAGQueue import SWAGQueue",
       "sourceCode": "\"\"\"queue全体のmonoid積をpush・popと同じ償却計算量で保つSWAG。\"\"\"\n\nclass SWAGQueue:\n    __slots__ = (\"op\", \"identity\", \"front\", \"back\")\n\n    def __init__(self, op, identity):\n        self.op = op\n        self.identity = identity\n        self.front = []\n        self.back = []\n\n    def append(self, value):\n        aggregate = value if not self.back else self.op(self.back[-1][1], value)\n        self.back.append((value, aggregate))\n\n    push = append\n\n    def popleft(self):\n        if not self.front:\n            while self.back:\n                value = self.back.pop()[0]\n                aggregate = value if not self.front else self.op(value, self.front[-1][1])\n                self.front.append((value, aggregate))\n        if not self.front:\n            raise IndexError(\"pop from empty SWAGQueue\")\n        return self.front.pop()[0]\n\n    pop = popleft\n\n    def fold(self):\n        if not self.front:\n            return self.back[-1][1] if self.back else self.identity\n        if not self.back:\n            return self.front[-1][1]\n        return self.op(self.front[-1][1], self.back[-1][1])\n\n    prod = fold\n    query = fold\n\n    def __len__(self):\n        return len(self.front) + len(self.back)\n\n    def tolist(self):\n        \"\"\"queueの先頭から順に要素を並べたlistを返す。O(N)。\"\"\"\n        return [item[0] for item in reversed(self.front)] + [\n            item[0] for item in self.back\n        ]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"SWAGQueue(%r)\" % self.tolist()\n",
       "standaloneCode": "\"\"\"queue全体のmonoid積をpush・popと同じ償却計算量で保つSWAG。\"\"\"\n\nclass SWAGQueue:\n    __slots__ = (\"op\", \"identity\", \"front\", \"back\")\n\n    def __init__(self, op, identity):\n        self.op = op\n        self.identity = identity\n        self.front = []\n        self.back = []\n\n    def append(self, value):\n        aggregate = value if not self.back else self.op(self.back[-1][1], value)\n        self.back.append((value, aggregate))\n\n    push = append\n\n    def popleft(self):\n        if not self.front:\n            while self.back:\n                value = self.back.pop()[0]\n                aggregate = value if not self.front else self.op(value, self.front[-1][1])\n                self.front.append((value, aggregate))\n        if not self.front:\n            raise IndexError(\"pop from empty SWAGQueue\")\n        return self.front.pop()[0]\n\n    pop = popleft\n\n    def fold(self):\n        if not self.front:\n            return self.back[-1][1] if self.back else self.identity\n        if not self.back:\n            return self.front[-1][1]\n        return self.op(self.front[-1][1], self.back[-1][1])\n\n    prod = fold\n    query = fold\n\n    def __len__(self):\n        return len(self.front) + len(self.back)\n\n    def tolist(self):\n        \"\"\"queueの先頭から順に要素を並べたlistを返す。O(N)。\"\"\"\n        return [item[0] for item in reversed(self.front)] + [\n            item[0] for item in self.back\n        ]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"SWAGQueue(%r)\" % self.tolist()\n",
@@ -29015,28 +29015,38 @@
       "domainLabel": "Data Structures",
       "name": "SlidingWindowMinimum",
       "modulePath": "library_codex.sequence_structure.SlidingWindowMinimum",
-      "summary": "固定幅の各連続部分列の最小値を線形時間で列挙する。",
+      "summary": "固定幅の各区間の最小値・最大値とその位置。",
       "capabilities": [
-        "sliding_window_minimum: sliding window minimumを求める。"
+        "同じ長さの区間を左から順に調べ、最小値または最大値を列挙する。",
+        "同じ値が複数あるときは、左端と右端のどちらの位置を返すか選べる。"
       ],
-      "article": null,
+      "article": {
+        "title": "固定幅の各区間の最小値・最大値とその位置",
+        "markdown": "## 主な機能\n\n長さ $$N$$ の列から連続する $$K$$ 要素を取り出し、開始位置を一つずつ右へずらす。各区間の答えを合わせて $$O(N)$$ 回の比較で求める。\n\n- `sliding_window_minimum(a, K)`：各区間の最小値。\n- `sliding_window_maximum(a, K)`：各区間の最大値。\n\n## 使い方\n\n```python\nfrom library_codex.sequence_structure.SlidingWindowMinimum import sliding_window_minimum, sliding_window_maximum\n\na = [4, 1, 1, 3, 5]\nassert sliding_window_minimum(a, 3) == [1, 1, 1]\nassert sliding_window_maximum(a, 3) == [4, 3, 5]\nassert sliding_window_minimum(a, 3, index=True) == [2, 2, 2]\nassert sliding_window_minimum(a, 3, index=True, rightmost=False) == [1, 1, 2]\n```\n\n最初の区間 `[4, 1, 1]` では `a[1]` と `a[2]` が最小。標準では右の `2`、`rightmost=False` なら左の `1` を返す。最後の区間 `[1, 3, 5]` では最小値が `a[2]` だけなので、どちらでも `2` になる。\n\n## 注意点\n\n- `result[i]` は半開区間 $$[i,i+K)$$ の答え。`index=True` の添字は元の列を基準にする。\n- $$K \\leq 0$$ または $$K > N$$ なら `[]` を返す。\n- 出力を除く作業領域はリスト・タプルで $$O(K)$$。それ以外の入力はリストに変換するため、別に $$O(N)$$ の領域を使う。",
+        "sourcePath": "library_codex/docs/articles/sequence_structure/SlidingWindowMinimum.md"
+      },
       "searchTerms": [
         "SlidingWindowMinimum",
         "Sliding Window Minimum",
         "library_codex.sequence_structure.SlidingWindowMinimum",
         "library codex sequence structure Sliding Window Minimum",
         "sequence_structure/SlidingWindowMinimum.py",
-        "列・queue・heap"
+        "列・queue・heap",
+        "スライド最小値",
+        "スライド最大値",
+        "単調キュー",
+        "argmin",
+        "argmax"
       ],
-      "complexity": "実装依存",
+      "complexity": "O(N)",
       "sourcePath": "library_codex/sequence_structure/SlidingWindowMinimum.py",
-      "inputFingerprint": "72a248d34c81e4ea30c0119821a285b0ef9bf4f1009f4ed64a11d8e9ecc4b70e",
-      "importCode": "from library_codex.sequence_structure.SlidingWindowMinimum import sliding_window_minimum",
-      "sourceCode": "\"\"\"固定幅の各連続部分列の最小値を線形時間で列挙する。\"\"\"\n\ndef sliding_window_minimum(values, width):\n    values = list(values)\n    if width <= 0 or width > len(values):\n        return []\n    queue = []\n    head = 0\n    result = []\n    for index, value in enumerate(values):\n        while len(queue) > head and values[queue[-1]] >= value:\n            queue.pop()\n        queue.append(index)\n        if queue[head] <= index - width:\n            head += 1\n        if index + 1 >= width:\n            result.append(values[queue[head]])\n        if head > 1024 and head * 2 > len(queue):\n            queue = queue[head:]\n            head = 0\n    return result\n",
-      "standaloneCode": "\"\"\"固定幅の各連続部分列の最小値を線形時間で列挙する。\"\"\"\n\ndef sliding_window_minimum(values, width):\n    values = list(values)\n    if width <= 0 or width > len(values):\n        return []\n    queue = []\n    head = 0\n    result = []\n    for index, value in enumerate(values):\n        while len(queue) > head and values[queue[-1]] >= value:\n            queue.pop()\n        queue.append(index)\n        if queue[head] <= index - width:\n            head += 1\n        if index + 1 >= width:\n            result.append(values[queue[head]])\n        if head > 1024 and head * 2 > len(queue):\n            queue = queue[head:]\n            head = 0\n    return result\n",
+      "inputFingerprint": "7c962fd1b11c1c5151116e55259691117770388b59275c825c93437cfdd7f258",
+      "importCode": "from library_codex.sequence_structure.SlidingWindowMinimum import sliding_window_minimum, sliding_window_maximum",
+      "sourceCode": "\"\"\"一定の幅で区間をずらしながら、最小値・最大値またはその位置を求める。\"\"\"\n\nfrom operator import ge, gt, le, lt\n\n\ndef _sliding_window(values, width, drop, index):\n    if not isinstance(values, (list, tuple)):\n        values = list(values)\n    n = len(values)\n    if width <= 0 or width > n:\n        return []\n    if width == 1:\n        return list(range(n)) if index else list(values)\n    if width == n:\n        best = 0\n        for i in range(1, n):\n            if drop(values[best], values[i]):\n                best = i\n        return [best if index else values[best]]\n    queue = [0] * width\n    head = tail = 0\n    result = [0] * (n - width + 1)\n    for i, value in enumerate(values):\n        while head != tail and drop(values[queue[tail - 1]], value):\n            tail = tail - 1 if tail else width - 1\n        queue[tail] = i\n        tail += 1\n        if tail == width:\n            tail = 0\n        left = i - width + 1\n        if left >= 0:\n            best = queue[head]\n            result[left] = best if index else values[best]\n            if best == left:\n                head += 1\n                if head == width:\n                    head = 0\n    return result\n\n\ndef sliding_window_minimum(values, width, *, index=False, rightmost=True):\n    \"\"\"長さ width の各区間の最小値を左から順に返す。index=True なら最小値の位置を返す。\"\"\"\n    return _sliding_window(values, width, ge if rightmost else gt, index)\n\n\ndef sliding_window_maximum(values, width, *, index=False, rightmost=True):\n    \"\"\"長さ width の各区間の最大値を左から順に返す。index=True なら最大値の位置を返す。\"\"\"\n    return _sliding_window(values, width, le if rightmost else lt, index)\n",
+      "standaloneCode": "\"\"\"一定の幅で区間をずらしながら、最小値・最大値またはその位置を求める。\"\"\"\n\nfrom operator import ge, gt, le, lt\n\n\ndef _sliding_window(values, width, drop, index):\n    if not isinstance(values, (list, tuple)):\n        values = list(values)\n    n = len(values)\n    if width <= 0 or width > n:\n        return []\n    if width == 1:\n        return list(range(n)) if index else list(values)\n    if width == n:\n        best = 0\n        for i in range(1, n):\n            if drop(values[best], values[i]):\n                best = i\n        return [best if index else values[best]]\n    queue = [0] * width\n    head = tail = 0\n    result = [0] * (n - width + 1)\n    for i, value in enumerate(values):\n        while head != tail and drop(values[queue[tail - 1]], value):\n            tail = tail - 1 if tail else width - 1\n        queue[tail] = i\n        tail += 1\n        if tail == width:\n            tail = 0\n        left = i - width + 1\n        if left >= 0:\n            best = queue[head]\n            result[left] = best if index else values[best]\n            if best == left:\n                head += 1\n                if head == width:\n                    head = 0\n    return result\n\n\ndef sliding_window_minimum(values, width, *, index=False, rightmost=True):\n    \"\"\"長さ width の各区間の最小値を左から順に返す。index=True なら最小値の位置を返す。\"\"\"\n    return _sliding_window(values, width, ge if rightmost else gt, index)\n\n\ndef sliding_window_maximum(values, width, *, index=False, rightmost=True):\n    \"\"\"長さ width の各区間の最大値を左から順に返す。index=True なら最大値の位置を返す。\"\"\"\n    return _sliding_window(values, width, le if rightmost else lt, index)\n",
       "bundledDependencies": [],
       "counts": {
-        "functions": 1,
+        "functions": 2,
         "classes": 0,
         "methods": 0
       },
@@ -29044,30 +29054,74 @@
         {
           "name": "sliding_window_minimum",
           "kind": "function",
-          "signature": "sliding_window_minimum(values, width)",
-          "summary": "sliding window minimumを求める。",
-          "description": "sliding window minimumを求める。",
+          "signature": "sliding_window_minimum(values, width, *, index=False, rightmost=True)",
+          "summary": "長さ width の各区間の最小値またはその位置を左から順に返す。",
+          "description": "長さ width の各区間の最小値またはその位置を左から順に返す。",
           "searchTerms": [
             "sliding_window_minimum",
             "sliding window minimum",
-            "sliding_window_minimum(values, width)"
+            "sliding_window_minimum(values, width, *, index=False, rightmost=True)"
           ],
-          "arguments": "values: 初期値のiterable。整数ならsizeを表す場合がある · width: 幅・列数",
+          "arguments": "values: 大小を比較できる N 個の要素の列。 · width: 各区間に含める要素数。1 以上 N 以下でなければ空リストを返す。 · index: True なら値の代わりに元の列での添字を返す。 · rightmost: 最小値が複数あるとき、True なら右端、False なら左端を選ぶ。",
           "argumentDetails": [
             {
               "name": "values",
-              "description": "初期値の反復可能オブジェクト。整数ならsizeを表す場合がある"
+              "description": "大小を比較できる N 個の要素の列。"
             },
             {
               "name": "width",
-              "description": "幅・列数"
+              "description": "各区間に含める要素数。1 以上 N 以下でなければ空リストを返す。"
+            },
+            {
+              "name": "index",
+              "description": "True なら値の代わりに元の列での添字を返す。"
+            },
+            {
+              "name": "rightmost",
+              "description": "最小値が複数あるとき、True なら右端、False なら左端を選ぶ。"
             }
           ],
-          "returns": "list[object] — 用途欄に示した結果を1要素ずつ並べた列",
-          "returnFormat": "list[object]",
-          "returnDescription": "用途欄に示した結果を1要素ずつ並べた列",
-          "complexity": "O(N)",
-          "sourceLine": 3
+          "returns": "list[T]（index=True なら list[int]） — 長さ N - width + 1 のリスト。result[i] は半開区間 [i, i + width) の最小値。index=True なら、その値を取る元の列の添字 j。",
+          "returnFormat": "list[T]（index=True なら list[int]）",
+          "returnDescription": "長さ N - width + 1 のリスト。result[i] は半開区間 [i, i + width) の最小値。index=True なら、その値を取る元の列の添字 j。",
+          "complexity": "O(N) 回の比較と O(N) 時間の配列操作",
+          "sourceLine": 41
+        },
+        {
+          "name": "sliding_window_maximum",
+          "kind": "function",
+          "signature": "sliding_window_maximum(values, width, *, index=False, rightmost=True)",
+          "summary": "長さ width の各区間の最大値またはその位置を左から順に返す。",
+          "description": "長さ width の各区間の最大値またはその位置を左から順に返す。",
+          "searchTerms": [
+            "sliding_window_maximum",
+            "sliding window maximum",
+            "sliding_window_maximum(values, width, *, index=False, rightmost=True)"
+          ],
+          "arguments": "values: 大小を比較できる N 個の要素の列。 · width: 各区間に含める要素数。1 以上 N 以下でなければ空リストを返す。 · index: True なら値の代わりに元の列での添字を返す。 · rightmost: 最大値が複数あるとき、True なら右端、False なら左端を選ぶ。",
+          "argumentDetails": [
+            {
+              "name": "values",
+              "description": "大小を比較できる N 個の要素の列。"
+            },
+            {
+              "name": "width",
+              "description": "各区間に含める要素数。1 以上 N 以下でなければ空リストを返す。"
+            },
+            {
+              "name": "index",
+              "description": "True なら値の代わりに元の列での添字を返す。"
+            },
+            {
+              "name": "rightmost",
+              "description": "最大値が複数あるとき、True なら右端、False なら左端を選ぶ。"
+            }
+          ],
+          "returns": "list[T]（index=True なら list[int]） — 長さ N - width + 1 のリスト。result[i] は半開区間 [i, i + width) の最大値。index=True なら、その値を取る元の列の添字 j。",
+          "returnFormat": "list[T]（index=True なら list[int]）",
+          "returnDescription": "長さ N - width + 1 のリスト。result[i] は半開区間 [i, i + width) の最大値。index=True なら、その値を取る元の列の添字 j。",
+          "complexity": "O(N) 回の比較と O(N) 時間の配列操作",
+          "sourceLine": 46
         }
       ],
       "classes": []

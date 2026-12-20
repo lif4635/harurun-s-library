@@ -1,0 +1,128 @@
+{
+  "baseline": "36a2946451ea15dee4ab38f627a5d693afcdcf6f",
+  "revision": "working",
+  "command": [
+    "/home/harurun/.pyenv/versions/pypy3.10-7.3.16/bin/pypy3",
+    "library_codex/benchmarks/compare_sliding_window.py",
+    "--repeat",
+    "5",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/sliding-window.json"
+  ],
+  "seed": 122025,
+  "python": "3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "scriptSha256": "951e79b3b4f664a0c4443c5a0c81c82743dc583dadb596696df8041694342789",
+  "sources": {
+    "before": {
+      "SlidingWindowMinimum": "\"\"\"固定幅の各連続部分列の最小値を線形時間で列挙する。\"\"\"\n\ndef sliding_window_minimum(values, width):\n    values = list(values)\n    if width <= 0 or width > len(values):\n        return []\n    queue = []\n    head = 0\n    result = []\n    for index, value in enumerate(values):\n        while len(queue) > head and values[queue[-1]] >= value:\n            queue.pop()\n        queue.append(index)\n        if queue[head] <= index - width:\n            head += 1\n        if index + 1 >= width:\n            result.append(values[queue[head]])\n        if head > 1024 and head * 2 > len(queue):\n            queue = queue[head:]\n            head = 0\n    return result\n"
+    },
+    "after": {
+      "SlidingWindowMinimum": "\"\"\"一定の幅で区間をずらしながら、最小値・最大値またはその位置を求める。\"\"\"\n\nfrom operator import ge, gt, le, lt\n\n\ndef _sliding_window(values, width, drop, index):\n    if not isinstance(values, (list, tuple)):\n        values = list(values)\n    n = len(values)\n    if width <= 0 or width > n:\n        return []\n    if width == 1:\n        return list(range(n)) if index else list(values)\n    queue = [0] * width\n    head = tail = 0\n    result = [0] * (n - width + 1)\n    for i, value in enumerate(values):\n        while head != tail and drop(values[queue[tail - 1]], value):\n            tail = tail - 1 if tail else width - 1\n        queue[tail] = i\n        tail += 1\n        if tail == width:\n            tail = 0\n        left = i - width + 1\n        if left >= 0:\n            best = queue[head]\n            result[left] = best if index else values[best]\n            if best == left:\n                head += 1\n                if head == width:\n                    head = 0\n    return result\n\n\ndef sliding_window_minimum(values, width, *, index=False, rightmost=True):\n    \"\"\"長さ width の各区間の最小値を左から順に返す。index=True なら最小値の位置を返す。\"\"\"\n    return _sliding_window(values, width, ge if rightmost else gt, index)\n\n\ndef sliding_window_maximum(values, width, *, index=False, rightmost=True):\n    \"\"\"長さ width の各区間の最大値を左から順に返す。index=True なら最大値の位置を返す。\"\"\"\n    return _sliding_window(values, width, le if rightmost else lt, index)\n"
+    }
+  },
+  "sha256": {
+    "before": {
+      "SlidingWindowMinimum": "b04c940edebd00b27080fb8b9f36297d31dab69497e7cdd8dc2796bcde76ac24"
+    },
+    "after": {
+      "SlidingWindowMinimum": "0b01f3d6a77d768438b0a25ed2a04d7724203d2e50af366c44ea947cb51c0423"
+    }
+  },
+  "cases": {
+    "whole": {
+      "n": 1000000,
+      "width": 1000000,
+      "order": [
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "after",
+        "before",
+        "after",
+        "before"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.03461354598402977,
+            "peakKiB": 121796,
+            "inputSha256": "dca4b0e275dadd10acc3378eecfff49cc4947f8dcba900a6a2bd5fa74424d043",
+            "outputSha256": "82923231a07fe32b7430ccbcef4eb04daa766b975c448473b98c5464e6273f67"
+          },
+          {
+            "seconds": 0.02810668500023894,
+            "peakKiB": 121868,
+            "inputSha256": "dca4b0e275dadd10acc3378eecfff49cc4947f8dcba900a6a2bd5fa74424d043",
+            "outputSha256": "82923231a07fe32b7430ccbcef4eb04daa766b975c448473b98c5464e6273f67"
+          },
+          {
+            "seconds": 0.02949204097967595,
+            "peakKiB": 121888,
+            "inputSha256": "dca4b0e275dadd10acc3378eecfff49cc4947f8dcba900a6a2bd5fa74424d043",
+            "outputSha256": "82923231a07fe32b7430ccbcef4eb04daa766b975c448473b98c5464e6273f67"
+          },
+          {
+            "seconds": 0.02791742599220015,
+            "peakKiB": 121924,
+            "inputSha256": "dca4b0e275dadd10acc3378eecfff49cc4947f8dcba900a6a2bd5fa74424d043",
+            "outputSha256": "82923231a07fe32b7430ccbcef4eb04daa766b975c448473b98c5464e6273f67"
+          },
+          {
+            "seconds": 0.02537779597332701,
+            "peakKiB": 121868,
+            "inputSha256": "dca4b0e275dadd10acc3378eecfff49cc4947f8dcba900a6a2bd5fa74424d043",
+            "outputSha256": "82923231a07fe32b7430ccbcef4eb04daa766b975c448473b98c5464e6273f67"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.029293248982867226,
+            "peakKiB": 121740,
+            "inputSha256": "dca4b0e275dadd10acc3378eecfff49cc4947f8dcba900a6a2bd5fa74424d043",
+            "outputSha256": "82923231a07fe32b7430ccbcef4eb04daa766b975c448473b98c5464e6273f67"
+          },
+          {
+            "seconds": 0.02811289401142858,
+            "peakKiB": 121816,
+            "inputSha256": "dca4b0e275dadd10acc3378eecfff49cc4947f8dcba900a6a2bd5fa74424d043",
+            "outputSha256": "82923231a07fe32b7430ccbcef4eb04daa766b975c448473b98c5464e6273f67"
+          },
+          {
+            "seconds": 0.02729785698466003,
+            "peakKiB": 121856,
+            "inputSha256": "dca4b0e275dadd10acc3378eecfff49cc4947f8dcba900a6a2bd5fa74424d043",
+            "outputSha256": "82923231a07fe32b7430ccbcef4eb04daa766b975c448473b98c5464e6273f67"
+          },
+          {
+            "seconds": 0.028535332006867975,
+            "peakKiB": 121828,
+            "inputSha256": "dca4b0e275dadd10acc3378eecfff49cc4947f8dcba900a6a2bd5fa74424d043",
+            "outputSha256": "82923231a07fe32b7430ccbcef4eb04daa766b975c448473b98c5464e6273f67"
+          },
+          {
+            "seconds": 0.02957248198799789,
+            "peakKiB": 121824,
+            "inputSha256": "dca4b0e275dadd10acc3378eecfff49cc4947f8dcba900a6a2bd5fa74424d043",
+            "outputSha256": "82923231a07fe32b7430ccbcef4eb04daa766b975c448473b98c5464e6273f67"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          28.107,
+          121868
+        ],
+        "after": [
+          28.535,
+          121824
+        ]
+      }
+    }
+  },
+  "selection": "whole case only; ring buffer with no full-width shortcut"
+}

@@ -31,7 +31,7 @@ remaining = queue.tolist()
 - `append`は値を返さない。`popleft`は削除した1要素を返す。
 - 空の`fold`は渡した`identity`、空の`popleft`は`IndexError`。
 
-minだけなら`SlidingWindowMinimum`の専用実装も使える。SWAGQueueは、結合則を満たす別の演算にも同じ操作を使える。
+区間の長さが一定で、最小値・最大値やその位置を求めるなら `SlidingWindowMinimum` が使える。
 
 ## 関数合成の順序
 

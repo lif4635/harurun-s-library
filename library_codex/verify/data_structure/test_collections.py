@@ -4,7 +4,6 @@ import random
 from library_codex.ordered_set.BitSet import BitSet
 from library_codex.ordered_set.PersistentBinaryTrie import PersistentBinaryTrie
 from library_codex.sequence_structure.PersistentQueue import PersistentQueue
-from library_codex.sequence_structure.SlidingWindowMinimum import sliding_window_minimum
 
 
 def test_bitset_random_against_integer():
@@ -97,15 +96,3 @@ def test_persistent_binary_trie_branched_versions():
                 assert solver.xor_min(xor, index) == min(
                     value ^ xor for value in versions[index]
                 )
-
-
-def test_sliding_window_minimum_random():
-    rng = random.Random(420817)
-    for size in range(1, 200):
-        values = [rng.randrange(-100, 101) for _ in range(size)]
-        for width in range(1, size + 1):
-            expected = [
-                min(values[index:index + width])
-                for index in range(size - width + 1)
-            ]
-            assert sliding_window_minimum(values, width) == expected

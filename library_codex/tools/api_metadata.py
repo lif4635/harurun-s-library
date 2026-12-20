@@ -4436,7 +4436,8 @@ COMPLEXITY_BY_MODULE.update({
         "top": "O(1)", "pop": "償却 O(log N)",
     },
     "sequence_structure/SlidingWindowMinimum.py": {
-        "sliding_window_minimum": "O(N)",
+        "sliding_window_minimum": "O(N) 回の比較と O(N) 時間の配列操作",
+        "sliding_window_maximum": "O(N) 回の比較と O(N) 時間の配列操作",
     },
     "spatial_structure/CompressedFenwick2D.py": {
         "add": "O(log^2 N)", "prefix_sum": "O(log^2 N)",
@@ -10128,6 +10129,26 @@ for _method, _description, _format, _returns, _arg, _cost in (
         "argumentDescriptions": {"value": _arg} if _arg else {},
     }
     COMPLEXITY_BY_MODULE[_fast_set][_method] = _cost
+
+_window_module = "sequence_structure/SlidingWindowMinimum.py"
+MODULE_OVERVIEWS[_window_module] = ("固定幅の各区間の最小値・最大値とその位置", "O(N)")
+MODULE_CAPABILITIES[_window_module] = (
+    "同じ長さの区間を左から順に調べ、最小値または最大値を列挙する。",
+    "同じ値が複数あるときは、左端と右端のどちらの位置を返すか選べる。",
+)
+SEARCH_TERMS_BY_MODULE[_window_module] = ("スライド最小値", "スライド最大値", "単調キュー", "argmin", "argmax")
+for _name, _extreme in (("sliding_window_minimum", "最小値"), ("sliding_window_maximum", "最大値")):
+    API_DETAILS_BY_SYMBOL[_window_module, None, _name] = {
+        "description": f"長さ width の各区間の{_extreme}またはその位置を左から順に返す。",
+        "argumentDescriptions": {
+            "values": "大小を比較できる N 個の要素の列。",
+            "width": "各区間に含める要素数。1 以上 N 以下でなければ空リストを返す。",
+            "index": "True なら値の代わりに元の列での添字を返す。",
+            "rightmost": f"{_extreme}が複数あるとき、True なら右端、False なら左端を選ぶ。",
+        },
+        "returnFormat": "list[T]（index=True なら list[int]）",
+        "returnDescription": f"長さ N - width + 1 のリスト。result[i] は半開区間 [i, i + width) の{_extreme}。index=True なら、その値を取る元の列の添字 j。",
+    }
 
 _cut_module = "graph_connectivity/CutConnectivity.py"
 _cut_vertex_time = "O(log(d+2))。d は x の次数"

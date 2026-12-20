@@ -9,6 +9,14 @@
 
 ## 分野別の比較
 
+### 固定幅の区間の最小値・最大値とその位置
+
+2026-12-20、[qandori の索引](https://qandori.github.io/cp-library/) と 94ed5b2 の [SlidingWindowAggregation](https://github.com/qandori/cp-library/blob/94ed5b26cdc1a86287622ac4cf25859844b26401/data_structure/sliding_window_aggregation.hpp)・[CC0-1.0](https://github.com/qandori/cp-library/blob/94ed5b26cdc1a86287622ac4cf25859844b26401/LICENSE) を確認。値と集約値を配列で管理し、末尾への追加と先頭の削除は償却定数回の演算、空の積は単位元。旧 `library/data_structure/SWAG.py` と同様に区間を自分で動かす。調べた範囲では、全区間の極値の添字を一度に返す関数は見当たらない。
+
+- [Nyaan の b3981ad](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/data-structure/sliding-window-minimum.hpp)（[CC0-1.0](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/LICENSE)）は deque に候補の添字を保持する。同値なら後の値を残し、幅に達する前の答えと先頭の 0 も含める。こちらは従来どおり指定幅の区間だけを返す。
+- [suisen の c49e847](https://github.com/suisen-cp/cp-library-cpp/blob/c49e847ae29ed11510ad9cd7713f5ec77ddf20b1/library/datastructure/sliding_window_minimum.hpp)（[CC0](https://github.com/suisen-cp/cp-library-cpp/blob/c49e847ae29ed11510ad9cd7713f5ec77ddf20b1/README.md#license)）は左右の端を動かし、比較方法によって同値のどちらを選ぶか指定できる。位置を取得する操作を参考にした。既存の [SlidingWindowMinimum](articles/sequence_structure/SlidingWindowMinimum.md) では右端を残す比較を標準とし、左端も選べるようにした。固定幅なので候補は長さ K の配列一つで管理する。[PyPy 比較](SLIDING_WINDOW_BENCHMARK.md)。
+- 次は組合せの `IntegerPartitions` で、全分割をリストに保存せず順次受け取れる列挙と、項数を指定した列挙を検討する。既存 API への統合と時間・メモリは未検証。
+
 ### 一般グラフの最大重みマッチング
 
 2026-12-20、[qandori の索引](https://qandori.github.io/cp-library/) と a8a2d35 の [一般グラフの仕様](https://github.com/qandori/cp-library/blob/a8a2d3542b80f0035d192f03fcc4f2fdaa45b43c/docs/general_weighted_matching.md)・[密なグラフ向けの Blossom](https://github.com/qandori/cp-library/blob/a8a2d3542b80f0035d192f03fcc4f2fdaa45b43c/components/weighted_blossom.hpp)・[CC0-1.0](https://github.com/qandori/cp-library/blob/a8a2d3542b80f0035d192f03fcc4f2fdaa45b43c/LICENSE) を確認。自己ループと非正重みを無視し、多重辺の最大値を使う点は共通。参照先の `build()` は重み合計を返す。こちらは従来どおり `run()` が相手の配列を返し、成分ごとの別解法への切り替えや計算後の辺追加は扱わない。
@@ -21,7 +29,6 @@
 
 - [kemuniku/cplib f835598](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/graph/lowlink.nim)（[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）は親、行きがけ・帰りがけ順、橋の両端を保存する。旧 `library/graph/lowlink.py` は隣接リストを取り関節点と橋の両端を返す。並行する辺を一本ずつ除くには端点だけでは指定できない。
 - [CutConnectivity](articles/graph_connectivity/CutConnectivity.md) は既存の `LowLink` の親辺と訪問順を再利用する。通常の橋列挙に新たな配列を負担させず、問い合わせる場合だけ切り離される部分木の区間を平坦な配列にまとめる。辺は O(1)、頂点は次数 d に対して O(log(d+2))。もともと非連結な場合も扱う。橋の列や距離を求める `BridgeForest` は変更しない。[既存の分解・BFS との比較](CUT_CONNECTIVITY_BENCHMARK.md)。
-- 次は数列の固定幅の窓について、最小値だけでなく最大値や極値の位置を求める操作と、同値が並ぶときにどの位置を返すかを比較する。既存の `SlidingWindowMinimum` への統合可否は未検証。
 
 ### 凸多角形の極点と接線
 
