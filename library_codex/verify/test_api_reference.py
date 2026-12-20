@@ -58,6 +58,20 @@ def test_expression_rendering_reaches_api_fields(monkeypatch):
     assert api["public_constants"](module) == [("FACTORY", "lambda: None", 1)]
 
 
+def test_generator_termination_is_not_an_optional_result(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "tools"))
+    api = runpy.run_path(str(ROOT / "tools" / "build_api_reference.py"))
+    describe = api["return_description"]
+    monkeypatch.setitem(api["RETURN_DETAILS"], "rows", "items")
+    for body in ("yield x", "yield from x"):
+        fn = ast.parse(f"def rows(x):\n    if not x: return\n    {body}").body[0]
+        assert describe("rows", fn) == "items"
+        result = describe("iter_partitions", fn, module_key="combinatorics/IntegerPartitions.py")
+        assert result.startswith("Iterator[") and " / `None`" not in result
+    fn = ast.parse("def rows(x):\n    if not x: return\n    return x").body[0]
+    assert describe("rows", fn) == "items / `None`"
+
+
 def test_integer_multiplication_complexity_is_not_polynomial(monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT / "tools"))
     namespace = runpy.run_path(str(ROOT / "tools" / "build_api_reference.py"))

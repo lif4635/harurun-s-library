@@ -1,16 +1,16 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-20T10:10:26+00:00",
+  "generatedAt": "2026-12-20T18:09:15+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "afe3913024d32bfedb06d5c2fe7ca67acd0240a655b6a862da235e0a4564b915",
-  "inputStamp": "512a978a2a7bd67fa924642e3347f0d7b161a44ba66dce92e8045185e0aa68cb",
+  "sourceFingerprint": "236a36540c648ecb9d5a73e3b0a7e8f72023b61f8f8ffb2196ac2c735b6c8927",
+  "inputStamp": "6ed76a766bc1ef79fc93b91aae79c182649d9bcfef5c2cb83da057c6bb4b7169",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 428,
-    "articles": 180,
-    "functions": 562,
+    "articles": 181,
+    "functions": 563,
     "classes": 254,
     "methods": 1664,
     "tests": 1475
@@ -262,7 +262,7 @@
       "domain": "math",
       "domainLabel": "Math",
       "modules": 18,
-      "functions": 20,
+      "functions": 21,
       "classes": 10,
       "methods": 36
     },
@@ -53078,80 +53078,119 @@
       "domainLabel": "Math",
       "name": "IntegerPartitions",
       "modulePath": "library_codex.combinatorics.IntegerPartitions",
-      "summary": "加法的整数分割の列挙。",
+      "summary": "整数分割の列挙・項数指定。",
       "capabilities": [
-        "integer_partitions: 整数totalの分割を辞書式順序で列挙する。",
-        "integer_partitions_up_to: 指定上限までの各整数分割を列挙する。"
+        "正整数の和で表す方法を、項の並べ替えを区別せず一つずつ取り出す。",
+        "ちょうど K 項の分割に絞るか、上限までの各整数の分割をまとめて求める。"
       ],
-      "article": null,
+      "article": {
+        "title": "整数分割の列挙",
+        "markdown": "## 主な機能\n\n非負整数 $$n$$ を正整数の和で表す。例えば $$7=4+2+1=2+4+1$$ は同じ分割として扱い、項を大きい順に並べた `(4, 2, 1)` だけを返す。\n\n- `parts=k` を指定すると、ちょうど $$k$$ 項の分割だけを作る。\n- 出力する項の総数を $$S$$ とすると、全列挙にかかる時間は $$O(1+S)$$。\n\n## 使い方\n\n```python\nfrom library_codex.combinatorics.IntegerPartitions import iter_partitions, integer_partitions, integer_partitions_up_to\n\nassert integer_partitions(7, parts=3) == [(5, 1, 1), (4, 2, 1), (3, 3, 1), (3, 2, 2)]\nassert sum(p[0] for p in iter_partitions(7, parts=3)) == 15\nassert integer_partitions_up_to(2) == [[()], [(1,)], [(2,), (1, 1)]]\n```\n\n- `integer_partitions`：分割のリストを辞書順の大きい方から返す。\n- `iter_partitions`：同じ順で一つずつ取り出す。上の例では各分割の最大の項だけを足している。\n- `integer_partitions_up_to`：添字 $$i$$ の位置に $$i$$ の分割一覧を格納する。\n\n## 注意点\n\n- $$0$$ の分割は空タプル `()` の 1 通り。指定した項数で分けられないときは 0 通り。\n- 逐次列挙の作業領域は項数を指定すれば $$O(k+1)$$、指定しなければ最大 $$O(n+1)$$。\n- 分割数だけを求める場合は `PartitionNumbers` の `partition_numbers` を使うと、分割を列挙せずに済む。",
+        "sourcePath": "library_codex/docs/articles/combinatorics/IntegerPartitions.md"
+      },
       "searchTerms": [
         "IntegerPartitions",
         "Integer Partitions",
         "library_codex.combinatorics.IntegerPartitions",
         "library codex combinatorics Integer Partitions",
         "combinatorics/IntegerPartitions.py",
-        "組合せ"
+        "組合せ",
+        "自然数の分割",
+        "加法分割",
+        "ヤング図形"
       ],
-      "complexity": "出力サイズに線形",
+      "complexity": "出力する項の総数に比例",
       "sourcePath": "library_codex/combinatorics/IntegerPartitions.py",
-      "inputFingerprint": "2c7fe88a555db178e9085d850028545cb6b83799f984c6b18312170ed37f8b81",
-      "importCode": "from library_codex.combinatorics.IntegerPartitions import integer_partitions, integer_partitions_up_to",
-      "sourceCode": "\"\"\"Enumeration of additive integer partitions.\"\"\"\n\n\ndef integer_partitions(number):\n    \"\"\"Return all partitions in nonincreasing order, without recursion.\"\"\"\n    if number < 0:\n        raise ValueError(\"number must be nonnegative\")\n    if number == 0:\n        return [()]\n    result = []\n    partition = [number]\n    while True:\n        result.append(tuple(partition))\n        remainder = 0\n        while partition and partition[-1] == 1:\n            remainder += partition.pop()\n        if not partition:\n            break\n        partition[-1] -= 1\n        remainder += 1\n        while remainder > partition[-1]:\n            remainder -= partition[-1]\n            partition.append(partition[-1])\n        partition.append(remainder)\n    return result\n\n\ndef integer_partitions_up_to(limit):\n    \"\"\"Return partitions for each integer from 0 through limit.\"\"\"\n    if limit < 0:\n        raise ValueError(\"limit must be nonnegative\")\n    return [integer_partitions(number) for number in range(limit + 1)]\n",
-      "standaloneCode": "\"\"\"Enumeration of additive integer partitions.\"\"\"\n\n\ndef integer_partitions(number):\n    \"\"\"Return all partitions in nonincreasing order, without recursion.\"\"\"\n    if number < 0:\n        raise ValueError(\"number must be nonnegative\")\n    if number == 0:\n        return [()]\n    result = []\n    partition = [number]\n    while True:\n        result.append(tuple(partition))\n        remainder = 0\n        while partition and partition[-1] == 1:\n            remainder += partition.pop()\n        if not partition:\n            break\n        partition[-1] -= 1\n        remainder += 1\n        while remainder > partition[-1]:\n            remainder -= partition[-1]\n            partition.append(partition[-1])\n        partition.append(remainder)\n    return result\n\n\ndef integer_partitions_up_to(limit):\n    \"\"\"Return partitions for each integer from 0 through limit.\"\"\"\n    if limit < 0:\n        raise ValueError(\"limit must be nonnegative\")\n    return [integer_partitions(number) for number in range(limit + 1)]\n",
+      "inputFingerprint": "b29b1d2c03d6e3d58f69d79c7448c9104590044e4c02a139f62a11633e4e63d2",
+      "importCode": "from library_codex.combinatorics.IntegerPartitions import iter_partitions, integer_partitions, integer_partitions_up_to",
+      "sourceCode": "\"\"\"正整数の和への分け方を、項数を指定して、または全通り列挙する。\"\"\"\n\n\ndef iter_partitions(number, parts=None):\n    \"\"\"和が number になる広義単調減少なタプルを辞書順の大きい方から一つずつ返す。\"\"\"\n    if number < 0:\n        raise ValueError(\"number must be nonnegative\")\n    if number == 0:\n        if parts is None or parts == 0:\n            yield ()\n        return\n    if parts is not None:\n        if not 1 <= parts <= number:\n            return\n        a = [1] * parts\n        a[0] += number - parts\n        while True:\n            yield tuple(a)\n            i = parts - 2\n            extra = a[-1]\n            while i >= 0 and a[i] < a[-1] + 2:\n                extra += a[i] - 1\n                i -= 1\n            if i < 0:\n                return\n            a[i] -= 1\n            cap = a[i] - 1\n            for j in range(i + 1, parts):\n                take = min(extra, cap)\n                a[j] = take + 1\n                extra -= take\n    a = [number]\n    i = 0 if number > 1 else -1\n    while True:\n        yield tuple(a)\n        if i < 0:\n            return\n        if a[i] == 2:\n            a[i] = 1\n            a.append(1)\n            i -= 1\n            continue\n        remainder = len(a) - i\n        a[i] -= 1\n        cap = a[i]\n        del a[i + 1:]\n        while remainder > cap:\n            a.append(cap)\n            remainder -= cap\n        a.append(remainder)\n        i = len(a) - 1 - (remainder == 1)\n\n\ndef integer_partitions(number, parts=None):\n    \"\"\"整数分割を辞書順の大きい方から並べたリストを返す。\"\"\"\n    if parts is not None:\n        return list(iter_partitions(number, parts))\n    if number < 0:\n        raise ValueError(\"number must be nonnegative\")\n    if number == 0:\n        return [()]\n    result = []\n    partition = [number]\n    while True:\n        result.append(tuple(partition))\n        remainder = 0\n        while partition and partition[-1] == 1:\n            remainder += partition.pop()\n        if not partition:\n            break\n        partition[-1] -= 1\n        remainder += 1\n        while remainder > partition[-1]:\n            remainder -= partition[-1]\n            partition.append(partition[-1])\n        partition.append(remainder)\n    return result\n\n\ndef integer_partitions_up_to(limit):\n    \"\"\"0 から limit までの各整数について、分割のリストを返す。\"\"\"\n    if limit < 0:\n        raise ValueError(\"limit must be nonnegative\")\n    return [integer_partitions(number) for number in range(limit + 1)]\n",
+      "standaloneCode": "\"\"\"正整数の和への分け方を、項数を指定して、または全通り列挙する。\"\"\"\n\n\ndef iter_partitions(number, parts=None):\n    \"\"\"和が number になる広義単調減少なタプルを辞書順の大きい方から一つずつ返す。\"\"\"\n    if number < 0:\n        raise ValueError(\"number must be nonnegative\")\n    if number == 0:\n        if parts is None or parts == 0:\n            yield ()\n        return\n    if parts is not None:\n        if not 1 <= parts <= number:\n            return\n        a = [1] * parts\n        a[0] += number - parts\n        while True:\n            yield tuple(a)\n            i = parts - 2\n            extra = a[-1]\n            while i >= 0 and a[i] < a[-1] + 2:\n                extra += a[i] - 1\n                i -= 1\n            if i < 0:\n                return\n            a[i] -= 1\n            cap = a[i] - 1\n            for j in range(i + 1, parts):\n                take = min(extra, cap)\n                a[j] = take + 1\n                extra -= take\n    a = [number]\n    i = 0 if number > 1 else -1\n    while True:\n        yield tuple(a)\n        if i < 0:\n            return\n        if a[i] == 2:\n            a[i] = 1\n            a.append(1)\n            i -= 1\n            continue\n        remainder = len(a) - i\n        a[i] -= 1\n        cap = a[i]\n        del a[i + 1:]\n        while remainder > cap:\n            a.append(cap)\n            remainder -= cap\n        a.append(remainder)\n        i = len(a) - 1 - (remainder == 1)\n\n\ndef integer_partitions(number, parts=None):\n    \"\"\"整数分割を辞書順の大きい方から並べたリストを返す。\"\"\"\n    if parts is not None:\n        return list(iter_partitions(number, parts))\n    if number < 0:\n        raise ValueError(\"number must be nonnegative\")\n    if number == 0:\n        return [()]\n    result = []\n    partition = [number]\n    while True:\n        result.append(tuple(partition))\n        remainder = 0\n        while partition and partition[-1] == 1:\n            remainder += partition.pop()\n        if not partition:\n            break\n        partition[-1] -= 1\n        remainder += 1\n        while remainder > partition[-1]:\n            remainder -= partition[-1]\n            partition.append(partition[-1])\n        partition.append(remainder)\n    return result\n\n\ndef integer_partitions_up_to(limit):\n    \"\"\"0 から limit までの各整数について、分割のリストを返す。\"\"\"\n    if limit < 0:\n        raise ValueError(\"limit must be nonnegative\")\n    return [integer_partitions(number) for number in range(limit + 1)]\n",
       "bundledDependencies": [],
       "counts": {
-        "functions": 2,
+        "functions": 3,
         "classes": 0,
         "methods": 0
       },
       "functions": [
         {
-          "name": "integer_partitions",
+          "name": "iter_partitions",
           "kind": "function",
-          "signature": "integer_partitions(number)",
-          "summary": "整数totalの分割を辞書式順序で列挙する。",
-          "description": "整数totalの分割を辞書式順序で列挙する。",
+          "signature": "iter_partitions(number, parts=None)",
+          "summary": "和が number になる正整数の組を、全件を保存せず一つずつ生成する。",
+          "description": "和が number になる正整数の組を、全件を保存せず一つずつ生成する。",
           "searchTerms": [
-            "integer_partitions",
-            "integer partitions",
-            "integer_partitions(number)"
+            "iter_partitions",
+            "iter partitions",
+            "iter_partitions(number, parts=None)"
           ],
-          "arguments": "number: 整数",
+          "arguments": "number: 分割する非負整数。負なら ValueError。 · parts: ちょうど何項に分けるか。省略すると項数は自由。該当する分割がなければ空。",
           "argumentDetails": [
             {
               "name": "number",
-              "description": "整数"
+              "description": "分割する非負整数。負なら ValueError。"
+            },
+            {
+              "name": "parts",
+              "description": "ちょうど何項に分けるか。省略すると項数は自由。該当する分割がなければ空。"
             }
           ],
-          "returns": "list[object] — 用途欄に示した結果を1要素ずつ並べた列",
-          "returnFormat": "list[object]",
-          "returnDescription": "用途欄に示した結果を1要素ずつ並べた列",
-          "complexity": "O(total output size)",
+          "returns": "Iterator[tuple[int, ...]] — 各分割の項を大きい順に並べたタプルを、辞書順の大きい方から一つずつ返す。0 の分割は空タプル 1 個。",
+          "returnFormat": "Iterator[tuple[int, ...]]",
+          "returnDescription": "各分割の項を大きい順に並べたタプルを、辞書順の大きい方から一つずつ返す。0 の分割は空タプル 1 個。",
+          "complexity": "全列挙 O(1+S)。S は出力する項の総数。K 項指定なら 1 件 O(K+1)",
           "sourceLine": 4
+        },
+        {
+          "name": "integer_partitions",
+          "kind": "function",
+          "signature": "integer_partitions(number, parts=None)",
+          "summary": "和が number になる正整数の組を、並べ替えを区別せずリストにまとめる。",
+          "description": "和が number になる正整数の組を、並べ替えを区別せずリストにまとめる。",
+          "searchTerms": [
+            "integer_partitions",
+            "integer partitions",
+            "integer_partitions(number, parts=None)"
+          ],
+          "arguments": "number: 分割する非負整数。負なら ValueError。 · parts: ちょうど何項に分けるか。省略すると項数は自由。該当する分割がなければ空。",
+          "argumentDetails": [
+            {
+              "name": "number",
+              "description": "分割する非負整数。負なら ValueError。"
+            },
+            {
+              "name": "parts",
+              "description": "ちょうど何項に分けるか。省略すると項数は自由。該当する分割がなければ空。"
+            }
+          ],
+          "returns": "list[tuple[int, ...]] — 各要素は項を大きい順に並べたタプル。リストは辞書順の降順。0 の分割は [()]、指定した項数で分けられなければ []。",
+          "returnFormat": "list[tuple[int, ...]]",
+          "returnDescription": "各要素は項を大きい順に並べたタプル。リストは辞書順の降順。0 の分割は [()]、指定した項数で分けられなければ []。",
+          "complexity": "O(1+S)。S は全タプルの長さの合計",
+          "sourceLine": 54
         },
         {
           "name": "integer_partitions_up_to",
           "kind": "function",
           "signature": "integer_partitions_up_to(limit)",
-          "summary": "指定上限までの各整数分割を列挙する。",
-          "description": "指定上限までの各整数分割を列挙する。",
+          "summary": "0 から limit までの各整数について、分割をすべて求める。",
+          "description": "0 から limit までの各整数について、分割をすべて求める。",
           "searchTerms": [
             "integer_partitions_up_to",
             "integer partitions up to",
             "integer_partitions_up_to(limit)"
           ],
-          "arguments": "limit: 上限。NoneならAPI既定の上限",
+          "arguments": "limit: 分割する最大の整数。負なら ValueError。",
           "argumentDetails": [
             {
               "name": "limit",
-              "description": "上限。NoneならAPI既定の上限"
+              "description": "分割する最大の整数。負なら ValueError。"
             }
           ],
-          "returns": "list[object] — 用途欄に示した結果を1要素ずつ並べた列",
-          "returnFormat": "list[object]",
-          "returnDescription": "用途欄に示した結果を1要素ずつ並べた列",
-          "complexity": "O(total output size)",
-          "sourceLine": 28
+          "returns": "list[list[tuple[int, ...]]] — 長さ limit + 1 のリスト。result[i] は integer_partitions(i) と同じ順の分割一覧で、result[0] は [()]。",
+          "returnFormat": "list[list[tuple[int, ...]]]",
+          "returnDescription": "長さ limit + 1 のリスト。result[i] は integer_partitions(i) と同じ順の分割一覧で、result[0] は [()]。",
+          "complexity": "O(limit+1+S)。S は全タプルの長さの合計",
+          "sourceLine": 80
         }
       ],
       "classes": []
@@ -53885,7 +53924,7 @@
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/combinatorics/SetPartitions.py",
-      "inputFingerprint": "8cc5f8b430fa5db1f7f87b99d71f49577857bc5b68f94b7eb12851cb3c27b2ed",
+      "inputFingerprint": "29aedc3073a216d2117dc48a465caa4e447bc8a6789904123ee3b5ef7e9f78f9",
       "importCode": "from library_codex.combinatorics.SetPartitions import set_partitions",
       "sourceCode": "\"\"\"有限列の集合分割を重複なく列挙する。\"\"\"\n\n\ndef set_partitions(values, block_count=None):\n    \"\"\"restricted growth string順でblock listを生成する。\"\"\"\n    values = list(values)\n    n = len(values)\n    if block_count is not None and not 0 <= block_count <= n:\n        return\n    if n == 0:\n        if block_count in (None, 0):\n            yield []\n        return\n    if block_count == 0:\n        return\n    labels = [0] * n\n    while True:\n        count = max(labels) + 1\n        if block_count is None or count == block_count:\n            blocks = [[] for _ in range(count)]\n            for value, label in zip(values, labels):\n                blocks[label].append(value)\n            yield blocks\n        index = n - 1\n        while index:\n            limit = max(labels[:index]) + 1\n            if block_count is not None and limit >= block_count:\n                limit = block_count - 1\n            if labels[index] < limit:\n                labels[index] += 1\n                labels[index + 1:] = [0] * (n - index - 1)\n                break\n            index -= 1\n        if index == 0:\n            return\n",
       "standaloneCode": "\"\"\"有限列の集合分割を重複なく列挙する。\"\"\"\n\n\ndef set_partitions(values, block_count=None):\n    \"\"\"restricted growth string順でblock listを生成する。\"\"\"\n    values = list(values)\n    n = len(values)\n    if block_count is not None and not 0 <= block_count <= n:\n        return\n    if n == 0:\n        if block_count in (None, 0):\n            yield []\n        return\n    if block_count == 0:\n        return\n    labels = [0] * n\n    while True:\n        count = max(labels) + 1\n        if block_count is None or count == block_count:\n            blocks = [[] for _ in range(count)]\n            for value, label in zip(values, labels):\n                blocks[label].append(value)\n            yield blocks\n        index = n - 1\n        while index:\n            limit = max(labels[:index]) + 1\n            if block_count is not None and limit >= block_count:\n                limit = block_count - 1\n            if labels[index] < limit:\n                labels[index] += 1\n                labels[index + 1:] = [0] * (n - index - 1)\n                break\n            index -= 1\n        if index == 0:\n            return\n",

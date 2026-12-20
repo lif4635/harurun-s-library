@@ -14,7 +14,6 @@ from library_codex.algorithm.Sorting import (
     permute,
     permute_in_place,
 )
-from library_codex.combinatorics.IntegerPartitions import integer_partitions
 from library_codex.algorithm.ModularProgression import split_mod_progression
 
 
@@ -38,17 +37,6 @@ def test_bits_sorting_and_permutations():
         assert indices == sorted(range(size), key=keys.__getitem__)
         pairs = list(zip(keys, range(size)))
         assert bucket_sort(pairs, key=lambda pair: pair[0], maximum=7) == sorted(pairs)
-
-
-def test_integer_partitions():
-    known = [1, 1, 2, 3, 5, 7, 11, 15, 22, 30, 42, 56]
-    for number, count in enumerate(known):
-        partitions = integer_partitions(number)
-        assert len(partitions) == count
-        assert len(partitions) == len(set(partitions))
-        assert all(sum(partition) == number and all(
-            partition[i] >= partition[i + 1] for i in range(len(partition) - 1)
-        ) for partition in partitions)
 
 
 def test_modular_progression_split():

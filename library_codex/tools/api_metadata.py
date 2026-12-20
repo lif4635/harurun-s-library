@@ -417,8 +417,6 @@ PURPOSE_BY_NAME = {
     "fps_power": "形式的冪級数の整数乗を指定した係数数まで求める。",
     "fps_square_root": "形式的冪級数の平方根を指定した係数数まで求め、存在しなければNoneを返す。",
     "fps_taylor_shift": "多項式f(x)からf(x+shift)の昇冪係数列を求める。",
-    "integer_partitions": "整数totalの分割を辞書式順序で列挙する。",
-    "integer_partitions_up_to": "指定上限までの各整数分割を列挙する。",
     "inversion_count": "列で i < j かつ values[i] > values[j] となる組数を求める。",
     "knapsack_01": "各品物を高々1回選ぶ0/1 knapsackの到達可能状態を計算する。",
     "knapsack_01_max": "各品物を高々1回選ぶ0/1 knapsackの最大価値を求める。",
@@ -2469,8 +2467,9 @@ COMPLEXITY_BY_MODULE = {
         "bucket_sort": "O(N+maximum)",
     },
     "combinatorics/IntegerPartitions.py": {
-        "integer_partitions": "O(total output size)",
-        "integer_partitions_up_to": "O(total output size)",
+        "iter_partitions": "全列挙 O(1+S)。S は出力する項の総数。K 項指定なら 1 件 O(K+1)",
+        "integer_partitions": "O(1+S)。S は全タプルの長さの合計",
+        "integer_partitions_up_to": "O(limit+1+S)。S は全タプルの長さの合計",
     },
     "algorithm/IntegerUtilities.py": {
         "integer_nth_root": (
@@ -8081,7 +8080,7 @@ MODULE_OVERVIEWS = {
     "bitwise_convolution/SetFunction.py": ("subset/superset変換・OR/AND/XOR・subset畳み込み/除算・set power series演算", "$O(N\\log N)$ / subset $O(N\\log^2 N)$"),
     "combinatorial_series/LinearRecurrence.py": ("Berlekamp--Massey・Bostan--Mori・線形漸化式第n項", "BM $O(ND)$、第n項 $O(M(D)\\log n)$"),
     "combinatorics/ErdosGinzburgZiv.py": ("Erdős–Ginzburg–Ziv定理の部分列構成", "$O(N^2)$ bit演算"),
-    "combinatorics/IntegerPartitions.py": ("加法的整数分割の列挙", "出力サイズに線形"),
+    "combinatorics/IntegerPartitions.py": ("整数分割の列挙・項数指定", "出力する項の総数に比例"),
     "combinatorics/Langford.py": ("通常・穴ありLangford列の構築", "$O(N)$"),
     "combinatorics/Skolem.py": ("通常・穴ありSkolem列の構築", "$O(N)$"),
     "convolution/NTT.py": ("動的radix-4 NTT・NTT-friendly/任意mod/符号付き整数畳み込み", "$O(N\\log N)$"),
@@ -10129,6 +10128,35 @@ for _method, _description, _format, _returns, _arg, _cost in (
         "argumentDescriptions": {"value": _arg} if _arg else {},
     }
     COMPLEXITY_BY_MODULE[_fast_set][_method] = _cost
+
+_ip_module = "combinatorics/IntegerPartitions.py"
+MODULE_CAPABILITIES[_ip_module] = (
+    "正整数の和で表す方法を、項の並べ替えを区別せず一つずつ取り出す。",
+    "ちょうど K 項の分割に絞るか、上限までの各整数の分割をまとめて求める。",
+)
+SEARCH_TERMS_BY_MODULE[_ip_module] = ("自然数の分割", "加法分割", "ヤング図形")
+_ip_args = {
+    "number": "分割する非負整数。負なら ValueError。",
+    "parts": "ちょうど何項に分けるか。省略すると項数は自由。該当する分割がなければ空。",
+}
+API_DETAILS_BY_SYMBOL[_ip_module, None, "iter_partitions"] = {
+    "description": "和が number になる正整数の組を、全件を保存せず一つずつ生成する。",
+    "argumentDescriptions": _ip_args,
+    "returnFormat": "Iterator[tuple[int, ...]]",
+    "returnDescription": "各分割の項を大きい順に並べたタプルを、辞書順の大きい方から一つずつ返す。0 の分割は空タプル 1 個。",
+}
+API_DETAILS_BY_SYMBOL[_ip_module, None, "integer_partitions"] = {
+    "description": "和が number になる正整数の組を、並べ替えを区別せずリストにまとめる。",
+    "argumentDescriptions": _ip_args,
+    "returnFormat": "list[tuple[int, ...]]",
+    "returnDescription": "各要素は項を大きい順に並べたタプル。リストは辞書順の降順。0 の分割は [()]、指定した項数で分けられなければ []。",
+}
+API_DETAILS_BY_SYMBOL[_ip_module, None, "integer_partitions_up_to"] = {
+    "description": "0 から limit までの各整数について、分割をすべて求める。",
+    "argumentDescriptions": {"limit": "分割する最大の整数。負なら ValueError。"},
+    "returnFormat": "list[list[tuple[int, ...]]]",
+    "returnDescription": "長さ limit + 1 のリスト。result[i] は integer_partitions(i) と同じ順の分割一覧で、result[0] は [()]。",
+}
 
 _window_module = "sequence_structure/SlidingWindowMinimum.py"
 MODULE_OVERVIEWS[_window_module] = ("固定幅の各区間の最小値・最大値とその位置", "O(N)")

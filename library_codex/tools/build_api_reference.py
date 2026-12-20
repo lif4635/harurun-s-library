@@ -1272,6 +1272,8 @@ def return_description(
                 has_bare = True
             else:
                 returns.append(node.value)
+    if has_yield:
+        has_bare = False
     configured = api_detail(module_key, owner, name)
     configured_description = configured.get("returnDescription")
     if configured_description:

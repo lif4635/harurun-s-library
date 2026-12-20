@@ -21,4 +21,4 @@ from library_codex.combinatorics.SetPartitions import set_partitions
 
 | signature | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- |
-| [`set_partitions(values, block_count=None)`](../../../combinatorics/SetPartitions.py#L4) | valuesを空でないblockへ分ける集合分割をrestricted growth string順で生成する。 | `values`: 分割する有限iterable。位置が異なる要素は値が等しくても別要素として扱う。<br>`block_count`: 指定時はblock数がちょうどこの値の分割だけを生成する。0以上len(values)以下。省略時: `None` | Iterator[list[list[object]]] — 集合分割を1件ずつ生成するiterator。各結果はblockのlistで、各blockは元のvalues内の順序を保つ。blockの並びは最初に現れる要素の位置順に正規化される。 / `None` | 全分割ではO(B_N * N) time、O(N) working memory（B_NはBell数、出力を除く） |
+| [`set_partitions(values, block_count=None)`](../../../combinatorics/SetPartitions.py#L4) | valuesを空でないblockへ分ける集合分割をrestricted growth string順で生成する。 | `values`: 分割する有限iterable。位置が異なる要素は値が等しくても別要素として扱う。<br>`block_count`: 指定時はblock数がちょうどこの値の分割だけを生成する。0以上len(values)以下。省略時: `None` | Iterator[list[list[object]]] — 集合分割を1件ずつ生成するiterator。各結果はblockのlistで、各blockは元のvalues内の順序を保つ。blockの並びは最初に現れる要素の位置順に正規化される。 | 全分割ではO(B_N * N) time、O(N) working memory（B_NはBell数、出力を除く） |

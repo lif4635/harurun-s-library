@@ -14,7 +14,7 @@
 | [`FactorialQueries`](FactorialQueries.md) | 998244353を法とする、離れた添字の階乗をまとめて求める。 | 1 | 0 | 0 |
 | [`FloatBinomial`](FloatBinomial.md) | 浮動小数点数で二項係数を逐次計算する。 | 0 | 1 | 4 |
 | [`GrayCode`](GrayCode.md) | 整数とGray codeを相互変換する。 | 3 | 0 | 0 |
-| [`IntegerPartitions`](IntegerPartitions.md) | 加法的整数分割の列挙 | 2 | 0 | 0 |
+| [`IntegerPartitions`](IntegerPartitions.md) | 整数分割の列挙・項数指定 | 3 | 0 | 0 |
 | [`Langford`](Langford.md) | 通常・穴ありLangford列の構築 | 1 | 0 | 0 |
 | [`PisanoPeriod`](PisanoPeriod.md) | Fibonacci数列を法としたときの周期を求める。 | 2 | 0 | 0 |
 | [`Polya`](Polya.md) | 回転や反転などの対称操作で一致する彩色を、まとめて1通りと数える。 | 1 | 1 | 5 |

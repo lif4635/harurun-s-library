@@ -9,13 +9,20 @@
 
 ## 分野別の比較
 
+### 整数分割を一つずつ取り出す・項数を指定する
+
+2026-12-21（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と bb43218 の [partition_number](https://github.com/qandori/cp-library/blob/bb432188e8e2573f14bcabf0f62c1d6d8f53966a/math/partition_number.hpp)・[single_partition](https://github.com/qandori/cp-library/blob/bb432188e8e2573f14bcabf0f62c1d6d8f53966a/math/single_partition.hpp)（[CC0-1.0](https://github.com/qandori/cp-library/blob/bb432188e8e2573f14bcabf0f62c1d6d8f53966a/LICENSE)）を確認。前者は上限までの分割数列、後者は一つの分割数を FPS の逆数から求める。0 の分割数は 1。どちらも分割の中身を列挙する関数ではなく、既存の `PartitionNumbers` とは別に扱う。
+
+- [nachia の 82b31d5](https://github.com/NachiaVivias/cp-library/blob/82b31d525be25f066781808f0bbacd0ac1eabd5e/Cpp/Include/nachia/set/enumerate-paritions.hpp)（[CC0-1.0](https://github.com/NachiaVivias/cp-library/blob/82b31d525be25f066781808f0bbacd0ac1eabd5e/LICENSE)）は小さい和の分割を使い、0 から上限までの分割を CSR 形式で保存する。こちらも `integer_partitions_up_to` は上限を含む。和を一つだけ指定したときは、それより小さい和の一覧を持たない。
+- 旧 `library` に同名の関数は見当たらない。[IntegerPartitions](articles/combinatorics/IntegerPartitions.md) の返り値と順序を維持し、一つずつ返す操作と項数指定を追加。項数を K に固定したときは長さ K の配列を直接更新する。出力 1 件あたり O(K+1) 時間で、他の項数は調べない。[PyPy 比較](INTEGER_PARTITIONS_BENCHMARK.md)。
+- 次は木の各頂点から最も遠い頂点とその距離を求める操作を検討する。`TreeDiameter` への統合、辺の重みが 0 のときの同点処理、汎用の全方位木 DP との比較は未検証。
+
 ### 固定幅の区間の最小値・最大値とその位置
 
 2026-12-20、[qandori の索引](https://qandori.github.io/cp-library/) と 94ed5b2 の [SlidingWindowAggregation](https://github.com/qandori/cp-library/blob/94ed5b26cdc1a86287622ac4cf25859844b26401/data_structure/sliding_window_aggregation.hpp)・[CC0-1.0](https://github.com/qandori/cp-library/blob/94ed5b26cdc1a86287622ac4cf25859844b26401/LICENSE) を確認。値と集約値を配列で管理し、末尾への追加と先頭の削除は償却定数回の演算、空の積は単位元。旧 `library/data_structure/SWAG.py` と同様に区間を自分で動かす。調べた範囲では、全区間の極値の添字を一度に返す関数は見当たらない。
 
 - [Nyaan の b3981ad](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/data-structure/sliding-window-minimum.hpp)（[CC0-1.0](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/LICENSE)）は deque に候補の添字を保持する。同値なら後の値を残し、幅に達する前の答えと先頭の 0 も含める。こちらは従来どおり指定幅の区間だけを返す。
 - [suisen の c49e847](https://github.com/suisen-cp/cp-library-cpp/blob/c49e847ae29ed11510ad9cd7713f5ec77ddf20b1/library/datastructure/sliding_window_minimum.hpp)（[CC0](https://github.com/suisen-cp/cp-library-cpp/blob/c49e847ae29ed11510ad9cd7713f5ec77ddf20b1/README.md#license)）は左右の端を動かし、比較方法によって同値のどちらを選ぶか指定できる。位置を取得する操作を参考にした。既存の [SlidingWindowMinimum](articles/sequence_structure/SlidingWindowMinimum.md) では右端を残す比較を標準とし、左端も選べるようにした。固定幅なので候補は長さ K の配列一つで管理する。[PyPy 比較](SLIDING_WINDOW_BENCHMARK.md)。
-- 次は組合せの `IntegerPartitions` で、全分割をリストに保存せず順次受け取れる列挙と、項数を指定した列挙を検討する。既存 API への統合と時間・メモリは未検証。
 
 ### 一般グラフの最大重みマッチング
 
