@@ -1,18 +1,5 @@
+from library_codex.string.PrefixFunction import prefix_function
 from library_codex.string.SuffixArray import SuffixArray
-
-
-def prefix_function(sequence):
-    """Return KMP prefix lengths for every prefix of ``sequence``."""
-    n = len(sequence)
-    result = [0] * n
-    for i in range(1, n):
-        j = result[i - 1]
-        while j and sequence[i] != sequence[j]:
-            j = result[j - 1]
-        if sequence[i] == sequence[j]:
-            j += 1
-        result[i] = j
-    return result
 
 
 def kmp_search(sequence, pattern):

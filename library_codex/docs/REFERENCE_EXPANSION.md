@@ -9,6 +9,16 @@
 
 ## 分野別の比較
 
+### 列全体の周期・最小周期・先頭と末尾が一致する長さ
+
+2026-12-22（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と 8903533（[CC0-1.0](https://github.com/qandori/cp-library/blob/89035335463732b57219abac9b03b968dfea31db/LICENSE)）を確認。
+
+- [prefix_function.hpp](https://github.com/qandori/cp-library/blob/89035335463732b57219abac9b03b968dfea31db/string/prefix_function.hpp) は各接頭辞について先頭と末尾で一致する長さを配列に持ち、短い一致へ順にたどる。周期は列長を含み、先頭と末尾の一致長は空列と列全体を除く。空列の最小周期は 0。この定義を使い、列長を割り切る周期だけを返す `exact=True` を加えた。
+- [Z 配列](https://github.com/qandori/cp-library/blob/89035335463732b57219abac9b03b968dfea31db/string/z_algorithm.hpp) は先頭との一致長を使い、一部の型や長さで SIMD を利用する。[kemuniku f835598](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/str/zalgorithm.nim)（[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）の一致長を再利用する線形走査は既存の [ZAlgorithm](articles/string/ZAlgorithm.md) と同じ方針。旧 `library/string/Z_algorism.py` は一致区間の両端を管理する。空列に対する先頭要素への代入は引き継がない。
+- [run_enumerate.hpp](https://github.com/qandori/cp-library/blob/89035335463732b57219abac9b03b968dfea31db/string/run_enumerate.hpp) と既存の `RunEnumeration` は、同じ並びが 2 回以上続く極大区間と周期の組を求める。文字列全体の周期の列挙は別の操作なので統合しない。
+- [PyPy 比較](PERIODS_BENCHMARK.md) では Z 配列の走査より接頭辞の表をたどる方法が周期列挙で有利だった。[PrefixFunction](articles/string/PrefixFunction.md) に既存の `prefix_function` を移し、KMP 検索も同じ関数を使う。従来の `StringSearch` からの import は引き続き可能。周期だけなら接尾辞配列は不要。
+- 次は平面上の点集合を挟む平行な 2 直線の最小幅を検討する。凸包の利用、同一直線上の点や重複点、浮動小数点を使わずに候補を比較する方法は未検証。
+
 ### 固定長ビット列で区間の 1 を数える・区間を更新する
 
 2026-12-21（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と 9b7653c（[CC0-1.0](https://github.com/qandori/cp-library/blob/9b7653ccda844d97580d28a0613a6aa0f8fa73c9/LICENSE)）を確認。
@@ -16,7 +26,6 @@
 - [DynamicBitset](https://github.com/qandori/cp-library/blob/9b7653ccda844d97580d28a0613a6aa0f8fa73c9/data_structure/dynamic_bitset.hpp) は 64 ビット配列で半開区間の両端をマスクし、区間がまたがる語数に比例する時間で数える。空区間は 0。区間の代入と反転もある。[FenwickBitset](https://github.com/qandori/cp-library/blob/9b7653ccda844d97580d28a0613a6aa0f8fa73c9/components/fenwick_bitset.hpp) はブロック別の個数を木で管理する。大きな整数同士の集合演算を保ち、通常利用の更新に別の木を持たせないため後者は採用しなかった。
 - [kemuniku の BitVector](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/collections/bitvector.nim)（f835598、[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）と既存の [WaveletMatrix](../range_query/WaveletMatrix.py) は 64 ビットごとの累積個数を使う。後者の `rank(l, r, x)` は整数列中の値 x の頻度を求めるもので、ビット列の直接更新には使えない。
 - 旧 `library` に対応するクラスは見当たらない。[BitSet](articles/ordered_set/BitSet.md) は整数のまま保持し、既存の `count()` を区間指定にも対応させた。32 ビットなら符号付き 64 ビット整数に収まるので、前計算を指定したときだけ 32 ビット単位で分けて累積個数を作る。更新時は破棄する。前計算なしでは区間が短くても列全体の長さに比例する場合がある。[PyPy 比較](BIT_SET_BENCHMARK.md)。
-- 次は文字列全体の周期の列挙を検討する。`ZAlgorithm` への統合、末尾が繰り返しの途中で終わる場合と完全な反復の区別、`RunEnumeration` との使い分けは未検証。
 
 ### 木の各頂点から最も遠い頂点と距離
 

@@ -1448,9 +1448,6 @@ API_DETAILS_BY_SYMBOL.update({
     ("string/Manacher.py", None, "enumerate_palindromes"): {
         "returnFormat": "list[int]", "returnDescription": "各中心で得られる回文半径を統合したlist。",
     },
-    ("string/ZAlgorithm.py", None, "z_algorithm"): {
-        "returnFormat": "list[int]", "returnDescription": "z[i]がsequenceとsequence[i:]の最長共通接頭辞長となるlist。",
-    },
     ("bitwise_convolution/SetFunction.py", "SubsetConvolution", "power_projection"): {
         "returnFormat": "list[int]", "returnDescription": "各冪に対する指定係数内積を冪の昇順に並べたlist。",
     },
@@ -5015,7 +5012,7 @@ SEARCH_TERMS_BY_MODULE.update({
 })
 
 SEARCH_TERMS_BY_SYMBOL.update({
-    ("string/StringSearch.py", "prefix_function"): (
+    ("string/PrefixFunction.py", "prefix_function"): (
         "KMP", "prefix table", "失敗関数",
     ),
     ("string/StringSearch.py", "kmp_search"): (
@@ -5092,7 +5089,7 @@ CLASS_DETAILS_BY_SYMBOL.update({
 })
 
 API_DETAILS_BY_SYMBOL.update({
-    ("string/StringSearch.py", None, "prefix_function"): {
+    ("string/PrefixFunction.py", None, "prefix_function"): {
         "description": "各接頭辞について、先頭と末尾で一致する最長の長さを求める。接頭辞全体は除く。",
         "argumentDescriptions": {"sequence": "比較可能な要素を並べた文字列または列。"},
         "returnFormat": "list[int]",
@@ -5201,7 +5198,7 @@ API_DETAILS_BY_SYMBOL.update({
 })
 
 COMPLEXITY_BY_MODULE.update({
-    "string/StringSearch.py": {**COMPLEXITY_BY_MODULE.get("string/StringSearch.py", {}), "prefix_function": "O(N)", "kmp_search": "O(N+M)"},
+    "string/StringSearch.py": {**COMPLEXITY_BY_MODULE.get("string/StringSearch.py", {}), "kmp_search": "O(N+M)"},
     "graph/EulerianTrail.py": {**COMPLEXITY_BY_MODULE.get("graph/EulerianTrail.py", {}), "eulerian_trail": "O(E log E) with lexicographic=True、otherwise O(V+E)", "eulerian_cycle": "O(E log E) with lexicographic=True、otherwise O(V+E)"},
     "graph_flow/MaxFlow.py": {**COMPLEXITY_BY_MODULE.get("graph_flow/MaxFlow.py", {}), "residual_graph": "O(V+E)", "min_cut_edges": "O(V+E)"},
     "range_query/StaticRangeFrequency.py": {"StaticRangeFrequency": "構築 O(N)", "count": "O(log N)", "kth": "O(1)", "positions": "O(K) to create returned tuple"},
@@ -8120,7 +8117,6 @@ MODULE_OVERVIEWS = {
     "string/SuffixAutomaton.py": ("オンライン構築・出現/辞書順/LCS対応Suffix Automaton", "構築 $O(N)$、検索 $O(L)$"),
     "string/Trie.py": ("dict/固定alphabet対応Trie（重複・prefix件数・ID保持）", "追加・検索 $O(L)$"),
     "string/WildcardPatternMatching.py": ("両側wildcard対応の決定的pattern matching", "$O(KN\\log N)$、$1\\le K\\le3$"),
-    "string/ZAlgorithm.py": ("空列・任意sequence対応Z Algorithm", "$O(N)$"),
     "tree/CentroidDecomposition.py": ("木の重心・重心分解・点更新と距離範囲和", "重心の取得はO(N)、距離範囲和は構築 $O(N\\log N)$、更新・取得 $O(\\log^2 N)$"),
     "tree_query/TreeMonoid.py": ("頂点の値の更新・パスと部分木の集計・向きに沿った合成", "構築O(N)、更新・部分木O(log N)、パスO(log² N)"),
     "tree/DSUOnTree.py": ("Euler区間を用いるDSU on Tree", "$O(N\\log N)$ 回のadd/remove"),
@@ -10091,6 +10087,40 @@ for _method, _description, _format, _returns, _arg, _cost in (
         "argumentDescriptions": {"value": _arg} if _arg else {},
     }
     COMPLEXITY_BY_MODULE[_fast_set][_method] = _cost
+
+_z_module = "string/ZAlgorithm.py"
+MODULE_OVERVIEWS[_z_module] = ("各位置から先頭と一致する長さを求める", "O(N)")
+MODULE_CAPABILITIES[_z_module] = (
+    "各位置から読み始めたとき、先頭と何要素連続で一致するかを求める。",
+)
+SEARCH_TERMS_BY_MODULE[_z_module] = ("Z 配列", "Z 関数")
+_pf_module = "string/PrefixFunction.py"
+MODULE_OVERVIEWS[_pf_module] = ("列全体の周期・最小周期・先頭と末尾が一致する長さ", "各操作 O(N)")
+MODULE_CAPABILITIES[_pf_module] = (
+    "列全体の周期を列挙する。末尾までちょうど繰り返せる周期だけにも絞れる。",
+    "先頭と末尾が一致する長さをすべて求める。",
+)
+SEARCH_TERMS_BY_MODULE[_pf_module] = ("繰り返し単位", "最小周期", "原始根", "反復文字列")
+SEARCH_TERMS_BY_SYMBOL[_pf_module, "borders"] = ("共通接頭辞接尾辞", "ボーダー")
+_z_args = {"sequence": "長さ N の文字列、バイト列、または要素の等値比較ができる配列。"}
+_period_args = {**_z_args, "exact": "True なら列全体を同じ長さのブロックに余りなく分けられる周期に限る。"}
+COMPLEXITY_BY_MODULE[_z_module] = {}
+COMPLEXITY_BY_MODULE[_pf_module] = {"prefix_function": "O(N) 時間・空間"}
+for _name, _desc, _args, _fmt, _ret in (
+    ("z_algorithm", "各位置から先頭と何要素続けて一致するかを求める。", _z_args, "list[int]",
+     "長さ N の配列。z[i] は sequence と sequence[i:] の最長共通接頭辞の長さ。空列なら []、それ以外は z[0] = N。"),
+    ("periods", "列を右にずらしたとき、重なる部分がすべて一致するずらし幅を列挙する。", _period_args, "list[int]",
+     "1 以上 N 以下の周期を昇順に並べたリスト。空列では []、それ以外では最後は必ず N。"),
+    ("min_period", "先頭の何要素を繰り返せば列を作れるか、その最小の長さを求める。", _period_args, "int",
+     "条件を満たす最小の正の周期。空列では 0。exact=True で短い単位に分けられなければ N。"),
+    ("borders", "先頭と末尾から同じ長さを取ったときに一致する長さを列挙する。", _z_args, "list[int]",
+     "sequence[:k] と sequence[-k:] が等しい 0 < k < N を昇順に並べたリスト。重なりも許し、該当しなければ []。"),
+):
+    _module = _z_module if _name == "z_algorithm" else _pf_module
+    COMPLEXITY_BY_MODULE[_module][_name] = "O(N) 時間・空間"
+    API_DETAILS_BY_SYMBOL[_module, None, _name] = {
+        "description": _desc, "argumentDescriptions": _args, "returnFormat": _fmt, "returnDescription": _ret,
+    }
 
 _bit_set = "ordered_set/BitSet.py"
 MODULE_OVERVIEWS[_bit_set] = ("ビット列の区間更新・1 の個数・前後の探索", "区間カウントは前計算後 O(1)、通常 O(1+N/W)")

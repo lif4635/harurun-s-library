@@ -26,4 +26,5 @@ assert s.lcp(1, 3) == 3
 ## 注意点
 
 - 空文字列を探すと、`kmp_search` は末尾を含む $$N+1$$ 個の位置を返す。
+- KMP 法の表だけが必要なら `PrefixFunction` の `prefix_function(pattern)` を使う。
 - `StringSearch` は空の接尾辞を除いた $$N$$ 個の位置だけを対象とする。

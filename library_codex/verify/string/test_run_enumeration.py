@@ -6,20 +6,6 @@ from pathlib import Path
 sys.path.append(str(Path(__file__).resolve().parents[3]))
 
 from library_codex.string.RunEnumeration import run_enumerate
-from library_codex.string.ZAlgorithm import z_algorithm
-
-
-def brute_z(sequence):
-    result = []
-    for start in range(len(sequence)):
-        length = 0
-        while (
-            start + length < len(sequence)
-            and sequence[length] == sequence[start + length]
-        ):
-            length += 1
-        result.append(length)
-    return result
 
 
 def has_period(sequence, left, right, period):
@@ -76,21 +62,6 @@ def validate_runs(sequence):
         )
 
 
-def test_z_algorithm_against_brute():
-    rng = random.Random(0)
-    values = ["", "a", "aaaa", "abacaba", bytes((0, 1, 0, 1, 0))]
-    values.extend(
-        "".join(rng.choice("abcd") for _ in range(rng.randrange(100)))
-        for _ in range(5000)
-    )
-    values.extend(
-        tuple(rng.randrange(-2, 3) for _ in range(rng.randrange(50)))
-        for _ in range(1000)
-    )
-    for sequence in values:
-        assert z_algorithm(sequence) == brute_z(sequence)
-
-
 def test_exhaustive_binary_runs():
     for size in range(14):
         for sequence in itertools.product((0, 1), repeat=size):
@@ -122,13 +93,9 @@ def test_deep_without_recursion():
     size = 300000
     sequence = "ab" * (size // 2)
     assert run_enumerate(sequence) == [(2, 0, size)]
-    z = z_algorithm("a" * size)
-    assert z[0] == size
-    assert z[-1] == 1
 
 
 if __name__ == "__main__":
-    test_z_algorithm_against_brute()
     test_exhaustive_binary_runs()
     test_random_runs_against_brute()
     test_known_and_integer_sequences()

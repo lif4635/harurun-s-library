@@ -5,7 +5,7 @@ KMP 法による出現位置の列挙・同じ本文の繰り返し検索。
 
 - 計算量の目安: KMP 法は $O(N+M)$
 - source: [`string/StringSearch.py`](../../../string/StringSearch.py)
-- 公開API: function 3、class 1、method/property 5（Python protocol 0を含む）
+- 公開API: function 2、class 1、method/property 5（Python protocol 0を含む）
 
 ## できること
 
@@ -15,22 +15,21 @@ KMP 法による出現位置の列挙・同じ本文の繰り返し検索。
 ## Import
 
 ```python
-from library_codex.string.StringSearch import prefix_function, kmp_search, lcp_naive, StringSearch
+from library_codex.string.StringSearch import kmp_search, lcp_naive, StringSearch
 ```
 
 ## Functions
 
 | signature | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- |
-| [`prefix_function(sequence)`](../../../string/StringSearch.py#L4) | 各接頭辞について、先頭と末尾で一致する最長の長さを求める。接頭辞全体は除く。 | `sequence`: 比較可能な要素を並べた文字列または列。 | list[int] — 本文と同じ長さの配列。result[i] は sequence[:k] と sequence[i+1-k:i+1] が等しくなる最大の k（0 ≤ k ≤ i）。 | O(N) |
-| [`kmp_search(sequence, pattern)`](../../../string/StringSearch.py#L18) | KMP 法で連続して一致する箇所をすべて探す。重なる出現も含む。 | `sequence`: 検索対象の列。<br>`pattern`: 探す文字列または列。 | list[int] — 開始位置を昇順に並べた配列。空列を探すと、末尾を含む 0 から len(sequence) までの全位置を返す。 | O(N+M) |
-| [`lcp_naive(first, second)`](../../../string/StringSearch.py#L37) | 2 つの列を先頭から直接比べる。 | `first`: 比較する列。<br>`second`: もう一方の列。 | int — 先頭から連続して一致する要素数。先頭が異なるか、片方が空なら 0。 | O(L+1)。L は一致した長さ |
+| [`kmp_search(sequence, pattern)`](../../../string/StringSearch.py#L5) | KMP 法で連続して一致する箇所をすべて探す。重なる出現も含む。 | `sequence`: 検索対象の列。<br>`pattern`: 探す文字列または列。 | list[int] — 開始位置を昇順に並べた配列。空列を探すと、末尾を含む 0 から len(sequence) までの全位置を返す。 | O(N+M) |
+| [`lcp_naive(first, second)`](../../../string/StringSearch.py#L24) | 2 つの列を先頭から直接比べる。 | `first`: 比較する列。<br>`second`: もう一方の列。 | int — 先頭から連続して一致する要素数。先頭が異なるか、片方が空なら 0。 | O(L+1)。L は一致した長さ |
 
 ## Class `StringSearch`
 
 同じ本文を繰り返し検索し、部分文字列を辞書順で比較する。
 
-- constructor: [`StringSearch(sequence, upper=None)`](../../../string/StringSearch.py#L50)
+- constructor: [`StringSearch(sequence, upper=None)`](../../../string/StringSearch.py#L37)
 - 引数: `sequence`: 長さ N の文字列・バイト列・整数列。構築後は変更しない。<br>`upper`: 整数列の値が 0 以上 U 以下なら U を指定できる。省略時は整数列を座標圧縮する。省略時: `None`
 - 返り値: `StringSearch` instance
 - 計算量: 英小文字・bytes は O(N)。整数上限 U 指定時は O(N+U)、座標圧縮時は O(N log(N+2))
@@ -38,8 +37,8 @@ from library_codex.string.StringSearch import prefix_function, kmp_search, lcp_n
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
-| [`lcp(*arguments)`](../../../string/StringSearch.py#L60) | method | 接尾辞または部分文字列の最長共通接頭辞長を求める。 | `*arguments`: 2 つの開始位置 i, j、または半開区間を (l1, r1), (l2, r2) か l1, r1, l2, r2 で指定。 | int — 先頭から連続して一致する要素数。先頭が異なるか、片方が空なら 0。 | O(1)。区間最小値の表を初めて使うときだけ別途 O(N) |
-| [`strcmp(*arguments)`](../../../string/StringSearch.py#L72) | method | 2 つの接尾辞または部分文字列を辞書順で比べる。 | `*arguments`: 2 つの開始位置 i, j、または半開区間を (l1, r1), (l2, r2) か l1, r1, l2, r2 で指定。 | int — 辞書順で 1 本目が 2 本目より小さければ -1、等しければ 0、大きければ 1。 | 接尾辞は O(1)。部分文字列は O(1)。区間最小値の表を初めて使うときだけ別途 O(N) |
-| [`search(pattern)`](../../../string/StringSearch.py#L88) | method | 検索語で始まる接尾辞が、接尾辞配列のどこに並ぶかを求める。 | `pattern`: 探す文字列または列。 | tuple[int, int] — 半開区間 [left, right)。sa[left:right] が出現位置の列。見つからなければ両端とも挿入位置、空の検索語なら [0, N)。 | O((M+1) log(N+2))。M は検索語長 |
-| [`count(pattern)`](../../../string/StringSearch.py#L93) | method | 重なりを含めて出現回数を数える。 | `pattern`: 探す文字列または列。 | int — 一致した開始位置の個数。空の検索語では本文の長さ N。 | O((M+1) log(N+2))。M は検索語長 |
-| [`occurrences(pattern, sort_positions=False)`](../../../string/StringSearch.py#L96) | method | 重なりを含めてすべての出現位置を列挙する。 | `pattern`: 探す文字列または列。<br>`sort_positions`: True なら本文中の位置が小さい順に並べる。省略時: `False` | list[int] — 本文中の開始位置。既定は接尾辞の辞書順。見つからなければ空配列で、空の検索語では末尾を除く全位置。 | O((M+1) log(N+2))。M は検索語長。列挙は別途 O(K)、位置順なら O(K log(K+2))。K は出現回数 |
+| [`lcp(*arguments)`](../../../string/StringSearch.py#L47) | method | 接尾辞または部分文字列の最長共通接頭辞長を求める。 | `*arguments`: 2 つの開始位置 i, j、または半開区間を (l1, r1), (l2, r2) か l1, r1, l2, r2 で指定。 | int — 先頭から連続して一致する要素数。先頭が異なるか、片方が空なら 0。 | O(1)。区間最小値の表を初めて使うときだけ別途 O(N) |
+| [`strcmp(*arguments)`](../../../string/StringSearch.py#L59) | method | 2 つの接尾辞または部分文字列を辞書順で比べる。 | `*arguments`: 2 つの開始位置 i, j、または半開区間を (l1, r1), (l2, r2) か l1, r1, l2, r2 で指定。 | int — 辞書順で 1 本目が 2 本目より小さければ -1、等しければ 0、大きければ 1。 | 接尾辞は O(1)。部分文字列は O(1)。区間最小値の表を初めて使うときだけ別途 O(N) |
+| [`search(pattern)`](../../../string/StringSearch.py#L75) | method | 検索語で始まる接尾辞が、接尾辞配列のどこに並ぶかを求める。 | `pattern`: 探す文字列または列。 | tuple[int, int] — 半開区間 [left, right)。sa[left:right] が出現位置の列。見つからなければ両端とも挿入位置、空の検索語なら [0, N)。 | O((M+1) log(N+2))。M は検索語長 |
+| [`count(pattern)`](../../../string/StringSearch.py#L80) | method | 重なりを含めて出現回数を数える。 | `pattern`: 探す文字列または列。 | int — 一致した開始位置の個数。空の検索語では本文の長さ N。 | O((M+1) log(N+2))。M は検索語長 |
+| [`occurrences(pattern, sort_positions=False)`](../../../string/StringSearch.py#L83) | method | 重なりを含めてすべての出現位置を列挙する。 | `pattern`: 探す文字列または列。<br>`sort_positions`: True なら本文中の位置が小さい順に並べる。省略時: `False` | list[int] — 本文中の開始位置。既定は接尾辞の辞書順。見つからなければ空配列で、空の検索語では末尾を除く全位置。 | O((M+1) log(N+2))。M は検索語長。列挙は別途 O(K)、位置順なら O(K log(K+2))。K は出現回数 |

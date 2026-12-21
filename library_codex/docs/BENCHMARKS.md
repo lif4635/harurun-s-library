@@ -114,6 +114,7 @@
 
 ## 文字列・幾何
 
+- [文字列全体の周期・最小周期と先頭末尾の一致](PERIODS_BENCHMARK.md)
 - [凸多角形の極点・接点検索と内外判定](CONVEX_POLYGON_BENCHMARK.md)
 - [接尾辞配列で出現位置の範囲を求める](SUFFIX_SEARCH_BENCHMARK.md)
 - [ユークリッド最小全域木とドロネー三角形分割](EUCLIDEAN_MST_BENCHMARK.md)
