@@ -9,6 +9,15 @@
 
 ## 分野別の比較
 
+### 固定長ビット列で区間の 1 を数える・区間を更新する
+
+2026-12-21（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と 9b7653c（[CC0-1.0](https://github.com/qandori/cp-library/blob/9b7653ccda844d97580d28a0613a6aa0f8fa73c9/LICENSE)）を確認。
+
+- [DynamicBitset](https://github.com/qandori/cp-library/blob/9b7653ccda844d97580d28a0613a6aa0f8fa73c9/data_structure/dynamic_bitset.hpp) は 64 ビット配列で半開区間の両端をマスクし、区間がまたがる語数に比例する時間で数える。空区間は 0。区間の代入と反転もある。[FenwickBitset](https://github.com/qandori/cp-library/blob/9b7653ccda844d97580d28a0613a6aa0f8fa73c9/components/fenwick_bitset.hpp) はブロック別の個数を木で管理する。大きな整数同士の集合演算を保ち、通常利用の更新に別の木を持たせないため後者は採用しなかった。
+- [kemuniku の BitVector](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/collections/bitvector.nim)（f835598、[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）と既存の [WaveletMatrix](../range_query/WaveletMatrix.py) は 64 ビットごとの累積個数を使う。後者の `rank(l, r, x)` は整数列中の値 x の頻度を求めるもので、ビット列の直接更新には使えない。
+- 旧 `library` に対応するクラスは見当たらない。[BitSet](articles/ordered_set/BitSet.md) は整数のまま保持し、既存の `count()` を区間指定にも対応させた。32 ビットなら符号付き 64 ビット整数に収まるので、前計算を指定したときだけ 32 ビット単位で分けて累積個数を作る。更新時は破棄する。前計算なしでは区間が短くても列全体の長さに比例する場合がある。[PyPy 比較](BIT_SET_BENCHMARK.md)。
+- 次は文字列全体の周期の列挙を検討する。`ZAlgorithm` への統合、末尾が繰り返しの途中で終わる場合と完全な反復の区別、`RunEnumeration` との使い分けは未検証。
+
 ### 木の各頂点から最も遠い頂点と距離
 
 2026-12-21（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と bb43218（[CC0-1.0](https://github.com/qandori/cp-library/blob/bb432188e8e2573f14bcabf0f62c1d6d8f53966a/LICENSE)）を確認。
@@ -16,7 +25,6 @@
 - [tree_diameter](https://github.com/qandori/cp-library/blob/bb432188e8e2573f14bcabf0f62c1d6d8f53966a/tree/tree_diameter.hpp) は辺番号の XOR を使って葉を取り除き、直径の長さと経路を返す。空なら長さ 0 と空列。[tree_center](https://github.com/qandori/cp-library/blob/bb432188e8e2573f14bcabf0f62c1d6d8f53966a/tree/tree_center.hpp) も葉を取り除き、辺数で中心を求める。どちらも線形時間。こちらは隣接リストを直接使い、既存の直径の経路順と中心の返り値を維持した。
 - [全方位木 DP の例](https://github.com/qandori/cp-library/blob/bb432188e8e2573f14bcabf0f62c1d6d8f53966a/test/rerooting_diameter.test.cpp) は距離と頂点番号の組の最大を取る。同点では大きい番号を選ぶ。[kemuniku f835598](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/tree/diameter.nim)（[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）は親と辺の重みを配列に記録し、子から順に直径を求める。
 - 旧 `library/tree/diameter.py` は経路だけを返す。[TreeDiameter](articles/tree/TreeDiameter.md) に追加した `tree_farthest` は距離と終点を別々の配列で返す。隣接順に依存せず同点は最小番号。負の辺でも使えるように、直径の両端だけを調べる方法は使わず、自分を含めて各方向の候補を比較する。[全方位木 DP との PyPy 比較](TREE_FARTHEST_BENCHMARK.md)。
-- 次の候補は `ordered_set/BitSet.py` の半開区間内のビット数の取得。現状の `count()` は全体のみ。区間を整数のシフトとマスクで取り出すコストや既存の順位取得との重複は未検証。
 
 ### 辞書順で隣の順列に移動する・値の重複を除く
 

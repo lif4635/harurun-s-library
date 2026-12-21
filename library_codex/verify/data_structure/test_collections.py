@@ -1,49 +1,8 @@
 from collections import deque
 import random
 
-from library_codex.ordered_set.BitSet import BitSet
 from library_codex.ordered_set.PersistentBinaryTrie import PersistentBinaryTrie
 from library_codex.sequence_structure.PersistentQueue import PersistentQueue
-
-
-def test_bitset_random_against_integer():
-    rng = random.Random(810529)
-    size = 500
-    solver = BitSet(size)
-    value = 0
-    mask = (1 << size) - 1
-    for _ in range(20000):
-        kind = rng.randrange(4)
-        index = rng.randrange(size)
-        if kind == 0:
-            solver.set(index)
-            value |= 1 << index
-        elif kind == 1:
-            solver.reset(index)
-            value &= ~(1 << index)
-        elif kind == 2:
-            solver.flip(index)
-            value ^= 1 << index
-        else:
-            solver.flip()
-            value ^= mask
-        assert int(solver) == value
-        assert solver.count() == value.bit_count()
-        query = rng.randrange(-2, size + 2)
-        shifted = value >> max(0, query)
-        expected_next = (
-            max(0, query) + (shifted & -shifted).bit_length() - 1
-            if shifted
-            else -1
-        )
-        clipped = min(query, size - 1)
-        expected_prev = (
-            (value & ((1 << (clipped + 1)) - 1)).bit_length() - 1
-            if clipped >= 0
-            else -1
-        )
-        assert solver.find_next(query) == expected_next
-        assert solver.find_prev(query) == expected_prev
 
 
 def test_persistent_queue_branched_versions():

@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-21T02:06:37+00:00",
+  "generatedAt": "2026-12-21T10:04:25+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "6dfd2d3d48226e70785f22abb76c23a1c2a42d159226083163c8934ce1315143",
-  "inputStamp": "79e61ab7e63f44d45ec34d96043002c3f781cbf6ed40e7db6894fc71393f2b20",
+  "sourceFingerprint": "47e45038d23c4f1a096d5b4a2df032a33759ea7877be7b1cafa93d94b7da6042",
+  "inputStamp": "7523d61b137dc6927fa8771b93a733697e3d30e16398ef412fdcd875800edb6f",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 429,
-    "articles": 183,
+    "articles": 184,
     "functions": 567,
     "classes": 254,
-    "methods": 1664,
+    "methods": 1670,
     "tests": 1475
   },
   "categories": [
@@ -144,7 +144,7 @@
       "modules": 14,
       "functions": 0,
       "classes": 14,
-      "methods": 157
+      "methods": 163
     },
     {
       "slug": "sequence_structure",
@@ -22080,289 +22080,389 @@
       "domainLabel": "Data Structures",
       "name": "BitSet",
       "modulePath": "library_codex.ordered_set.BitSet",
-      "summary": "固定長ビット列の更新・個数・前後の1になっているビット探索を行う集合。",
+      "summary": "ビット列の区間更新・1 の個数・前後の探索。",
       "capabilities": [
-        "BitSet: 固定長ビット列の更新・個数・前後の1になっているビット探索を行う集合を行うクラス。"
+        "ビット列の一部を 0 や 1 で埋めるか、まとめて反転する。",
+        "指定区間にある 1 の個数と、指定位置の前後で 1 が立つ位置を調べる。"
       ],
-      "article": null,
+      "article": {
+        "title": "ビット列の区間更新・1 の個数・前後の探索",
+        "markdown": "## 主な機能\n\n長さ $$N$$ のビット列で、半開区間 $$[l,r)$$ の 1 を数える。位置 0 は整数の最下位ビット。\n\n- `count(l, r)`：区間内の 1 の個数。引数なしなら全体。\n- `set_range(l, r, value)`：区間をすべて 1 または 0 にする。`flip_range(l, r)` は区間内の各ビットを反転する。\n- `find_next(i)`・`find_prev(i)`：位置 `i` を含めて右・左へ探し、最初に 1 がある位置を返す。なければ `-1`。\n\n## 使い方\n\n```python\nfrom library_codex.ordered_set.BitSet import BitSet\n\ns = BitSet(8, 0b10010110)\nassert s.tolist() == [1, 2, 4, 7]\nassert s.count(2, 7) == 2\nassert s.find_next(3) == 4\nassert s.find_prev(3) == 2\n\ns.set_range(2, 5, False)\ns.flip_range(5, 8)\nassert s.tolist() == [1, 5, 6]\n\ns.build_rank()\nassert s.count(1, 6) == 2\ns.set(3)\nassert s.count(1, 6) == 3\n```\n\n最初の `count(2, 7)` で数えるのは位置 2 と 4。右端の 7 は含まない。\n\n## 前計算\n\n- 更新しながら数えるなら、そのまま `count` を使う。整数を一度に処理するビット数を $$W$$ とすると、短い区間でもシフトに最悪 $$O(1+N/W)$$ 時間かかる。\n- 同じ列を何度も調べるときは `build_rank()` を一度呼ぶ。32 ビットごとに累積個数を作るので、前計算は $$O(1+N/32)$$ 時間・空間、その後の `count` は $$O(1)$$。\n- 更新すると前計算は無効になる。直後も `count` は使える。再びまとめて数えるときだけ `build_rank()` を呼び直す。\n\n## 注意点\n\n- 一点の読み書きは $$0\\le i<N$$、区間の指定は $$0\\le l\\le r\\le N$$。範囲外なら `IndexError`。\n- `find_next` と `find_prev` の開始位置は範囲外でもよい。例えば `find_prev(N)` で最後の 1 を探せる。",
+        "sourcePath": "library_codex/docs/articles/ordered_set/BitSet.md"
+      },
       "searchTerms": [
         "BitSet",
         "Bit Set",
         "library_codex.ordered_set.BitSet",
         "library codex ordered set Bit Set",
         "ordered_set/BitSet.py",
-        "順序集合・rank"
+        "順序集合・rank",
+        "ビット集合",
+        "区間反転",
+        "ビットベクトル",
+        "popcount",
+        "集合演算"
       ],
-      "complexity": "実装依存",
+      "complexity": "区間カウントは前計算後 O(1)、通常 O(1+N/W)",
       "sourcePath": "library_codex/ordered_set/BitSet.py",
-      "inputFingerprint": "21d85033a75a80a9a602adb6b542f2d3d831929c8f83643a9f134305142885ec",
+      "inputFingerprint": "437eb6ee873ae56e6e5eaa8e39cd196839a3ea6526f97d3461b089ba985f00dc",
       "importCode": "from library_codex.ordered_set.BitSet import BitSet",
-      "sourceCode": "\"\"\"固定長bit列の更新・個数・前後のset bit探索を行う集合。\"\"\"\n\nclass BitSet:\n    __slots__ = (\"n\", \"bits\", \"mask\")\n\n    def __init__(self, size, value=0):\n        if size < 0:\n            raise ValueError(\"size must be nonnegative\")\n        mask = (1 << size) - 1\n        self.n = size\n        self.bits = int(value) & mask\n        self.mask = mask\n\n    def set(self, index, value=True):\n        if value:\n            self.bits |= 1 << index\n        else:\n            self.bits &= ~(1 << index)\n\n    def reset(self, index=None):\n        if index is None:\n            self.bits = 0\n        else:\n            self.bits &= ~(1 << index)\n\n    def flip(self, index=None):\n        if index is None:\n            self.bits ^= self.mask\n        else:\n            self.bits ^= 1 << index\n\n    def get(self, index):\n        return self.bits >> index & 1\n\n    def count(self):\n        return self.bits.bit_count()\n\n    def any(self):\n        return bool(self.bits)\n\n    def all(self):\n        return self.bits == self.mask\n\n    def find_next(self, index):\n        shifted = self.bits >> max(0, index)\n        if not shifted:\n            return -1\n        return max(0, index) + (shifted & -shifted).bit_length() - 1\n\n    def find_prev(self, index):\n        if index < 0:\n            return -1\n        value = self.bits & ((1 << (min(index, self.n - 1) + 1)) - 1)\n        return value.bit_length() - 1\n\n    def __getitem__(self, index):\n        return self.get(index)\n\n    def __len__(self):\n        return self.n\n\n    def __int__(self):\n        return self.bits\n\n    def __and__(self, other):\n        return BitSet(max(self.n, other.n), self.bits & other.bits)\n\n    def __or__(self, other):\n        return BitSet(max(self.n, other.n), self.bits | other.bits)\n\n    def __xor__(self, other):\n        return BitSet(max(self.n, other.n), self.bits ^ other.bits)\n\n    def __invert__(self):\n        return BitSet(self.n, self.bits ^ self.mask)\n\n    def __lshift__(self, shift):\n        return BitSet(self.n, self.bits << shift)\n\n    def __rshift__(self, shift):\n        return BitSet(self.n, self.bits >> shift)\n",
-      "standaloneCode": "\"\"\"固定長bit列の更新・個数・前後のset bit探索を行う集合。\"\"\"\n\nclass BitSet:\n    __slots__ = (\"n\", \"bits\", \"mask\")\n\n    def __init__(self, size, value=0):\n        if size < 0:\n            raise ValueError(\"size must be nonnegative\")\n        mask = (1 << size) - 1\n        self.n = size\n        self.bits = int(value) & mask\n        self.mask = mask\n\n    def set(self, index, value=True):\n        if value:\n            self.bits |= 1 << index\n        else:\n            self.bits &= ~(1 << index)\n\n    def reset(self, index=None):\n        if index is None:\n            self.bits = 0\n        else:\n            self.bits &= ~(1 << index)\n\n    def flip(self, index=None):\n        if index is None:\n            self.bits ^= self.mask\n        else:\n            self.bits ^= 1 << index\n\n    def get(self, index):\n        return self.bits >> index & 1\n\n    def count(self):\n        return self.bits.bit_count()\n\n    def any(self):\n        return bool(self.bits)\n\n    def all(self):\n        return self.bits == self.mask\n\n    def find_next(self, index):\n        shifted = self.bits >> max(0, index)\n        if not shifted:\n            return -1\n        return max(0, index) + (shifted & -shifted).bit_length() - 1\n\n    def find_prev(self, index):\n        if index < 0:\n            return -1\n        value = self.bits & ((1 << (min(index, self.n - 1) + 1)) - 1)\n        return value.bit_length() - 1\n\n    def __getitem__(self, index):\n        return self.get(index)\n\n    def __len__(self):\n        return self.n\n\n    def __int__(self):\n        return self.bits\n\n    def __and__(self, other):\n        return BitSet(max(self.n, other.n), self.bits & other.bits)\n\n    def __or__(self, other):\n        return BitSet(max(self.n, other.n), self.bits | other.bits)\n\n    def __xor__(self, other):\n        return BitSet(max(self.n, other.n), self.bits ^ other.bits)\n\n    def __invert__(self):\n        return BitSet(self.n, self.bits ^ self.mask)\n\n    def __lshift__(self, shift):\n        return BitSet(self.n, self.bits << shift)\n\n    def __rshift__(self, shift):\n        return BitSet(self.n, self.bits >> shift)\n",
+      "sourceCode": "\"\"\"固定長のビット列を更新し、区間内の 1 の個数や前後の位置を求める。\"\"\"\n\nclass BitSet:\n    __slots__ = (\"n\", \"bits\", \"mask\", \"_rank\")\n\n    def __init__(self, size, value=0):\n        if size < 0:\n            raise ValueError(\"size must be nonnegative\")\n        mask = (1 << size) - 1\n        self.n = size\n        self.bits = int(value) & mask\n        self.mask = mask\n        self._rank = None\n\n    def _check(self, index):\n        if not 0 <= index < self.n:\n            raise IndexError(\"bit index out of range\")\n\n    def set(self, index, value=True):\n        self._check(index)\n        self._rank = None\n        if value:\n            self.bits |= 1 << index\n        else:\n            self.bits &= ~(1 << index)\n\n    def reset(self, index=None):\n        if index is None:\n            self.bits = 0\n            self._rank = None\n        else:\n            self.set(index, False)\n\n    def flip(self, index=None):\n        if index is None:\n            self.bits ^= self.mask\n        else:\n            self._check(index)\n            self.bits ^= 1 << index\n        self._rank = None\n\n    def _range_mask(self, left, right):\n        if not 0 <= left <= right <= self.n:\n            raise IndexError(\"invalid bit range\")\n        return ((1 << (right - left)) - 1) << left\n\n    def set_range(self, left, right, value=True):\n        mask = self._range_mask(left, right)\n        if mask:\n            self.bits = self.bits | mask if value else self.bits & ~mask\n            self._rank = None\n\n    def flip_range(self, left, right):\n        mask = self._range_mask(left, right)\n        if mask:\n            self.bits ^= mask\n            self._rank = None\n\n    def get(self, index):\n        self._check(index)\n        return self.bits >> index & 1\n\n    def build_rank(self):\n        from struct import iter_unpack\n\n        size = (self.n >> 5) + 1\n        data = self.bits.to_bytes(size * 4, \"little\")\n        words = [w for w, in iter_unpack(\"<I\", data)]\n        prefix = [0] * size\n        for i in range(1, size):\n            prefix[i] = prefix[i - 1] + words[i - 1].bit_count()\n        self._rank = self.bits, words, prefix\n\n    def count(self, left=0, right=None):\n        if right is None:\n            if left == 0 and self._rank is None:\n                return self.bits.bit_count()\n            right = self.n\n        if not 0 <= left <= right <= self.n:\n            raise IndexError(\"invalid bit range\")\n        if left == right:\n            return 0\n        if self._rank is not None and self._rank[0] is self.bits:\n            _, words, prefix = self._rank\n            a = left >> 5\n            b = right >> 5\n            lo = (words[a] & ((1 << (left & 31)) - 1)).bit_count()\n            hi = (words[b] & ((1 << (right & 31)) - 1)).bit_count()\n            return prefix[b] - prefix[a] + hi - lo\n        bits = self.bits >> left\n        if right != self.n:\n            bits &= (1 << (right - left)) - 1\n        return bits.bit_count()\n\n    def any(self):\n        return bool(self.bits)\n\n    def all(self):\n        return self.bits == self.mask\n\n    def find_next(self, index):\n        shifted = self.bits >> max(0, index)\n        if not shifted:\n            return -1\n        return max(0, index) + (shifted & -shifted).bit_length() - 1\n\n    def find_prev(self, index):\n        if index < 0:\n            return -1\n        value = self.bits & ((1 << (min(index, self.n - 1) + 1)) - 1)\n        return value.bit_length() - 1\n\n    def __getitem__(self, index):\n        return self.get(index)\n\n    def __len__(self):\n        return self.n\n\n    def __int__(self):\n        return self.bits\n\n    def __and__(self, other):\n        return BitSet(max(self.n, other.n), self.bits & other.bits)\n\n    def __or__(self, other):\n        return BitSet(max(self.n, other.n), self.bits | other.bits)\n\n    def __xor__(self, other):\n        return BitSet(max(self.n, other.n), self.bits ^ other.bits)\n\n    def __invert__(self):\n        return BitSet(self.n, self.bits ^ self.mask)\n\n    def __lshift__(self, shift):\n        return BitSet(self.n, 0 if shift >= self.n else self.bits << shift)\n\n    def __rshift__(self, shift):\n        return BitSet(self.n, 0 if shift >= self.n else self.bits >> shift)\n\n    def tolist(self):\n        result = []\n        data = self.bits.to_bytes((self.bits.bit_length() + 7) >> 3, \"little\")\n        for i, byte in enumerate(data):\n            while byte:\n                result.append((i << 3) + (byte & -byte).bit_length() - 1)\n                byte &= byte - 1\n        return result\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return f\"BitSet({self.tolist()})\"\n",
+      "standaloneCode": "\"\"\"固定長のビット列を更新し、区間内の 1 の個数や前後の位置を求める。\"\"\"\n\nclass BitSet:\n    __slots__ = (\"n\", \"bits\", \"mask\", \"_rank\")\n\n    def __init__(self, size, value=0):\n        if size < 0:\n            raise ValueError(\"size must be nonnegative\")\n        mask = (1 << size) - 1\n        self.n = size\n        self.bits = int(value) & mask\n        self.mask = mask\n        self._rank = None\n\n    def _check(self, index):\n        if not 0 <= index < self.n:\n            raise IndexError(\"bit index out of range\")\n\n    def set(self, index, value=True):\n        self._check(index)\n        self._rank = None\n        if value:\n            self.bits |= 1 << index\n        else:\n            self.bits &= ~(1 << index)\n\n    def reset(self, index=None):\n        if index is None:\n            self.bits = 0\n            self._rank = None\n        else:\n            self.set(index, False)\n\n    def flip(self, index=None):\n        if index is None:\n            self.bits ^= self.mask\n        else:\n            self._check(index)\n            self.bits ^= 1 << index\n        self._rank = None\n\n    def _range_mask(self, left, right):\n        if not 0 <= left <= right <= self.n:\n            raise IndexError(\"invalid bit range\")\n        return ((1 << (right - left)) - 1) << left\n\n    def set_range(self, left, right, value=True):\n        mask = self._range_mask(left, right)\n        if mask:\n            self.bits = self.bits | mask if value else self.bits & ~mask\n            self._rank = None\n\n    def flip_range(self, left, right):\n        mask = self._range_mask(left, right)\n        if mask:\n            self.bits ^= mask\n            self._rank = None\n\n    def get(self, index):\n        self._check(index)\n        return self.bits >> index & 1\n\n    def build_rank(self):\n        from struct import iter_unpack\n\n        size = (self.n >> 5) + 1\n        data = self.bits.to_bytes(size * 4, \"little\")\n        words = [w for w, in iter_unpack(\"<I\", data)]\n        prefix = [0] * size\n        for i in range(1, size):\n            prefix[i] = prefix[i - 1] + words[i - 1].bit_count()\n        self._rank = self.bits, words, prefix\n\n    def count(self, left=0, right=None):\n        if right is None:\n            if left == 0 and self._rank is None:\n                return self.bits.bit_count()\n            right = self.n\n        if not 0 <= left <= right <= self.n:\n            raise IndexError(\"invalid bit range\")\n        if left == right:\n            return 0\n        if self._rank is not None and self._rank[0] is self.bits:\n            _, words, prefix = self._rank\n            a = left >> 5\n            b = right >> 5\n            lo = (words[a] & ((1 << (left & 31)) - 1)).bit_count()\n            hi = (words[b] & ((1 << (right & 31)) - 1)).bit_count()\n            return prefix[b] - prefix[a] + hi - lo\n        bits = self.bits >> left\n        if right != self.n:\n            bits &= (1 << (right - left)) - 1\n        return bits.bit_count()\n\n    def any(self):\n        return bool(self.bits)\n\n    def all(self):\n        return self.bits == self.mask\n\n    def find_next(self, index):\n        shifted = self.bits >> max(0, index)\n        if not shifted:\n            return -1\n        return max(0, index) + (shifted & -shifted).bit_length() - 1\n\n    def find_prev(self, index):\n        if index < 0:\n            return -1\n        value = self.bits & ((1 << (min(index, self.n - 1) + 1)) - 1)\n        return value.bit_length() - 1\n\n    def __getitem__(self, index):\n        return self.get(index)\n\n    def __len__(self):\n        return self.n\n\n    def __int__(self):\n        return self.bits\n\n    def __and__(self, other):\n        return BitSet(max(self.n, other.n), self.bits & other.bits)\n\n    def __or__(self, other):\n        return BitSet(max(self.n, other.n), self.bits | other.bits)\n\n    def __xor__(self, other):\n        return BitSet(max(self.n, other.n), self.bits ^ other.bits)\n\n    def __invert__(self):\n        return BitSet(self.n, self.bits ^ self.mask)\n\n    def __lshift__(self, shift):\n        return BitSet(self.n, 0 if shift >= self.n else self.bits << shift)\n\n    def __rshift__(self, shift):\n        return BitSet(self.n, 0 if shift >= self.n else self.bits >> shift)\n\n    def tolist(self):\n        result = []\n        data = self.bits.to_bytes((self.bits.bit_length() + 7) >> 3, \"little\")\n        for i, byte in enumerate(data):\n            while byte:\n                result.append((i << 3) + (byte & -byte).bit_length() - 1)\n                byte &= byte - 1\n        return result\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return f\"BitSet({self.tolist()})\"\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 0,
         "classes": 1,
-        "methods": 18
+        "methods": 24
       },
       "functions": [],
       "classes": [
         {
           "name": "BitSet",
-          "summary": "固定長ビット列の更新・個数・前後の1になっているビット探索を行う集合を行うクラス。",
-          "description": "固定長ビット列の更新・個数・前後の1になっているビット探索を行う集合を行うクラス。",
+          "summary": "長さ N のビット列を整数で持つ。位置 0 は最下位ビット。",
+          "description": "長さ N のビット列を整数で持つ。位置 0 は最下位ビット。",
           "searchTerms": [
             "BitSet",
             "Bit Set",
             "BitSet(size, value=0)"
           ],
           "constructor": "BitSet(size, value=0)",
-          "constructorArguments": "size: 要素数・universe size · value: 追加・設定・問い合わせる値。省略時: 0",
+          "constructorArguments": "size: ビット数 N。0 以上。 · value: 初期値の下位 N ビットを使う。省略時: 0",
           "constructorArgumentDetails": [
             {
               "name": "size",
-              "description": "要素数・universe size"
+              "description": "ビット数 N。0 以上"
             },
             {
               "name": "value",
-              "description": "追加・設定・問い合わせる値。省略時は 0"
+              "description": "初期値の下位 N ビットを使う。省略時は 0"
             }
           ],
           "constructorReturns": "BitSet instance",
           "constructorReturnFormat": "BitSet",
-          "constructorReturnDescription": "固定長ビット列の更新・個数・前後の1になっているビット探索を行う集合を行うクラス。",
-          "constructorCreates": "固定長ビット列の更新・個数・前後の1になっているビット探索を行う集合を行うクラス。",
-          "constructorComplexity": "実装依存",
+          "constructorReturnDescription": "一点・区間を更新できる固定長のビット列。count で 1 の個数、tolist で 1 が立つ位置を取得できる。",
+          "constructorCreates": "一点・区間を更新できる固定長のビット列。count で 1 の個数、tolist で 1 が立つ位置を取得できる。",
+          "constructorComplexity": "O(1+N/W) 時間・空間。W は整数を一度に処理するビット数",
           "constructorSourceLine": 6,
           "methods": [
             {
               "name": "set",
               "kind": "method",
               "signature": "set(index, value=True)",
-              "summary": "index の値を value に置き換える。",
-              "description": "index の値を value に置き換える。",
+              "summary": "一つのビットを書き換える。",
+              "description": "一つのビットを書き換える。",
               "searchTerms": [
                 "set",
                 "set(index, value=True)"
               ],
-              "arguments": "index: 位置 · value: 追加・設定・問い合わせる値。省略時: True",
+              "arguments": "index: 位置 i。0 ≤ i < N。 · value: True で 1、False で 0。",
               "argumentDetails": [
                 {
                   "name": "index",
-                  "description": "位置"
+                  "description": "位置 i。0 ≤ i < N。"
                 },
                 {
                   "name": "value",
-                  "description": "追加・設定・問い合わせる値。省略時は True"
+                  "description": "True で 1、False で 0。"
                 }
               ],
-              "returns": "None — 値は返さない。対象を直接更新する。",
+              "returns": "None — 指定位置だけが value になる。",
               "returnFormat": "None",
-              "returnDescription": "値は返さない。対象を直接更新する。",
-              "complexity": "O(B)（Bはsize-bit Python整数の機械語word数）",
-              "sourceLine": 14
+              "returnDescription": "指定位置だけが value になる。",
+              "complexity": "O(1+N/W)",
+              "sourceLine": 19
             },
             {
               "name": "reset",
               "kind": "method",
               "signature": "reset(index=None)",
-              "summary": "resetを求める。",
-              "description": "resetを求める。",
+              "summary": "指定したビットを 0 にする。",
+              "description": "指定したビットを 0 にする。",
               "searchTerms": [
                 "reset",
                 "reset(index=None)"
               ],
-              "arguments": "index: 位置。省略時: None",
+              "arguments": "index: 消す位置。None なら全体。",
               "argumentDetails": [
                 {
                   "name": "index",
-                  "description": "位置。省略時は None"
+                  "description": "消す位置。None なら全体。"
                 }
               ],
-              "returns": "None — 値は返さない。対象を直接更新する。",
+              "returns": "None — 引数なしなら全体を 0 にする。",
               "returnFormat": "None",
-              "returnDescription": "値は返さない。対象を直接更新する。",
-              "complexity": "O(B)（Bはsize-bit Python整数の機械語word数）",
-              "sourceLine": 20
+              "returnDescription": "引数なしなら全体を 0 にする。",
+              "complexity": "O(1+N/W)",
+              "sourceLine": 27
             },
             {
               "name": "flip",
               "kind": "method",
               "signature": "flip(index=None)",
-              "summary": "flipを求める。",
-              "description": "flipを求める。",
+              "summary": "0 と 1 を入れ替える。",
+              "description": "0 と 1 を入れ替える。",
               "searchTerms": [
                 "flip",
                 "flip(index=None)"
               ],
-              "arguments": "index: 位置。省略時: None",
+              "arguments": "index: 反転する位置。None なら全体。",
               "argumentDetails": [
                 {
                   "name": "index",
-                  "description": "位置。省略時は None"
+                  "description": "反転する位置。None なら全体。"
                 }
               ],
-              "returns": "None — 値は返さない。対象を直接更新する。",
+              "returns": "None — 指定位置、または列全体を反転する。",
               "returnFormat": "None",
-              "returnDescription": "値は返さない。対象を直接更新する。",
-              "complexity": "O(B)（Bはsize-bit Python整数の機械語word数）",
-              "sourceLine": 26
+              "returnDescription": "指定位置、または列全体を反転する。",
+              "complexity": "O(1+N/W)",
+              "sourceLine": 34
+            },
+            {
+              "name": "set_range",
+              "kind": "method",
+              "signature": "set_range(left, right, value=True)",
+              "summary": "半開区間 [left, right) を同じ値で埋める。",
+              "description": "半開区間 [left, right) を同じ値で埋める。",
+              "searchTerms": [
+                "set_range",
+                "set range",
+                "set_range(left, right, value=True)"
+              ],
+              "arguments": "left: 区間の左端。含む。 · right: 区間の右端。含まない。 · value: True で 1、False で 0。",
+              "argumentDetails": [
+                {
+                  "name": "left",
+                  "description": "区間の左端。含む。"
+                },
+                {
+                  "name": "right",
+                  "description": "区間の右端。含まない。"
+                },
+                {
+                  "name": "value",
+                  "description": "True で 1、False で 0。"
+                }
+              ],
+              "returns": "None — 区間内がすべて value になる。",
+              "returnFormat": "None",
+              "returnDescription": "区間内がすべて value になる。",
+              "complexity": "O(1+N/W)",
+              "sourceLine": 47
+            },
+            {
+              "name": "flip_range",
+              "kind": "method",
+              "signature": "flip_range(left, right)",
+              "summary": "半開区間 [left, right) のビットを反転する。",
+              "description": "半開区間 [left, right) のビットを反転する。",
+              "searchTerms": [
+                "flip_range",
+                "flip range",
+                "flip_range(left, right)"
+              ],
+              "arguments": "left: 区間の左端。含む。 · right: 区間の右端。含まない。",
+              "argumentDetails": [
+                {
+                  "name": "left",
+                  "description": "区間の左端。含む。"
+                },
+                {
+                  "name": "right",
+                  "description": "区間の右端。含まない。"
+                }
+              ],
+              "returns": "None — 区間内の 0 は 1 に、1 は 0 になる。",
+              "returnFormat": "None",
+              "returnDescription": "区間内の 0 は 1 に、1 は 0 になる。",
+              "complexity": "O(1+N/W)",
+              "sourceLine": 53
             },
             {
               "name": "get",
               "kind": "method",
               "signature": "get(index)",
-              "summary": "位置indexにある値 $a_{\\mathrm{index}}$ を返す。",
-              "description": "位置indexにある値 $a_{\\mathrm{index}}$ を返す。",
+              "summary": "指定位置のビットを読む。",
+              "description": "指定位置のビットを読む。",
               "searchTerms": [
                 "get",
                 "get(index)"
               ],
-              "arguments": "index: 位置",
+              "arguments": "index: 位置 i。0 ≤ i < N。",
               "argumentDetails": [
                 {
                   "name": "index",
-                  "description": "位置"
+                  "description": "位置 i。0 ≤ i < N。"
                 }
               ],
-              "returns": "int / float — 位置indexにある値 $a_{\\mathrm{index}}$。",
-              "returnFormat": "int / float",
-              "returnDescription": "位置indexにある値 $a_{\\mathrm{index}}$。",
-              "complexity": "O(B)（Bはsize-bit Python整数の機械語word数）",
-              "sourceLine": 32
+              "returns": "int — その位置の値 0 または 1。",
+              "returnFormat": "int",
+              "returnDescription": "その位置の値 0 または 1。",
+              "complexity": "O(1+N/W)",
+              "sourceLine": 59
+            },
+            {
+              "name": "build_rank",
+              "kind": "method",
+              "signature": "build_rank()",
+              "summary": "今の列に対して、32 ビットごとに 1 の累積個数を求める。",
+              "description": "今の列に対して、32 ビットごとに 1 の累積個数を求める。",
+              "searchTerms": [
+                "build_rank",
+                "build rank",
+                "build_rank()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "None — 次の更新まで count が定数時間になる。ビット列は変わらない。",
+              "returnFormat": "None",
+              "returnDescription": "次の更新まで count が定数時間になる。ビット列は変わらない。",
+              "complexity": "O(1+N/32) 時間・空間",
+              "sourceLine": 63
             },
             {
               "name": "count",
               "kind": "method",
-              "signature": "count()",
-              "summary": "条件に合う要素数を返す。",
-              "description": "条件に合う要素数を返す。",
+              "signature": "count(left=0, right=None)",
+              "summary": "半開区間 [left, right) に含まれる 1 を数える。",
+              "description": "半開区間 [left, right) に含まれる 1 を数える。",
               "searchTerms": [
                 "count",
-                "count()"
+                "count(left=0, right=None)",
+                "区間ビット数",
+                "range popcount"
               ],
-              "arguments": "なし",
-              "argumentDetails": [],
-              "returns": "int — 個数（int）",
+              "arguments": "left: 含む左端。 · right: 含まない右端。None なら N。",
+              "argumentDetails": [
+                {
+                  "name": "left",
+                  "description": "含む左端。"
+                },
+                {
+                  "name": "right",
+                  "description": "含まない右端。None なら N。"
+                }
+              ],
+              "returns": "int — 区間内で 1 が立つ位置の個数。空区間なら 0。",
               "returnFormat": "int",
-              "returnDescription": "個数（int）",
-              "complexity": "O(B)（Bはsize-bit Python整数の機械語word数）",
-              "sourceLine": 35
+              "returnDescription": "区間内で 1 が立つ位置の個数。空区間なら 0。",
+              "complexity": "前計算後 O(1)、未構築・更新後 O(1+N/W)",
+              "sourceLine": 74
             },
             {
               "name": "any",
               "kind": "method",
               "signature": "any()",
-              "summary": "任意を求める。",
-              "description": "任意を求める。",
+              "summary": "1 が一つでもあるか調べる。",
+              "description": "1 が一つでもあるか調べる。",
               "searchTerms": [
                 "any",
                 "any()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "bool — bool",
+              "returns": "bool — 1 があれば True。長さ 0 なら False。",
               "returnFormat": "bool",
-              "returnDescription": "bool",
+              "returnDescription": "1 があれば True。長さ 0 なら False。",
               "complexity": "O(1)",
-              "sourceLine": 38
+              "sourceLine": 95
             },
             {
               "name": "all",
               "kind": "method",
               "signature": "all()",
-              "summary": "全体を求める。",
-              "description": "全体を求める。",
+              "summary": "すべての位置が 1 か調べる。",
+              "description": "すべての位置が 1 か調べる。",
               "searchTerms": [
                 "all",
                 "all()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "bool — bool",
+              "returns": "bool — 0 がなければ True。長さ 0 でも True。",
               "returnFormat": "bool",
-              "returnDescription": "bool",
-              "complexity": "O(B)（Bはsize-bit Python整数の機械語word数）",
-              "sourceLine": 41
+              "returnDescription": "0 がなければ True。長さ 0 でも True。",
+              "complexity": "O(1+N/W)",
+              "sourceLine": 98
             },
             {
               "name": "find_next",
               "kind": "method",
               "signature": "find_next(index)",
-              "summary": "nextを探索する。",
-              "description": "nextを探索する。",
+              "summary": "指定位置を含めて大きい番号へ 1 を探す。",
+              "description": "指定位置を含めて大きい番号へ 1 を探す。",
               "searchTerms": [
                 "find_next",
                 "find next",
                 "find_next(index)"
               ],
-              "arguments": "index: 位置",
+              "arguments": "index: 探索を始める下限。負なら 0 から探す。",
               "argumentDetails": [
                 {
                   "name": "index",
-                  "description": "位置"
+                  "description": "探索を始める下限。負なら 0 から探す。"
                 }
               ],
-              "returns": "int — index以上で最初に1であるbit位置。存在しなければ-1。",
+              "returns": "int — index 以上で 1 が立つ最小の位置。なければ -1。",
               "returnFormat": "int",
-              "returnDescription": "index以上で最初に1であるbit位置。存在しなければ-1。",
-              "complexity": "O(B)（Bはsize-bit Python整数の機械語word数）",
-              "sourceLine": 44
+              "returnDescription": "index 以上で 1 が立つ最小の位置。なければ -1。",
+              "complexity": "O(1+N/W)",
+              "sourceLine": 101
             },
             {
               "name": "find_prev",
               "kind": "method",
               "signature": "find_prev(index)",
-              "summary": "prevを探索する。",
-              "description": "prevを探索する。",
+              "summary": "指定位置を含めて小さい番号へ 1 を探す。",
+              "description": "指定位置を含めて小さい番号へ 1 を探す。",
               "searchTerms": [
                 "find_prev",
                 "find prev",
                 "find_prev(index)"
               ],
-              "arguments": "index: 位置",
+              "arguments": "index: 探索を始める上限。N 以上なら末尾から探す。",
               "argumentDetails": [
                 {
                   "name": "index",
-                  "description": "位置"
+                  "description": "探索を始める上限。N 以上なら末尾から探す。"
                 }
               ],
-              "returns": "int — index以下で最後に1であるbit位置。存在しなければ-1。",
+              "returns": "int — index 以下で 1 が立つ最大の位置。なければ -1。",
               "returnFormat": "int",
-              "returnDescription": "index以下で最後に1であるbit位置。存在しなければ-1。",
-              "complexity": "O(B)（Bはsize-bit Python整数の機械語word数）",
-              "sourceLine": 50
+              "returnDescription": "index 以下で 1 が立つ最大の位置。なければ -1。",
+              "complexity": "O(1+N/W)",
+              "sourceLine": 107
             },
             {
               "name": "__getitem__",
               "kind": "method",
               "signature": "__getitem__(index)",
-              "summary": "指定した位置の値を返す。",
-              "description": "指定した位置の値を返す。",
+              "summary": "s[i] で位置 i のビットを読む。",
+              "description": "s[i] で位置 i のビットを読む。",
               "searchTerms": [
                 "__getitem__",
                 "getitem",
                 "__getitem__(index)"
               ],
-              "arguments": "index: 位置",
+              "arguments": "index: 位置 i。0 ≤ i < N。",
               "argumentDetails": [
                 {
                   "name": "index",
-                  "description": "位置"
+                  "description": "位置 i。0 ≤ i < N。"
                 }
               ],
-              "returns": "格納値と同じ型 — 位置indexにある値 $a_{\\mathrm{index}}$。",
-              "returnFormat": "格納値と同じ型",
-              "returnDescription": "位置indexにある値 $a_{\\mathrm{index}}$。",
-              "complexity": "O(B)（Bはsize-bit Python整数の機械語word数）",
-              "sourceLine": 56
+              "returns": "int — 位置 i の値 0 または 1。",
+              "returnFormat": "int",
+              "returnDescription": "位置 i の値 0 または 1。",
+              "complexity": "O(1+N/W)",
+              "sourceLine": 113
             },
             {
               "name": "__len__",
               "kind": "method",
               "signature": "__len__()",
-              "summary": "要素数を返す。",
-              "description": "要素数を返す。",
+              "summary": "ビット列の幅を返す。",
+              "description": "ビット列の幅を返す。",
               "searchTerms": [
                 "__len__",
                 "len",
@@ -22370,18 +22470,18 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "int — 要素数。",
+              "returns": "int — 0 の位置も含む長さ N。",
               "returnFormat": "int",
-              "returnDescription": "要素数。",
+              "returnDescription": "0 の位置も含む長さ N。",
               "complexity": "O(1)",
-              "sourceLine": 59
+              "sourceLine": 116
             },
             {
               "name": "__int__",
               "kind": "method",
               "signature": "__int__()",
-              "summary": "int(obj)。",
-              "description": "int(obj)。",
+              "summary": "ビット列を非負整数として読む。",
+              "description": "ビット列を非負整数として読む。",
               "searchTerms": [
                 "__int__",
                 "int",
@@ -22389,90 +22489,90 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "int — int",
+              "returns": "int — 位置 i のビットの重みを 2 の i 乗とした値。",
               "returnFormat": "int",
-              "returnDescription": "int",
+              "returnDescription": "位置 i のビットの重みを 2 の i 乗とした値。",
               "complexity": "O(1)",
-              "sourceLine": 62
+              "sourceLine": 119
             },
             {
               "name": "__and__",
               "kind": "method",
               "signature": "__and__(other)",
-              "summary": "obj & other。",
-              "description": "obj & other。",
+              "summary": "両方で 1 が立つ位置を残す。",
+              "description": "両方で 1 が立つ位置を残す。",
               "searchTerms": [
                 "__and__",
                 "and",
                 "__and__(other)"
               ],
-              "arguments": "other: 同じ型のもう一方のobject・値",
+              "arguments": "other: もう一方の BitSet。短い方の上位を 0 で埋める。",
               "argumentDetails": [
                 {
                   "name": "other",
-                  "description": "同じ型のもう一方のオブジェクト・値"
+                  "description": "もう一方の BitSet。短い方の上位を 0 で埋める。"
                 }
               ],
-              "returns": "BitSet — BitSet のインスタンス。",
+              "returns": "BitSet — 長い方と同じ幅の新しいビット列。",
               "returnFormat": "BitSet",
-              "returnDescription": "BitSet のインスタンス。",
-              "complexity": "O(B)（Bはsize-bit Python整数の機械語word数）",
-              "sourceLine": 65
+              "returnDescription": "長い方と同じ幅の新しいビット列。",
+              "complexity": "O(1+N/W)",
+              "sourceLine": 122
             },
             {
               "name": "__or__",
               "kind": "method",
               "signature": "__or__(other)",
-              "summary": "obj | other。",
-              "description": "obj | other。",
+              "summary": "少なくとも片方で 1 が立つ位置を残す。",
+              "description": "少なくとも片方で 1 が立つ位置を残す。",
               "searchTerms": [
                 "__or__",
                 "or",
                 "__or__(other)"
               ],
-              "arguments": "other: 同じ型のもう一方のobject・値",
+              "arguments": "other: もう一方の BitSet。短い方の上位を 0 で埋める。",
               "argumentDetails": [
                 {
                   "name": "other",
-                  "description": "同じ型のもう一方のオブジェクト・値"
+                  "description": "もう一方の BitSet。短い方の上位を 0 で埋める。"
                 }
               ],
-              "returns": "BitSet — BitSet のインスタンス。",
+              "returns": "BitSet — 長い方と同じ幅の新しいビット列。",
               "returnFormat": "BitSet",
-              "returnDescription": "BitSet のインスタンス。",
-              "complexity": "O(B)（Bはsize-bit Python整数の機械語word数）",
-              "sourceLine": 68
+              "returnDescription": "長い方と同じ幅の新しいビット列。",
+              "complexity": "O(1+N/W)",
+              "sourceLine": 125
             },
             {
               "name": "__xor__",
               "kind": "method",
               "signature": "__xor__(other)",
-              "summary": "obj ^ other。",
-              "description": "obj ^ other。",
+              "summary": "片方だけで 1 が立つ位置を残す。",
+              "description": "片方だけで 1 が立つ位置を残す。",
               "searchTerms": [
                 "__xor__",
                 "xor",
                 "__xor__(other)"
               ],
-              "arguments": "other: 同じ型のもう一方のobject・値",
+              "arguments": "other: もう一方の BitSet。短い方の上位を 0 で埋める。",
               "argumentDetails": [
                 {
                   "name": "other",
-                  "description": "同じ型のもう一方のオブジェクト・値"
+                  "description": "もう一方の BitSet。短い方の上位を 0 で埋める。"
                 }
               ],
-              "returns": "BitSet — BitSet のインスタンス。",
+              "returns": "BitSet — 長い方と同じ幅の新しいビット列。",
               "returnFormat": "BitSet",
-              "returnDescription": "BitSet のインスタンス。",
-              "complexity": "O(B)（Bはsize-bit Python整数の機械語word数）",
-              "sourceLine": 71
+              "returnDescription": "長い方と同じ幅の新しいビット列。",
+              "complexity": "O(1+N/W)",
+              "sourceLine": 128
             },
             {
               "name": "__invert__",
               "kind": "method",
               "signature": "__invert__()",
-              "summary": "~obj。",
-              "description": "~obj。",
+              "summary": "すべてのビットを反転した列を作る。",
+              "description": "すべてのビットを反転した列を作る。",
               "searchTerms": [
                 "__invert__",
                 "invert",
@@ -22480,59 +22580,115 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "BitSet — BitSet のインスタンス。",
+              "returns": "BitSet — 元の列を変更せず、幅 N の反転結果を返す。",
               "returnFormat": "BitSet",
-              "returnDescription": "BitSet のインスタンス。",
-              "complexity": "O(B)（Bはsize-bit Python整数の機械語word数）",
-              "sourceLine": 74
+              "returnDescription": "元の列を変更せず、幅 N の反転結果を返す。",
+              "complexity": "O(1+N/W)",
+              "sourceLine": 131
             },
             {
               "name": "__lshift__",
               "kind": "method",
               "signature": "__lshift__(shift)",
-              "summary": "obj << amount。",
-              "description": "obj << amount。",
+              "summary": "各ビットを大きい番号へずらす。",
+              "description": "各ビットを大きい番号へずらす。",
               "searchTerms": [
                 "__lshift__",
                 "lshift",
                 "__lshift__(shift)"
               ],
-              "arguments": "shift: 平行移動量・bit shift量",
+              "arguments": "shift: 移動するビット数。0 以上。",
               "argumentDetails": [
                 {
                   "name": "shift",
-                  "description": "平行移動量・ビット シフト量"
+                  "description": "移動するビット数。0 以上。"
                 }
               ],
-              "returns": "BitSet — BitSet のインスタンス。",
+              "returns": "BitSet — 幅 N の新しい列。上位のはみ出た分を捨て、下位は 0 で埋める。",
               "returnFormat": "BitSet",
-              "returnDescription": "BitSet のインスタンス。",
-              "complexity": "O(B)（Bはsize-bit Python整数の機械語word数）",
-              "sourceLine": 77
+              "returnDescription": "幅 N の新しい列。上位のはみ出た分を捨て、下位は 0 で埋める。",
+              "complexity": "O(1+N/W)",
+              "sourceLine": 134
             },
             {
               "name": "__rshift__",
               "kind": "method",
               "signature": "__rshift__(shift)",
-              "summary": "obj >> amount。",
-              "description": "obj >> amount。",
+              "summary": "各ビットを小さい番号へずらす。",
+              "description": "各ビットを小さい番号へずらす。",
               "searchTerms": [
                 "__rshift__",
                 "rshift",
                 "__rshift__(shift)"
               ],
-              "arguments": "shift: 平行移動量・bit shift量",
+              "arguments": "shift: 移動するビット数。0 以上。",
               "argumentDetails": [
                 {
                   "name": "shift",
-                  "description": "平行移動量・ビット シフト量"
+                  "description": "移動するビット数。0 以上。"
                 }
               ],
-              "returns": "BitSet — BitSet のインスタンス。",
+              "returns": "BitSet — 幅 N の新しい列。下位のはみ出た分を捨て、上位は 0 で埋める。",
               "returnFormat": "BitSet",
-              "returnDescription": "BitSet のインスタンス。",
-              "complexity": "O(B)（Bはsizeを機械語word数で割った値）",
-              "sourceLine": 80
+              "returnDescription": "幅 N の新しい列。下位のはみ出た分を捨て、上位は 0 で埋める。",
+              "complexity": "O(1+N/W)",
+              "sourceLine": 137
+            },
+            {
+              "name": "tolist",
+              "kind": "method",
+              "signature": "tolist()",
+              "summary": "1 が立つ位置を列挙する。",
+              "description": "1 が立つ位置を列挙する。",
+              "searchTerms": [
+                "tolist",
+                "tolist()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "list[int] — 位置を昇順に並べた長さ K のリスト。K は 1 の個数。",
+              "returnFormat": "list[int]",
+              "returnDescription": "位置を昇順に並べた長さ K のリスト。K は 1 の個数。",
+              "complexity": "O(1+N/8+K)",
+              "sourceLine": 140
+            },
+            {
+              "name": "__str__",
+              "kind": "method",
+              "signature": "__str__()",
+              "summary": "1 が立つ位置を昇順に表示する。",
+              "description": "1 が立つ位置を昇順に表示する。",
+              "searchTerms": [
+                "__str__",
+                "str",
+                "__str__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — tolist() の文字列表現。L は出力の文字数。",
+              "returnFormat": "str",
+              "returnDescription": "tolist() の文字列表現。L は出力の文字数。",
+              "complexity": "O(1+N/8+L)",
+              "sourceLine": 149
+            },
+            {
+              "name": "__repr__",
+              "kind": "method",
+              "signature": "__repr__()",
+              "summary": "1 が立つ位置を型名付きで表示する。",
+              "description": "1 が立つ位置を型名付きで表示する。",
+              "searchTerms": [
+                "__repr__",
+                "repr",
+                "__repr__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — BitSet([...]) の形式。L は出力の文字数。",
+              "returnFormat": "str",
+              "returnDescription": "BitSet([...]) の形式。L は出力の文字数。",
+              "complexity": "O(1+N/8+L)",
+              "sourceLine": 152
             }
           ]
         }

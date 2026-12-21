@@ -39,6 +39,7 @@ segment         # SegTree([1, 2, 3])
 | Fenwick Tree | `[value0, value1, ...]` | `tolist()` |
 | SWAG Queue・Deque | 先頭または左端からのlist | `tolist()` |
 | Erasable Heap・FastSet・BinaryTrie | 昇順のlist。multisetは重複を残す | `tolist()` |
+| BitSet | 1 が立つ位置の昇順リスト。最下位ビットが位置 0 | `tolist()` |
 | Union-Find | 連結成分ごとの2次元list | `groups()` |
 | IncrementalMSF | `(追加順ID, u, v, 重み)`をID順に並べたlist | `edges()` |
 | Implicit Treap・Dynamic Wavelet Matrix | 現在の列 | `tolist()` |

@@ -7,7 +7,7 @@
 | --- | --- | ---: | ---: | ---: |
 | [`BinaryTrie`](BinaryTrie.md) | 整数多重集合・順位検索・XOR最小/最大・全体XOR | 0 | 1 | 15 |
 | [`BinaryTrieMonoid`](BinaryTrieMonoid.md) | 整数キーに値を持ち、点更新とキーの半開区間のモノイド積を求める。 | 0 | 1 | 10 |
-| [`BitSet`](BitSet.md) | 固定長bit列の更新・個数・前後のset bit探索を行う集合。 | 0 | 1 | 18 |
+| [`BitSet`](BitSet.md) | ビット列の区間更新・1 の個数・前後の探索 | 0 | 1 | 24 |
 | [`DecrementalSet`](DecrementalSet.md) | 削除と前後の生存要素検索に特化した整数集合。 | 0 | 1 | 8 |
 | [`FastSet`](FastSet.md) | 固定範囲の整数集合・指定値以上の最小値と指定値以下の最大値 | 0 | 1 | 12 |
 | [`IntervalMap`](IntervalMap.md) | 整数の半開区間へ値を代入し、隣接する同値区間をまとめて保持する。 | 0 | 1 | 7 |

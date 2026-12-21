@@ -2686,14 +2686,6 @@ COMPLEXITY_BY_MODULE.update({
         "diff": "償却 O(alpha(N))",
         "size": "償却 O(alpha(N))",
     },
-    "ordered_set/BitSet.py": {
-        "set": "O(B)", "reset": "O(B)", "flip": "O(B)",
-        "get": "O(B)", "count": "O(B)", "any": "O(1)",
-        "all": "O(B)", "find_next": "O(B)", "find_prev": "O(B)",
-        "__getitem__": "O(B)", "__int__": "O(1)",
-        "__and__": "O(B)", "__or__": "O(B)", "__xor__": "O(B)",
-        "__invert__": "O(B)", "__lshift__": "O(B)", "__rshift__": "O(B)（Bはsizeを機械語word数で割った値）",
-    },
     "ordered_set/OrderedMap.py": {
         "__setitem__": "期待 O(log N)",
         "__getitem__": "期待 O(log N)",
@@ -3652,14 +3644,6 @@ API_DETAILS_BY_SYMBOL.update({
     ("union_find/RollbackUnionFind.py", "RollbackUnionFind", "add_value"): {
         "returnFormat": "number",
         "returnDescription": "deltaを加えた後の、xが属する連結成分の集約値。",
-    },
-    ("ordered_set/BitSet.py", "BitSet", "find_next"): {
-        "returnFormat": "int",
-        "returnDescription": "index以上で最初に1であるbit位置。存在しなければ-1。",
-    },
-    ("ordered_set/BitSet.py", "BitSet", "find_prev"): {
-        "returnFormat": "int",
-        "returnDescription": "index以下で最後に1であるbit位置。存在しなければ-1。",
     },
     ("ordered_set/PersistentBinaryTrie.py", "PersistentBinaryTrie", "add"): {
         "returnFormat": "int",
@@ -10107,6 +10091,58 @@ for _method, _description, _format, _returns, _arg, _cost in (
         "argumentDescriptions": {"value": _arg} if _arg else {},
     }
     COMPLEXITY_BY_MODULE[_fast_set][_method] = _cost
+
+_bit_set = "ordered_set/BitSet.py"
+MODULE_OVERVIEWS[_bit_set] = ("ビット列の区間更新・1 の個数・前後の探索", "区間カウントは前計算後 O(1)、通常 O(1+N/W)")
+MODULE_CAPABILITIES[_bit_set] = (
+    "ビット列の一部を 0 や 1 で埋めるか、まとめて反転する。",
+    "指定区間にある 1 の個数と、指定位置の前後で 1 が立つ位置を調べる。",
+)
+SEARCH_TERMS_BY_MODULE[_bit_set] = ("ビット集合", "区間反転", "ビットベクトル", "popcount", "集合演算")
+SEARCH_TERMS_BY_SYMBOL[_bit_set, "count"] = ("区間ビット数", "range popcount")
+CLASS_DETAILS_BY_SYMBOL[_bit_set, "BitSet"] = {
+    "description": "長さ N のビット列を整数で持つ。位置 0 は最下位ビット。",
+    "argumentDescriptions": {"size": "ビット数 N。0 以上。", "value": "初期値の下位 N ビットを使う。"},
+    "constructorCreates": "一点・区間を更新できる固定長のビット列。count で 1 の個数、tolist で 1 が立つ位置を取得できる。",
+}
+_bs_time = "O(1+N/W)"
+_bs_point = {"index": "位置 i。0 ≤ i < N。"}
+_bs_range = {"left": "区間の左端。含む。", "right": "区間の右端。含まない。"}
+_bs_value = {"value": "True で 1、False で 0。"}
+_bs_other = {"other": "もう一方の BitSet。短い方の上位を 0 で埋める。"}
+_bs_shift = {"shift": "移動するビット数。0 以上。"}
+_bs_both = "長い方と同じ幅の新しいビット列。"
+COMPLEXITY_BY_MODULE[_bit_set] = {"BitSet": "O(1+N/W) 時間・空間。W は整数を一度に処理するビット数"}
+for _name, _time, _description, _format, _returns, _args in (
+    ("set", _bs_time, "一つのビットを書き換える。", "None", "指定位置だけが value になる。", {**_bs_point, **_bs_value}),
+    ("reset", _bs_time, "指定したビットを 0 にする。", "None", "引数なしなら全体を 0 にする。", {"index": "消す位置。None なら全体。"}),
+    ("flip", _bs_time, "0 と 1 を入れ替える。", "None", "指定位置、または列全体を反転する。", {"index": "反転する位置。None なら全体。"}),
+    ("set_range", _bs_time, "半開区間 [left, right) を同じ値で埋める。", "None", "区間内がすべて value になる。", {**_bs_range, **_bs_value}),
+    ("flip_range", _bs_time, "半開区間 [left, right) のビットを反転する。", "None", "区間内の 0 は 1 に、1 は 0 になる。", _bs_range),
+    ("get", _bs_time, "指定位置のビットを読む。", "int", "その位置の値 0 または 1。", _bs_point),
+    ("build_rank", "O(1+N/32) 時間・空間", "今の列に対して、32 ビットごとに 1 の累積個数を求める。", "None", "次の更新まで count が定数時間になる。ビット列は変わらない。", {}),
+    ("count", "前計算後 O(1)、未構築・更新後 O(1+N/W)", "半開区間 [left, right) に含まれる 1 を数える。", "int", "区間内で 1 が立つ位置の個数。空区間なら 0。", {"left": "含む左端。", "right": "含まない右端。None なら N。"}),
+    ("any", "O(1)", "1 が一つでもあるか調べる。", "bool", "1 があれば True。長さ 0 なら False。", {}),
+    ("all", _bs_time, "すべての位置が 1 か調べる。", "bool", "0 がなければ True。長さ 0 でも True。", {}),
+    ("find_next", _bs_time, "指定位置を含めて大きい番号へ 1 を探す。", "int", "index 以上で 1 が立つ最小の位置。なければ -1。", {"index": "探索を始める下限。負なら 0 から探す。"}),
+    ("find_prev", _bs_time, "指定位置を含めて小さい番号へ 1 を探す。", "int", "index 以下で 1 が立つ最大の位置。なければ -1。", {"index": "探索を始める上限。N 以上なら末尾から探す。"}),
+    ("__getitem__", _bs_time, "s[i] で位置 i のビットを読む。", "int", "位置 i の値 0 または 1。", _bs_point),
+    ("__len__", "O(1)", "ビット列の幅を返す。", "int", "0 の位置も含む長さ N。", {}),
+    ("__int__", "O(1)", "ビット列を非負整数として読む。", "int", "位置 i のビットの重みを 2 の i 乗とした値。", {}),
+    ("__and__", _bs_time, "両方で 1 が立つ位置を残す。", "BitSet", _bs_both, _bs_other),
+    ("__or__", _bs_time, "少なくとも片方で 1 が立つ位置を残す。", "BitSet", _bs_both, _bs_other),
+    ("__xor__", _bs_time, "片方だけで 1 が立つ位置を残す。", "BitSet", _bs_both, _bs_other),
+    ("__invert__", _bs_time, "すべてのビットを反転した列を作る。", "BitSet", "元の列を変更せず、幅 N の反転結果を返す。", {}),
+    ("__lshift__", _bs_time, "各ビットを大きい番号へずらす。", "BitSet", "幅 N の新しい列。上位のはみ出た分を捨て、下位は 0 で埋める。", _bs_shift),
+    ("__rshift__", _bs_time, "各ビットを小さい番号へずらす。", "BitSet", "幅 N の新しい列。下位のはみ出た分を捨て、上位は 0 で埋める。", _bs_shift),
+    ("tolist", "O(1+N/8+K)", "1 が立つ位置を列挙する。", "list[int]", "位置を昇順に並べた長さ K のリスト。K は 1 の個数。", {}),
+    ("__str__", "O(1+N/8+L)", "1 が立つ位置を昇順に表示する。", "str", "tolist() の文字列表現。L は出力の文字数。", {}),
+    ("__repr__", "O(1+N/8+L)", "1 が立つ位置を型名付きで表示する。", "str", "BitSet([...]) の形式。L は出力の文字数。", {}),
+):
+    COMPLEXITY_BY_MODULE[_bit_set]["BitSet." + _name] = _time
+    API_DETAILS_BY_SYMBOL[_bit_set, "BitSet", _name] = {
+        "description": _description, "returnFormat": _format, "returnDescription": _returns, "argumentDescriptions": _args,
+    }
 
 _td = "tree/TreeDiameter.py"
 MODULE_OVERVIEWS[_td] = ("木の直径と経路・各頂点からの最遠点・木の中心", "各操作 O(N)")

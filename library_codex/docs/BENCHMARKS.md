@@ -58,6 +58,7 @@
 
 ## データ構造・範囲クエリ
 
+- [ビット列の区間カウント・区間更新](BIT_SET_BENCHMARK.md)
 - [固定幅の各区間の最小値・最大値とその位置](SLIDING_WINDOW_BENCHMARK.md)
 - [Union-Findの成分列挙](UNION_FIND_GROUPS_BENCHMARK.md)
 - [TreapSetの削除領域再利用](TREAP_STORAGE_BENCHMARK.md)
