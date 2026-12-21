@@ -1,4 +1,4 @@
-"""重み付きまたは重みなし木の直径とpathを求める。"""
+"""木の直径と経路、各頂点からの最遠点、木の中心を求める。"""
 
 def _tree_tree_diameter_edge(entry):
     if isinstance(entry, int):
@@ -47,8 +47,71 @@ def tree_diameter(tree):
 def diameter(tree):
     return tree_diameter(tree)[0]
 
+def tree_farthest(tree):
+    """各頂点からの最大経路和と、それを達成する最小の頂点番号を返す。"""
+    n = len(tree)
+    if not n:
+        return ([], [])
+    parent = [-2] * n
+    parent[0] = -1
+    weight = [0] * n
+    order = [0]
+    for v in order:
+        seen_parent = v == 0
+        for entry in tree[v]:
+            (u, w) = _tree_tree_diameter_edge(entry)
+            if not 0 <= u < n:
+                raise ValueError('vertex out of range')
+            if u == parent[v]:
+                if seen_parent or w != weight[v]:
+                    raise ValueError('edges must be undirected')
+                seen_parent = True
+                continue
+            if parent[u] != -2:
+                raise ValueError('graph must be a tree')
+            parent[u] = v
+            weight[u] = w
+            order.append(u)
+        if not seen_parent:
+            raise ValueError('edges must be undirected')
+    if len(order) != n:
+        raise ValueError('graph must be connected')
+    dist = [0] * n
+    to = list(range(n))
+    second = [0] * n
+    other = to.copy()
+    for i in range(n - 1, 0, -1):
+        v = order[i]
+        p = parent[v]
+        d = dist[v] + weight[v]
+        t = to[v]
+        if d > dist[p] or (d == dist[p] and t < to[p]):
+            second[p] = dist[p]
+            other[p] = to[p]
+            dist[p] = d
+            to[p] = t
+        elif d > second[p] or (d == second[p] and t < other[p]):
+            second[p] = d
+            other[p] = t
+    for i in range(1, n):
+        v = order[i]
+        p = parent[v]
+        if to[p] == to[v]:
+            d = second[p] + weight[v]
+            t = other[p]
+        else:
+            d = dist[p] + weight[v]
+            t = to[p]
+        if d > dist[v] or (d == dist[v] and t < to[v]):
+            dist[v] = d
+            to[v] = t
+        elif d > second[v] or (d == second[v] and t < other[v]):
+            second[v] = d
+            other[v] = t
+    return (dist, to)
+
 def tree_center(tree):
-    """Return the one or two vertices minimizing maximum edge distance."""
+    """重みを無視し、最遠点までの辺数を最小にする頂点を返す。"""
     n = len(tree)
     if n == 0:
         return []
@@ -89,7 +152,7 @@ def tree_center(tree):
     return leaves
 
 def tree_metric_center(tree):
-    """木を連続なmetric空間とみなした中心位置と半径を返す。"""
+    """辺の途中にも中心を置けるときの半径と中心位置を返す。"""
     (diameter_value, path) = tree_diameter(tree)
     if not path:
         return (0, (-1, -1, 0))

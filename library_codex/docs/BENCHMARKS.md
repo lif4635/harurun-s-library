@@ -37,6 +37,7 @@
 
 ## グラフ・木
 
+- [各頂点からの最遠点と距離](TREE_FARTHEST_BENCHMARK.md)
 - [辺・頂点を一つ除いた後の連結性](CUT_CONNECTIVITY_BENCHMARK.md)
 - [中心の辺更新と全域最小カット](DYNAMIC_STAR_MIN_CUT_BENCHMARK.md)
 - [木の経路に沿った一次関数の合成和](TREE_PATH_COMPOSITE_SUM_BENCHMARK.md)

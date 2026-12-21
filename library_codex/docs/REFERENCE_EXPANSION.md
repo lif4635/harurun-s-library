@@ -9,6 +9,15 @@
 
 ## 分野別の比較
 
+### 木の各頂点から最も遠い頂点と距離
+
+2026-12-21（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と bb43218（[CC0-1.0](https://github.com/qandori/cp-library/blob/bb432188e8e2573f14bcabf0f62c1d6d8f53966a/LICENSE)）を確認。
+
+- [tree_diameter](https://github.com/qandori/cp-library/blob/bb432188e8e2573f14bcabf0f62c1d6d8f53966a/tree/tree_diameter.hpp) は辺番号の XOR を使って葉を取り除き、直径の長さと経路を返す。空なら長さ 0 と空列。[tree_center](https://github.com/qandori/cp-library/blob/bb432188e8e2573f14bcabf0f62c1d6d8f53966a/tree/tree_center.hpp) も葉を取り除き、辺数で中心を求める。どちらも線形時間。こちらは隣接リストを直接使い、既存の直径の経路順と中心の返り値を維持した。
+- [全方位木 DP の例](https://github.com/qandori/cp-library/blob/bb432188e8e2573f14bcabf0f62c1d6d8f53966a/test/rerooting_diameter.test.cpp) は距離と頂点番号の組の最大を取る。同点では大きい番号を選ぶ。[kemuniku f835598](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/tree/diameter.nim)（[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）は親と辺の重みを配列に記録し、子から順に直径を求める。
+- 旧 `library/tree/diameter.py` は経路だけを返す。[TreeDiameter](articles/tree/TreeDiameter.md) に追加した `tree_farthest` は距離と終点を別々の配列で返す。隣接順に依存せず同点は最小番号。負の辺でも使えるように、直径の両端だけを調べる方法は使わず、自分を含めて各方向の候補を比較する。[全方位木 DP との PyPy 比較](TREE_FARTHEST_BENCHMARK.md)。
+- 次の候補は `ordered_set/BitSet.py` の半開区間内のビット数の取得。現状の `count()` は全体のみ。区間を整数のシフトとマスクで取り出すコストや既存の順位取得との重複は未検証。
+
 ### 辞書順で隣の順列に移動する・値の重複を除く
 
 2026-12-21（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と bb43218 の [permutation_rank](https://github.com/qandori/cp-library/blob/bb432188e8e2573f14bcabf0f62c1d6d8f53966a/sequence/permutation_rank.hpp)（[CC0-1.0](https://github.com/qandori/cp-library/blob/bb432188e8e2573f14bcabf0f62c1d6d8f53966a/LICENSE)）を確認。順位の変換には既存の `FactorialNumberSystem` があるが、任意の比較可能な値を含む列で一つ進めるだけなら順位を計算する必要はない。旧 `library` に同名の操作は見当たらない。
@@ -21,7 +30,6 @@
 
 - [nachia の 82b31d5](https://github.com/NachiaVivias/cp-library/blob/82b31d525be25f066781808f0bbacd0ac1eabd5e/Cpp/Include/nachia/set/enumerate-paritions.hpp)（[CC0-1.0](https://github.com/NachiaVivias/cp-library/blob/82b31d525be25f066781808f0bbacd0ac1eabd5e/LICENSE)）は小さい和の分割を使い、0 から上限までの分割を CSR 形式で保存する。こちらも `integer_partitions_up_to` は上限を含む。和を一つだけ指定したときは、それより小さい和の一覧を持たない。
 - 旧 `library` に同名の関数は見当たらない。[IntegerPartitions](articles/combinatorics/IntegerPartitions.md) の返り値と順序を維持し、一つずつ返す操作と項数指定を追加。項数を K に固定したときは長さ K の配列を直接更新する。出力 1 件あたり O(K+1) 時間で、他の項数は調べない。[PyPy 比較](INTEGER_PARTITIONS_BENCHMARK.md)。
-- 次は木の各頂点から最も遠い頂点とその距離を求める操作を検討する。`TreeDiameter` への統合、辺の重みが 0 のときの同点処理、汎用の全方位木 DP との比較は未検証。
 
 ### 固定幅の区間の最小値・最大値とその位置
 

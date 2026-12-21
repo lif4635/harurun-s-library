@@ -24,7 +24,7 @@
 | [`RootedTree`](RootedTree.md) | 無根木を指定rootから向き付け、親子関係を反転変換する。 | 2 | 0 | 0 |
 | [`StaticTopTree`](StaticTopTree.md) | 辺/頂点cluster Static Top Tree・動的tree DP・reroot DP | 0 | 7 | 14 |
 | [`SubtreeDiameter`](SubtreeDiameter.md) | Diameters of every rooted subtree. | 1 | 0 | 0 |
-| [`TreeDiameter`](TreeDiameter.md) | 重み付きまたは重みなし木の直径とpathを求める。 | 4 | 0 | 0 |
+| [`TreeDiameter`](TreeDiameter.md) | 木の直径と経路・各頂点からの最遠点・木の中心 | 5 | 0 | 0 |
 | [`TreeDistanceFrequency`](TreeDistanceFrequency.md) | 木の全頂点対距離の度数分布 | 1 | 0 | 0 |
 | [`TreeIsomorphism`](TreeIsomorphism.md) | 衝突なしAHU分類・128-bit木hash・中心/重心 | 4 | 2 | 3 |
 | [`TreePathCompositeSum`](TreePathCompositeSum.md) | 辺の一次関数を通して各頂点の値を集めた総和を、更新と根の変更に対応して求める。 | 0 | 1 | 7 |

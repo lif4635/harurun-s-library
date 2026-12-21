@@ -2820,9 +2820,6 @@ MODULE_CAPABILITIES.update({
     "graph_flow/MaxFlow.py": MODULE_CAPABILITIES.get("graph_flow/MaxFlow.py", ()) + (
         "各有向辺へlower/upper flowを指定した実行可能circulationと、下限制約付き最大s-t flowを求められる。",
     ),
-    "tree/TreeDiameter.py": MODULE_CAPABILITIES.get("tree/TreeDiameter.py", ()) + (
-        "重み付き木を辺の内部も含む連続metric空間とみなし、直径の中点にある中心位置と半径を求められる。",
-    ),
 })
 
 API_DETAILS_BY_SYMBOL.update({
@@ -2937,11 +2934,6 @@ API_DETAILS_BY_SYMBOL.update({
         "argumentDescriptions": {"n": "頂点数。", "edges": "(from, to, lower, upper)を並べた有向辺列。", "source": "flowの始点。", "sink": "flowの終点。sourceと異なる頂点。"},
         "returnFormat": "tuple[number, list[number]] | None", "returnDescription": "実行可能なら(value, flows)。valueはsourceからsinkへの最大flow値、flowsは各入力辺を流す量。実行可能flowがなければNone。",
     },
-    ("tree/TreeDiameter.py", None, "tree_metric_center"): {
-        "description": "重み付き木を辺の内部も含む連続metric空間とみなし、全頂点までの最大距離を最小にする中心を求める。",
-        "argumentDescriptions": {"tree": "連結な無向木の隣接list。要素は行き先int、または(to, nonnegative_weight)。各辺を両端へ入れる。"},
-        "returnFormat": "tuple[number, tuple[int, int, number]]", "returnDescription": "(radius, location)。location=(first, second, offset)はfirstからsecondへ向かう辺上でfirstからoffset進んだ位置。中心が頂点vなら(v, v, 0)。空treeでは(0, (-1, -1, 0))。",
-    },
 })
 
 CLASS_DETAILS_BY_SYMBOL.update({
@@ -2993,7 +2985,6 @@ COMPLEXITY_BY_MODULE.update({
     "graph/TwoSAT.py": {**COMPLEXITY_BY_MODULE.get("graph/TwoSAT.py", {}), "add_variable": "O(1)", "add_at_most_one": "O(K) time・追加節・補助変数"},
     "graph_spanning/MinimumSpanningTree.py": {**COMPLEXITY_BY_MODULE.get("graph_spanning/MinimumSpanningTree.py", {}), "second_spanning_tree": "O((V+E) log V) time、O(V log V + E) memory"},
     "graph_flow/MaxFlow.py": {**COMPLEXITY_BY_MODULE.get("graph_flow/MaxFlow.py", {}), "feasible_circulation": "1回のmax-flowとO(V+E)", "max_flow_with_bounds": "2回のmax-flowとO(V+E)"},
-    "tree/TreeDiameter.py": {**COMPLEXITY_BY_MODULE.get("tree/TreeDiameter.py", {}), "tree_metric_center": "O(V) time、O(V) memory"},
 })
 
 
@@ -4220,7 +4211,6 @@ COMPLEXITY_BY_MODULE.update({
     "tree/InclusionTree.py": {"inclusion_tree": "O(N log N)"},
     "tree/ProcessOfMergingTree.py": {"process_of_merging_tree": "O(N alpha(N))"},
     "tree/RootedTree.py": {"rooted_tree": "O(V+E)", "inverse_tree": "O(V)"},
-    "tree/TreeDiameter.py": {"tree_diameter": "O(V)", "diameter": "O(V)"},
     "optimization/GoldenSectionSearch.py": {
         "golden_section_search": "O(iterations) function evaluations",
     },
@@ -5017,7 +5007,6 @@ COMPLEXITY_BY_MODULE["graph/TwoSAT.py"].update({
     "add_variable": "O(1)",
     "add_at_most_one": "O(K) time・追加節・補助変数",
 })
-COMPLEXITY_BY_MODULE["tree/TreeDiameter.py"]["tree_metric_center"] = "O(V) time、O(V) memory"
 
 
 # 第七弾: 既存 API の補強と、独立して使う静的クエリ・木・幾何 API。
@@ -5249,9 +5238,6 @@ API_DETAILS_BY_SYMBOL[("tree_query/TreeMonoid.py", "TreeMonoid", "get")] = {
     "returnDescription": "直近の set、または constructor の values で vertex に設定された値。path の集約値ではない。",
 }
 
-MODULE_CAPABILITIES["tree/TreeDiameter.py"] = MODULE_CAPABILITIES.get("tree/TreeDiameter.py", ()) + (
-    "木の直径とその path に加え、離心度を最小にする一つまたは二つの center 頂点を求められる。",
-)
 MODULE_CAPABILITIES["tree/CentroidDecomposition.py"] = (
     "tree_centroid functionで、木を一点で除いた各連結成分が半分以下になる重心を求められる。",
     "CentroidDecomposition classで、重心分解木の親子関係と各頂点から重心祖先への距離を構築できる。",
@@ -5278,12 +5264,6 @@ CLASS_DETAILS_BY_SYMBOL[("tree/CentroidDecomposition.py", "CentroidDistanceFenwi
     },
 })
 API_DETAILS_BY_SYMBOL.update({
-    ("tree/TreeDiameter.py", None, "tree_center"): {
-        "description": "木で各頂点までの最大辺数を最小にする center 頂点を返す。center は一つまたは隣接する二つ。",
-        "argumentDescriptions": {"tree": "無向木の隣接 list。重み付き tuple を渡した場合も重みは使わず辺数で考える。"},
-        "returnFormat": "list[int]",
-        "returnDescription": "center 頂点番号を昇順に並べた長さ 1 または 2 の list。空の木では空 list。",
-    },
     ("tree/CentroidDecomposition.py", None, "tree_centroid"): {
         "description": "頂点を除いた後のすべての連結成分が元の頂点数の半分以下になる centroid を求める。",
         "argumentDescriptions": {"tree": "連結な無向木の隣接 list。"},
@@ -5334,7 +5314,6 @@ API_DETAILS_BY_SYMBOL.update({
         ),
     },
 })
-COMPLEXITY_BY_MODULE["tree/TreeDiameter.py"]["tree_center"] = "O(V) time、O(V) memory"
 COMPLEXITY_BY_MODULE["tree/CentroidDecomposition.py"] = {
     **COMPLEXITY_BY_MODULE.get("tree/CentroidDecomposition.py", {}),
     "tree_centroid": "O(V) time、O(V) memory",
@@ -10128,6 +10107,60 @@ for _method, _description, _format, _returns, _arg, _cost in (
         "argumentDescriptions": {"value": _arg} if _arg else {},
     }
     COMPLEXITY_BY_MODULE[_fast_set][_method] = _cost
+
+_td = "tree/TreeDiameter.py"
+MODULE_OVERVIEWS[_td] = ("木の直径と経路・各頂点からの最遠点・木の中心", "各操作 O(N)")
+MODULE_CAPABILITIES[_td] = (
+    "最も遠い 2 頂点を結ぶ経路とその長さを求める。",
+    "すべての頂点について、最も遠い頂点の番号とそこまでの距離を求める。",
+    "木の中心を頂点に限って求めるか、辺の途中にも置けるものとして求める。",
+)
+SEARCH_TERMS_BY_MODULE[_td] = ("木の直径", "最遠点", "離心度", "木の中心", "eccentricity")
+COMPLEXITY_BY_MODULE[_td] = dict.fromkeys(
+    ("tree_diameter", "diameter", "tree_farthest", "tree_center", "tree_metric_center"), "O(N) 時間・空間"
+)
+_td_tree = {"tree": "無向木の隣接リスト。各辺を両端に、行き先または (行き先, 非負の重み) で入れる。"}
+API_DETAILS_BY_SYMBOL[_td, None, "tree_diameter"] = {
+    "description": "木の直径を求め、両端を結ぶ経路を一つ復元する。",
+    "argumentDescriptions": _td_tree,
+    "returnFormat": "tuple[number, list[int]]",
+    "returnDescription": "(length, path)。空の木では (0, [])。",
+    "returnParts": (
+        {"name": "length", "format": "number", "description": "経路上の辺の重みの合計。重みを省略した辺は 1 と数える。"},
+        {"name": "path", "format": "list[int]", "description": "一方の端からもう一方の端まで、両端を含む頂点列。"},
+    ),
+}
+API_DETAILS_BY_SYMBOL[_td, None, "diameter"] = {
+    "description": "木の直径の長さだけを求める。",
+    "argumentDescriptions": _td_tree,
+    "returnFormat": "number", "returnDescription": "2 頂点間の距離の最大値。空の木では 0。",
+}
+API_DETAILS_BY_SYMBOL[_td, None, "tree_farthest"] = {
+    "description": "各頂点を出発点として、辺の重みの合計が最大になる単純パスの長さと終点を求める。",
+    "argumentDescriptions": {"tree": "無向木の隣接リスト。各辺を両端に、行き先または (行き先, 重み) で入れる。負の重みも可。"},
+    "returnFormat": "tuple[list[number], list[int]]",
+    "returnDescription": "(dist, to)。どちらも頂点数と同じ長さ。空の木では ([], [])。",
+    "returnParts": (
+        {"name": "dist", "format": "list[number]", "description": "dist[v] は頂点 v からの最大経路和。移動しない場合の 0 も候補に含める。"},
+        {"name": "to", "format": "list[int]", "description": "to[v] は dist[v] を達成する終点のうち、番号が最小の頂点。"},
+    ),
+}
+API_DETAILS_BY_SYMBOL[_td, None, "tree_center"] = {
+    "description": "最も遠い頂点までの辺数が最小になる頂点をすべて求める。",
+    "argumentDescriptions": {"tree": "無向木の隣接リスト。重み付きでもすべての辺を長さ 1 として扱う。"},
+    "returnFormat": "list[int]",
+    "returnDescription": "中心が一つならその頂点、二つなら両方の頂点を番号の昇順に並べたリスト。空の木では []。",
+}
+API_DETAILS_BY_SYMBOL[_td, None, "tree_metric_center"] = {
+    "description": "辺の途中にも中心を置けるとき、最も遠い頂点までの距離を最小にする位置を求める。",
+    "argumentDescriptions": _td_tree,
+    "returnFormat": "tuple[number, tuple[int, int, number]]",
+    "returnDescription": "(radius, location)。空の木では (0, (-1, -1, 0))。",
+    "returnParts": (
+        {"name": "radius", "format": "number", "description": "中心から最遠点までの距離。直径の半分。"},
+        {"name": "location", "format": "tuple[int, int, number]", "description": "(u, v, offset) は u から v へ向かって offset 進んだ位置。頂点 u が中心なら (u, u, 0)。"},
+    ),
+}
 
 _perm_module = "combinatorics/Permutations.py"
 MODULE_OVERVIEWS[_perm_module] = ("辞書順で前後の順列に移動・重複を除いて列挙", "前後に 1 回移動 O(N)")

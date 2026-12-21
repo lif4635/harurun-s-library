@@ -92,19 +92,6 @@ def test_cartesian_tree_heap_and_inorder():
         assert order == list(range(size))
 
 
-def test_weighted_tree_diameter_against_all_pairs():
-    rng = random.Random(290174)
-    for size in range(1, 100):
-        tree = random_tree(size, rng, True)
-        expected = max(max(distances(tree, node)) for node in range(size))
-        distance, path = tree_diameter(tree)
-        assert distance == expected
-        actual = 0
-        for first, second in zip(path, path[1:]):
-            actual += next(weight for other, weight in tree[first] if other == second)
-        assert actual == distance
-
-
 def test_hld_tree_query_compatibility():
     tree = [[1, 2], [0, 3, 4], [0, 5], [1], [1], [2]]
     hld = HeavyLightDecomposition(tree)

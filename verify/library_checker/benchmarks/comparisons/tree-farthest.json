@@ -1,0 +1,641 @@
+{
+  "baseline": "e35bfae213dc21705f947494b7ffbf0a8ca4d86a",
+  "revision": "working",
+  "command": [
+    "/home/harurun/.pyenv/versions/pypy3.10-7.3.16/bin/pypy3",
+    "library_codex/benchmarks/compare_tree_farthest.py",
+    "--repeat",
+    "5",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/tree-farthest.json"
+  ],
+  "seed": 122102,
+  "python": "3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "scriptSha256": "217ff14182e6b8604626f2a5593d406dc915f960f67768c8de94410ed121ec45",
+  "sources": {
+    "rerooting": {
+      "Rerooting": "class Rerooting:\n    \"\"\"Iterative all-direction tree DP.\n\n    ``put_edge(value, source, target, edge_data)`` converts a completed\n    vertex DP into a contribution across one edge.  ``put_vertex(merged,\n    vertex)`` adds the vertex itself.  The order passed to ``merge`` follows\n    the adjacency-list order.\n    \"\"\"\n\n    __slots__ = (\n        \"tree\",\n        \"n\",\n        \"merge\",\n        \"identity\",\n        \"put_edge\",\n        \"put_vertex\",\n        \"root\",\n        \"parent\",\n        \"parent_edge\",\n        \"order\",\n        \"down\",\n        \"up\",\n        \"answer\",\n        \"directed_side\",\n    )\n\n    def __init__(\n        self,\n        tree,\n        merge,\n        identity,\n        put_edge,\n        put_vertex,\n        root=0,\n    ):\n        self.tree = tree\n        self.n = len(tree)\n        self.merge = merge\n        self.identity = identity\n        self.put_edge = put_edge\n        self.put_vertex = put_vertex\n        self.root = root\n        self.parent = []\n        self.parent_edge = []\n        self.order = []\n        self.down = []\n        self.up = []\n        self.answer = []\n        self.directed_side = {}\n        self.solve()\n\n    def _identity(self):\n        identity = self.identity\n        return identity() if callable(identity) else identity\n\n    @staticmethod\n    def _edge(entry):\n        if isinstance(entry, int):\n            return entry, None\n        return entry[0], entry[1]\n\n    def solve(self):\n        n = self.n\n        if n == 0:\n            self.parent = []\n            self.parent_edge = []\n            self.order = []\n            self.down = []\n            self.up = []\n            self.answer = []\n            self.directed_side = {}\n            return []\n        root = self.root\n        if not 0 <= root < n:\n            raise IndexError(\"root is out of range\")\n        tree = self.tree\n        parent = [-2] * n\n        parent_edge = [None] * n\n        parent[root] = -1\n        order = [root]\n        for node in order:\n            for entry in tree[node]:\n                other, data = self._edge(entry)\n                if other == parent[node]:\n                    continue\n                if not 0 <= other < n or parent[other] != -2:\n                    raise ValueError(\"graph must be a tree\")\n                parent[other] = node\n                parent_edge[other] = data\n                order.append(other)\n        if len(order) != n:\n            raise ValueError(\"graph must be connected\")\n\n        merge = self.merge\n        put_edge = self.put_edge\n        put_vertex = self.put_vertex\n        down = [None] * n\n        for node in reversed(order):\n            value = self._identity()\n            for entry in tree[node]:\n                other, data = self._edge(entry)\n                if parent[other] == node:\n                    value = merge(\n                        value,\n                        put_edge(down[other], other, node, data),\n                    )\n            down[node] = put_vertex(value, node)\n\n        up = [None] * n\n        up[root] = self._identity()\n        answer = [None] * n\n        directed_side = {}\n        for node in order:\n            degree = len(tree[node])\n            contributions = [None] * degree\n            for index, entry in enumerate(tree[node]):\n                other, data = self._edge(entry)\n                if other == parent[node]:\n                    contributions[index] = up[node]\n                else:\n                    contributions[index] = put_edge(\n                        down[other], other, node, data\n                    )\n            prefix = [None] * (degree + 1)\n            suffix = [None] * (degree + 1)\n            prefix[0] = self._identity()\n            for index in range(degree):\n                prefix[index + 1] = merge(\n                    prefix[index], contributions[index]\n                )\n            suffix[degree] = self._identity()\n            for index in range(degree - 1, -1, -1):\n                suffix[index] = merge(\n                    contributions[index], suffix[index + 1]\n                )\n            answer[node] = put_vertex(prefix[degree], node)\n            for index, entry in enumerate(tree[node]):\n                other, data = self._edge(entry)\n                if parent[other] != node:\n                    continue\n                without = merge(prefix[index], suffix[index + 1])\n                source_value = put_vertex(without, node)\n                directed_side[(node, other)] = source_value\n                directed_side[(other, node)] = down[other]\n                up[other] = put_edge(\n                    source_value, node, other, data\n                )\n        self.parent = parent\n        self.parent_edge = parent_edge\n        self.order = order\n        self.down = down\n        self.up = up\n        self.answer = answer\n        self.directed_side = directed_side\n        return answer\n\n    run = solve\n\n    def __getitem__(self, vertex):\n        return self.answer[vertex]\n\n    def edge_side(self, endpoint, other):\n        return self.directed_side[(endpoint, other)]\n\n\ndef rerooting_dp(\n    tree,\n    merge,\n    identity,\n    put_edge,\n    put_vertex,\n    root=0,\n):\n    return Rerooting(\n        tree, merge, identity, put_edge, put_vertex, root\n    ).answer\n"
+    },
+    "farthest": {
+      "TreeDiameter": "\"\"\"木の直径と経路、各頂点からの最遠点、木の中心を求める。\"\"\"\n\ndef _edge(entry):\n    if isinstance(entry, int):\n        return entry, 1\n    return entry[0], entry[1]\n\ndef tree_diameter(tree):\n    n = len(tree)\n    if n == 0:\n        return 0, []\n\n    def farthest(start, keep_parent=False):\n        parent = [-2] * n\n        parent[start] = -1\n        distance = [None] * n\n        distance[start] = 0\n        order = [start]\n        best = start\n        for node in order:\n            value = distance[node]\n            if value > distance[best]:\n                best = node\n            for entry in tree[node]:\n                other, weight = _edge(entry)\n                if other == parent[node]:\n                    continue\n                if parent[other] != -2:\n                    raise ValueError(\"graph must be a tree\")\n                parent[other] = node\n                distance[other] = value + weight\n                order.append(other)\n        if len(order) != n:\n            raise ValueError(\"graph must be connected\")\n        return best, distance, parent if keep_parent else None\n\n    first, _, _ = farthest(0)\n    second, distance, parent = farthest(first, True)\n    path = []\n    node = second\n    while node >= 0:\n        path.append(node)\n        if node == first:\n            break\n        node = parent[node]\n    return distance[second], path\n\ndef diameter(tree):\n    return tree_diameter(tree)[0]\n\n\ndef tree_farthest(tree):\n    \"\"\"各頂点からの最大経路和と、それを達成する最小の頂点番号を返す。\"\"\"\n    n = len(tree)\n    if not n:\n        return [], []\n    parent = [-2] * n\n    parent[0] = -1\n    weight = [0] * n\n    order = [0]\n    for v in order:\n        seen_parent = v == 0\n        for entry in tree[v]:\n            u, w = _edge(entry)\n            if not 0 <= u < n:\n                raise ValueError(\"vertex out of range\")\n            if u == parent[v]:\n                if seen_parent or w != weight[v]:\n                    raise ValueError(\"edges must be undirected\")\n                seen_parent = True\n                continue\n            if parent[u] != -2:\n                raise ValueError(\"graph must be a tree\")\n            parent[u] = v\n            weight[u] = w\n            order.append(u)\n        if not seen_parent:\n            raise ValueError(\"edges must be undirected\")\n    if len(order) != n:\n        raise ValueError(\"graph must be connected\")\n\n    dist = [0] * n\n    to = list(range(n))\n    second = [0] * n\n    other = to.copy()\n    for i in range(n - 1, 0, -1):\n        v = order[i]\n        p = parent[v]\n        d = dist[v] + weight[v]\n        t = to[v]\n        if d > dist[p] or (d == dist[p] and t < to[p]):\n            second[p] = dist[p]\n            other[p] = to[p]\n            dist[p] = d\n            to[p] = t\n        elif d > second[p] or (d == second[p] and t < other[p]):\n            second[p] = d\n            other[p] = t\n\n    for i in range(1, n):\n        v = order[i]\n        p = parent[v]\n        if to[p] == to[v]:\n            d = second[p] + weight[v]\n            t = other[p]\n        else:\n            d = dist[p] + weight[v]\n            t = to[p]\n        if d > dist[v] or (d == dist[v] and t < to[v]):\n            dist[v] = d\n            to[v] = t\n        elif d > second[v] or (d == second[v] and t < other[v]):\n            second[v] = d\n            other[v] = t\n    return dist, to\n\n\ndef tree_center(tree):\n    \"\"\"重みを無視し、最遠点までの辺数を最小にする頂点を返す。\"\"\"\n    n = len(tree)\n    if n == 0:\n        return []\n    parent = [-2] * n\n    parent[0] = -1\n    order = [0]\n    for vertex in order:\n        for entry in tree[vertex]:\n            other, _ = _edge(entry)\n            if other == parent[vertex]:\n                continue\n            if parent[other] != -2:\n                raise ValueError(\"graph must be a tree\")\n            parent[other] = vertex\n            order.append(other)\n    if len(order) != n:\n        raise ValueError(\"graph must be connected\")\n    degree = list(map(len, tree))\n    if sum(degree) != (n - 1) << 1:\n        raise ValueError(\"graph must be a tree\")\n    if n <= 2:\n        return list(range(n))\n    leaves = [vertex for vertex in range(n) if degree[vertex] == 1]\n    remaining = n\n    while remaining > 2:\n        remaining -= len(leaves)\n        next_leaves = []\n        for leaf in leaves:\n            degree[leaf] = 0\n            for entry in tree[leaf]:\n                other, _ = _edge(entry)\n                if degree[other] > 0:\n                    degree[other] -= 1\n                    if degree[other] == 1:\n                        next_leaves.append(other)\n        leaves = next_leaves\n    leaves.sort()\n    return leaves\n\n\ndef tree_metric_center(tree):\n    \"\"\"辺の途中にも中心を置けるときの半径と中心位置を返す。\"\"\"\n    diameter_value, path = tree_diameter(tree)\n    if not path:\n        return 0, (-1, -1, 0)\n    if len(path) == 1:\n        return 0, (path[0], path[0], 0)\n    target = diameter_value / 2\n    elapsed = 0\n    for first, second in zip(path, path[1:]):\n        weight = None\n        for entry in tree[first]:\n            other, current_weight = _edge(entry)\n            if other == second:\n                weight = current_weight\n                break\n        if elapsed + weight == target:\n            return target, (second, second, 0)\n        if elapsed + weight > target:\n            return target, (first, second, target - elapsed)\n        elapsed += weight\n    return target, (path[-1], path[-1], 0)\n"
+    }
+  },
+  "sha256": {
+    "rerooting": {
+      "Rerooting": "3b662ca5546e7b087962ccaabc643af8aed041a78058db1faaf96d29f20038b0"
+    },
+    "farthest": {
+      "TreeDiameter": "19a3b491aaf3702fbc65c47156615cb3c7d5da64aeb5d2d99052dcb2fb4c99b9"
+    }
+  },
+  "cases": {
+    "small": {
+      "n": 64,
+      "order": [
+        "rerooting",
+        "farthest",
+        "farthest",
+        "rerooting",
+        "farthest",
+        "rerooting",
+        "farthest",
+        "rerooting",
+        "rerooting",
+        "farthest"
+      ],
+      "runs": {
+        "rerooting": [
+          {
+            "seconds": 0.0011658500297926366,
+            "peakKiB": 74884,
+            "count": 64,
+            "inputSha256": "ac5f125a86cf445465452fbfa6d6c238c14457e78eea390e9d64d440d599fefd",
+            "outputSha256": "fe0c5955fa42eed10f89264e4f6d4f71929f6e138cedd6c53857ff65e3b1f897"
+          },
+          {
+            "seconds": 0.0009383169817738235,
+            "peakKiB": 74700,
+            "count": 64,
+            "inputSha256": "ac5f125a86cf445465452fbfa6d6c238c14457e78eea390e9d64d440d599fefd",
+            "outputSha256": "fe0c5955fa42eed10f89264e4f6d4f71929f6e138cedd6c53857ff65e3b1f897"
+          },
+          {
+            "seconds": 0.0009835140081122518,
+            "peakKiB": 74608,
+            "count": 64,
+            "inputSha256": "ac5f125a86cf445465452fbfa6d6c238c14457e78eea390e9d64d440d599fefd",
+            "outputSha256": "fe0c5955fa42eed10f89264e4f6d4f71929f6e138cedd6c53857ff65e3b1f897"
+          },
+          {
+            "seconds": 0.0008900929824449122,
+            "peakKiB": 74696,
+            "count": 64,
+            "inputSha256": "ac5f125a86cf445465452fbfa6d6c238c14457e78eea390e9d64d440d599fefd",
+            "outputSha256": "fe0c5955fa42eed10f89264e4f6d4f71929f6e138cedd6c53857ff65e3b1f897"
+          },
+          {
+            "seconds": 0.0010035940213128924,
+            "peakKiB": 74952,
+            "count": 64,
+            "inputSha256": "ac5f125a86cf445465452fbfa6d6c238c14457e78eea390e9d64d440d599fefd",
+            "outputSha256": "fe0c5955fa42eed10f89264e4f6d4f71929f6e138cedd6c53857ff65e3b1f897"
+          }
+        ],
+        "farthest": [
+          {
+            "seconds": 0.00020697596482932568,
+            "peakKiB": 74544,
+            "count": 64,
+            "inputSha256": "ac5f125a86cf445465452fbfa6d6c238c14457e78eea390e9d64d440d599fefd",
+            "outputSha256": "fe0c5955fa42eed10f89264e4f6d4f71929f6e138cedd6c53857ff65e3b1f897"
+          },
+          {
+            "seconds": 0.00029716099379584193,
+            "peakKiB": 74580,
+            "count": 64,
+            "inputSha256": "ac5f125a86cf445465452fbfa6d6c238c14457e78eea390e9d64d440d599fefd",
+            "outputSha256": "fe0c5955fa42eed10f89264e4f6d4f71929f6e138cedd6c53857ff65e3b1f897"
+          },
+          {
+            "seconds": 0.00028913101414218545,
+            "peakKiB": 74640,
+            "count": 64,
+            "inputSha256": "ac5f125a86cf445465452fbfa6d6c238c14457e78eea390e9d64d440d599fefd",
+            "outputSha256": "fe0c5955fa42eed10f89264e4f6d4f71929f6e138cedd6c53857ff65e3b1f897"
+          },
+          {
+            "seconds": 0.0002070050104521215,
+            "peakKiB": 74588,
+            "count": 64,
+            "inputSha256": "ac5f125a86cf445465452fbfa6d6c238c14457e78eea390e9d64d440d599fefd",
+            "outputSha256": "fe0c5955fa42eed10f89264e4f6d4f71929f6e138cedd6c53857ff65e3b1f897"
+          },
+          {
+            "seconds": 0.00019911100389435887,
+            "peakKiB": 74664,
+            "count": 64,
+            "inputSha256": "ac5f125a86cf445465452fbfa6d6c238c14457e78eea390e9d64d440d599fefd",
+            "outputSha256": "fe0c5955fa42eed10f89264e4f6d4f71929f6e138cedd6c53857ff65e3b1f897"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "rerooting": [
+          0.984,
+          74700
+        ],
+        "farthest": [
+          0.207,
+          74588
+        ]
+      }
+    },
+    "path": {
+      "n": 100000,
+      "order": [
+        "farthest",
+        "rerooting",
+        "rerooting",
+        "farthest",
+        "farthest",
+        "rerooting",
+        "rerooting",
+        "farthest",
+        "rerooting",
+        "farthest"
+      ],
+      "runs": {
+        "rerooting": [
+          {
+            "seconds": 0.17668419994879514,
+            "peakKiB": 128584,
+            "count": 100000,
+            "inputSha256": "ec032089dfd30ea28c959205202063a96a4dd7a52d3c2587029be1b07aac7ef3",
+            "outputSha256": "c16496a4f46af5d0ab61e716768d26d9658bf5ed19b3df607b922ac9c14a13d8"
+          },
+          {
+            "seconds": 0.19133930501993746,
+            "peakKiB": 128652,
+            "count": 100000,
+            "inputSha256": "ec032089dfd30ea28c959205202063a96a4dd7a52d3c2587029be1b07aac7ef3",
+            "outputSha256": "c16496a4f46af5d0ab61e716768d26d9658bf5ed19b3df607b922ac9c14a13d8"
+          },
+          {
+            "seconds": 0.2312222290202044,
+            "peakKiB": 128716,
+            "count": 100000,
+            "inputSha256": "ec032089dfd30ea28c959205202063a96a4dd7a52d3c2587029be1b07aac7ef3",
+            "outputSha256": "c16496a4f46af5d0ab61e716768d26d9658bf5ed19b3df607b922ac9c14a13d8"
+          },
+          {
+            "seconds": 0.17306400701636449,
+            "peakKiB": 128712,
+            "count": 100000,
+            "inputSha256": "ec032089dfd30ea28c959205202063a96a4dd7a52d3c2587029be1b07aac7ef3",
+            "outputSha256": "c16496a4f46af5d0ab61e716768d26d9658bf5ed19b3df607b922ac9c14a13d8"
+          },
+          {
+            "seconds": 0.1818509899894707,
+            "peakKiB": 128808,
+            "count": 100000,
+            "inputSha256": "ec032089dfd30ea28c959205202063a96a4dd7a52d3c2587029be1b07aac7ef3",
+            "outputSha256": "c16496a4f46af5d0ab61e716768d26d9658bf5ed19b3df607b922ac9c14a13d8"
+          }
+        ],
+        "farthest": [
+          {
+            "seconds": 0.023182174016255885,
+            "peakKiB": 94728,
+            "count": 100000,
+            "inputSha256": "ec032089dfd30ea28c959205202063a96a4dd7a52d3c2587029be1b07aac7ef3",
+            "outputSha256": "c16496a4f46af5d0ab61e716768d26d9658bf5ed19b3df607b922ac9c14a13d8"
+          },
+          {
+            "seconds": 0.04066228005103767,
+            "peakKiB": 94612,
+            "count": 100000,
+            "inputSha256": "ec032089dfd30ea28c959205202063a96a4dd7a52d3c2587029be1b07aac7ef3",
+            "outputSha256": "c16496a4f46af5d0ab61e716768d26d9658bf5ed19b3df607b922ac9c14a13d8"
+          },
+          {
+            "seconds": 0.030384941026568413,
+            "peakKiB": 94736,
+            "count": 100000,
+            "inputSha256": "ec032089dfd30ea28c959205202063a96a4dd7a52d3c2587029be1b07aac7ef3",
+            "outputSha256": "c16496a4f46af5d0ab61e716768d26d9658bf5ed19b3df607b922ac9c14a13d8"
+          },
+          {
+            "seconds": 0.021306105016265064,
+            "peakKiB": 94432,
+            "count": 100000,
+            "inputSha256": "ec032089dfd30ea28c959205202063a96a4dd7a52d3c2587029be1b07aac7ef3",
+            "outputSha256": "c16496a4f46af5d0ab61e716768d26d9658bf5ed19b3df607b922ac9c14a13d8"
+          },
+          {
+            "seconds": 0.019343038031365722,
+            "peakKiB": 94424,
+            "count": 100000,
+            "inputSha256": "ec032089dfd30ea28c959205202063a96a4dd7a52d3c2587029be1b07aac7ef3",
+            "outputSha256": "c16496a4f46af5d0ab61e716768d26d9658bf5ed19b3df607b922ac9c14a13d8"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "rerooting": [
+          181.851,
+          128712
+        ],
+        "farthest": [
+          23.182,
+          94612
+        ]
+      }
+    },
+    "star": {
+      "n": 100000,
+      "order": [
+        "farthest",
+        "rerooting",
+        "farthest",
+        "rerooting",
+        "farthest",
+        "rerooting",
+        "rerooting",
+        "farthest",
+        "rerooting",
+        "farthest"
+      ],
+      "runs": {
+        "rerooting": [
+          {
+            "seconds": 0.15351209102664143,
+            "peakKiB": 128300,
+            "count": 100000,
+            "inputSha256": "7c1f65d31806f0bb81b6ea89c52651031a1f1429b41d49daade5a718f9431e19",
+            "outputSha256": "3a73dde49c8a041e17cdd515ffd97d6e68864ee29b8fd0d4d725194185226d75"
+          },
+          {
+            "seconds": 0.15495796798495576,
+            "peakKiB": 128168,
+            "count": 100000,
+            "inputSha256": "7c1f65d31806f0bb81b6ea89c52651031a1f1429b41d49daade5a718f9431e19",
+            "outputSha256": "3a73dde49c8a041e17cdd515ffd97d6e68864ee29b8fd0d4d725194185226d75"
+          },
+          {
+            "seconds": 0.17846633400768042,
+            "peakKiB": 128280,
+            "count": 100000,
+            "inputSha256": "7c1f65d31806f0bb81b6ea89c52651031a1f1429b41d49daade5a718f9431e19",
+            "outputSha256": "3a73dde49c8a041e17cdd515ffd97d6e68864ee29b8fd0d4d725194185226d75"
+          },
+          {
+            "seconds": 0.15658713300945237,
+            "peakKiB": 128276,
+            "count": 100000,
+            "inputSha256": "7c1f65d31806f0bb81b6ea89c52651031a1f1429b41d49daade5a718f9431e19",
+            "outputSha256": "3a73dde49c8a041e17cdd515ffd97d6e68864ee29b8fd0d4d725194185226d75"
+          },
+          {
+            "seconds": 0.23661044798791409,
+            "peakKiB": 128176,
+            "count": 100000,
+            "inputSha256": "7c1f65d31806f0bb81b6ea89c52651031a1f1429b41d49daade5a718f9431e19",
+            "outputSha256": "3a73dde49c8a041e17cdd515ffd97d6e68864ee29b8fd0d4d725194185226d75"
+          }
+        ],
+        "farthest": [
+          {
+            "seconds": 0.018824085011146963,
+            "peakKiB": 94360,
+            "count": 100000,
+            "inputSha256": "7c1f65d31806f0bb81b6ea89c52651031a1f1429b41d49daade5a718f9431e19",
+            "outputSha256": "3a73dde49c8a041e17cdd515ffd97d6e68864ee29b8fd0d4d725194185226d75"
+          },
+          {
+            "seconds": 0.01632162998430431,
+            "peakKiB": 94296,
+            "count": 100000,
+            "inputSha256": "7c1f65d31806f0bb81b6ea89c52651031a1f1429b41d49daade5a718f9431e19",
+            "outputSha256": "3a73dde49c8a041e17cdd515ffd97d6e68864ee29b8fd0d4d725194185226d75"
+          },
+          {
+            "seconds": 0.01764805504353717,
+            "peakKiB": 94552,
+            "count": 100000,
+            "inputSha256": "7c1f65d31806f0bb81b6ea89c52651031a1f1429b41d49daade5a718f9431e19",
+            "outputSha256": "3a73dde49c8a041e17cdd515ffd97d6e68864ee29b8fd0d4d725194185226d75"
+          },
+          {
+            "seconds": 0.01735122798709199,
+            "peakKiB": 94436,
+            "count": 100000,
+            "inputSha256": "7c1f65d31806f0bb81b6ea89c52651031a1f1429b41d49daade5a718f9431e19",
+            "outputSha256": "3a73dde49c8a041e17cdd515ffd97d6e68864ee29b8fd0d4d725194185226d75"
+          },
+          {
+            "seconds": 0.0205737859942019,
+            "peakKiB": 94544,
+            "count": 100000,
+            "inputSha256": "7c1f65d31806f0bb81b6ea89c52651031a1f1429b41d49daade5a718f9431e19",
+            "outputSha256": "3a73dde49c8a041e17cdd515ffd97d6e68864ee29b8fd0d4d725194185226d75"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "rerooting": [
+          156.587,
+          128276
+        ],
+        "farthest": [
+          17.648,
+          94436
+        ]
+      }
+    },
+    "zero": {
+      "n": 100000,
+      "order": [
+        "farthest",
+        "rerooting",
+        "rerooting",
+        "farthest",
+        "farthest",
+        "rerooting",
+        "farthest",
+        "rerooting",
+        "farthest",
+        "rerooting"
+      ],
+      "runs": {
+        "rerooting": [
+          {
+            "seconds": 0.4371284020016901,
+            "peakKiB": 134908,
+            "count": 100000,
+            "inputSha256": "0c6a0a1e7ca903ca31e630c8cfa97361f842a6700028f98f7bb5a48847a06fdc",
+            "outputSha256": "76d0762311ca378aacd16b38ad9b88d62157240c65f2360e25c59db3e76b715a"
+          },
+          {
+            "seconds": 0.40011309197871014,
+            "peakKiB": 134940,
+            "count": 100000,
+            "inputSha256": "0c6a0a1e7ca903ca31e630c8cfa97361f842a6700028f98f7bb5a48847a06fdc",
+            "outputSha256": "76d0762311ca378aacd16b38ad9b88d62157240c65f2360e25c59db3e76b715a"
+          },
+          {
+            "seconds": 0.41157352400477976,
+            "peakKiB": 134752,
+            "count": 100000,
+            "inputSha256": "0c6a0a1e7ca903ca31e630c8cfa97361f842a6700028f98f7bb5a48847a06fdc",
+            "outputSha256": "76d0762311ca378aacd16b38ad9b88d62157240c65f2360e25c59db3e76b715a"
+          },
+          {
+            "seconds": 0.3765792800113559,
+            "peakKiB": 134728,
+            "count": 100000,
+            "inputSha256": "0c6a0a1e7ca903ca31e630c8cfa97361f842a6700028f98f7bb5a48847a06fdc",
+            "outputSha256": "76d0762311ca378aacd16b38ad9b88d62157240c65f2360e25c59db3e76b715a"
+          },
+          {
+            "seconds": 0.4122305610217154,
+            "peakKiB": 135064,
+            "count": 100000,
+            "inputSha256": "0c6a0a1e7ca903ca31e630c8cfa97361f842a6700028f98f7bb5a48847a06fdc",
+            "outputSha256": "76d0762311ca378aacd16b38ad9b88d62157240c65f2360e25c59db3e76b715a"
+          }
+        ],
+        "farthest": [
+          {
+            "seconds": 0.06886436801869422,
+            "peakKiB": 98984,
+            "count": 100000,
+            "inputSha256": "0c6a0a1e7ca903ca31e630c8cfa97361f842a6700028f98f7bb5a48847a06fdc",
+            "outputSha256": "76d0762311ca378aacd16b38ad9b88d62157240c65f2360e25c59db3e76b715a"
+          },
+          {
+            "seconds": 0.0633156260009855,
+            "peakKiB": 98844,
+            "count": 100000,
+            "inputSha256": "0c6a0a1e7ca903ca31e630c8cfa97361f842a6700028f98f7bb5a48847a06fdc",
+            "outputSha256": "76d0762311ca378aacd16b38ad9b88d62157240c65f2360e25c59db3e76b715a"
+          },
+          {
+            "seconds": 0.06057235400658101,
+            "peakKiB": 98704,
+            "count": 100000,
+            "inputSha256": "0c6a0a1e7ca903ca31e630c8cfa97361f842a6700028f98f7bb5a48847a06fdc",
+            "outputSha256": "76d0762311ca378aacd16b38ad9b88d62157240c65f2360e25c59db3e76b715a"
+          },
+          {
+            "seconds": 0.052320116956252605,
+            "peakKiB": 98576,
+            "count": 100000,
+            "inputSha256": "0c6a0a1e7ca903ca31e630c8cfa97361f842a6700028f98f7bb5a48847a06fdc",
+            "outputSha256": "76d0762311ca378aacd16b38ad9b88d62157240c65f2360e25c59db3e76b715a"
+          },
+          {
+            "seconds": 0.050920462992507964,
+            "peakKiB": 98988,
+            "count": 100000,
+            "inputSha256": "0c6a0a1e7ca903ca31e630c8cfa97361f842a6700028f98f7bb5a48847a06fdc",
+            "outputSha256": "76d0762311ca378aacd16b38ad9b88d62157240c65f2360e25c59db3e76b715a"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "rerooting": [
+          411.574,
+          134908
+        ],
+        "farthest": [
+          60.572,
+          98844
+        ]
+      }
+    },
+    "weighted": {
+      "n": 100000,
+      "order": [
+        "farthest",
+        "rerooting",
+        "farthest",
+        "rerooting",
+        "rerooting",
+        "farthest",
+        "farthest",
+        "rerooting",
+        "rerooting",
+        "farthest"
+      ],
+      "runs": {
+        "rerooting": [
+          {
+            "seconds": 0.4187289089895785,
+            "peakKiB": 138444,
+            "count": 100000,
+            "inputSha256": "9c2aa28c3e23dc96dd2453e81ad32eeea5d50d6d16b42070656c6213df110ab5",
+            "outputSha256": "2c755ca94c53c40b36005a684ef5d43f4fbc51e82e6820dad1a9df8a6dbf8fb8"
+          },
+          {
+            "seconds": 0.3617731250124052,
+            "peakKiB": 138484,
+            "count": 100000,
+            "inputSha256": "9c2aa28c3e23dc96dd2453e81ad32eeea5d50d6d16b42070656c6213df110ab5",
+            "outputSha256": "2c755ca94c53c40b36005a684ef5d43f4fbc51e82e6820dad1a9df8a6dbf8fb8"
+          },
+          {
+            "seconds": 0.39048230298794806,
+            "peakKiB": 138616,
+            "count": 100000,
+            "inputSha256": "9c2aa28c3e23dc96dd2453e81ad32eeea5d50d6d16b42070656c6213df110ab5",
+            "outputSha256": "2c755ca94c53c40b36005a684ef5d43f4fbc51e82e6820dad1a9df8a6dbf8fb8"
+          },
+          {
+            "seconds": 0.5948731809621677,
+            "peakKiB": 138348,
+            "count": 100000,
+            "inputSha256": "9c2aa28c3e23dc96dd2453e81ad32eeea5d50d6d16b42070656c6213df110ab5",
+            "outputSha256": "2c755ca94c53c40b36005a684ef5d43f4fbc51e82e6820dad1a9df8a6dbf8fb8"
+          },
+          {
+            "seconds": 0.4097525450051762,
+            "peakKiB": 138544,
+            "count": 100000,
+            "inputSha256": "9c2aa28c3e23dc96dd2453e81ad32eeea5d50d6d16b42070656c6213df110ab5",
+            "outputSha256": "2c755ca94c53c40b36005a684ef5d43f4fbc51e82e6820dad1a9df8a6dbf8fb8"
+          }
+        ],
+        "farthest": [
+          {
+            "seconds": 0.06736868800362572,
+            "peakKiB": 98660,
+            "count": 100000,
+            "inputSha256": "9c2aa28c3e23dc96dd2453e81ad32eeea5d50d6d16b42070656c6213df110ab5",
+            "outputSha256": "2c755ca94c53c40b36005a684ef5d43f4fbc51e82e6820dad1a9df8a6dbf8fb8"
+          },
+          {
+            "seconds": 0.05720580799970776,
+            "peakKiB": 98832,
+            "count": 100000,
+            "inputSha256": "9c2aa28c3e23dc96dd2453e81ad32eeea5d50d6d16b42070656c6213df110ab5",
+            "outputSha256": "2c755ca94c53c40b36005a684ef5d43f4fbc51e82e6820dad1a9df8a6dbf8fb8"
+          },
+          {
+            "seconds": 0.059758074989076704,
+            "peakKiB": 98828,
+            "count": 100000,
+            "inputSha256": "9c2aa28c3e23dc96dd2453e81ad32eeea5d50d6d16b42070656c6213df110ab5",
+            "outputSha256": "2c755ca94c53c40b36005a684ef5d43f4fbc51e82e6820dad1a9df8a6dbf8fb8"
+          },
+          {
+            "seconds": 0.07029001403134316,
+            "peakKiB": 98668,
+            "count": 100000,
+            "inputSha256": "9c2aa28c3e23dc96dd2453e81ad32eeea5d50d6d16b42070656c6213df110ab5",
+            "outputSha256": "2c755ca94c53c40b36005a684ef5d43f4fbc51e82e6820dad1a9df8a6dbf8fb8"
+          },
+          {
+            "seconds": 0.0690647279843688,
+            "peakKiB": 98864,
+            "count": 100000,
+            "inputSha256": "9c2aa28c3e23dc96dd2453e81ad32eeea5d50d6d16b42070656c6213df110ab5",
+            "outputSha256": "2c755ca94c53c40b36005a684ef5d43f4fbc51e82e6820dad1a9df8a6dbf8fb8"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "rerooting": [
+          409.753,
+          138484
+        ],
+        "farthest": [
+          67.369,
+          98828
+        ]
+      }
+    },
+    "signed": {
+      "n": 100000,
+      "order": [
+        "rerooting",
+        "farthest",
+        "rerooting",
+        "farthest",
+        "rerooting",
+        "farthest",
+        "farthest",
+        "rerooting",
+        "rerooting",
+        "farthest"
+      ],
+      "runs": {
+        "rerooting": [
+          {
+            "seconds": 0.41252911800984293,
+            "peakKiB": 138248,
+            "count": 100000,
+            "inputSha256": "74629110a35bad4b9c2ebacd9f29777cae81206da511a81eef36ef58525088bb",
+            "outputSha256": "f79c7efe3f4126da7c7425c9e528ef30b17631135a89ab3cc12c295a124caa43"
+          },
+          {
+            "seconds": 0.4354178970097564,
+            "peakKiB": 138384,
+            "count": 100000,
+            "inputSha256": "74629110a35bad4b9c2ebacd9f29777cae81206da511a81eef36ef58525088bb",
+            "outputSha256": "f79c7efe3f4126da7c7425c9e528ef30b17631135a89ab3cc12c295a124caa43"
+          },
+          {
+            "seconds": 0.4207726949825883,
+            "peakKiB": 138360,
+            "count": 100000,
+            "inputSha256": "74629110a35bad4b9c2ebacd9f29777cae81206da511a81eef36ef58525088bb",
+            "outputSha256": "f79c7efe3f4126da7c7425c9e528ef30b17631135a89ab3cc12c295a124caa43"
+          },
+          {
+            "seconds": 0.39720308798132464,
+            "peakKiB": 138428,
+            "count": 100000,
+            "inputSha256": "74629110a35bad4b9c2ebacd9f29777cae81206da511a81eef36ef58525088bb",
+            "outputSha256": "f79c7efe3f4126da7c7425c9e528ef30b17631135a89ab3cc12c295a124caa43"
+          },
+          {
+            "seconds": 0.40779684303561226,
+            "peakKiB": 138216,
+            "count": 100000,
+            "inputSha256": "74629110a35bad4b9c2ebacd9f29777cae81206da511a81eef36ef58525088bb",
+            "outputSha256": "f79c7efe3f4126da7c7425c9e528ef30b17631135a89ab3cc12c295a124caa43"
+          }
+        ],
+        "farthest": [
+          {
+            "seconds": 0.06556603097124025,
+            "peakKiB": 99528,
+            "count": 100000,
+            "inputSha256": "74629110a35bad4b9c2ebacd9f29777cae81206da511a81eef36ef58525088bb",
+            "outputSha256": "f79c7efe3f4126da7c7425c9e528ef30b17631135a89ab3cc12c295a124caa43"
+          },
+          {
+            "seconds": 0.0800688749877736,
+            "peakKiB": 99364,
+            "count": 100000,
+            "inputSha256": "74629110a35bad4b9c2ebacd9f29777cae81206da511a81eef36ef58525088bb",
+            "outputSha256": "f79c7efe3f4126da7c7425c9e528ef30b17631135a89ab3cc12c295a124caa43"
+          },
+          {
+            "seconds": 0.07059803197626024,
+            "peakKiB": 99436,
+            "count": 100000,
+            "inputSha256": "74629110a35bad4b9c2ebacd9f29777cae81206da511a81eef36ef58525088bb",
+            "outputSha256": "f79c7efe3f4126da7c7425c9e528ef30b17631135a89ab3cc12c295a124caa43"
+          },
+          {
+            "seconds": 0.06467325799167156,
+            "peakKiB": 99724,
+            "count": 100000,
+            "inputSha256": "74629110a35bad4b9c2ebacd9f29777cae81206da511a81eef36ef58525088bb",
+            "outputSha256": "f79c7efe3f4126da7c7425c9e528ef30b17631135a89ab3cc12c295a124caa43"
+          },
+          {
+            "seconds": 0.06465897196903825,
+            "peakKiB": 99708,
+            "count": 100000,
+            "inputSha256": "74629110a35bad4b9c2ebacd9f29777cae81206da511a81eef36ef58525088bb",
+            "outputSha256": "f79c7efe3f4126da7c7425c9e528ef30b17631135a89ab3cc12c295a124caa43"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "rerooting": [
+          412.529,
+          138360
+        ],
+        "farthest": [
+          65.566,
+          99528
+        ]
+      }
+    }
+  }
+}
