@@ -9,6 +9,15 @@
 
 ## 分野別の比較
 
+### グリッドの最寄りの始点・経路復元
+
+2026-12-22（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [グラフの一覧](https://github.com/qandori/cp-library/tree/f3518fd4c80ba70badd091d2c0623edbb17c4bbe/graph)（f3518fd、[CC0-1.0](https://github.com/qandori/cp-library/blob/f3518fd4c80ba70badd091d2c0623edbb17c4bbe/LICENSE)）を確認。
+
+- グリッド専用の BFS は見当たらなかった。[Dijkstra](https://github.com/qandori/cp-library/blob/f3518fd4c80ba70badd091d2c0623edbb17c4bbe/docs/dijkstra.md) は隣接リストまたは CSR を受け取り、全距離と、ゴール指定時の距離・経路を分けている。始点と終点を含め、到達不能なら距離 -1 と空列を返す約束を採用した。単位コストなので優先度付きキューは不要。
+- [kemuniku の grid_to_graph](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/graph/grid_to_graph.nim)（f835598、[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）はマスを整数で表し、通行可能な隣接マスを無向辺で結ぶ。既定の 4 方向では整数 ID を使うが、辺は保存しない。任意の移動規則では一方向の移動も許す。
+- 旧 `library/DFS・BFS/grid_BFS.py` はゴール到達時に探索を打ち切るが、到達不能だと距離表を返す。打ち切りを取り入れ、[GridBFS](articles/shortest_path/GridBFS.md) は既存の引数順と、距離だけなら -1 を返す仕様を保った。複数始点を同時にキューに入れ、経路は距離が 1 小さいマスを逆向きにたどる。[PyPy 比較](GRID_BFS_BENCHMARK.md)。
+- 次は `SequenceAlgorithms` の最長増加部分列の個数を検討する。狭義・広義の違い、値が同じでも添字が違う場合の数え方、法を指定する場合の扱いは未検証。
+
 ### 平行な 2 直線で凸多角形を挟む最小幅
 
 2026-12-22（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と 2a7b1d0（[CC0-1.0](https://github.com/qandori/cp-library/blob/2a7b1d0b18623d9c5be1e57d5496c60bb2973071/LICENSE)）を確認。
@@ -16,7 +25,6 @@
 - [geometry/convex.hpp](https://github.com/qandori/cp-library/blob/2a7b1d0b18623d9c5be1e57d5496c60bb2973071/geometry/convex.hpp) と [整数版](https://github.com/qandori/cp-library/blob/2a7b1d0b18623d9c5be1e57d5496c60bb2973071/integer_geometry/convex.hpp) の `convex_diameter` は最遠点対の添字と距離の二乗を返す。[共通処理](https://github.com/qandori/cp-library/blob/2a7b1d0b18623d9c5be1e57d5496c60bb2973071/components/packed_convex_hull.hpp) では空なら解なし、1 点なら距離 0。調べた凸包・多角形の API に平行線の最小幅は見当たらなかった。最遠点対は手元に `furthest_pair` がある。
 - [kemuniku f835598 の凸多角形](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/geometry/convex_polygon.nim)（[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）の直径は、各辺に対する面積の増分を辺同士の外積で判定する。反対側の頂点を一方向に進める方法を採用した。最小幅は平行辺のどちらの端でも同じなので、同点の 2 頂点を別々に評価しない。
 - 旧 `library/geometry/convex_hull.py` は凸包の構築のみ。[ConvexPolygon](articles/geometry/ConvexPolygon.md) の反時計回りの頂点列を流用し、追加配列なしで線形走査する。空・点・線分の幅は 0。整数座標では二乗した幅を厳密に比較し、返却時だけ分数にする。[PyPy 比較](MIN_WIDTH_BENCHMARK.md)。
-- 次は `GridBFS` で複数始点からの距離と最短経路の復元を検討する。既存の `grid_shortest_path` は距離だけを返す。単一始点の速度・メモリと、移動方向が非対称な場合の復元は未検証。
 
 ### 列全体の周期・最小周期・先頭と末尾が一致する長さ
 

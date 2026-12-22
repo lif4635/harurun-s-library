@@ -330,11 +330,6 @@ MODULE_CAPABILITIES.update({
         "2次元ベクトルを正のx軸から反時計回りの偏角順に並べられる。",
         "浮動小数点数を使わないため、整数座標なら誤差なく比較できる。",
     ),
-    "shortest_path/GridBFS.py": (
-        "障害物付きgridで開始cellから全cellへの最短移動回数を求められる。",
-        "2点間の最短移動回数だけを取得でき、到達不能は-1で判別できる。",
-        "4近傍以外の移動規則や障害物の値も指定できる。",
-    ),
     "combinatorics/GrayCode.py": (
         "整数とGray codeを相互変換できる。",
         "指定したstartからgoalまで全bitmaskを一度ずつ通るHamilton pathを生成できる。",
@@ -2559,10 +2554,6 @@ COMPLEXITY_BY_MODULE = {
     },
     "geometry/ArgumentSort.py": {
         "argument_sort": "O(N log N)",
-    },
-    "shortest_path/GridBFS.py": {
-        "grid_bfs": "O(HW)",
-        "grid_shortest_path": "O(HW)",
     },
     "tree/ZeroOneTree.py": {
         "min_block_inversions": "O(N log N)",
@@ -10100,6 +10091,49 @@ for _method, _description, _format, _returns, _arg, _cost in (
         "argumentDescriptions": {"value": _arg} if _arg else {},
     }
     COMPLEXITY_BY_MODULE[_fast_set][_method] = _cost
+
+_grid = "shortest_path/GridBFS.py"
+MODULE_OVERVIEWS[_grid] = ("迷路の最短距離・複数始点・経路復元", "上下左右の探索 O(HW+S)、経路復元 O(L+1)")
+MODULE_CAPABILITIES[_grid] = (
+    "各マスまでの距離を、始点が複数なら最も近い始点から求める。",
+    "ゴールまでの距離と最短経路を求める。距離表があれば再探索せずに経路を取り出せる。",
+)
+SEARCH_TERMS_BY_MODULE[_grid] = ("迷路", "グリッド", "多始点BFS", "複数始点", "経路復元", "multi-source BFS")
+_grid_args = {
+    "grid": "高さ H、幅 W の長方形。文字列のリストや数値の二次元配列。",
+    "start": "1 マスの (行, 列) またはその列。壁と重複は無視する。空でもよい。",
+    "moves": "1 歩で移動できる (行の差, 列の差) の列。既定は上下左右。移動先だけを判定する。",
+    "blocked": "壁を表す値。",
+}
+_grid_goal = "ゴールの (行, 列)。"
+_grid_cost = "O(HW+S)（上下左右）。移動方向 K 個なら O(HW(1+K)+S)。S は始点数"
+COMPLEXITY_BY_MODULE[_grid] = {
+    "grid_bfs": _grid_cost, "grid_shortest_path": _grid_cost,
+    "grid_path": "O((L+1)(K+1))。L は移動回数、K は移動方向数。上下左右なら O(L+1)",
+}
+API_DETAILS_BY_SYMBOL[_grid, None, "grid_bfs"] = {
+    "description": "壁を避け、各マスへ最も少ない歩数で行ける始点からの距離を求める。",
+    "argumentDescriptions": _grid_args,
+    "returnFormat": "list[list[int]]",
+    "returnDescription": "盤面と同じ形の距離表。dist[r][c] は (r, c) までの最短移動回数。始点は 0、壁と到達不能なマスは -1。",
+}
+API_DETAILS_BY_SYMBOL[_grid, None, "grid_shortest_path"] = {
+    "description": "最寄りの始点からゴールまでの移動回数を求める。必要なら最短経路も返す。",
+    "argumentDescriptions": {**_grid_args, "goal": _grid_goal, "restore": "True なら経路も返す。"},
+    "returnFormat": "int | tuple[int, list[tuple[int, int]]]",
+    "returnDescription": "通常は距離 d。restore=True なら (d, path)。到達できないときは -1 または (-1, [])。",
+    "returnParts": (
+        {"name": "d", "format": "int", "description": "ゴールまでの最短移動回数。到達できなければ -1。"},
+        {"name": "path", "format": "list[tuple[int, int]]", "description": "始点からゴールまでの (行, 列) を両端を含めて並べたもの。到達できなければ空。"},
+    ),
+}
+API_DETAILS_BY_SYMBOL[_grid, None, "grid_path"] = {
+    "description": "距離表をゴールから逆にたどり、最短経路を 1 本復元する。",
+    "argumentDescriptions": {"distance": "grid_bfs が返した距離表。", "goal": _grid_goal,
+                             "moves": "距離表を作ったときと同じ移動規則。逆向きに直す必要はない。"},
+    "returnFormat": "list[tuple[int, int]]",
+    "returnDescription": "始点からゴールまで順に並べた (行, 列) のリスト。始点がゴールなら 1 マス、到達不能なら空。",
+}
 
 _z_module = "string/ZAlgorithm.py"
 MODULE_OVERVIEWS[_z_module] = ("各位置から先頭と一致する長さを求める", "O(N)")

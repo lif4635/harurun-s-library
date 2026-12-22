@@ -89,7 +89,6 @@ MODULE_OVERRIDES = {
     "geometry/Orientation.py": ("2次元点の外積と向き判定", "O(1)"),
     "geometry/SegmentIntersection.py": ("2次元線分の交差判定", "O(1)"),
     "graph/CSRGraph.py": ("CSRグラフとDijkstra・SCC・LowLinkの高速省メモリbackend", "構築 O(V+E)、各algorithmの標準計算量"),
-    "shortest_path/GridBFS.py": ("障害物付きgridのBFS最短距離", "O(HW)"),
     "graph_matching/GeneralWeightedMatching.py": ("一般グラフの最大重みmatching", "O(V^3)"),
     "combinatorics/ArbitraryBinomial.py": (
         "素数冪や合成数の法で、nが法より大きい二項係数も求める",
@@ -168,13 +167,6 @@ MODULE_ARGUMENT_DESCRIPTION = {
     },
     "geometry/ArgumentSort.py": {
         "points": "原点からの2次元ベクトル `(x, y)` のiterable",
-    },
-    "shortest_path/GridBFS.py": {
-        "grid": "行の長さが等しい2次元sequence",
-        "start": "開始cell `(row, column)`",
-        "goal": "終了cell `(row, column)`",
-        "moves": "1回の移動 `(delta_row, delta_column)` のiterable",
-        "blocked": "通過できないcellの値",
     },
     "tree/ZeroOneTree.py": {
         "parent": "各頂点の親番号。root自身の親はrootにする",
@@ -303,10 +295,6 @@ MODULE_RETURN_SEMANTIC = {
     },
     "geometry/ArgumentSort.py": {
         "argument_sort": "list[tuple[number, number]] — 正のx軸から反時計回りに並べた新しいlist",
-    },
-    "shortest_path/GridBFS.py": {
-        "grid_bfs": "list[list[int]] — 各cellへの最短移動回数。到達不能は-1",
-        "grid_shortest_path": "int — goalまでの最短移動回数。到達不能は-1",
     },
     "tree/ZeroOneTree.py": {
         "min_block_inversions": "int — 親優先制約を満たす並べ方の最小転倒数",

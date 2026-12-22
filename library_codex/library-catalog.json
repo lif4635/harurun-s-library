@@ -1,16 +1,16 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T02:07:34+00:00",
+  "generatedAt": "2026-12-22T10:13:05+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "10dbcfe801e748b13a5c07c042046859abb6ee48d4df6eda694b67bf0b93fa6a",
-  "inputStamp": "05b486d0cefb5a18ae088ded5404bf2b7fe8632b924bf42e45c41b115f6057f9",
+  "sourceFingerprint": "47ebba9a39ed50350a756a9f3f2aaa8a3dfc820b35dacf474ce7c8f5f9a109e3",
+  "inputStamp": "d5e0c3f688695c3fd4f5e4231dbf8bd95df19af4836d63838d7e84cc20ecc260",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 430,
-    "articles": 186,
-    "functions": 570,
+    "articles": 187,
+    "functions": 571,
     "classes": 254,
     "methods": 1672,
     "tests": 1475
@@ -192,7 +192,7 @@
       "domain": "graph",
       "domainLabel": "Graph",
       "modules": 13,
-      "functions": 17,
+      "functions": 18,
       "classes": 3,
       "methods": 11
     },
@@ -39175,30 +39175,39 @@
       "domainLabel": "Graph",
       "name": "GridBFS",
       "modulePath": "library_codex.shortest_path.GridBFS",
-      "summary": "障害物付きグリッドのBFS最短距離。",
+      "summary": "迷路の最短距離・複数始点・経路復元。",
       "capabilities": [
-        "障害物付きグリッドで開始cellから全cellへの最短移動回数を求められる。",
-        "2点間の最短移動回数だけを取得でき、到達不能は-1で判別できる。",
-        "4近傍以外の移動規則や障害物の値も指定できる。"
+        "各マスまでの距離を、始点が複数なら最も近い始点から求める。",
+        "ゴールまでの距離と最短経路を求める。距離表があれば再探索せずに経路を取り出せる。"
       ],
-      "article": null,
+      "article": {
+        "title": "迷路の最短距離と経路復元",
+        "markdown": "## 主な機能\n\n- `grid_bfs(grid, start)` — 各マスまでの最短移動回数を求める。始点を複数渡すと、最も近い始点からの距離になる。\n- `grid_shortest_path(grid, start, goal)` — 指定したゴールまでの距離を返す。`restore=True` なら通ったマスも返す。\n- `grid_path(dist, goal)` — 手元の距離表から、ゴールまでの最短経路を 1 本取り出す。\n\n## 使い方\n\n```python\nfrom library_codex.shortest_path.GridBFS import grid_bfs, grid_shortest_path, grid_path\n\ngrid = [\"...#.\", \".#...\", \".....\"]\nstarts = [(0, 0), (0, 4)]\ndist = grid_bfs(grid, starts)\nassert dist[0] == [0, 1, 2, -1, 0]\nassert dist[1] == [1, -1, 3, 2, 1]\nassert grid_path(dist, (1, 3)) == [(0, 4), (1, 4), (1, 3)]\n```\n\n`(1, 3)` へは右上の始点から下、左の 2 歩。左上からの距離は 4 なので、距離表には 2 が入る。壁と到達できないマスはどちらも -1。\n\n### ゴールが 1 つの場合\n\n```python\nd, path = grid_shortest_path(grid, starts, (1, 3), restore=True)\nassert d == 2\nassert path == [(0, 4), (1, 4), (1, 3)]\nassert grid_shortest_path(grid, (0, 0), (0, 3)) == -1\n```\n\n- `d` は移動回数。到達できなければ -1。\n- `path` は始点とゴールを含む座標列。始点がゴールなら 1 マス、到達できなければ空リスト。\n\n### 右に 2 マスずつ進む場合\n\n```python\nmoves = [(0, 2)]\ndist = grid_bfs([\".#.#.\"], (0, 0), moves)\nassert grid_path(dist, (0, 4), moves) == [(0, 0), (0, 2), (0, 4)]\n```\n\n## 注意点\n\n- `moves` は 1 歩で変化する行数と列数の組。移動先だけを調べるので途中の壁は飛び越せる。逆向きの移動は自動で加えない。\n- `grid_path` には探索時と同じ移動規則を渡す。ゴールから移動量を引いて、距離が 1 小さいマスをたどる。最短経路が複数あれば、そのうち 1 本を返す。\n- 壁にある始点は無視する。始点がすべて壁、または 0 個なら全マスが到達不能。\n- 縦 $$H$$、横 $$W$$ の盤面を上下左右に移動する場合、始点が重複しなければ探索は $$O(HW)$$。距離表からの復元は経路上のマス数に比例する。",
+        "sourcePath": "library_codex/docs/articles/shortest_path/GridBFS.md"
+      },
       "searchTerms": [
         "GridBFS",
         "Grid BFS",
         "library_codex.shortest_path.GridBFS",
         "library codex shortest path Grid BFS",
         "shortest_path/GridBFS.py",
-        "最短路"
+        "最短路",
+        "迷路",
+        "グリッド",
+        "多始点BFS",
+        "複数始点",
+        "経路復元",
+        "multi-source BFS"
       ],
-      "complexity": "O(HW)",
+      "complexity": "上下左右の探索 O(HW+S)、経路復元 O(L+1)",
       "sourcePath": "library_codex/shortest_path/GridBFS.py",
-      "inputFingerprint": "365a74b6ca5f59ebd066f7fd77e8b86ee14e0674b86390b9c88a8160b1fadf82",
-      "importCode": "from library_codex.shortest_path.GridBFS import grid_bfs, grid_shortest_path",
-      "sourceCode": "\"\"\"障害物付きgrid上の最短距離をBFSで求める。\"\"\"\n\nfrom collections import deque\n\n\nDIR4 = ((1, 0), (-1, 0), (0, 1), (0, -1))\n\n\ndef grid_bfs(grid, start, moves=DIR4, blocked=\"#\"):\n    \"\"\"startから各cellへの最短移動回数を、到達不能を-1として返す。O(HW)。\"\"\"\n    height = len(grid)\n    width = len(grid[0]) if height else 0\n    if any(len(row) != width for row in grid):\n        raise ValueError(\"grid must be rectangular\")\n    row, column = start\n    if not 0 <= row < height or not 0 <= column < width:\n        raise IndexError(\"start is outside the grid\")\n    distance = [[-1] * width for _ in range(height)]\n    if grid[row][column] == blocked:\n        return distance\n    distance[row][column] = 0\n    queue = deque(((row, column),))\n    while queue:\n        row, column = queue.popleft()\n        next_distance = distance[row][column] + 1\n        for delta_row, delta_column in moves:\n            next_row = row + delta_row\n            next_column = column + delta_column\n            if (\n                0 <= next_row < height\n                and 0 <= next_column < width\n                and distance[next_row][next_column] < 0\n                and grid[next_row][next_column] != blocked\n            ):\n                distance[next_row][next_column] = next_distance\n                queue.append((next_row, next_column))\n    return distance\n\n\ndef grid_shortest_path(grid, start, goal, moves=DIR4, blocked=\"#\"):\n    \"\"\"startからgoalへの最短移動回数を返し、到達不能なら-1を返す。O(HW)。\"\"\"\n    row, column = goal\n    distance = grid_bfs(grid, start, moves, blocked)\n    if not 0 <= row < len(distance) or not distance or not 0 <= column < len(distance[0]):\n        raise IndexError(\"goal is outside the grid\")\n    return distance[row][column]\n",
-      "standaloneCode": "\"\"\"障害物付きgrid上の最短距離をBFSで求める。\"\"\"\n\nfrom collections import deque\n\n\nDIR4 = ((1, 0), (-1, 0), (0, 1), (0, -1))\n\n\ndef grid_bfs(grid, start, moves=DIR4, blocked=\"#\"):\n    \"\"\"startから各cellへの最短移動回数を、到達不能を-1として返す。O(HW)。\"\"\"\n    height = len(grid)\n    width = len(grid[0]) if height else 0\n    if any(len(row) != width for row in grid):\n        raise ValueError(\"grid must be rectangular\")\n    row, column = start\n    if not 0 <= row < height or not 0 <= column < width:\n        raise IndexError(\"start is outside the grid\")\n    distance = [[-1] * width for _ in range(height)]\n    if grid[row][column] == blocked:\n        return distance\n    distance[row][column] = 0\n    queue = deque(((row, column),))\n    while queue:\n        row, column = queue.popleft()\n        next_distance = distance[row][column] + 1\n        for delta_row, delta_column in moves:\n            next_row = row + delta_row\n            next_column = column + delta_column\n            if (\n                0 <= next_row < height\n                and 0 <= next_column < width\n                and distance[next_row][next_column] < 0\n                and grid[next_row][next_column] != blocked\n            ):\n                distance[next_row][next_column] = next_distance\n                queue.append((next_row, next_column))\n    return distance\n\n\ndef grid_shortest_path(grid, start, goal, moves=DIR4, blocked=\"#\"):\n    \"\"\"startからgoalへの最短移動回数を返し、到達不能なら-1を返す。O(HW)。\"\"\"\n    row, column = goal\n    distance = grid_bfs(grid, start, moves, blocked)\n    if not 0 <= row < len(distance) or not distance or not 0 <= column < len(distance[0]):\n        raise IndexError(\"goal is outside the grid\")\n    return distance[row][column]\n",
+      "inputFingerprint": "a843e4cbaf235a04bddad038c7bf2998b60aa1a1d9e0d9b38347886097bd4231",
+      "importCode": "from library_codex.shortest_path.GridBFS import grid_bfs, grid_shortest_path, grid_path",
+      "sourceCode": "\"\"\"壁を避けて、最寄りの始点からの移動回数と最短経路を求める。\"\"\"\n\nfrom collections import deque\n\n\nDIR4 = ((1, 0), (-1, 0), (0, 1), (0, -1))\n\n\ndef _four(grid, starts, blocked, gr, gc, h, w, dist):\n    stride = w + 2\n    free = bytearray(b'\\0' + b'\\1' * w + b'\\0') * (h + 2)\n    free[:stride] = free[-stride:] = bytes(stride)\n    queue = deque()\n    for r, c in starts:\n        if not (0 <= r < h and 0 <= c < w):\n            raise IndexError(\"start is outside the grid\")\n        pos = (r + 1) * stride + c + 1\n        if free[pos]:\n            free[pos] = 0\n            queue.append(pos)\n    end = (gr + 1) * stride + gc + 1\n    if gr >= 0 and grid[gr][gc] == blocked:\n        return -1\n    steps = (stride, -stride, 1, -1)\n    d = 0\n    while queue:\n        for _ in range(len(queue)):\n            pos = queue.popleft()\n            r, c = divmod(pos, stride)\n            if grid[r - 1][c - 1] == blocked:\n                continue\n            if dist is not None:\n                dist[r - 1][c - 1] = d\n            if pos == end:\n                return d\n            for delta in steps:\n                nxt = pos + delta\n                if free[nxt]:\n                    free[nxt] = 0\n                    queue.append(nxt)\n        d += 1\n    return -1\n\n\ndef _distances(grid, start, moves, blocked, goal, scalar=False):\n    h = len(grid)\n    w = len(grid[0]) if h else 0\n    if any(len(row) != w for row in grid):\n        raise ValueError(\"grid must be rectangular\")\n    gr, gc = (-1, -1) if goal is None else goal\n    if goal is not None and not (0 <= gr < h and 0 <= gc < w):\n        raise IndexError(\"goal is outside the grid\")\n    if not isinstance(start, (tuple, list)):\n        start = tuple(start)\n    if start and isinstance(start[0], int):\n        start = (start,)\n    if moves is DIR4:\n        dist = None if scalar else [[-1] * w for _ in range(h)]\n        result = _four(grid, start, blocked, gr, gc, h, w, dist)\n        return result if scalar else dist\n    dist = [[-1] * w for _ in range(h)]\n    queue = deque()\n    for r, c in start:\n        if not (0 <= r < h and 0 <= c < w):\n            raise IndexError(\"start is outside the grid\")\n        if dist[r][c] < 0 and grid[r][c] != blocked:\n            dist[r][c] = 0\n            queue.append((r, c))\n    if goal is not None and (dist[gr][gc] == 0 or grid[gr][gc] == blocked):\n        return dist[gr][gc] if scalar else dist\n    while queue:\n        r, c = queue.popleft()\n        if r == gr and c == gc:\n            break\n        d = dist[r][c] + 1\n        for dr, dc in moves:\n            i, j = r + dr, c + dc\n            if 0 <= i < h and 0 <= j < w and dist[i][j] < 0 and grid[i][j] != blocked:\n                dist[i][j] = d\n                queue.append((i, j))\n    return dist[gr][gc] if scalar else dist\n\n\ndef grid_bfs(grid, start, moves=DIR4, blocked=\"#\"):\n    return _distances(grid, start, tuple(moves), blocked, None)\n\n\ndef grid_shortest_path(grid, start, goal, moves=DIR4, blocked=\"#\", *, restore=False):\n    moves = tuple(moves)\n    r, c = goal\n    if not restore:\n        return _distances(grid, start, moves, blocked, (r, c), True)\n    dist = _distances(grid, start, moves, blocked, (r, c))\n    return dist[r][c], grid_path(dist, (r, c), moves)\n\n\ndef grid_path(distance, goal, moves=DIR4):\n    h = len(distance)\n    w = len(distance[0]) if h else 0\n    r, c = goal\n    if not (0 <= r < h and 0 <= c < w):\n        raise IndexError(\"goal is outside the grid\")\n    d = distance[r][c]\n    if d < 0:\n        return []\n    moves = tuple(moves)\n    path = [(r, c)]\n    while d:\n        d -= 1\n        for dr, dc in moves:\n            i, j = r - dr, c - dc\n            if 0 <= i < h and 0 <= j < w and distance[i][j] == d:\n                r, c = i, j\n                path.append((r, c))\n                break\n        else:\n            raise ValueError(\"no predecessor for the given distance and moves\")\n    path.reverse()\n    return path\n",
+      "standaloneCode": "\"\"\"壁を避けて、最寄りの始点からの移動回数と最短経路を求める。\"\"\"\n\nfrom collections import deque\n\n\nDIR4 = ((1, 0), (-1, 0), (0, 1), (0, -1))\n\n\ndef _four(grid, starts, blocked, gr, gc, h, w, dist):\n    stride = w + 2\n    free = bytearray(b'\\0' + b'\\1' * w + b'\\0') * (h + 2)\n    free[:stride] = free[-stride:] = bytes(stride)\n    queue = deque()\n    for r, c in starts:\n        if not (0 <= r < h and 0 <= c < w):\n            raise IndexError(\"start is outside the grid\")\n        pos = (r + 1) * stride + c + 1\n        if free[pos]:\n            free[pos] = 0\n            queue.append(pos)\n    end = (gr + 1) * stride + gc + 1\n    if gr >= 0 and grid[gr][gc] == blocked:\n        return -1\n    steps = (stride, -stride, 1, -1)\n    d = 0\n    while queue:\n        for _ in range(len(queue)):\n            pos = queue.popleft()\n            r, c = divmod(pos, stride)\n            if grid[r - 1][c - 1] == blocked:\n                continue\n            if dist is not None:\n                dist[r - 1][c - 1] = d\n            if pos == end:\n                return d\n            for delta in steps:\n                nxt = pos + delta\n                if free[nxt]:\n                    free[nxt] = 0\n                    queue.append(nxt)\n        d += 1\n    return -1\n\n\ndef _distances(grid, start, moves, blocked, goal, scalar=False):\n    h = len(grid)\n    w = len(grid[0]) if h else 0\n    if any(len(row) != w for row in grid):\n        raise ValueError(\"grid must be rectangular\")\n    gr, gc = (-1, -1) if goal is None else goal\n    if goal is not None and not (0 <= gr < h and 0 <= gc < w):\n        raise IndexError(\"goal is outside the grid\")\n    if not isinstance(start, (tuple, list)):\n        start = tuple(start)\n    if start and isinstance(start[0], int):\n        start = (start,)\n    if moves is DIR4:\n        dist = None if scalar else [[-1] * w for _ in range(h)]\n        result = _four(grid, start, blocked, gr, gc, h, w, dist)\n        return result if scalar else dist\n    dist = [[-1] * w for _ in range(h)]\n    queue = deque()\n    for r, c in start:\n        if not (0 <= r < h and 0 <= c < w):\n            raise IndexError(\"start is outside the grid\")\n        if dist[r][c] < 0 and grid[r][c] != blocked:\n            dist[r][c] = 0\n            queue.append((r, c))\n    if goal is not None and (dist[gr][gc] == 0 or grid[gr][gc] == blocked):\n        return dist[gr][gc] if scalar else dist\n    while queue:\n        r, c = queue.popleft()\n        if r == gr and c == gc:\n            break\n        d = dist[r][c] + 1\n        for dr, dc in moves:\n            i, j = r + dr, c + dc\n            if 0 <= i < h and 0 <= j < w and dist[i][j] < 0 and grid[i][j] != blocked:\n                dist[i][j] = d\n                queue.append((i, j))\n    return dist[gr][gc] if scalar else dist\n\n\ndef grid_bfs(grid, start, moves=DIR4, blocked=\"#\"):\n    return _distances(grid, start, tuple(moves), blocked, None)\n\n\ndef grid_shortest_path(grid, start, goal, moves=DIR4, blocked=\"#\", *, restore=False):\n    moves = tuple(moves)\n    r, c = goal\n    if not restore:\n        return _distances(grid, start, moves, blocked, (r, c), True)\n    dist = _distances(grid, start, moves, blocked, (r, c))\n    return dist[r][c], grid_path(dist, (r, c), moves)\n\n\ndef grid_path(distance, goal, moves=DIR4):\n    h = len(distance)\n    w = len(distance[0]) if h else 0\n    r, c = goal\n    if not (0 <= r < h and 0 <= c < w):\n        raise IndexError(\"goal is outside the grid\")\n    d = distance[r][c]\n    if d < 0:\n        return []\n    moves = tuple(moves)\n    path = [(r, c)]\n    while d:\n        d -= 1\n        for dr, dc in moves:\n            i, j = r - dr, c - dc\n            if 0 <= i < h and 0 <= j < w and distance[i][j] == d:\n                r, c = i, j\n                path.append((r, c))\n                break\n        else:\n            raise ValueError(\"no predecessor for the given distance and moves\")\n    path.reverse()\n    return path\n",
       "bundledDependencies": [],
       "counts": {
-        "functions": 2,
+        "functions": 3,
         "classes": 0,
         "methods": 0
       },
@@ -39207,77 +39216,125 @@
           "name": "grid_bfs",
           "kind": "function",
           "signature": "grid_bfs(grid, start, moves=DIR4, blocked='#')",
-          "summary": "startから各cellへの最短移動回数を、到達不能を-1として返す。O(HW)。",
-          "description": "startから各cellへの最短移動回数を、到達不能を-1として返す。O(HW)。",
+          "summary": "壁を避け、各マスへ最も少ない歩数で行ける始点からの距離を求める。",
+          "description": "壁を避け、各マスへ最も少ない歩数で行ける始点からの距離を求める。",
           "searchTerms": [
             "grid_bfs",
             "grid bfs",
             "grid_bfs(grid, start, moves=DIR4, blocked='#')"
           ],
-          "arguments": "grid: 行の長さが等しい2次元sequence · start: 開始cell (row, column) · moves: 1回の移動 (delta_row, delta_column) のiterable。省略時: DIR4 · blocked: 通過できないcellの値。省略時: '#'",
+          "arguments": "grid: 高さ H、幅 W の長方形。文字列のリストや数値の二次元配列。 · start: 1 マスの (行, 列) またはその列。壁と重複は無視する。空でもよい。 · moves: 1 歩で移動できる (行の差, 列の差) の列。既定は上下左右。移動先だけを判定する。 · blocked: 壁を表す値。",
           "argumentDetails": [
             {
               "name": "grid",
-              "description": "行の長さが等しい2次元sequence"
+              "description": "高さ H、幅 W の長方形。文字列のリストや数値の二次元配列。"
             },
             {
               "name": "start",
-              "description": "開始cell (row, column)"
+              "description": "1 マスの (行, 列) またはその列。壁と重複は無視する。空でもよい。"
             },
             {
               "name": "moves",
-              "description": "1回の移動 (delta_row, delta_column) の反復可能オブジェクト。省略時は DIR4"
+              "description": "1 歩で移動できる (行の差, 列の差) の列。既定は上下左右。移動先だけを判定する。"
             },
             {
               "name": "blocked",
-              "description": "通過できないcellの値。省略時は '#'"
+              "description": "壁を表す値。"
             }
           ],
-          "returns": "list[list[int]] — 各cellへの最短移動回数。到達不能は-1",
+          "returns": "list[list[int]] — 盤面と同じ形の距離表。dist[r][c] は (r, c) までの最短移動回数。始点は 0、壁と到達不能なマスは -1。",
           "returnFormat": "list[list[int]]",
-          "returnDescription": "各cellへの最短移動回数。到達不能は-1",
-          "complexity": "O(HW)",
-          "sourceLine": 9
+          "returnDescription": "盤面と同じ形の距離表。dist[r][c] は (r, c) までの最短移動回数。始点は 0、壁と到達不能なマスは -1。",
+          "complexity": "O(HW+S)（上下左右）。移動方向 K 個なら O(HW(1+K)+S)。S は始点数",
+          "sourceLine": 84
         },
         {
           "name": "grid_shortest_path",
           "kind": "function",
-          "signature": "grid_shortest_path(grid, start, goal, moves=DIR4, blocked='#')",
-          "summary": "startからgoalへの最短移動回数を返し、到達不能なら-1を返す。O(HW)。",
-          "description": "startからgoalへの最短移動回数を返し、到達不能なら-1を返す。O(HW)。",
+          "signature": "grid_shortest_path(grid, start, goal, moves=DIR4, blocked='#', *, restore=False)",
+          "summary": "最寄りの始点からゴールまでの移動回数を求める。必要なら最短経路も返す。",
+          "description": "最寄りの始点からゴールまでの移動回数を求める。必要なら最短経路も返す。",
           "searchTerms": [
             "grid_shortest_path",
             "grid shortest path",
-            "grid_shortest_path(grid, start, goal, moves=DIR4, blocked='#')"
+            "grid_shortest_path(grid, start, goal, moves=DIR4, blocked='#', *, restore=False)"
           ],
-          "arguments": "grid: 行の長さが等しい2次元sequence · start: 開始cell (row, column) · goal: 終了cell (row, column) · moves: 1回の移動 (delta_row, delta_column) のiterable。省略時: DIR4 · blocked: 通過できないcellの値。省略時: '#'",
+          "arguments": "grid: 高さ H、幅 W の長方形。文字列のリストや数値の二次元配列。 · start: 1 マスの (行, 列) またはその列。壁と重複は無視する。空でもよい。 · goal: ゴールの (行, 列)。 · moves: 1 歩で移動できる (行の差, 列の差) の列。既定は上下左右。移動先だけを判定する。 · blocked: 壁を表す値。 · restore: True なら経路も返す。",
           "argumentDetails": [
             {
               "name": "grid",
-              "description": "行の長さが等しい2次元sequence"
+              "description": "高さ H、幅 W の長方形。文字列のリストや数値の二次元配列。"
             },
             {
               "name": "start",
-              "description": "開始cell (row, column)"
+              "description": "1 マスの (行, 列) またはその列。壁と重複は無視する。空でもよい。"
             },
             {
               "name": "goal",
-              "description": "終了cell (row, column)"
+              "description": "ゴールの (行, 列)。"
             },
             {
               "name": "moves",
-              "description": "1回の移動 (delta_row, delta_column) の反復可能オブジェクト。省略時は DIR4"
+              "description": "1 歩で移動できる (行の差, 列の差) の列。既定は上下左右。移動先だけを判定する。"
             },
             {
               "name": "blocked",
-              "description": "通過できないcellの値。省略時は '#'"
+              "description": "壁を表す値。"
+            },
+            {
+              "name": "restore",
+              "description": "True なら経路も返す。"
             }
           ],
-          "returns": "int — goalまでの最短移動回数。到達不能は-1",
-          "returnFormat": "int",
-          "returnDescription": "goalまでの最短移動回数。到達不能は-1",
-          "complexity": "O(HW)",
-          "sourceLine": 40
+          "returns": "int | tuple[int, list[tuple[int, int]]] — 通常は距離 d。restore=True なら (d, path)。到達できないときは -1 または (-1, [])。",
+          "returnFormat": "int | tuple[int, list[tuple[int, int]]]",
+          "returnDescription": "通常は距離 d。restore=True なら (d, path)。到達できないときは -1 または (-1, [])。",
+          "complexity": "O(HW+S)（上下左右）。移動方向 K 個なら O(HW(1+K)+S)。S は始点数",
+          "sourceLine": 88,
+          "returnParts": [
+            {
+              "name": "d",
+              "format": "int",
+              "description": "ゴールまでの最短移動回数。到達できなければ -1。"
+            },
+            {
+              "name": "path",
+              "format": "list[tuple[int, int]]",
+              "description": "始点からゴールまでの (行, 列) を両端を含めて並べたもの。到達できなければ空。"
+            }
+          ]
+        },
+        {
+          "name": "grid_path",
+          "kind": "function",
+          "signature": "grid_path(distance, goal, moves=DIR4)",
+          "summary": "距離表をゴールから逆にたどり、最短経路を 1 本復元する。",
+          "description": "距離表をゴールから逆にたどり、最短経路を 1 本復元する。",
+          "searchTerms": [
+            "grid_path",
+            "grid path",
+            "grid_path(distance, goal, moves=DIR4)"
+          ],
+          "arguments": "distance: grid_bfs が返した距離表。 · goal: ゴールの (行, 列)。 · moves: 距離表を作ったときと同じ移動規則。逆向きに直す必要はない。",
+          "argumentDetails": [
+            {
+              "name": "distance",
+              "description": "grid_bfs が返した距離表。"
+            },
+            {
+              "name": "goal",
+              "description": "ゴールの (行, 列)。"
+            },
+            {
+              "name": "moves",
+              "description": "距離表を作ったときと同じ移動規則。逆向きに直す必要はない。"
+            }
+          ],
+          "returns": "list[tuple[int, int]] — 始点からゴールまで順に並べた (行, 列) のリスト。始点がゴールなら 1 マス、到達不能なら空。",
+          "returnFormat": "list[tuple[int, int]]",
+          "returnDescription": "始点からゴールまで順に並べた (行, 列) のリスト。始点がゴールなら 1 マス、到達不能なら空。",
+          "complexity": "O((L+1)(K+1))。L は移動回数、K は移動方向数。上下左右なら O(L+1)",
+          "sourceLine": 97
         }
       ],
       "classes": []
