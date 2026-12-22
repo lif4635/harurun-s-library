@@ -9,6 +9,15 @@
 
 ## 分野別の比較
 
+### 平行な 2 直線で凸多角形を挟む最小幅
+
+2026-12-22（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と 2a7b1d0（[CC0-1.0](https://github.com/qandori/cp-library/blob/2a7b1d0b18623d9c5be1e57d5496c60bb2973071/LICENSE)）を確認。
+
+- [geometry/convex.hpp](https://github.com/qandori/cp-library/blob/2a7b1d0b18623d9c5be1e57d5496c60bb2973071/geometry/convex.hpp) と [整数版](https://github.com/qandori/cp-library/blob/2a7b1d0b18623d9c5be1e57d5496c60bb2973071/integer_geometry/convex.hpp) の `convex_diameter` は最遠点対の添字と距離の二乗を返す。[共通処理](https://github.com/qandori/cp-library/blob/2a7b1d0b18623d9c5be1e57d5496c60bb2973071/components/packed_convex_hull.hpp) では空なら解なし、1 点なら距離 0。調べた凸包・多角形の API に平行線の最小幅は見当たらなかった。最遠点対は手元に `furthest_pair` がある。
+- [kemuniku f835598 の凸多角形](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/geometry/convex_polygon.nim)（[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）の直径は、各辺に対する面積の増分を辺同士の外積で判定する。反対側の頂点を一方向に進める方法を採用した。最小幅は平行辺のどちらの端でも同じなので、同点の 2 頂点を別々に評価しない。
+- 旧 `library/geometry/convex_hull.py` は凸包の構築のみ。[ConvexPolygon](articles/geometry/ConvexPolygon.md) の反時計回りの頂点列を流用し、追加配列なしで線形走査する。空・点・線分の幅は 0。整数座標では二乗した幅を厳密に比較し、返却時だけ分数にする。[PyPy 比較](MIN_WIDTH_BENCHMARK.md)。
+- 次は `GridBFS` で複数始点からの距離と最短経路の復元を検討する。既存の `grid_shortest_path` は距離だけを返す。単一始点の速度・メモリと、移動方向が非対称な場合の復元は未検証。
+
 ### 列全体の周期・最小周期・先頭と末尾が一致する長さ
 
 2026-12-22（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と 8903533（[CC0-1.0](https://github.com/qandori/cp-library/blob/89035335463732b57219abac9b03b968dfea31db/LICENSE)）を確認。
@@ -17,7 +26,6 @@
 - [Z 配列](https://github.com/qandori/cp-library/blob/89035335463732b57219abac9b03b968dfea31db/string/z_algorithm.hpp) は先頭との一致長を使い、一部の型や長さで SIMD を利用する。[kemuniku f835598](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/str/zalgorithm.nim)（[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）の一致長を再利用する線形走査は既存の [ZAlgorithm](articles/string/ZAlgorithm.md) と同じ方針。旧 `library/string/Z_algorism.py` は一致区間の両端を管理する。空列に対する先頭要素への代入は引き継がない。
 - [run_enumerate.hpp](https://github.com/qandori/cp-library/blob/89035335463732b57219abac9b03b968dfea31db/string/run_enumerate.hpp) と既存の `RunEnumeration` は、同じ並びが 2 回以上続く極大区間と周期の組を求める。文字列全体の周期の列挙は別の操作なので統合しない。
 - [PyPy 比較](PERIODS_BENCHMARK.md) では Z 配列の走査より接頭辞の表をたどる方法が周期列挙で有利だった。[PrefixFunction](articles/string/PrefixFunction.md) に既存の `prefix_function` を移し、KMP 検索も同じ関数を使う。従来の `StringSearch` からの import は引き続き可能。周期だけなら接尾辞配列は不要。
-- 次は平面上の点集合を挟む平行な 2 直線の最小幅を検討する。凸包の利用、同一直線上の点や重複点、浮動小数点を使わずに候補を比較する方法は未検証。
 
 ### 固定長ビット列で区間の 1 を数える・区間を更新する
 

@@ -1,5 +1,7 @@
 import random
-from itertools import product
+from fractions import Fraction
+from itertools import combinations, product
+from math import sqrt
 
 import pytest
 
@@ -58,6 +60,65 @@ def test_empty_point_and_segment():
         ConvexPolygon([(0, 0), (1, 1), (2, 2)])
     with pytest.raises(ValueError):
         ConvexPolygon([(0, 0), (4, 0), (1, 1), (0, 4)])
+
+
+def brute_width2(points):
+    widths = []
+    for (x, y), (u, v) in combinations(set(points), 2):
+        a, b = y - v, u - x
+        values = [a * px + b * py for px, py in points]
+        widths.append(Fraction((max(values) - min(values)) ** 2, a * a + b * b))
+    return min(widths, default=Fraction(0))
+
+
+def test_width_against_all_point_pairs():
+    rng = random.Random(122202)
+    for _ in range(400):
+        points = [(rng.randrange(-6, 7), rng.randrange(-6, 7)) for _ in range(rng.randrange(15))]
+        expected = brute_width2(points)
+        poly = ConvexPolygon(convex_hull(points))
+        squared = poly.min_width2()
+        assert isinstance(squared, Fraction)
+        assert squared == expected
+        assert poly.min_width() == pytest.approx(sqrt(expected))
+
+
+def test_width_degenerate_and_parallel_edges():
+    for points in ([], [(2, 1)] * 4, [(1, 1), (3, 3)], [(0, 0), (1, 2), (2, 4)]):
+        poly = ConvexPolygon(convex_hull(points))
+        assert poly.min_width2() == poly.min_width() == 0
+    points = [(0, 0), (2, 0), (2, 0), (6, 0), (9, 4), (3, 4)]
+    for i in range(len(points)):
+        closed = points[i:] + points[:i + 1]
+        for polygon in (closed, closed[::-1]):
+            poly = ConvexPolygon(polygon)
+            before = poly.tolist()
+            assert poly.min_width2() == 16
+            assert poly.min_width() == 4.0
+            assert poly.tolist() == before
+    triangle = ConvexPolygon([(0.0, 0.0), (1.5, 0.0), (0.0, 2.0)])
+    assert triangle.min_width() == pytest.approx(1.2)
+
+
+def test_width_nearly_equal_candidates_and_thin_triangle():
+    m = 10 ** 24
+    points = [(0, 0), (m, 0), (0, 1)]
+    for i in range(3):
+        poly = ConvexPolygon(points[i:] + points[:i])
+        assert poly.min_width2() == Fraction(m * m, m * m + 1)
+    poly = ConvexPolygon([(0, 0), (m, m - 1), (m + 1, m)])
+    squared = Fraction(1, m * m + (m + 1) ** 2)
+    assert poly.min_width2() == squared
+    assert poly.min_width() == pytest.approx(sqrt(squared), abs=0)
+
+
+def test_width_rescaling():
+    for a in (1e-90, 1e-60, 1e60, 1e90, 10**200):
+        poly = ConvexPolygon([(0, 0), (4*a, 0), (4*a, a), (0, a)])
+        assert poly.min_width() / a == pytest.approx(1.0)
+    m = 10**200
+    poly = ConvexPolygon([(0, 0), (m, m-1), (m+1, m)])
+    assert poly.min_width() * m == pytest.approx(sqrt(0.5))
 
 
 def test_collinear_edges_and_rotated_origins():

@@ -210,6 +210,56 @@ class ConvexPolygon:
         return (_transition(vertices, point, back, front, True),
                 _transition(vertices, point, front, back, False))
 
+    def _width_ratio(self):
+        from math import hypot
+
+        vertices = self._vertices
+        n = len(vertices)
+        if n < 3:
+            return 0, 1
+        j = 0
+        x, y = vertices[-1]
+        a, b = vertices[j]
+        best, scale = 0, 0
+        for u, v in vertices:
+            dx, dy = u - x, v - y
+            while True:
+                k = j + 1 if j + 1 < n else 0
+                c, d = vertices[k]
+                if dx * (d - b) <= dy * (c - a):
+                    break
+                j, a, b = k, c, d
+            area = dx * (b - y) - dy * (a - x)
+            if isinstance(area, float):
+                area /= hypot(dx, dy)
+                norm = 1.0
+            else:
+                norm = dx * dx + dy * dy
+            squared = area * area
+            if not scale or squared * scale < best * norm:
+                best, scale = squared, norm
+            x, y = u, v
+        return best, scale
+
+    def min_width(self):
+        from math import ldexp, sqrt
+
+        num, den = self._width_ratio()
+        if isinstance(num, int) and isinstance(den, int):
+            shift = (num.bit_length() - den.bit_length()) // 2
+            if shift > 0:
+                den <<= 2 * shift
+            else:
+                num <<= -2 * shift
+            return ldexp(sqrt(num / den), shift)
+        return sqrt(num / den)
+
+    def min_width2(self):
+        from fractions import Fraction
+
+        num, den = self._width_ratio()
+        return Fraction(num, den)
+
     def tolist(self):
         return self.points.copy()
 

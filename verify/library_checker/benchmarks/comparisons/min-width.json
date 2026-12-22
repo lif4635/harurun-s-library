@@ -1,0 +1,837 @@
+{
+  "baseline": "b68c9fe5eeababa90f8bdb3b6747d443b9aa29a0",
+  "revision": "working",
+  "command": [
+    "/home/harurun/.pyenv/versions/pypy3.10-7.3.16/bin/pypy3",
+    "library_codex/benchmarks/compare_min_width.py",
+    "--repeat",
+    "5",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/min-width.json"
+  ],
+  "seed": 122202,
+  "python": "3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "scriptSha256": "4e3985dc0c9df82a4848bbbaca487645b92d37f517a218d0407dd0cb882e6ca1",
+  "sources": {
+    "before": {
+      "Orientation": "\"\"\"2次元点の外積と向きを整数演算で判定する。\"\"\"\n\n\ndef cross(origin, first, second):\n    \"\"\"ベクトル origin→first と origin→second の外積を返す。O(1)。\"\"\"\n    return ((first[0] - origin[0]) * (second[1] - origin[1])\n            - (first[1] - origin[1]) * (second[0] - origin[0]))\n\n\ndef orientation(first, second, third):\n    \"\"\"3点の向きを反時計回りなら1、時計回りなら-1、一直線なら0で返す。O(1)。\"\"\"\n    value = cross(first, second, third)\n    return (value > 0) - (value < 0)\n",
+      "ConvexPolygon": "from library_codex.geometry.Orientation import cross\n\n\n_SUPPORT_SCAN = 64\n_TANGENT_SCAN = 128\n\n\ndef _on_segment(first, second, point):\n    return (\n        cross(first, second, point) == 0\n        and min(first[0], second[0]) <= point[0] <= max(first[0], second[0])\n        and min(first[1], second[1]) <= point[1] <= max(first[1], second[1])\n    )\n\n\ndef _corners(points, validate):\n    n = len(points)\n    if n < 3:\n        return points\n    vertices = points\n    for i in range(n):\n        if vertices[i] == vertices[i - 1]:\n            vertices = [p for j, p in enumerate(points) if p != points[j - 1]]\n            break\n    corners = vertices\n    turn = 0\n    for i, point in enumerate(vertices):\n        side = cross(vertices[i - 1], point, vertices[(i + 1) % len(vertices)])\n        if not side:\n            if corners is vertices:\n                corners = vertices[:i]\n        else:\n            if validate and turn and (turn < 0) != (side < 0):\n                raise ValueError(\"polygon must be convex\")\n            turn = side\n            if corners is not vertices:\n                corners.append(point)\n    if not turn:\n        if validate:\n            raise ValueError(\"polygon must have nonzero area\")\n        return [min(points), max(points)]\n    if turn < 0:\n        points.reverse()\n        if corners is not points:\n            corners.reverse()\n    return corners\n\n\ndef _sector(points, point, reverse):\n    x, y = points[0]\n    dx = point[0] - x\n    dy = point[1] - y\n    if reverse:\n        dx, dy = -dx, -dy\n    lo = 1\n    hi = len(points) - 1\n    while hi - lo > 1:\n        mid = (lo + hi) >> 1\n        u, v = points[mid]\n        if (u - x) * dy >= (v - y) * dx:\n            lo = mid\n        else:\n            hi = mid\n    return lo\n\n\ndef _transition(vertices, point, lo, hi, visible):\n    if lo > hi:\n        lo -= len(vertices)\n    while hi - lo > 1:\n        mid = (lo + hi) >> 1\n        if (cross(vertices[mid], vertices[mid + 1], point) < 0) == visible:\n            hi = mid\n        else:\n            lo = mid\n    return vertices[hi]\n\n\nclass ConvexPolygon:\n    __slots__ = (\"points\", \"n\", \"_vertices\", \"_lo\", \"_hi\")\n\n    def __init__(self, polygon, validate=True):\n        points = list(polygon)\n        if len(points) > 1 and points[0] == points[-1]:\n            points.pop()\n        vertices = _corners(points, validate)\n        self.points = points\n        self.n = len(points)\n        self._vertices = vertices\n        if len(vertices) > _SUPPORT_SCAN:\n            self._lo = vertices.index(min(vertices))\n            self._hi = vertices.index(max(vertices))\n\n    def location(self, point):\n        points = self._vertices\n        n = len(points)\n        if n == 0:\n            return -1\n        if n == 1:\n            return 0 if point == points[0] else -1\n        if n == 2:\n            return 0 if _on_segment(points[0], points[1], point) else -1\n        first_side = cross(points[0], points[1], point)\n        last_side = cross(points[0], points[-1], point)\n        if first_side < 0 or last_side > 0:\n            return -1\n        if first_side == 0:\n            return 0 if _on_segment(points[0], points[1], point) else -1\n        if last_side == 0:\n            return 0 if _on_segment(points[0], points[-1], point) else -1\n        lower = 1\n        upper = n - 1\n        while upper - lower > 1:\n            middle = (lower + upper) >> 1\n            if cross(points[0], points[middle], point) >= 0:\n                lower = middle\n            else:\n                upper = middle\n        side = cross(points[lower], points[upper], point)\n        return 1 if side > 0 else 0 if side == 0 else -1\n\n    def contains(self, point, boundary=True):\n        \"\"\"Return whether the point is inside, optionally including boundary.\"\"\"\n        location = self.location(point)\n        return location >= 0 if boundary else location > 0\n\n    __contains__ = contains\n\n    def support(self, direction):\n        vertices = self._vertices\n        if not vertices:\n            return None\n        dx, dy = direction\n        if len(vertices) <= _SUPPORT_SCAN:\n            best = vertices[0]\n            score = best[0] * dx + best[1] * dy\n            for p in vertices:\n                value = p[0] * dx + p[1] * dy\n                if value > score or (value == score and p < best):\n                    best, score = p, value\n            return best\n        lo = self._lo\n        hi = self._hi\n        if not dy:\n            if dx <= 0:\n                return vertices[lo]\n            if vertices[hi - 1][0] == vertices[hi][0]:\n                hi -= 1\n            return vertices[hi]\n        if dy > 0:\n            lo, hi = hi, lo\n        if lo > hi:\n            lo -= len(vertices)\n        while lo < hi:\n            mid = (lo + hi) >> 1\n            x, y = vertices[mid]\n            u, v = vertices[mid + 1]\n            change = (u - x) * dx + (v - y) * dy\n            if change > 0 or (not change and dy > 0):\n                lo = mid + 1\n            else:\n                hi = mid\n        return vertices[lo]\n\n    def tangents(self, point):\n        vertices = self._vertices\n        n = len(vertices)\n        if not n:\n            return None\n        if n <= 2:\n            a, b = vertices[0], vertices[-1]\n            side = cross(point, a, b)\n            if side:\n                return (a, b) if side < 0 else (b, a)\n            if _on_segment(a, b, point):\n                return None\n            x, y = point\n            da = (a[0] - x) ** 2 + (a[1] - y) ** 2\n            db = (b[0] - x) ** 2 + (b[1] - y) ** 2\n            p = a if da <= db else b\n            return p, p\n        if n <= _TANGENT_SCAN:\n            a = b = None\n            visible = cross(vertices[-1], vertices[0], point) < 0\n            for i in range(n):\n                current = cross(vertices[i], vertices[(i + 1) % n], point) < 0\n                if current != visible:\n                    if current:\n                        a = vertices[i]\n                    else:\n                        b = vertices[i]\n                    visible = current\n            return None if a is None else (a, b)\n        first = cross(vertices[0], vertices[1], point)\n        last = cross(vertices[-1], vertices[0], point)\n        if first < 0:\n            front = 0\n        elif last < 0:\n            front = n - 1\n        else:\n            front = _sector(vertices, point, False)\n            if cross(vertices[front], vertices[front + 1], point) >= 0:\n                return None\n        if first > 0:\n            back = 0\n        elif last > 0:\n            back = n - 1\n        else:\n            back = _sector(vertices, point, True)\n        return (_transition(vertices, point, back, front, True),\n                _transition(vertices, point, front, back, False))\n\n    def tolist(self):\n        return self.points.copy()\n\n    def __str__(self):\n        return str(self.points)\n\n    def __repr__(self):\n        return f\"ConvexPolygon({self.points!r})\"\n"
+    },
+    "after": {
+      "Orientation": "\"\"\"2次元点の外積と向きを整数演算で判定する。\"\"\"\n\n\ndef cross(origin, first, second):\n    \"\"\"ベクトル origin→first と origin→second の外積を返す。O(1)。\"\"\"\n    return ((first[0] - origin[0]) * (second[1] - origin[1])\n            - (first[1] - origin[1]) * (second[0] - origin[0]))\n\n\ndef orientation(first, second, third):\n    \"\"\"3点の向きを反時計回りなら1、時計回りなら-1、一直線なら0で返す。O(1)。\"\"\"\n    value = cross(first, second, third)\n    return (value > 0) - (value < 0)\n",
+      "ConvexPolygon": "from library_codex.geometry.Orientation import cross\n\n\n_SUPPORT_SCAN = 64\n_TANGENT_SCAN = 128\n\n\ndef _on_segment(first, second, point):\n    return (\n        cross(first, second, point) == 0\n        and min(first[0], second[0]) <= point[0] <= max(first[0], second[0])\n        and min(first[1], second[1]) <= point[1] <= max(first[1], second[1])\n    )\n\n\ndef _corners(points, validate):\n    n = len(points)\n    if n < 3:\n        return points\n    vertices = points\n    for i in range(n):\n        if vertices[i] == vertices[i - 1]:\n            vertices = [p for j, p in enumerate(points) if p != points[j - 1]]\n            break\n    corners = vertices\n    turn = 0\n    for i, point in enumerate(vertices):\n        side = cross(vertices[i - 1], point, vertices[(i + 1) % len(vertices)])\n        if not side:\n            if corners is vertices:\n                corners = vertices[:i]\n        else:\n            if validate and turn and (turn < 0) != (side < 0):\n                raise ValueError(\"polygon must be convex\")\n            turn = side\n            if corners is not vertices:\n                corners.append(point)\n    if not turn:\n        if validate:\n            raise ValueError(\"polygon must have nonzero area\")\n        return [min(points), max(points)]\n    if turn < 0:\n        points.reverse()\n        if corners is not points:\n            corners.reverse()\n    return corners\n\n\ndef _sector(points, point, reverse):\n    x, y = points[0]\n    dx = point[0] - x\n    dy = point[1] - y\n    if reverse:\n        dx, dy = -dx, -dy\n    lo = 1\n    hi = len(points) - 1\n    while hi - lo > 1:\n        mid = (lo + hi) >> 1\n        u, v = points[mid]\n        if (u - x) * dy >= (v - y) * dx:\n            lo = mid\n        else:\n            hi = mid\n    return lo\n\n\ndef _transition(vertices, point, lo, hi, visible):\n    if lo > hi:\n        lo -= len(vertices)\n    while hi - lo > 1:\n        mid = (lo + hi) >> 1\n        if (cross(vertices[mid], vertices[mid + 1], point) < 0) == visible:\n            hi = mid\n        else:\n            lo = mid\n    return vertices[hi]\n\n\nclass ConvexPolygon:\n    __slots__ = (\"points\", \"n\", \"_vertices\", \"_lo\", \"_hi\")\n\n    def __init__(self, polygon, validate=True):\n        points = list(polygon)\n        if len(points) > 1 and points[0] == points[-1]:\n            points.pop()\n        vertices = _corners(points, validate)\n        self.points = points\n        self.n = len(points)\n        self._vertices = vertices\n        if len(vertices) > _SUPPORT_SCAN:\n            self._lo = vertices.index(min(vertices))\n            self._hi = vertices.index(max(vertices))\n\n    def location(self, point):\n        points = self._vertices\n        n = len(points)\n        if n == 0:\n            return -1\n        if n == 1:\n            return 0 if point == points[0] else -1\n        if n == 2:\n            return 0 if _on_segment(points[0], points[1], point) else -1\n        first_side = cross(points[0], points[1], point)\n        last_side = cross(points[0], points[-1], point)\n        if first_side < 0 or last_side > 0:\n            return -1\n        if first_side == 0:\n            return 0 if _on_segment(points[0], points[1], point) else -1\n        if last_side == 0:\n            return 0 if _on_segment(points[0], points[-1], point) else -1\n        lower = 1\n        upper = n - 1\n        while upper - lower > 1:\n            middle = (lower + upper) >> 1\n            if cross(points[0], points[middle], point) >= 0:\n                lower = middle\n            else:\n                upper = middle\n        side = cross(points[lower], points[upper], point)\n        return 1 if side > 0 else 0 if side == 0 else -1\n\n    def contains(self, point, boundary=True):\n        \"\"\"Return whether the point is inside, optionally including boundary.\"\"\"\n        location = self.location(point)\n        return location >= 0 if boundary else location > 0\n\n    __contains__ = contains\n\n    def support(self, direction):\n        vertices = self._vertices\n        if not vertices:\n            return None\n        dx, dy = direction\n        if len(vertices) <= _SUPPORT_SCAN:\n            best = vertices[0]\n            score = best[0] * dx + best[1] * dy\n            for p in vertices:\n                value = p[0] * dx + p[1] * dy\n                if value > score or (value == score and p < best):\n                    best, score = p, value\n            return best\n        lo = self._lo\n        hi = self._hi\n        if not dy:\n            if dx <= 0:\n                return vertices[lo]\n            if vertices[hi - 1][0] == vertices[hi][0]:\n                hi -= 1\n            return vertices[hi]\n        if dy > 0:\n            lo, hi = hi, lo\n        if lo > hi:\n            lo -= len(vertices)\n        while lo < hi:\n            mid = (lo + hi) >> 1\n            x, y = vertices[mid]\n            u, v = vertices[mid + 1]\n            change = (u - x) * dx + (v - y) * dy\n            if change > 0 or (not change and dy > 0):\n                lo = mid + 1\n            else:\n                hi = mid\n        return vertices[lo]\n\n    def tangents(self, point):\n        vertices = self._vertices\n        n = len(vertices)\n        if not n:\n            return None\n        if n <= 2:\n            a, b = vertices[0], vertices[-1]\n            side = cross(point, a, b)\n            if side:\n                return (a, b) if side < 0 else (b, a)\n            if _on_segment(a, b, point):\n                return None\n            x, y = point\n            da = (a[0] - x) ** 2 + (a[1] - y) ** 2\n            db = (b[0] - x) ** 2 + (b[1] - y) ** 2\n            p = a if da <= db else b\n            return p, p\n        if n <= _TANGENT_SCAN:\n            a = b = None\n            visible = cross(vertices[-1], vertices[0], point) < 0\n            for i in range(n):\n                current = cross(vertices[i], vertices[(i + 1) % n], point) < 0\n                if current != visible:\n                    if current:\n                        a = vertices[i]\n                    else:\n                        b = vertices[i]\n                    visible = current\n            return None if a is None else (a, b)\n        first = cross(vertices[0], vertices[1], point)\n        last = cross(vertices[-1], vertices[0], point)\n        if first < 0:\n            front = 0\n        elif last < 0:\n            front = n - 1\n        else:\n            front = _sector(vertices, point, False)\n            if cross(vertices[front], vertices[front + 1], point) >= 0:\n                return None\n        if first > 0:\n            back = 0\n        elif last > 0:\n            back = n - 1\n        else:\n            back = _sector(vertices, point, True)\n        return (_transition(vertices, point, back, front, True),\n                _transition(vertices, point, front, back, False))\n\n    def _width_ratio(self):\n        from math import hypot\n\n        vertices = self._vertices\n        n = len(vertices)\n        if n < 3:\n            return 0, 1\n        j = 0\n        x, y = vertices[-1]\n        a, b = vertices[j]\n        best, scale = 0, 0\n        for u, v in vertices:\n            dx, dy = u - x, v - y\n            while True:\n                k = j + 1 if j + 1 < n else 0\n                c, d = vertices[k]\n                if dx * (d - b) <= dy * (c - a):\n                    break\n                j, a, b = k, c, d\n            area = dx * (b - y) - dy * (a - x)\n            if isinstance(area, float):\n                area /= hypot(dx, dy)\n                norm = 1.0\n            else:\n                norm = dx * dx + dy * dy\n            squared = area * area\n            if not scale or squared * scale < best * norm:\n                best, scale = squared, norm\n            x, y = u, v\n        return best, scale\n\n    def min_width(self):\n        from math import ldexp, sqrt\n\n        num, den = self._width_ratio()\n        if isinstance(num, int) and isinstance(den, int):\n            shift = (num.bit_length() - den.bit_length()) // 2\n            if shift > 0:\n                den <<= 2 * shift\n            else:\n                num <<= -2 * shift\n            return ldexp(sqrt(num / den), shift)\n        return sqrt(num / den)\n\n    def min_width2(self):\n        from fractions import Fraction\n\n        num, den = self._width_ratio()\n        return Fraction(num, den)\n\n    def tolist(self):\n        return self.points.copy()\n\n    def __str__(self):\n        return str(self.points)\n\n    def __repr__(self):\n        return f\"ConvexPolygon({self.points!r})\"\n"
+    }
+  },
+  "sha256": {
+    "before": {
+      "Orientation": "2a014f5ce07b6458217fc6581fca447f2e1691c10534b1ca2f6421dab754ff55",
+      "ConvexPolygon": "0d3b98cc14cdf07368678a4c2fc8b8e2afca6bc7319a91e1ec066a7a5da2cebc"
+    },
+    "after": {
+      "Orientation": "2a014f5ce07b6458217fc6581fca447f2e1691c10534b1ca2f6421dab754ff55",
+      "ConvexPolygon": "140be9ad5d6e6ef797b022db3d35cfb4ef3eed4e91bc136e524389a0f34cc30a"
+    }
+  },
+  "cases": {
+    "rectangle": {
+      "n": 4,
+      "q": 10000,
+      "order": [
+        "support",
+        "candidate",
+        "area",
+        "support",
+        "area",
+        "candidate",
+        "candidate",
+        "support",
+        "area",
+        "candidate",
+        "support",
+        "area",
+        "area",
+        "support",
+        "candidate"
+      ],
+      "runs": {
+        "support": [
+          {
+            "seconds": 0.023219134018290788,
+            "peakKiB": 75312,
+            "inputSha256": "d00dd619074d132967d3f89ec6a2ab0bce2f7f0287828359654f738322c1acb7",
+            "outputSha256": "d87fbf1d3187906c6f564f7f95448db8511eeb0bb92469e642393b8610192de8"
+          },
+          {
+            "seconds": 0.021625466994009912,
+            "peakKiB": 75332,
+            "inputSha256": "d00dd619074d132967d3f89ec6a2ab0bce2f7f0287828359654f738322c1acb7",
+            "outputSha256": "d87fbf1d3187906c6f564f7f95448db8511eeb0bb92469e642393b8610192de8"
+          },
+          {
+            "seconds": 0.023986721003893763,
+            "peakKiB": 75208,
+            "inputSha256": "d00dd619074d132967d3f89ec6a2ab0bce2f7f0287828359654f738322c1acb7",
+            "outputSha256": "d87fbf1d3187906c6f564f7f95448db8511eeb0bb92469e642393b8610192de8"
+          },
+          {
+            "seconds": 0.022464104986283928,
+            "peakKiB": 75168,
+            "inputSha256": "d00dd619074d132967d3f89ec6a2ab0bce2f7f0287828359654f738322c1acb7",
+            "outputSha256": "d87fbf1d3187906c6f564f7f95448db8511eeb0bb92469e642393b8610192de8"
+          },
+          {
+            "seconds": 0.020214750024024397,
+            "peakKiB": 75316,
+            "inputSha256": "d00dd619074d132967d3f89ec6a2ab0bce2f7f0287828359654f738322c1acb7",
+            "outputSha256": "d87fbf1d3187906c6f564f7f95448db8511eeb0bb92469e642393b8610192de8"
+          }
+        ],
+        "area": [
+          {
+            "seconds": 0.014401094987988472,
+            "peakKiB": 75076,
+            "inputSha256": "d00dd619074d132967d3f89ec6a2ab0bce2f7f0287828359654f738322c1acb7",
+            "outputSha256": "d87fbf1d3187906c6f564f7f95448db8511eeb0bb92469e642393b8610192de8"
+          },
+          {
+            "seconds": 0.014600760012399405,
+            "peakKiB": 75120,
+            "inputSha256": "d00dd619074d132967d3f89ec6a2ab0bce2f7f0287828359654f738322c1acb7",
+            "outputSha256": "d87fbf1d3187906c6f564f7f95448db8511eeb0bb92469e642393b8610192de8"
+          },
+          {
+            "seconds": 0.015056799980811775,
+            "peakKiB": 75092,
+            "inputSha256": "d00dd619074d132967d3f89ec6a2ab0bce2f7f0287828359654f738322c1acb7",
+            "outputSha256": "d87fbf1d3187906c6f564f7f95448db8511eeb0bb92469e642393b8610192de8"
+          },
+          {
+            "seconds": 0.013226277951616794,
+            "peakKiB": 75104,
+            "inputSha256": "d00dd619074d132967d3f89ec6a2ab0bce2f7f0287828359654f738322c1acb7",
+            "outputSha256": "d87fbf1d3187906c6f564f7f95448db8511eeb0bb92469e642393b8610192de8"
+          },
+          {
+            "seconds": 0.01322899101069197,
+            "peakKiB": 74928,
+            "inputSha256": "d00dd619074d132967d3f89ec6a2ab0bce2f7f0287828359654f738322c1acb7",
+            "outputSha256": "d87fbf1d3187906c6f564f7f95448db8511eeb0bb92469e642393b8610192de8"
+          }
+        ],
+        "candidate": [
+          {
+            "seconds": 0.019686011015437543,
+            "peakKiB": 75148,
+            "inputSha256": "d00dd619074d132967d3f89ec6a2ab0bce2f7f0287828359654f738322c1acb7",
+            "outputSha256": "d87fbf1d3187906c6f564f7f95448db8511eeb0bb92469e642393b8610192de8"
+          },
+          {
+            "seconds": 0.01806703698821366,
+            "peakKiB": 75088,
+            "inputSha256": "d00dd619074d132967d3f89ec6a2ab0bce2f7f0287828359654f738322c1acb7",
+            "outputSha256": "d87fbf1d3187906c6f564f7f95448db8511eeb0bb92469e642393b8610192de8"
+          },
+          {
+            "seconds": 0.018771469010971487,
+            "peakKiB": 75100,
+            "inputSha256": "d00dd619074d132967d3f89ec6a2ab0bce2f7f0287828359654f738322c1acb7",
+            "outputSha256": "d87fbf1d3187906c6f564f7f95448db8511eeb0bb92469e642393b8610192de8"
+          },
+          {
+            "seconds": 0.019437420007307082,
+            "peakKiB": 74912,
+            "inputSha256": "d00dd619074d132967d3f89ec6a2ab0bce2f7f0287828359654f738322c1acb7",
+            "outputSha256": "d87fbf1d3187906c6f564f7f95448db8511eeb0bb92469e642393b8610192de8"
+          },
+          {
+            "seconds": 0.017059760983102024,
+            "peakKiB": 74976,
+            "inputSha256": "d00dd619074d132967d3f89ec6a2ab0bce2f7f0287828359654f738322c1acb7",
+            "outputSha256": "d87fbf1d3187906c6f564f7f95448db8511eeb0bb92469e642393b8610192de8"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "support": [
+          22.464,
+          75312
+        ],
+        "area": [
+          14.401,
+          75092
+        ],
+        "candidate": [
+          18.771,
+          75088
+        ]
+      }
+    },
+    "small": {
+      "n": 64,
+      "q": 1000,
+      "order": [
+        "area",
+        "support",
+        "candidate",
+        "candidate",
+        "support",
+        "area",
+        "candidate",
+        "support",
+        "area",
+        "candidate",
+        "area",
+        "support",
+        "area",
+        "candidate",
+        "support"
+      ],
+      "runs": {
+        "support": [
+          {
+            "seconds": 0.02773749001789838,
+            "peakKiB": 74536,
+            "inputSha256": "a9fc753a0fc6b1524680980a28e86454df50033f9d041c4dae63ada2138d92e5",
+            "outputSha256": "ef0d05d59bf9478809252a8b96073e7713b817094c0b6f3f67a96181f62c2d7e"
+          },
+          {
+            "seconds": 0.026929638988804072,
+            "peakKiB": 74464,
+            "inputSha256": "a9fc753a0fc6b1524680980a28e86454df50033f9d041c4dae63ada2138d92e5",
+            "outputSha256": "ef0d05d59bf9478809252a8b96073e7713b817094c0b6f3f67a96181f62c2d7e"
+          },
+          {
+            "seconds": 0.028499960957560688,
+            "peakKiB": 74528,
+            "inputSha256": "a9fc753a0fc6b1524680980a28e86454df50033f9d041c4dae63ada2138d92e5",
+            "outputSha256": "ef0d05d59bf9478809252a8b96073e7713b817094c0b6f3f67a96181f62c2d7e"
+          },
+          {
+            "seconds": 0.026870209956541657,
+            "peakKiB": 74604,
+            "inputSha256": "a9fc753a0fc6b1524680980a28e86454df50033f9d041c4dae63ada2138d92e5",
+            "outputSha256": "ef0d05d59bf9478809252a8b96073e7713b817094c0b6f3f67a96181f62c2d7e"
+          },
+          {
+            "seconds": 0.027558112982660532,
+            "peakKiB": 74652,
+            "inputSha256": "a9fc753a0fc6b1524680980a28e86454df50033f9d041c4dae63ada2138d92e5",
+            "outputSha256": "ef0d05d59bf9478809252a8b96073e7713b817094c0b6f3f67a96181f62c2d7e"
+          }
+        ],
+        "area": [
+          {
+            "seconds": 0.011758346983697265,
+            "peakKiB": 74604,
+            "inputSha256": "a9fc753a0fc6b1524680980a28e86454df50033f9d041c4dae63ada2138d92e5",
+            "outputSha256": "ef0d05d59bf9478809252a8b96073e7713b817094c0b6f3f67a96181f62c2d7e"
+          },
+          {
+            "seconds": 0.013689244049601257,
+            "peakKiB": 74560,
+            "inputSha256": "a9fc753a0fc6b1524680980a28e86454df50033f9d041c4dae63ada2138d92e5",
+            "outputSha256": "ef0d05d59bf9478809252a8b96073e7713b817094c0b6f3f67a96181f62c2d7e"
+          },
+          {
+            "seconds": 0.013223729038145393,
+            "peakKiB": 74604,
+            "inputSha256": "a9fc753a0fc6b1524680980a28e86454df50033f9d041c4dae63ada2138d92e5",
+            "outputSha256": "ef0d05d59bf9478809252a8b96073e7713b817094c0b6f3f67a96181f62c2d7e"
+          },
+          {
+            "seconds": 0.012329817982390523,
+            "peakKiB": 74608,
+            "inputSha256": "a9fc753a0fc6b1524680980a28e86454df50033f9d041c4dae63ada2138d92e5",
+            "outputSha256": "ef0d05d59bf9478809252a8b96073e7713b817094c0b6f3f67a96181f62c2d7e"
+          },
+          {
+            "seconds": 0.01165179000236094,
+            "peakKiB": 74568,
+            "inputSha256": "a9fc753a0fc6b1524680980a28e86454df50033f9d041c4dae63ada2138d92e5",
+            "outputSha256": "ef0d05d59bf9478809252a8b96073e7713b817094c0b6f3f67a96181f62c2d7e"
+          }
+        ],
+        "candidate": [
+          {
+            "seconds": 0.015440960007254034,
+            "peakKiB": 74524,
+            "inputSha256": "a9fc753a0fc6b1524680980a28e86454df50033f9d041c4dae63ada2138d92e5",
+            "outputSha256": "ef0d05d59bf9478809252a8b96073e7713b817094c0b6f3f67a96181f62c2d7e"
+          },
+          {
+            "seconds": 0.015218265994917601,
+            "peakKiB": 74396,
+            "inputSha256": "a9fc753a0fc6b1524680980a28e86454df50033f9d041c4dae63ada2138d92e5",
+            "outputSha256": "ef0d05d59bf9478809252a8b96073e7713b817094c0b6f3f67a96181f62c2d7e"
+          },
+          {
+            "seconds": 0.016666423005517572,
+            "peakKiB": 74452,
+            "inputSha256": "a9fc753a0fc6b1524680980a28e86454df50033f9d041c4dae63ada2138d92e5",
+            "outputSha256": "ef0d05d59bf9478809252a8b96073e7713b817094c0b6f3f67a96181f62c2d7e"
+          },
+          {
+            "seconds": 0.01544298097724095,
+            "peakKiB": 74420,
+            "inputSha256": "a9fc753a0fc6b1524680980a28e86454df50033f9d041c4dae63ada2138d92e5",
+            "outputSha256": "ef0d05d59bf9478809252a8b96073e7713b817094c0b6f3f67a96181f62c2d7e"
+          },
+          {
+            "seconds": 0.015453202009666711,
+            "peakKiB": 74588,
+            "inputSha256": "a9fc753a0fc6b1524680980a28e86454df50033f9d041c4dae63ada2138d92e5",
+            "outputSha256": "ef0d05d59bf9478809252a8b96073e7713b817094c0b6f3f67a96181f62c2d7e"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "support": [
+          27.558,
+          74536
+        ],
+        "area": [
+          12.33,
+          74604
+        ],
+        "candidate": [
+          15.443,
+          74452
+        ]
+      }
+    },
+    "once": {
+      "n": 256,
+      "q": 1,
+      "order": [
+        "candidate",
+        "area",
+        "support",
+        "area",
+        "candidate",
+        "support",
+        "candidate",
+        "support",
+        "area",
+        "candidate",
+        "area",
+        "support",
+        "area",
+        "candidate",
+        "support"
+      ],
+      "runs": {
+        "support": [
+          {
+            "seconds": 0.0021725749829784036,
+            "peakKiB": 74296,
+            "inputSha256": "74a06f0af2e25dc8d4d38d4ff50daa09b1ab95bf738b4117bceb847caed9c2ba",
+            "outputSha256": "3644dbe05f44f2c8c36a34754cda3fb51124acf74407f66b294324ace1f521e1"
+          },
+          {
+            "seconds": 0.0021721540251746774,
+            "peakKiB": 74292,
+            "inputSha256": "74a06f0af2e25dc8d4d38d4ff50daa09b1ab95bf738b4117bceb847caed9c2ba",
+            "outputSha256": "3644dbe05f44f2c8c36a34754cda3fb51124acf74407f66b294324ace1f521e1"
+          },
+          {
+            "seconds": 0.00235679600154981,
+            "peakKiB": 74268,
+            "inputSha256": "74a06f0af2e25dc8d4d38d4ff50daa09b1ab95bf738b4117bceb847caed9c2ba",
+            "outputSha256": "3644dbe05f44f2c8c36a34754cda3fb51124acf74407f66b294324ace1f521e1"
+          },
+          {
+            "seconds": 0.0022035809815861285,
+            "peakKiB": 74276,
+            "inputSha256": "74a06f0af2e25dc8d4d38d4ff50daa09b1ab95bf738b4117bceb847caed9c2ba",
+            "outputSha256": "3644dbe05f44f2c8c36a34754cda3fb51124acf74407f66b294324ace1f521e1"
+          },
+          {
+            "seconds": 0.002399158023763448,
+            "peakKiB": 74320,
+            "inputSha256": "74a06f0af2e25dc8d4d38d4ff50daa09b1ab95bf738b4117bceb847caed9c2ba",
+            "outputSha256": "3644dbe05f44f2c8c36a34754cda3fb51124acf74407f66b294324ace1f521e1"
+          }
+        ],
+        "area": [
+          {
+            "seconds": 0.0003150349948555231,
+            "peakKiB": 74232,
+            "inputSha256": "74a06f0af2e25dc8d4d38d4ff50daa09b1ab95bf738b4117bceb847caed9c2ba",
+            "outputSha256": "3644dbe05f44f2c8c36a34754cda3fb51124acf74407f66b294324ace1f521e1"
+          },
+          {
+            "seconds": 0.0003482810570858419,
+            "peakKiB": 74448,
+            "inputSha256": "74a06f0af2e25dc8d4d38d4ff50daa09b1ab95bf738b4117bceb847caed9c2ba",
+            "outputSha256": "3644dbe05f44f2c8c36a34754cda3fb51124acf74407f66b294324ace1f521e1"
+          },
+          {
+            "seconds": 0.00038037297781556845,
+            "peakKiB": 74460,
+            "inputSha256": "74a06f0af2e25dc8d4d38d4ff50daa09b1ab95bf738b4117bceb847caed9c2ba",
+            "outputSha256": "3644dbe05f44f2c8c36a34754cda3fb51124acf74407f66b294324ace1f521e1"
+          },
+          {
+            "seconds": 0.0003806259483098984,
+            "peakKiB": 74516,
+            "inputSha256": "74a06f0af2e25dc8d4d38d4ff50daa09b1ab95bf738b4117bceb847caed9c2ba",
+            "outputSha256": "3644dbe05f44f2c8c36a34754cda3fb51124acf74407f66b294324ace1f521e1"
+          },
+          {
+            "seconds": 0.00033074995735660195,
+            "peakKiB": 74408,
+            "inputSha256": "74a06f0af2e25dc8d4d38d4ff50daa09b1ab95bf738b4117bceb847caed9c2ba",
+            "outputSha256": "3644dbe05f44f2c8c36a34754cda3fb51124acf74407f66b294324ace1f521e1"
+          }
+        ],
+        "candidate": [
+          {
+            "seconds": 0.00037465000059455633,
+            "peakKiB": 74412,
+            "inputSha256": "74a06f0af2e25dc8d4d38d4ff50daa09b1ab95bf738b4117bceb847caed9c2ba",
+            "outputSha256": "3644dbe05f44f2c8c36a34754cda3fb51124acf74407f66b294324ace1f521e1"
+          },
+          {
+            "seconds": 0.0003428469644859433,
+            "peakKiB": 74512,
+            "inputSha256": "74a06f0af2e25dc8d4d38d4ff50daa09b1ab95bf738b4117bceb847caed9c2ba",
+            "outputSha256": "3644dbe05f44f2c8c36a34754cda3fb51124acf74407f66b294324ace1f521e1"
+          },
+          {
+            "seconds": 0.00040353700751438737,
+            "peakKiB": 74292,
+            "inputSha256": "74a06f0af2e25dc8d4d38d4ff50daa09b1ab95bf738b4117bceb847caed9c2ba",
+            "outputSha256": "3644dbe05f44f2c8c36a34754cda3fb51124acf74407f66b294324ace1f521e1"
+          },
+          {
+            "seconds": 0.0003766989684663713,
+            "peakKiB": 74456,
+            "inputSha256": "74a06f0af2e25dc8d4d38d4ff50daa09b1ab95bf738b4117bceb847caed9c2ba",
+            "outputSha256": "3644dbe05f44f2c8c36a34754cda3fb51124acf74407f66b294324ace1f521e1"
+          },
+          {
+            "seconds": 0.0003784490399993956,
+            "peakKiB": 74460,
+            "inputSha256": "74a06f0af2e25dc8d4d38d4ff50daa09b1ab95bf738b4117bceb847caed9c2ba",
+            "outputSha256": "3644dbe05f44f2c8c36a34754cda3fb51124acf74407f66b294324ace1f521e1"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "support": [
+          2.204,
+          74292
+        ],
+        "area": [
+          0.348,
+          74448
+        ],
+        "candidate": [
+          0.377,
+          74456
+        ]
+      }
+    },
+    "medium": {
+      "n": 8192,
+      "q": 1,
+      "order": [
+        "candidate",
+        "support",
+        "area",
+        "area",
+        "candidate",
+        "support",
+        "candidate",
+        "support",
+        "area",
+        "support",
+        "area",
+        "candidate",
+        "candidate",
+        "area",
+        "support"
+      ],
+      "runs": {
+        "support": [
+          {
+            "seconds": 0.024205278023146093,
+            "peakKiB": 75824,
+            "inputSha256": "fe4a24fd670a32144d2c09551204778a9f5efb40f54c7b66a296664c71312567",
+            "outputSha256": "da4ceaa7508694e8620da457112866ce1ae2650052bf6019b8d3bca3a807198a"
+          },
+          {
+            "seconds": 0.02380082302261144,
+            "peakKiB": 75880,
+            "inputSha256": "fe4a24fd670a32144d2c09551204778a9f5efb40f54c7b66a296664c71312567",
+            "outputSha256": "da4ceaa7508694e8620da457112866ce1ae2650052bf6019b8d3bca3a807198a"
+          },
+          {
+            "seconds": 0.02367662702454254,
+            "peakKiB": 76064,
+            "inputSha256": "fe4a24fd670a32144d2c09551204778a9f5efb40f54c7b66a296664c71312567",
+            "outputSha256": "da4ceaa7508694e8620da457112866ce1ae2650052bf6019b8d3bca3a807198a"
+          },
+          {
+            "seconds": 0.024327043967787176,
+            "peakKiB": 75892,
+            "inputSha256": "fe4a24fd670a32144d2c09551204778a9f5efb40f54c7b66a296664c71312567",
+            "outputSha256": "da4ceaa7508694e8620da457112866ce1ae2650052bf6019b8d3bca3a807198a"
+          },
+          {
+            "seconds": 0.025557393964845687,
+            "peakKiB": 75888,
+            "inputSha256": "fe4a24fd670a32144d2c09551204778a9f5efb40f54c7b66a296664c71312567",
+            "outputSha256": "da4ceaa7508694e8620da457112866ce1ae2650052bf6019b8d3bca3a807198a"
+          }
+        ],
+        "area": [
+          {
+            "seconds": 0.007696442015003413,
+            "peakKiB": 75588,
+            "inputSha256": "fe4a24fd670a32144d2c09551204778a9f5efb40f54c7b66a296664c71312567",
+            "outputSha256": "da4ceaa7508694e8620da457112866ce1ae2650052bf6019b8d3bca3a807198a"
+          },
+          {
+            "seconds": 0.007440806017257273,
+            "peakKiB": 75756,
+            "inputSha256": "fe4a24fd670a32144d2c09551204778a9f5efb40f54c7b66a296664c71312567",
+            "outputSha256": "da4ceaa7508694e8620da457112866ce1ae2650052bf6019b8d3bca3a807198a"
+          },
+          {
+            "seconds": 0.007845536048989743,
+            "peakKiB": 75844,
+            "inputSha256": "fe4a24fd670a32144d2c09551204778a9f5efb40f54c7b66a296664c71312567",
+            "outputSha256": "da4ceaa7508694e8620da457112866ce1ae2650052bf6019b8d3bca3a807198a"
+          },
+          {
+            "seconds": 0.007333824993111193,
+            "peakKiB": 75764,
+            "inputSha256": "fe4a24fd670a32144d2c09551204778a9f5efb40f54c7b66a296664c71312567",
+            "outputSha256": "da4ceaa7508694e8620da457112866ce1ae2650052bf6019b8d3bca3a807198a"
+          },
+          {
+            "seconds": 0.007743807043880224,
+            "peakKiB": 75888,
+            "inputSha256": "fe4a24fd670a32144d2c09551204778a9f5efb40f54c7b66a296664c71312567",
+            "outputSha256": "da4ceaa7508694e8620da457112866ce1ae2650052bf6019b8d3bca3a807198a"
+          }
+        ],
+        "candidate": [
+          {
+            "seconds": 0.006526589975692332,
+            "peakKiB": 75728,
+            "inputSha256": "fe4a24fd670a32144d2c09551204778a9f5efb40f54c7b66a296664c71312567",
+            "outputSha256": "da4ceaa7508694e8620da457112866ce1ae2650052bf6019b8d3bca3a807198a"
+          },
+          {
+            "seconds": 0.007293241040315479,
+            "peakKiB": 75968,
+            "inputSha256": "fe4a24fd670a32144d2c09551204778a9f5efb40f54c7b66a296664c71312567",
+            "outputSha256": "da4ceaa7508694e8620da457112866ce1ae2650052bf6019b8d3bca3a807198a"
+          },
+          {
+            "seconds": 0.006890313001349568,
+            "peakKiB": 75780,
+            "inputSha256": "fe4a24fd670a32144d2c09551204778a9f5efb40f54c7b66a296664c71312567",
+            "outputSha256": "da4ceaa7508694e8620da457112866ce1ae2650052bf6019b8d3bca3a807198a"
+          },
+          {
+            "seconds": 0.0073371450416743755,
+            "peakKiB": 76104,
+            "inputSha256": "fe4a24fd670a32144d2c09551204778a9f5efb40f54c7b66a296664c71312567",
+            "outputSha256": "da4ceaa7508694e8620da457112866ce1ae2650052bf6019b8d3bca3a807198a"
+          },
+          {
+            "seconds": 0.007565487991087139,
+            "peakKiB": 76268,
+            "inputSha256": "fe4a24fd670a32144d2c09551204778a9f5efb40f54c7b66a296664c71312567",
+            "outputSha256": "da4ceaa7508694e8620da457112866ce1ae2650052bf6019b8d3bca3a807198a"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "support": [
+          24.205,
+          75888
+        ],
+        "area": [
+          7.696,
+          75764
+        ],
+        "candidate": [
+          7.293,
+          75968
+        ]
+      }
+    },
+    "many": {
+      "n": 131072,
+      "q": 1,
+      "order": [
+        "candidate",
+        "area",
+        "support",
+        "area",
+        "support",
+        "candidate",
+        "candidate",
+        "area",
+        "support",
+        "support",
+        "area",
+        "candidate",
+        "support",
+        "candidate",
+        "area"
+      ],
+      "runs": {
+        "support": [
+          {
+            "seconds": 0.06296099501196295,
+            "peakKiB": 94468,
+            "inputSha256": "7240475668115387f1db20736d0079287d8d89473686eeb039187575026fc029",
+            "outputSha256": "99bff7a41ed613a9ae7d51e682736aa04ae085b4937fb382ac8b7d6e94b3db5f"
+          },
+          {
+            "seconds": 0.06375768600264564,
+            "peakKiB": 94432,
+            "inputSha256": "7240475668115387f1db20736d0079287d8d89473686eeb039187575026fc029",
+            "outputSha256": "99bff7a41ed613a9ae7d51e682736aa04ae085b4937fb382ac8b7d6e94b3db5f"
+          },
+          {
+            "seconds": 0.06221838004421443,
+            "peakKiB": 94376,
+            "inputSha256": "7240475668115387f1db20736d0079287d8d89473686eeb039187575026fc029",
+            "outputSha256": "99bff7a41ed613a9ae7d51e682736aa04ae085b4937fb382ac8b7d6e94b3db5f"
+          },
+          {
+            "seconds": 0.06426913698669523,
+            "peakKiB": 94300,
+            "inputSha256": "7240475668115387f1db20736d0079287d8d89473686eeb039187575026fc029",
+            "outputSha256": "99bff7a41ed613a9ae7d51e682736aa04ae085b4937fb382ac8b7d6e94b3db5f"
+          },
+          {
+            "seconds": 0.06597171595785767,
+            "peakKiB": 94472,
+            "inputSha256": "7240475668115387f1db20736d0079287d8d89473686eeb039187575026fc029",
+            "outputSha256": "99bff7a41ed613a9ae7d51e682736aa04ae085b4937fb382ac8b7d6e94b3db5f"
+          }
+        ],
+        "area": [
+          {
+            "seconds": 0.016629411024041474,
+            "peakKiB": 94476,
+            "inputSha256": "7240475668115387f1db20736d0079287d8d89473686eeb039187575026fc029",
+            "outputSha256": "99bff7a41ed613a9ae7d51e682736aa04ae085b4937fb382ac8b7d6e94b3db5f"
+          },
+          {
+            "seconds": 0.016787329979706556,
+            "peakKiB": 94216,
+            "inputSha256": "7240475668115387f1db20736d0079287d8d89473686eeb039187575026fc029",
+            "outputSha256": "99bff7a41ed613a9ae7d51e682736aa04ae085b4937fb382ac8b7d6e94b3db5f"
+          },
+          {
+            "seconds": 0.01616137701785192,
+            "peakKiB": 94496,
+            "inputSha256": "7240475668115387f1db20736d0079287d8d89473686eeb039187575026fc029",
+            "outputSha256": "99bff7a41ed613a9ae7d51e682736aa04ae085b4937fb382ac8b7d6e94b3db5f"
+          },
+          {
+            "seconds": 0.017615432967431843,
+            "peakKiB": 94380,
+            "inputSha256": "7240475668115387f1db20736d0079287d8d89473686eeb039187575026fc029",
+            "outputSha256": "99bff7a41ed613a9ae7d51e682736aa04ae085b4937fb382ac8b7d6e94b3db5f"
+          },
+          {
+            "seconds": 0.017438060021959245,
+            "peakKiB": 94480,
+            "inputSha256": "7240475668115387f1db20736d0079287d8d89473686eeb039187575026fc029",
+            "outputSha256": "99bff7a41ed613a9ae7d51e682736aa04ae085b4937fb382ac8b7d6e94b3db5f"
+          }
+        ],
+        "candidate": [
+          {
+            "seconds": 0.01708124199649319,
+            "peakKiB": 94516,
+            "inputSha256": "7240475668115387f1db20736d0079287d8d89473686eeb039187575026fc029",
+            "outputSha256": "99bff7a41ed613a9ae7d51e682736aa04ae085b4937fb382ac8b7d6e94b3db5f"
+          },
+          {
+            "seconds": 0.017370657005812973,
+            "peakKiB": 94320,
+            "inputSha256": "7240475668115387f1db20736d0079287d8d89473686eeb039187575026fc029",
+            "outputSha256": "99bff7a41ed613a9ae7d51e682736aa04ae085b4937fb382ac8b7d6e94b3db5f"
+          },
+          {
+            "seconds": 0.01665223896270618,
+            "peakKiB": 94204,
+            "inputSha256": "7240475668115387f1db20736d0079287d8d89473686eeb039187575026fc029",
+            "outputSha256": "99bff7a41ed613a9ae7d51e682736aa04ae085b4937fb382ac8b7d6e94b3db5f"
+          },
+          {
+            "seconds": 0.016336094995494932,
+            "peakKiB": 94480,
+            "inputSha256": "7240475668115387f1db20736d0079287d8d89473686eeb039187575026fc029",
+            "outputSha256": "99bff7a41ed613a9ae7d51e682736aa04ae085b4937fb382ac8b7d6e94b3db5f"
+          },
+          {
+            "seconds": 0.01574800501111895,
+            "peakKiB": 94448,
+            "inputSha256": "7240475668115387f1db20736d0079287d8d89473686eeb039187575026fc029",
+            "outputSha256": "99bff7a41ed613a9ae7d51e682736aa04ae085b4937fb382ac8b7d6e94b3db5f"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "support": [
+          63.758,
+          94432
+        ],
+        "area": [
+          16.787,
+          94476
+        ],
+        "candidate": [
+          16.652,
+          94448
+        ]
+      }
+    },
+    "large_int": {
+      "n": 16384,
+      "q": 1,
+      "order": [
+        "area",
+        "support",
+        "candidate",
+        "support",
+        "candidate",
+        "area",
+        "area",
+        "candidate",
+        "support",
+        "candidate",
+        "support",
+        "area",
+        "support",
+        "candidate",
+        "area"
+      ],
+      "runs": {
+        "support": [
+          {
+            "seconds": 0.08087197702843696,
+            "peakKiB": 82884,
+            "inputSha256": "395917fa975d0bea5611dde8730a4bdb366469c0dca7846d870baec099705fbf",
+            "outputSha256": "bf4fbd583ab904842029246603e019d82a2bfa421e618a416bdd923c74bddf0e"
+          },
+          {
+            "seconds": 0.07929052098188549,
+            "peakKiB": 82884,
+            "inputSha256": "395917fa975d0bea5611dde8730a4bdb366469c0dca7846d870baec099705fbf",
+            "outputSha256": "bf4fbd583ab904842029246603e019d82a2bfa421e618a416bdd923c74bddf0e"
+          },
+          {
+            "seconds": 0.09432975598610938,
+            "peakKiB": 82852,
+            "inputSha256": "395917fa975d0bea5611dde8730a4bdb366469c0dca7846d870baec099705fbf",
+            "outputSha256": "bf4fbd583ab904842029246603e019d82a2bfa421e618a416bdd923c74bddf0e"
+          },
+          {
+            "seconds": 0.08649722399422899,
+            "peakKiB": 82884,
+            "inputSha256": "395917fa975d0bea5611dde8730a4bdb366469c0dca7846d870baec099705fbf",
+            "outputSha256": "bf4fbd583ab904842029246603e019d82a2bfa421e618a416bdd923c74bddf0e"
+          },
+          {
+            "seconds": 0.08187463297508657,
+            "peakKiB": 82844,
+            "inputSha256": "395917fa975d0bea5611dde8730a4bdb366469c0dca7846d870baec099705fbf",
+            "outputSha256": "bf4fbd583ab904842029246603e019d82a2bfa421e618a416bdd923c74bddf0e"
+          }
+        ],
+        "area": [
+          {
+            "seconds": 0.017109231965150684,
+            "peakKiB": 82712,
+            "inputSha256": "395917fa975d0bea5611dde8730a4bdb366469c0dca7846d870baec099705fbf",
+            "outputSha256": "bf4fbd583ab904842029246603e019d82a2bfa421e618a416bdd923c74bddf0e"
+          },
+          {
+            "seconds": 0.015919174009468406,
+            "peakKiB": 82928,
+            "inputSha256": "395917fa975d0bea5611dde8730a4bdb366469c0dca7846d870baec099705fbf",
+            "outputSha256": "bf4fbd583ab904842029246603e019d82a2bfa421e618a416bdd923c74bddf0e"
+          },
+          {
+            "seconds": 0.01623336400371045,
+            "peakKiB": 82880,
+            "inputSha256": "395917fa975d0bea5611dde8730a4bdb366469c0dca7846d870baec099705fbf",
+            "outputSha256": "bf4fbd583ab904842029246603e019d82a2bfa421e618a416bdd923c74bddf0e"
+          },
+          {
+            "seconds": 0.01677073398604989,
+            "peakKiB": 82868,
+            "inputSha256": "395917fa975d0bea5611dde8730a4bdb366469c0dca7846d870baec099705fbf",
+            "outputSha256": "bf4fbd583ab904842029246603e019d82a2bfa421e618a416bdd923c74bddf0e"
+          },
+          {
+            "seconds": 0.01616409799316898,
+            "peakKiB": 82944,
+            "inputSha256": "395917fa975d0bea5611dde8730a4bdb366469c0dca7846d870baec099705fbf",
+            "outputSha256": "bf4fbd583ab904842029246603e019d82a2bfa421e618a416bdd923c74bddf0e"
+          }
+        ],
+        "candidate": [
+          {
+            "seconds": 0.015293642005417496,
+            "peakKiB": 82960,
+            "inputSha256": "395917fa975d0bea5611dde8730a4bdb366469c0dca7846d870baec099705fbf",
+            "outputSha256": "bf4fbd583ab904842029246603e019d82a2bfa421e618a416bdd923c74bddf0e"
+          },
+          {
+            "seconds": 0.015354465984273702,
+            "peakKiB": 82824,
+            "inputSha256": "395917fa975d0bea5611dde8730a4bdb366469c0dca7846d870baec099705fbf",
+            "outputSha256": "bf4fbd583ab904842029246603e019d82a2bfa421e618a416bdd923c74bddf0e"
+          },
+          {
+            "seconds": 0.016100999026093632,
+            "peakKiB": 82968,
+            "inputSha256": "395917fa975d0bea5611dde8730a4bdb366469c0dca7846d870baec099705fbf",
+            "outputSha256": "bf4fbd583ab904842029246603e019d82a2bfa421e618a416bdd923c74bddf0e"
+          },
+          {
+            "seconds": 0.016051336016971618,
+            "peakKiB": 82756,
+            "inputSha256": "395917fa975d0bea5611dde8730a4bdb366469c0dca7846d870baec099705fbf",
+            "outputSha256": "bf4fbd583ab904842029246603e019d82a2bfa421e618a416bdd923c74bddf0e"
+          },
+          {
+            "seconds": 0.014521731995046139,
+            "peakKiB": 83068,
+            "inputSha256": "395917fa975d0bea5611dde8730a4bdb366469c0dca7846d870baec099705fbf",
+            "outputSha256": "bf4fbd583ab904842029246603e019d82a2bfa421e618a416bdd923c74bddf0e"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "support": [
+          81.875,
+          82884
+        ],
+        "area": [
+          16.233,
+          82880
+        ],
+        "candidate": [
+          15.354,
+          82960
+        ]
+      }
+    }
+  }
+}
