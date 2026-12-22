@@ -4,10 +4,13 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from library_codex.algorithm.SequenceAlgorithms import (
     coordinate_compress,
     inversion_count,
     lis,
+    lis_count,
     lis_lengths,
     merge_intervals,
 )
@@ -22,14 +25,20 @@ def test_inversion_lis_against_subsequences():
                                for i in range(n) for j in range(i + 1, n))
             assert inversion_count(values) == expected_inv
             for strict in (False, True):
-                expected = 0
+                expected = count = 0
                 for mask in range(1 << n):
                     seq = [values[i] for i in range(n) if mask >> i & 1]
                     valid = all(seq[i] < seq[i + 1] if strict
                                 else seq[i] <= seq[i + 1]
                                 for i in range(len(seq) - 1))
-                    if valid:
-                        expected = max(expected, len(seq))
+                    if not valid:
+                        continue
+                    if len(seq) > expected:
+                        expected, count = len(seq), 1
+                    elif len(seq) == expected:
+                        count += 1
+                assert lis_count(iter(values), strict) == (expected, count)
+                assert lis_count(values, strict, 3) == (expected, count % 3)
                 length, indices, sequence = lis(
                     values, strict, True
                 )
@@ -43,6 +52,28 @@ def test_inversion_lis_against_subsequences():
                     dp.append(1 + max((dp[j] for j in range(i)
                                        if (values[j] < x if strict else values[j] <= x)), default=0))
                 assert lis_lengths(iter(values), strict) == dp
+
+
+def test_lis_count_boundaries():
+    assert lis_count([]) == (0, 1)
+    assert lis_count(iter(()), mod=1) == (0, 0)
+    assert lis_count([7], mod=1) == (1, 0)
+    assert lis_count("aaaa") == (1, 4)
+    assert lis_count("aaaa", strict=False) == (4, 1)
+    assert lis_count([[1], [2], [2], [3]]) == (3, 2)
+    assert lis_count([1, 1, 2, 3], mod=2) == (3, 0)
+    for mod in (0, -1):
+        with pytest.raises(ValueError):
+            lis_count([], mod=mod)
+        with pytest.raises(ValueError):
+            lis_count([1, 2], mod=mod)
+
+
+def test_lis_count_large():
+    values = [x for i in range(100) for x in (2 * i + 1, 2 * i)]
+    for strict in (False, True):
+        assert lis_count(values, strict) == (100, 2**100)
+        assert lis_count(values, strict, 998244353) == (100, pow(2, 100, 998244353))
 
 
 def test_compression_and_intervals():

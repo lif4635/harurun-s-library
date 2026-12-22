@@ -94,7 +94,7 @@
 | [log_of_formal_power_series](log_of_formal_power_series.json) | 3 / 25 | 5 | 1.314 | 130.3 | 一致 |
 | [log_of_formal_power_series_sparse](log_of_formal_power_series_sparse.json) | 3 / 24 | 5 | 0.404 | 140.0 | 一致 |
 | [log_of_set_power_series](log_of_set_power_series.json) | 3 / 12 | 5 | 5.744 | 387.3 | 一致 |
-| [longest_increasing_subsequence](longest_increasing_subsequence.json) | 3 / 19 | 5 | 0.348 | 124.7 | 一致 |
+| [longest_increasing_subsequence](longest_increasing_subsequence.json) | 3 / 19 | 5 | 0.251 | 116.6 | 一致 |
 | [lyndon_factorization](lyndon_factorization.json) | 3 / 23 | 5 | 0.175 | 107.6 | 一致 |
 | [majority_voting](majority_voting.json) | 3 / 12 | 5 | 2.673 | 197.7 | 一致 |
 | [manhattanmst](manhattanmst.json) | 3 / 16 | 5 | 3.376 | 232.9 | 一致 |

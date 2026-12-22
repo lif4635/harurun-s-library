@@ -12,6 +12,7 @@
 - [次数列の判定・単純無向グラフと二部グラフの構築](DEGREE_SEQUENCE_BENCHMARK.md)
 - [部分木の区間・LCAと経路の共通部分・区間辺の構築と最短路](TREE_INDEX_BENCHMARK.md)
 - [LIS・重み付き LIS・XOR の境界探索・対称性のある彩色](LIS_XOR_POLYA_BENCHMARK.md)
+- [最長増加部分列の個数・BIT と長さごとの集計](LIS_COUNT_BENCHMARK.md)
 - [module追加・削除時のcatalog生成](CATALOG_INCREMENTAL_BENCHMARK.md)
 - [整数入力の時間とメモリ](INTEGER_INPUT_BENCHMARK.md)
 - [RangeAddRangeSumの線形初期化](RANGE_ADD_BUILD_BENCHMARK.md)

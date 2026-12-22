@@ -70,6 +70,55 @@ def lis(values, strict=True, restore=False):
     return size, indices, [values[i] for i in indices]
 
 
+def lis_count(values, strict=True, mod=None):
+    """最長増加部分列の長さと、それを作る添字列の個数を返す。"""
+    if mod is not None and (not isinstance(mod, int) or mod <= 0):
+        raise ValueError("mod must be a positive integer")
+    if mod == 1:
+        return lis(values, strict), 0
+    if not isinstance(values, (list, tuple, range)):
+        values = list(values)
+    n = len(values)
+    lengths = [0] * n
+    size = _lis_scan(values, strict, lengths)
+    if size == n:
+        return size, 1
+    if size == 1:
+        return 1, n if mod is None else n % mod
+
+    head = [n] * (size + 1)
+    nxt = lengths
+    for i in range(n - 1, -1, -1):
+        k = lengths[i]
+        nxt[i] = head[k]
+        head[k] = i
+    prev = []
+    i = head[1]
+    while i < n:
+        prev.append(1)
+        i = nxt[i]
+    for k in range(2, size + 1):
+        left = right = head[k - 1]
+        lo = hi = total = 0
+        curr = []
+        i = head[k]
+        while i < n:
+            x = values[i]
+            while right < i:
+                total += prev[hi]
+                hi += 1
+                right = nxt[right]
+            while (not values[left] < x if strict else x < values[left]):
+                total -= prev[lo]
+                lo += 1
+                left = nxt[left]
+            curr.append(total if mod is None else total % mod)
+            i = nxt[i]
+        prev = curr
+    count = sum(prev)
+    return size, count if mod is None else count % mod
+
+
 def coordinate_compress(values):
     """Return sorted unique values and their 0-indexed ranks."""
     ordered = sorted(set(values))

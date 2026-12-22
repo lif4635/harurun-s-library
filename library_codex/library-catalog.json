@@ -1,16 +1,16 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T10:13:05+00:00",
+  "generatedAt": "2026-12-22T18:06:18+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "47ebba9a39ed50350a756a9f3f2aaa8a3dfc820b35dacf474ce7c8f5f9a109e3",
-  "inputStamp": "d5e0c3f688695c3fd4f5e4231dbf8bd95df19af4836d63838d7e84cc20ecc260",
+  "sourceFingerprint": "cea340dcbe3eebf163ef17aa5bd94e6c854bd4f00a328af6e52e052bd983c2e0",
+  "inputStamp": "fb72fb69305faa94c6389fdf4091a58ac7bbd8d43f94cd0894b630b74a991fc0",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 430,
     "articles": 187,
-    "functions": 571,
+    "functions": 572,
     "classes": 254,
     "methods": 1672,
     "tests": 1475
@@ -32,7 +32,7 @@
       "domain": "algorithm",
       "domainLabel": "Algorithms",
       "modules": 18,
-      "functions": 38,
+      "functions": 39,
       "classes": 4,
       "methods": 16
     },
@@ -2335,15 +2335,15 @@
       "domainLabel": "Algorithms",
       "name": "SequenceAlgorithms",
       "modulePath": "library_codex.algorithm.SequenceAlgorithms",
-      "summary": "転倒数・LIS・座標圧縮・区間併合。",
+      "summary": "LIS の長さ・個数・復元、転倒数・座標圧縮・区間併合。",
       "capabilities": [
-        "列の転倒数と最長増加部分列を O(N log N) で求められる。",
-        "最長増加部分列の添字と値を復元し、各位置で終わる場合の長さも求められる。",
+        "最長増加部分列の長さと個数を求め、実際に選べる添字と値を 1 組復元する。",
+        "各位置で終わる最長増加部分列の長さや、列全体の転倒数を求める。",
         "値を大小関係を保つ順位へ圧縮し、重なる区間を併合できる。"
       ],
       "article": {
-        "title": "最長増加部分列の長さと復元",
-        "markdown": "## 主な機能\n\n数列 $$a$$ に対し、次を満たす添字列の最大長 $$k$$ を求める。\n\n$$\ni_1<\\cdots<i_k,\\qquad a_{i_1}<\\cdots<a_{i_k}\n$$\n\n- `lis(a, restore=True)` は長さ・添字列・値の列を返す。\n- `lis_lengths(a)[i]` は末尾を `a[i]` に固定したときの最大長。\n- `strict=False` では広義単調増加を許す。\n\n## 使い方\n\n```python\nfrom library_codex.algorithm.SequenceAlgorithms import lis, lis_lengths\n\na = [1, 3, 2, 4, 0]\nsize, indices, seq = lis(a, restore=True)\nassert size == 3\nassert indices == [0, 2, 3]\nassert seq == [1, 2, 4]\nassert lis_lengths(a) == [1, 2, 2, 3, 1]\n```\n\n## 山型の部分列\n\n右からも同じ処理をすると、その位置から右に向かって減少する部分列の長さが分かる。左右を足して、頂点を二重に数えた分を引く。\n\n```python\na = [1, 4, 2, 3, 2, 1]\nup = lis_lengths(a)\ndown = lis_lengths(reversed(a))[::-1]\nassert max(x + y - 1 for x, y in zip(up, down)) == 5\n```\n\n- 例えば `lis([1, 1, 2], strict=False)` は 3。\n- 空列の長さは 0。山型の例で左右とも1回以上の増減が必要なら、両側の長さが 2 以上の位置だけを候補にする。\n\n## 転倒数・座標圧縮・区間併合\n\n```python\nfrom library_codex.algorithm.SequenceAlgorithms import coordinate_compress, inversion_count, merge_intervals\n\nassert inversion_count([3, 1, 1]) == 2\nkeys, rank = coordinate_compress([50, 10, 50])\nassert keys == [10, 50] and rank == {10: 0, 50: 1}\nassert merge_intervals([(1, 3), (3, 5)]) == [(1, 5)]\n```\n\n- 転倒数では同じ値の組は数えない。座標圧縮では同じ値に同じ順位が付く。\n- 区間は半開区間。例の `[1, 3)` と `[3, 5)` を分けたままにしたい場合は `merge_adjacent=False`。\n\n## 参考\n\n[qandori/cp-library の LIS](https://github.com/qandori/cp-library/blob/141ca313d713abb95bab42e5a6362bc30497f977/sequence/lis.hpp)",
+        "title": "最長増加部分列の長さ・個数・復元",
+        "markdown": "## 主な機能\n\n数列 $$a$$ に対し、次を満たす添字列の最大長 $$k$$ を求める。\n\n$$\ni_1<\\cdots<i_k,\\qquad a_{i_1}<\\cdots<a_{i_k}\n$$\n\n- `lis(a, restore=True)` は長さ・添字列・値の列を返す。\n- `lis_count(a)` は最大長と、その長さになる添字列の個数を返す。\n- `lis_lengths(a)[i]` は末尾を `a[i]` に固定したときの最大長。\n- `strict=False` では広義単調増加を許す。\n\nいずれも長さ $$N$$ の列に対し、比較は $$O(N\\log N)$$ 回。個数の集計にはさらに $$O(N)$$ 回の整数演算を使う。\n\n## 使い方\n\n### 同じ値が 2 回ある場合\n\n```python\nfrom library_codex.algorithm.SequenceAlgorithms import lis_count\n\na = [1, 2, 2, 3]\nassert lis_count(a) == (3, 2)\nassert lis_count(a, strict=False) == (4, 1)\nassert lis_count(a, mod=2) == (3, 0)\n```\n\n- 狭義増加では、添字が `[0, 1, 3]` と `[0, 2, 3]` の 2 通り。どちらも値は `[1, 2, 3]`。\n- `strict=False` なら 2 を両方選べるので、最長は 4 要素すべてを選ぶ 1 通り。\n- `mod` に正の整数を渡すと、個数だけが余りになる。省略すると正確な個数を返す。桁数が大きいと整数演算に時間がかかる。\n- 空列では何も選ばない 1 通り。`lis_count([])` は `(0, 1)`。\n\n### 1 通り復元する\n\n```python\nfrom library_codex.algorithm.SequenceAlgorithms import lis, lis_lengths\n\na = [1, 3, 2, 4, 0]\nsize, indices, seq = lis(a, restore=True)\nassert size == 3\nassert indices == [0, 2, 3]\nassert seq == [1, 2, 4]\nassert lis_lengths(a) == [1, 2, 2, 3, 1]\n```\n\n## 山型の部分列\n\n右からも同じ処理をすると、その位置から右に向かって減少する部分列の長さが分かる。左右を足して、頂点を二重に数えた分を引く。\n\n```python\na = [1, 4, 2, 3, 2, 1]\nup = lis_lengths(a)\ndown = lis_lengths(reversed(a))[::-1]\nassert max(x + y - 1 for x, y in zip(up, down)) == 5\n```\n\n- 例えば `lis([1, 1, 2], strict=False)` は 3。\n- 空列の長さは 0。山型の例で左右とも1回以上の増減が必要なら、両側の長さが 2 以上の位置だけを候補にする。\n\n## 転倒数・座標圧縮・区間併合\n\n```python\nfrom library_codex.algorithm.SequenceAlgorithms import coordinate_compress, inversion_count, merge_intervals\n\nassert inversion_count([3, 1, 1]) == 2\nkeys, rank = coordinate_compress([50, 10, 50])\nassert keys == [10, 50] and rank == {10: 0, 50: 1}\nassert merge_intervals([(1, 3), (3, 5)]) == [(1, 5)]\n```\n\n- 転倒数では同じ値の組は数えない。座標圧縮では同じ値に同じ順位が付く。\n- 区間は半開区間。例の `[1, 3)` と `[3, 5)` を分けたままにしたい場合は `merge_adjacent=False`。\n\n## 個数の求め方\n\n各位置を、その位置で終わる最長の長さごとに分ける。同じ長さの位置を左から見ると、値は増えない。増えていれば、後の要素を前の部分列に付け足して、もっと長くできる。\n\n長さ $$k$$ の位置について、長さ $$k-1$$ のグループから、それより左にあって値が小さい位置を探す。各位置で終わる最長部分列の個数を足せばよい。広義増加なら等しい値も含める。\n\n左にある位置はグループの先頭側、値が小さい位置は末尾側にまとまる。両方を満たす範囲の両端は右にしか動かないので、範囲に入る分を足し、外れる分を引いて合計を更新する。\n\n## 参考\n\n[qandori/cp-library の LIS（長さと復元）](https://github.com/qandori/cp-library/blob/f3518fd4c80ba70badd091d2c0623edbb17c4bbe/sequence/lis.hpp)",
         "sourcePath": "library_codex/docs/articles/algorithm/SequenceAlgorithms.md"
       },
       "searchTerms": [
@@ -2356,13 +2356,13 @@
       ],
       "complexity": "O(Nlog  N)",
       "sourcePath": "library_codex/algorithm/SequenceAlgorithms.py",
-      "inputFingerprint": "ddcb23a559911d6fdfe8379718d934a66cf259bea3b0c34323cbf6427b1c4a73",
-      "importCode": "from library_codex.algorithm.SequenceAlgorithms import (\n    inversion_count,\n    lis_lengths,\n    lis,\n    coordinate_compress,\n    merge_intervals,\n)",
-      "sourceCode": "\"\"\"転倒数と最長増加部分列を求め、座標圧縮や区間の併合を行う。\"\"\"\n\nfrom bisect import bisect_left, bisect_right\n\n\ndef inversion_count(values):\n    \"\"\"Count pairs i < j with values[i] > values[j].\"\"\"\n    values = list(values)\n    compressed = {value: i for i, value in enumerate(sorted(set(values)))}\n    bit = [0] * (len(compressed) + 1)\n    answer = 0\n    for seen, value in enumerate(values):\n        index = compressed[value] + 1\n        prefix = 0\n        i = index\n        while i:\n            prefix += bit[i]\n            i &= i - 1\n        answer += seen - prefix\n        i = index\n        while i < len(bit):\n            bit[i] += 1\n            i += i & -i\n    return answer\n\n\ndef _lis_scan(values, strict, lengths):\n    tails = []\n    search = bisect_left if strict else bisect_right\n    i = 0\n    for value in values:\n        if not tails or (tails[-1] < value if strict else not value < tails[-1]):\n            tails.append(value)\n            length = len(tails)\n        else:\n            position = search(tails, value, 0, len(tails) - 1)\n            tails[position] = value\n            length = position + 1\n        if lengths is not None:\n            lengths[i] = length\n            i += 1\n    return len(tails)\n\n\ndef lis_lengths(values, strict=True):\n    \"\"\"各位置を末尾にする最長増加部分列の長さを入力順に返す。\"\"\"\n    if not isinstance(values, (list, tuple, range)):\n        values = list(values)\n    lengths = [0] * len(values)\n    _lis_scan(values, strict, lengths)\n    return lengths\n\n\ndef lis(values, strict=True, restore=False):\n    \"\"\"最長増加部分列の長さを求め、必要なら添字と値を復元する。\"\"\"\n    if not restore:\n        return _lis_scan(values, strict, None)\n    if not isinstance(values, (list, tuple)):\n        values = list(values)\n    lengths = [0] * len(values)\n    size = _lis_scan(values, strict, lengths)\n    indices = [0] * size\n    remaining = size\n    for i in range(len(values) - 1, -1, -1):\n        if lengths[i] == remaining:\n            remaining -= 1\n            indices[remaining] = i\n            if not remaining:\n                break\n    return size, indices, [values[i] for i in indices]\n\n\ndef coordinate_compress(values):\n    \"\"\"Return sorted unique values and their 0-indexed ranks.\"\"\"\n    ordered = sorted(set(values))\n    mapping = {value: i for i, value in enumerate(ordered)}\n    return ordered, mapping\n\n\ndef merge_intervals(intervals, merge_adjacent=True):\n    \"\"\"Merge half-open intervals [left, right), optionally including adjacency.\"\"\"\n    intervals = sorted(intervals)\n    result = []\n    for left, right in intervals:\n        if left > right:\n            raise ValueError(\"interval endpoints are reversed\")\n        separated = result and (\n            left > result[-1][1] if merge_adjacent else left >= result[-1][1]\n        )\n        if not result or separated:\n            result.append([left, right])\n        elif right > result[-1][1]:\n            result[-1][1] = right\n    return [tuple(interval) for interval in result]\n",
-      "standaloneCode": "\"\"\"転倒数と最長増加部分列を求め、座標圧縮や区間の併合を行う。\"\"\"\n\nfrom bisect import bisect_left, bisect_right\n\n\ndef inversion_count(values):\n    \"\"\"Count pairs i < j with values[i] > values[j].\"\"\"\n    values = list(values)\n    compressed = {value: i for i, value in enumerate(sorted(set(values)))}\n    bit = [0] * (len(compressed) + 1)\n    answer = 0\n    for seen, value in enumerate(values):\n        index = compressed[value] + 1\n        prefix = 0\n        i = index\n        while i:\n            prefix += bit[i]\n            i &= i - 1\n        answer += seen - prefix\n        i = index\n        while i < len(bit):\n            bit[i] += 1\n            i += i & -i\n    return answer\n\n\ndef _lis_scan(values, strict, lengths):\n    tails = []\n    search = bisect_left if strict else bisect_right\n    i = 0\n    for value in values:\n        if not tails or (tails[-1] < value if strict else not value < tails[-1]):\n            tails.append(value)\n            length = len(tails)\n        else:\n            position = search(tails, value, 0, len(tails) - 1)\n            tails[position] = value\n            length = position + 1\n        if lengths is not None:\n            lengths[i] = length\n            i += 1\n    return len(tails)\n\n\ndef lis_lengths(values, strict=True):\n    \"\"\"各位置を末尾にする最長増加部分列の長さを入力順に返す。\"\"\"\n    if not isinstance(values, (list, tuple, range)):\n        values = list(values)\n    lengths = [0] * len(values)\n    _lis_scan(values, strict, lengths)\n    return lengths\n\n\ndef lis(values, strict=True, restore=False):\n    \"\"\"最長増加部分列の長さを求め、必要なら添字と値を復元する。\"\"\"\n    if not restore:\n        return _lis_scan(values, strict, None)\n    if not isinstance(values, (list, tuple)):\n        values = list(values)\n    lengths = [0] * len(values)\n    size = _lis_scan(values, strict, lengths)\n    indices = [0] * size\n    remaining = size\n    for i in range(len(values) - 1, -1, -1):\n        if lengths[i] == remaining:\n            remaining -= 1\n            indices[remaining] = i\n            if not remaining:\n                break\n    return size, indices, [values[i] for i in indices]\n\n\ndef coordinate_compress(values):\n    \"\"\"Return sorted unique values and their 0-indexed ranks.\"\"\"\n    ordered = sorted(set(values))\n    mapping = {value: i for i, value in enumerate(ordered)}\n    return ordered, mapping\n\n\ndef merge_intervals(intervals, merge_adjacent=True):\n    \"\"\"Merge half-open intervals [left, right), optionally including adjacency.\"\"\"\n    intervals = sorted(intervals)\n    result = []\n    for left, right in intervals:\n        if left > right:\n            raise ValueError(\"interval endpoints are reversed\")\n        separated = result and (\n            left > result[-1][1] if merge_adjacent else left >= result[-1][1]\n        )\n        if not result or separated:\n            result.append([left, right])\n        elif right > result[-1][1]:\n            result[-1][1] = right\n    return [tuple(interval) for interval in result]\n",
+      "inputFingerprint": "08a1cc71b86a15ce9ff9661af770a0ae68444920dc92436b75f65724cf00148a",
+      "importCode": "from library_codex.algorithm.SequenceAlgorithms import (\n    inversion_count,\n    lis_lengths,\n    lis,\n    lis_count,\n    coordinate_compress,\n    merge_intervals,\n)",
+      "sourceCode": "\"\"\"転倒数と最長増加部分列を求め、座標圧縮や区間の併合を行う。\"\"\"\n\nfrom bisect import bisect_left, bisect_right\n\n\ndef inversion_count(values):\n    \"\"\"Count pairs i < j with values[i] > values[j].\"\"\"\n    values = list(values)\n    compressed = {value: i for i, value in enumerate(sorted(set(values)))}\n    bit = [0] * (len(compressed) + 1)\n    answer = 0\n    for seen, value in enumerate(values):\n        index = compressed[value] + 1\n        prefix = 0\n        i = index\n        while i:\n            prefix += bit[i]\n            i &= i - 1\n        answer += seen - prefix\n        i = index\n        while i < len(bit):\n            bit[i] += 1\n            i += i & -i\n    return answer\n\n\ndef _lis_scan(values, strict, lengths):\n    tails = []\n    search = bisect_left if strict else bisect_right\n    i = 0\n    for value in values:\n        if not tails or (tails[-1] < value if strict else not value < tails[-1]):\n            tails.append(value)\n            length = len(tails)\n        else:\n            position = search(tails, value, 0, len(tails) - 1)\n            tails[position] = value\n            length = position + 1\n        if lengths is not None:\n            lengths[i] = length\n            i += 1\n    return len(tails)\n\n\ndef lis_lengths(values, strict=True):\n    \"\"\"各位置を末尾にする最長増加部分列の長さを入力順に返す。\"\"\"\n    if not isinstance(values, (list, tuple, range)):\n        values = list(values)\n    lengths = [0] * len(values)\n    _lis_scan(values, strict, lengths)\n    return lengths\n\n\ndef lis(values, strict=True, restore=False):\n    \"\"\"最長増加部分列の長さを求め、必要なら添字と値を復元する。\"\"\"\n    if not restore:\n        return _lis_scan(values, strict, None)\n    if not isinstance(values, (list, tuple)):\n        values = list(values)\n    lengths = [0] * len(values)\n    size = _lis_scan(values, strict, lengths)\n    indices = [0] * size\n    remaining = size\n    for i in range(len(values) - 1, -1, -1):\n        if lengths[i] == remaining:\n            remaining -= 1\n            indices[remaining] = i\n            if not remaining:\n                break\n    return size, indices, [values[i] for i in indices]\n\n\ndef lis_count(values, strict=True, mod=None):\n    \"\"\"最長増加部分列の長さと、それを作る添字列の個数を返す。\"\"\"\n    if mod is not None and (not isinstance(mod, int) or mod <= 0):\n        raise ValueError(\"mod must be a positive integer\")\n    if mod == 1:\n        return lis(values, strict), 0\n    if not isinstance(values, (list, tuple, range)):\n        values = list(values)\n    n = len(values)\n    lengths = [0] * n\n    size = _lis_scan(values, strict, lengths)\n    if size == n:\n        return size, 1\n    if size == 1:\n        return 1, n if mod is None else n % mod\n\n    head = [n] * (size + 1)\n    nxt = lengths\n    for i in range(n - 1, -1, -1):\n        k = lengths[i]\n        nxt[i] = head[k]\n        head[k] = i\n    prev = []\n    i = head[1]\n    while i < n:\n        prev.append(1)\n        i = nxt[i]\n    for k in range(2, size + 1):\n        left = right = head[k - 1]\n        lo = hi = total = 0\n        curr = []\n        i = head[k]\n        while i < n:\n            x = values[i]\n            while right < i:\n                total += prev[hi]\n                hi += 1\n                right = nxt[right]\n            while (not values[left] < x if strict else x < values[left]):\n                total -= prev[lo]\n                lo += 1\n                left = nxt[left]\n            curr.append(total if mod is None else total % mod)\n            i = nxt[i]\n        prev = curr\n    count = sum(prev)\n    return size, count if mod is None else count % mod\n\n\ndef coordinate_compress(values):\n    \"\"\"Return sorted unique values and their 0-indexed ranks.\"\"\"\n    ordered = sorted(set(values))\n    mapping = {value: i for i, value in enumerate(ordered)}\n    return ordered, mapping\n\n\ndef merge_intervals(intervals, merge_adjacent=True):\n    \"\"\"Merge half-open intervals [left, right), optionally including adjacency.\"\"\"\n    intervals = sorted(intervals)\n    result = []\n    for left, right in intervals:\n        if left > right:\n            raise ValueError(\"interval endpoints are reversed\")\n        separated = result and (\n            left > result[-1][1] if merge_adjacent else left >= result[-1][1]\n        )\n        if not result or separated:\n            result.append([left, right])\n        elif right > result[-1][1]:\n            result[-1][1] = right\n    return [tuple(interval) for interval in result]\n",
+      "standaloneCode": "\"\"\"転倒数と最長増加部分列を求め、座標圧縮や区間の併合を行う。\"\"\"\n\nfrom bisect import bisect_left, bisect_right\n\n\ndef inversion_count(values):\n    \"\"\"Count pairs i < j with values[i] > values[j].\"\"\"\n    values = list(values)\n    compressed = {value: i for i, value in enumerate(sorted(set(values)))}\n    bit = [0] * (len(compressed) + 1)\n    answer = 0\n    for seen, value in enumerate(values):\n        index = compressed[value] + 1\n        prefix = 0\n        i = index\n        while i:\n            prefix += bit[i]\n            i &= i - 1\n        answer += seen - prefix\n        i = index\n        while i < len(bit):\n            bit[i] += 1\n            i += i & -i\n    return answer\n\n\ndef _lis_scan(values, strict, lengths):\n    tails = []\n    search = bisect_left if strict else bisect_right\n    i = 0\n    for value in values:\n        if not tails or (tails[-1] < value if strict else not value < tails[-1]):\n            tails.append(value)\n            length = len(tails)\n        else:\n            position = search(tails, value, 0, len(tails) - 1)\n            tails[position] = value\n            length = position + 1\n        if lengths is not None:\n            lengths[i] = length\n            i += 1\n    return len(tails)\n\n\ndef lis_lengths(values, strict=True):\n    \"\"\"各位置を末尾にする最長増加部分列の長さを入力順に返す。\"\"\"\n    if not isinstance(values, (list, tuple, range)):\n        values = list(values)\n    lengths = [0] * len(values)\n    _lis_scan(values, strict, lengths)\n    return lengths\n\n\ndef lis(values, strict=True, restore=False):\n    \"\"\"最長増加部分列の長さを求め、必要なら添字と値を復元する。\"\"\"\n    if not restore:\n        return _lis_scan(values, strict, None)\n    if not isinstance(values, (list, tuple)):\n        values = list(values)\n    lengths = [0] * len(values)\n    size = _lis_scan(values, strict, lengths)\n    indices = [0] * size\n    remaining = size\n    for i in range(len(values) - 1, -1, -1):\n        if lengths[i] == remaining:\n            remaining -= 1\n            indices[remaining] = i\n            if not remaining:\n                break\n    return size, indices, [values[i] for i in indices]\n\n\ndef lis_count(values, strict=True, mod=None):\n    \"\"\"最長増加部分列の長さと、それを作る添字列の個数を返す。\"\"\"\n    if mod is not None and (not isinstance(mod, int) or mod <= 0):\n        raise ValueError(\"mod must be a positive integer\")\n    if mod == 1:\n        return lis(values, strict), 0\n    if not isinstance(values, (list, tuple, range)):\n        values = list(values)\n    n = len(values)\n    lengths = [0] * n\n    size = _lis_scan(values, strict, lengths)\n    if size == n:\n        return size, 1\n    if size == 1:\n        return 1, n if mod is None else n % mod\n\n    head = [n] * (size + 1)\n    nxt = lengths\n    for i in range(n - 1, -1, -1):\n        k = lengths[i]\n        nxt[i] = head[k]\n        head[k] = i\n    prev = []\n    i = head[1]\n    while i < n:\n        prev.append(1)\n        i = nxt[i]\n    for k in range(2, size + 1):\n        left = right = head[k - 1]\n        lo = hi = total = 0\n        curr = []\n        i = head[k]\n        while i < n:\n            x = values[i]\n            while right < i:\n                total += prev[hi]\n                hi += 1\n                right = nxt[right]\n            while (not values[left] < x if strict else x < values[left]):\n                total -= prev[lo]\n                lo += 1\n                left = nxt[left]\n            curr.append(total if mod is None else total % mod)\n            i = nxt[i]\n        prev = curr\n    count = sum(prev)\n    return size, count if mod is None else count % mod\n\n\ndef coordinate_compress(values):\n    \"\"\"Return sorted unique values and their 0-indexed ranks.\"\"\"\n    ordered = sorted(set(values))\n    mapping = {value: i for i, value in enumerate(ordered)}\n    return ordered, mapping\n\n\ndef merge_intervals(intervals, merge_adjacent=True):\n    \"\"\"Merge half-open intervals [left, right), optionally including adjacency.\"\"\"\n    intervals = sorted(intervals)\n    result = []\n    for left, right in intervals:\n        if left > right:\n            raise ValueError(\"interval endpoints are reversed\")\n        separated = result and (\n            left > result[-1][1] if merge_adjacent else left >= result[-1][1]\n        )\n        if not result or separated:\n            result.append([left, right])\n        elif right > result[-1][1]:\n            result[-1][1] = right\n    return [tuple(interval) for interval in result]\n",
       "bundledDependencies": [],
       "counts": {
-        "functions": 5,
+        "functions": 6,
         "classes": 0,
         "methods": 0
       },
@@ -2471,6 +2471,53 @@
           ]
         },
         {
+          "name": "lis_count",
+          "kind": "function",
+          "signature": "lis_count(values, strict=True, mod=None)",
+          "summary": "最長増加部分列が何通りあるかを数える。選んだ位置が違えば、値の並びが同じでも別に数える。",
+          "description": "最長増加部分列が何通りあるかを数える。選んだ位置が違えば、値の並びが同じでも別に数える。",
+          "searchTerms": [
+            "lis_count",
+            "lis count",
+            "lis_count(values, strict=True, mod=None)",
+            "LISの個数",
+            "最長増加部分列の数え上げ",
+            "最長非減少部分列"
+          ],
+          "arguments": "values: 順序を比較できる値の列。 · strict: False なら同じ値を続けて選べる。 · mod: 個数を割る正の整数。None なら正確な個数を返す。",
+          "argumentDetails": [
+            {
+              "name": "values",
+              "description": "順序を比較できる値の列。"
+            },
+            {
+              "name": "strict",
+              "description": "False なら同じ値を続けて選べる。"
+            },
+            {
+              "name": "mod",
+              "description": "個数を割る正の整数。None なら正確な個数を返す。"
+            }
+          ],
+          "returns": "tuple[int, int] — (長さ, 個数)。空列では空の選び方を 1 通りと数える。mod を指定すると個数だけを余りにする。",
+          "returnFormat": "tuple[int, int]",
+          "returnDescription": "(長さ, 個数)。空列では空の選び方を 1 通りと数える。mod を指定すると個数だけを余りにする。",
+          "complexity": "O(N log(L+2)) 回の比較と O(N) 回の整数演算。L は最長の長さ",
+          "sourceLine": 73,
+          "returnParts": [
+            {
+              "name": "length",
+              "format": "int",
+              "description": "選べる最大の長さ。空列なら 0。"
+            },
+            {
+              "name": "count",
+              "format": "int",
+              "description": "最大長を達成する添字列の個数。mod を指定したときはその余り。"
+            }
+          ]
+        },
+        {
           "name": "coordinate_compress",
           "kind": "function",
           "signature": "coordinate_compress(values)",
@@ -2492,7 +2539,7 @@
           "returnFormat": "tuple[list[object], dict[object, int]]",
           "returnDescription": "重複を除いた昇順の列と、元の値をキーとしてその列の添字を引く辞書。",
           "complexity": "O(N log N)",
-          "sourceLine": 73,
+          "sourceLine": 122,
           "returnParts": [
             {
               "name": "keys",
@@ -2532,7 +2579,7 @@
           "returnFormat": "list[tuple[number, number]]",
           "returnDescription": "左端順に並んだ半開区間 $[\\mathrm{left},\\mathrm{right})$ の列。各要素は左端と右端の2値を格納するtupleで、区間の意味は半開。",
           "complexity": "O(N log N)",
-          "sourceLine": 80
+          "sourceLine": 129
         }
       ],
       "classes": []

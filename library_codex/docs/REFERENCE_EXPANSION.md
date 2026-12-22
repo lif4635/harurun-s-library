@@ -9,6 +9,15 @@
 
 ## 分野別の比較
 
+### 最長増加部分列の個数
+
+2026-12-23（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [sequence/lis.hpp](https://github.com/qandori/cp-library/blob/f3518fd4c80ba70badd091d2c0623edbb17c4bbe/sequence/lis.hpp)（f3518fd、[CC0-1.0](https://github.com/qandori/cp-library/blob/f3518fd4c80ba70badd091d2c0623edbb17c4bbe/LICENSE)）を確認。
+
+- qandori は狭義・広義を切り替え、各長さの末尾の最小値またはその位置を管理する。長さ・位置別の長さ・添字列の復元があり、空列の長さは 0。最大長を達成する添字列の個数を返す操作は見当たらない。
+- [kemuniku の lis.nim](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/utils/lis.nim)（f835598、[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）は狭義の長さを求め、値列・添字列を別々に復元する。どちらも二分探索で全体が $$O(N\log N)$$。旧 `library` に該当する個数の API は見当たらなかった。
+- [SequenceAlgorithms](articles/algorithm/SequenceAlgorithms.md) の既存の走査で各位置の長さを求め、同じ長さの次の位置を配列に記録する。狭義・広義とも個数の集計は $$O(N)$$ 回の整数演算。空列は 1 通り。法は個数だけに適用する。値の種類が少ない場合は BIT が有利だった。[PyPy 比較](LIS_COUNT_BENCHMARK.md)。
+- 次は `TopologicalSort` の順序の一意性判定を検討する。閉路・複数解・空グラフの区別と通常のソートへの負担は未検証。
+
 ### グリッドの最寄りの始点・経路復元
 
 2026-12-22（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [グラフの一覧](https://github.com/qandori/cp-library/tree/f3518fd4c80ba70badd091d2c0623edbb17c4bbe/graph)（f3518fd、[CC0-1.0](https://github.com/qandori/cp-library/blob/f3518fd4c80ba70badd091d2c0623edbb17c4bbe/LICENSE)）を確認。
@@ -16,7 +25,6 @@
 - グリッド専用の BFS は見当たらなかった。[Dijkstra](https://github.com/qandori/cp-library/blob/f3518fd4c80ba70badd091d2c0623edbb17c4bbe/docs/dijkstra.md) は隣接リストまたは CSR を受け取り、全距離と、ゴール指定時の距離・経路を分けている。始点と終点を含め、到達不能なら距離 -1 と空列を返す約束を採用した。単位コストなので優先度付きキューは不要。
 - [kemuniku の grid_to_graph](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/graph/grid_to_graph.nim)（f835598、[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）はマスを整数で表し、通行可能な隣接マスを無向辺で結ぶ。既定の 4 方向では整数 ID を使うが、辺は保存しない。任意の移動規則では一方向の移動も許す。
 - 旧 `library/DFS・BFS/grid_BFS.py` はゴール到達時に探索を打ち切るが、到達不能だと距離表を返す。打ち切りを取り入れ、[GridBFS](articles/shortest_path/GridBFS.md) は既存の引数順と、距離だけなら -1 を返す仕様を保った。複数始点を同時にキューに入れ、経路は距離が 1 小さいマスを逆向きにたどる。[PyPy 比較](GRID_BFS_BENCHMARK.md)。
-- 次は `SequenceAlgorithms` の最長増加部分列の個数を検討する。狭義・広義の違い、値が同じでも添字が違う場合の数え方、法を指定する場合の扱いは未検証。
 
 ### 平行な 2 直線で凸多角形を挟む最小幅
 

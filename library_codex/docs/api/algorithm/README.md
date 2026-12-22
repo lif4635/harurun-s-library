@@ -20,6 +20,6 @@
 | [`PermutationTree`](PermutationTree.md) | 順列木による共通区間の個数計算と列挙 | 0 | 1 | 6 |
 | [`RangeQueries`](RangeQueries.md) | Mo 法による区間クエリの一括処理 | 0 | 1 | 3 |
 | [`Search`](Search.md) | 整数・実数の二分探索と k 番目に小さい値の選択 | 3 | 0 | 0 |
-| [`SequenceAlgorithms`](SequenceAlgorithms.md) | 転倒数・LIS・座標圧縮・区間併合 | 5 | 0 | 0 |
+| [`SequenceAlgorithms`](SequenceAlgorithms.md) | LIS の長さ・個数・復元、転倒数・座標圧縮・区間併合 | 6 | 0 | 0 |
 | [`SequenceOrdering`](SequenceOrdering.md) | 一点更新の各時点の配列を辞書順に座標圧縮する | 0 | 1 | 5 |
 | [`Sorting`](Sorting.md) | 基数ソート・バケットソート・置換の合成と累乗 | 10 | 0 | 0 |

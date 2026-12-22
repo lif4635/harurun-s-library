@@ -123,8 +123,8 @@ MODULE_CAPABILITIES = {
         "非負整数のsubset sumをPython整数bitsetで判定し、実際に選ぶ添字も復元できる。",
     ),
     "algorithm/SequenceAlgorithms.py": (
-        "列の転倒数と最長増加部分列を O(N log N) で求められる。",
-        "最長増加部分列の添字と値を復元し、各位置で終わる場合の長さも求められる。",
+        "最長増加部分列の長さと個数を求め、実際に選べる添字と値を 1 組復元する。",
+        "各位置で終わる最長増加部分列の長さや、列全体の転倒数を求める。",
         "値を大小関係を保つ順位へ圧縮し、重なる区間を併合できる。",
     ),
     "random/Random.py": (
@@ -2387,6 +2387,7 @@ COMPLEXITY_BY_MODULE = {
         "inversion_count": "O(N log N)",
         "lis": "O(N log(L+2))、追加空間 O(L+1)、復元時 O(N+1)。L は答えの長さ",
         "lis_lengths": "O(N log(L+2))、追加空間 O(N+1)。L は最長の長さ",
+        "lis_count": "O(N log(L+2)) 回の比較と O(N) 回の整数演算。L は最長の長さ",
         "coordinate_compress": "O(N log N)",
         "merge_intervals": "O(N log N)",
     },
@@ -8038,7 +8039,7 @@ MODULE_OVERVIEWS = {
     "algorithm/ModularProgression.py": ("等差数列の剰余を等差部分列に分割する", "O(√N + R)"),
     "algorithm/RangeQueries.py": ("Mo 法による区間クエリの一括処理", "ブロック幅 B で端点の移動は O(QB + N²/B + N) 回"),
     "algorithm/Search.py": ("整数・実数の二分探索と k 番目に小さい値の選択", "整数二分探索は区間幅の対数回の判定、選択は最悪 O(N log N)"),
-    "algorithm/SequenceAlgorithms.py": ("転倒数・LIS・座標圧縮・区間併合", "$O(N\\log N)$"),
+    "algorithm/SequenceAlgorithms.py": ("LIS の長さ・個数・復元、転倒数・座標圧縮・区間併合", "$O(N\\log N)$"),
     "algorithm/Sorting.py": ("基数ソート・バケットソート・置換の合成と累乗", "基数ソート O((N+2^D)⌈B/D⌉)、バケットソート O(N+K)"),
     "arithmetic_convolution/ArithmeticConvolution.py": ("約数/倍数zeta--Möbius・GCD/LCM畳み込み", "$O(N\\log\\log N)$"),
     "bitwise_convolution/SetFunction.py": ("subset/superset変換・OR/AND/XOR・subset畳み込み/除算・set power series演算", "$O(N\\log N)$ / subset $O(N\\log^2 N)$"),
@@ -9545,6 +9546,21 @@ API_DETAILS_BY_SYMBOL[(_lis_module, None, "coordinate_compress")] = {
     ),
 }
 SEARCH_TERMS_BY_SYMBOL[(_lis_module, "lis_lengths")] = ("山型部分列", "各位置のLIS", "最長増加部分列")
+SEARCH_TERMS_BY_SYMBOL[(_lis_module, "lis_count")] = ("LISの個数", "最長増加部分列の数え上げ", "最長非減少部分列")
+API_DETAILS_BY_SYMBOL[(_lis_module, None, "lis_count")] = {
+    "description": "最長増加部分列が何通りあるかを数える。選んだ位置が違えば、値の並びが同じでも別に数える。",
+    "argumentDescriptions": {
+        "values": "順序を比較できる値の列。",
+        "strict": "False なら同じ値を続けて選べる。",
+        "mod": "個数を割る正の整数。None なら正確な個数を返す。",
+    },
+    "returnFormat": "tuple[int, int]",
+    "returnDescription": "(長さ, 個数)。空列では空の選び方を 1 通りと数える。mod を指定すると個数だけを余りにする。",
+    "returnParts": (
+        {"name": "length", "format": "int", "description": "選べる最大の長さ。空列なら 0。"},
+        {"name": "count", "format": "int", "description": "最大長を達成する添字列の個数。mod を指定したときはその余り。"},
+    ),
+}
 SEARCH_TERMS_BY_MODULE[_weighted_lis_module] = ("重み付きLIS", "最大和増加部分列", "重み付き最長増加部分列", "Flowers")
 MODULE_CAPABILITIES[_weighted_lis_module] = (
     "値の増加条件を満たす部分列で重みの合計を最大化し、選んだ位置を復元する。",
