@@ -9,6 +9,16 @@
 
 ## 分野別の比較
 
+### トポロジカル順序の一意性と辞書順最小
+
+2026-12-23（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [graph/topological_sort.hpp](https://github.com/qandori/cp-library/blob/4a5655e3741ce03c740cc32dacaa0b17eb8ef8aa/graph/topological_sort.hpp)（4a5655e、[CC0-1.0](https://github.com/qandori/cp-library/blob/4a5655e3741ce03c740cc32dacaa0b17eb8ef8aa/LICENSE)）を確認。
+
+- qandori は通常版で答えをキューとして兼用し、辞書順版では番号を順に走査しながら、通過済みの候補をヒープと整数集合で管理する。空グラフは空列、閉路は解なし。通常 $$O(V+E)$$、辞書順最小 $$O(E+V\log(V+1))$$。一意性の返り値は見当たらない。Python では候補数のしきい値は移植せず、番号 1 個の保持と 32 個ずつまとめたビット列を組み合わせた。
+- [Nyaan の topological-sort.hpp](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/graph/topological-sort.hpp)（b3981ad、[CC0-1.0](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/LICENSE)）は再帰 DFS の帰りがけ順を反転し、閉路なら空列。空グラフとの区別、辞書順最小、一意性の判定を同時に扱える入次数方式を保った。
+- 旧 `library/graph/topological_sort.py` は受け取った入次数を書き換え、閉路でも途中の列を返す。既存の第 2 引数を保ち、入次数はキーワード `in_deg` で受けてコピーする。[隣接リスト](articles/graph/TopologicalSort.md) と [CSR](articles/graph/CSRGraph.md) の両方で閉路は None、一意性付きなら (None, False)。[PyPy 比較](TOPOLOGICAL_SORT_BENCHMARK.md)。
+- [qandori の Dijkstra](https://github.com/qandori/cp-library/blob/4a5655e3741ce03c740cc32dacaa0b17eb8ef8aa/docs/dijkstra.md) は目標までの距離・経路を返す操作を分けている。既存 CSR 版は goal 指定時にも配列を返すため、未確定の頂点が残ることを説明し、打ち切り時のテストを追加した。
+- 次は `FloorSum` で、一次式の剰余が指定区間に入る整数を数える操作を検討する。引数の下限が 0 以外の場合と、負の係数・空区間は未検証。
+
 ### 最長増加部分列の個数
 
 2026-12-23（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [sequence/lis.hpp](https://github.com/qandori/cp-library/blob/f3518fd4c80ba70badd091d2c0623edbb17c4bbe/sequence/lis.hpp)（f3518fd、[CC0-1.0](https://github.com/qandori/cp-library/blob/f3518fd4c80ba70badd091d2c0623edbb17c4bbe/LICENSE)）を確認。
@@ -16,7 +26,6 @@
 - qandori は狭義・広義を切り替え、各長さの末尾の最小値またはその位置を管理する。長さ・位置別の長さ・添字列の復元があり、空列の長さは 0。最大長を達成する添字列の個数を返す操作は見当たらない。
 - [kemuniku の lis.nim](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/utils/lis.nim)（f835598、[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）は狭義の長さを求め、値列・添字列を別々に復元する。どちらも二分探索で全体が $$O(N\log N)$$。旧 `library` に該当する個数の API は見当たらなかった。
 - [SequenceAlgorithms](articles/algorithm/SequenceAlgorithms.md) の既存の走査で各位置の長さを求め、同じ長さの次の位置を配列に記録する。狭義・広義とも個数の集計は $$O(N)$$ 回の整数演算。空列は 1 通り。法は個数だけに適用する。値の種類が少ない場合は BIT が有利だった。[PyPy 比較](LIS_COUNT_BENCHMARK.md)。
-- 次は `TopologicalSort` の順序の一意性判定を検討する。閉路・複数解・空グラフの区別と通常のソートへの負担は未検証。
 
 ### グリッドの最寄りの始点・経路復元
 

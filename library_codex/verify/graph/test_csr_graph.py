@@ -1,6 +1,10 @@
 import random
+import re
+import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
@@ -108,6 +112,17 @@ def test_csr_algorithms_accept_adjacency_lists_directly():
     assert lowlink.articulation == [1]
 
 
+def test_csr_shortest_paths_with_partial_search_and_unreachable_vertices():
+    graph = CSRGraph(4, [(0, 1, 1), (0, 2, 9), (1, 2, 1), (2, 3, 1)])
+    inf = float("inf")
+    assert dijkstra_csr(graph, goal=1) == ([0, 1, 9, inf], [-1, 0, 0, -1])
+    assert dijkstra_csr(graph) == ([0, 1, 2, 3], [-1, 0, 1, 2])
+    assert bfs_csr(graph, goal=1) == ([0, 1, 1, -1], [-1, 0, 0, -1])
+    assert bfs_csr(graph) == ([0, 1, 1, 2], [-1, 0, 0, 2])
+    binary = CSRGraph(4, [(0, 1, 0), (1, 2, 1)])
+    assert zero_one_bfs_csr(binary) == ([0, 0, 1, inf], [-1, 0, 1, -1])
+
+
 def test_csr_shortest_paths_random_against_existing():
     rng = random.Random(8201)
     for n in range(1, 100):
@@ -127,6 +142,23 @@ def test_csr_shortest_paths_random_against_existing():
         assert zero_one_bfs_csr(binary_graph, start)[0] == zero_one_bfs(binary_plain, start)[0]
         unweighted = [[target for target, _ in row] for row in plain]
         assert bfs_csr(graph, start)[0] == bfs(unweighted, start)[0]
+
+
+def test_csr_topological_boundaries_and_degrees():
+    graph = [[(2, -1), (2, 4)], [], [(1, 0)]]
+    degrees = [0, 1, 2]
+    for dag in (graph, CSRGraph.from_adjacency(graph)):
+        for lex in (False, True):
+            assert topological_sort_csr(dag, lex, check_unique=True) == ([0, 2, 1], True)
+            assert topological_sort_csr(dag, lex, in_deg=degrees) == [0, 2, 1]
+            assert degrees == [0, 1, 2]
+        with pytest.raises(ValueError):
+            topological_sort_csr(dag, in_deg=[])
+    with pytest.raises(ValueError):
+        topological_sort_csr(CSRGraph(2, [(0, 1)], directed=False), check_unique=True)
+    for lex in (False, True):
+        assert topological_sort_csr(CSRGraph(0), lex, check_unique=True) == ([], True)
+        assert topological_sort_csr([[1, 2], [3], [3], [3]], lex, check_unique=True) == (None, False)
 
 
 def test_csr_topological_components_and_bipartite():
@@ -149,6 +181,12 @@ def test_csr_topological_components_and_bipartite():
         assert order is not None
         assert all(order.index(u) < order.index(v) for u, v, _ in dag_edges)
         assert topological_sort_csr(dag, True) == topological_sort(plain_dag, True)
+        degrees = [0] * n
+        for _, v, _ in dag_edges:
+            degrees[v] += 1
+        for lex in (False, True):
+            expected = topological_sort(plain_dag, lex, check_unique=True)
+            assert topological_sort_csr(dag, lex, check_unique=True, in_deg=tuple(degrees)) == expected
 
         edges = [
             (rng.randrange(n), rng.randrange(n), 1)
@@ -172,6 +210,15 @@ def test_csr_topological_components_and_bipartite():
 
     cyclic = CSRGraph(3, [(0, 1), (1, 2), (2, 0)])
     assert topological_sort_csr(cyclic) is None
+
+
+def test_csr_scc_requires_mutual_reachability():
+    solver = CSRSCC([[1], [0, 2], []], build_dag=False)
+    assert solver.same(0, 1)
+    assert not solver.same(0, 2)
+    assert not solver.same(2, 0)
+    assert solver[0] == solver[1] < solver[2]
+    assert solver.dag is None
 
 
 def test_csr_scc_random_against_existing():
@@ -218,6 +265,7 @@ def test_csr_deep_paths_without_recursion():
     n = 100000
     directed_edges = [(vertex, vertex + 1, 1) for vertex in range(n - 1)]
     graph = CSRGraph(n, directed_edges)
+    assert topological_sort_csr(graph, check_unique=True) == (list(range(n)), True)
     assert dijkstra_csr(graph)[0][-1] == n - 1
     assert bfs_csr(graph)[0][-1] == n - 1
     solver = CSRSCC(graph, build_dag=False)
@@ -225,3 +273,20 @@ def test_csr_deep_paths_without_recursion():
     lowlink = CSRLowLink(n, ((v, v + 1) for v in range(n - 1)))
     assert len(lowlink.bridge_ids) == n - 1
     assert lowlink.articulation == list(range(1, n - 1))
+
+
+def test_csr_article_and_standalone(tmp_path):
+    from library_codex.tools.build_library_catalog import build_standalone_code
+
+    root = Path(__file__).resolve().parents[2]
+    article = (root / "docs/articles/graph/CSRGraph.md").read_text(encoding="utf-8")
+    examples = re.findall(r"```python\n(.*?)```", article, re.S)
+    assert examples
+    for sample in examples:
+        exec(sample, {})
+    bundle, _ = build_standalone_code(root / "graph/CSRGraph.py", root)
+    assert "from library_codex" not in bundle
+    path = tmp_path / "csr.py"
+    code = re.sub(r"(?m)^from library_codex.*$", "", "\n".join(examples))
+    path.write_text(bundle + "\n" + code, encoding="utf-8")
+    subprocess.run([sys.executable, "-I", str(path)], cwd=tmp_path, check=True, timeout=30)

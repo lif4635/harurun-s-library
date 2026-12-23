@@ -1,38 +1,37 @@
-"""DAGの頂点を辺の向きに沿う順序へ並べる。"""
+"""有向グラフのトポロジカル順序を求め、その順序が一意か調べる。"""
 
-from collections import deque
+from library_codex.graph._TopologicalOrder import _lex_order
 
-import heapq
 
-def topological_sort(graph, lexicographical=False):
+def topological_sort(graph, lexicographical=False, *, check_unique=False, in_deg=None):
+    """辺の始点が終点より先に来るように全頂点を並べる。"""
     n = len(graph)
-    indegree = [0] * n
-    for row in graph:
-        for entry in row:
-            other = entry if isinstance(entry, int) else entry[0]
-            indegree[other] += 1
-    if lexicographical:
-        queue = [node for node in range(n) if indegree[node] == 0]
-        heapq.heapify(queue)
-        result = []
-        while queue:
-            node = heapq.heappop(queue)
-            result.append(node)
-            for entry in graph[node]:
+    if in_deg is None:
+        indegree = [0] * n
+        for row in graph:
+            for entry in row:
                 other = entry if isinstance(entry, int) else entry[0]
-                indegree[other] -= 1
-                if indegree[other] == 0:
-                    heapq.heappush(queue, other)
+                indegree[other] += 1
     else:
-        queue = deque(node for node in range(n) if indegree[node] == 0)
-        result = []
-        while queue:
-            node = queue.popleft()
-            result.append(node)
+        if len(in_deg) != n:
+            raise ValueError("in_deg must have one entry per vertex")
+        indegree = list(in_deg)
+
+    if lexicographical:
+        result, unique = _lex_order(graph, indegree, check_unique)
+    else:
+        result = [node for node in range(n) if not indegree[node]]
+        unique = len(result) <= 1
+        for node in result:
+            before = len(result)
             for entry in graph[node]:
                 other = entry if isinstance(entry, int) else entry[0]
                 indegree[other] -= 1
                 if indegree[other] == 0:
-                    queue.append(other)
-    return result if len(result) == n else None
+                    result.append(other)
+            if len(result) > before + 1:
+                unique = False
+    if len(result) != n:
+        return (None, False) if check_unique else None
+    return (result, unique) if check_unique else result
 

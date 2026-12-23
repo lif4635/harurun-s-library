@@ -247,9 +247,8 @@ MODULE_CAPABILITIES = {
         "圧縮版を使えば大きな整数座標を値の種類数に応じたbit幅で保持できる。",
     ),
     "graph/CSRGraph.py": (
-        "辺をCSR形式の連続配列へ格納し、隣接listより省メモリに走査できる。",
-        "各アルゴリズムへCSRGraphだけでなく通常の隣接listもそのまま渡せる。",
-        "Dijkstra・BFS・SCC・LowLinkなどを非再帰で計算できる。",
+        "辺列や隣接リストからグラフを作り、最短路・強連結成分・橋・関節点を求める。",
+        "有向グラフのトポロジカル順序を求め、順序が一意か調べる。",
     ),
     "graph/ShortestPath.py": (
         "BFS・0-1 BFS・Dijkstra・Bellman–Fordなどを入力グラフに合わせて選べる。",
@@ -374,7 +373,6 @@ PURPOSE_BY_NAME = {
     "scc": "有向グラフを強連結成分へ分け、各頂点の成分IDと頂点groupを返す。",
     "scc_csr": "CSR有向グラフを強連結成分へ分け、各頂点の成分IDと頂点groupを返す。",
     "top_k": "現在の範囲で値が大きい順にk件の集計結果を返す。",
-    "topological_sort_csr": "有向非巡回グラフの頂点をトポロジカル順に並べる。閉路があればNoneを返す。",
     "transpose": "全ての辺の向きを反転したCSRグラフを返す。",
     "zero_one_bfs_csr": "重みが0または1のグラフでstartからの最短距離と直前頂点を求める。",
     "berlekamp_massey_poly": "最短線形漸化式の特性多項式 [1,-c1,...,-cD] を求める。",
@@ -564,7 +562,6 @@ RETURN_DETAILS = {
     "scc": "tuple[list[int], list[list[int]]] — 頂点ごとの成分IDと、各成分に属する頂点の列",
     "scc_csr": "tuple[list[int], list[list[int]]] — 頂点ごとの成分IDと、各成分に属する頂点の列",
     "split_mod_progression": "list[tuple[int, int, int, int, int]] — (開始index, 開始値, index差, 値の差, 長さ)の列",
-    "topological_sort_csr": "list[int] | None — 頂点のトポロジカル順。閉路があればNone",
     "tree_distance_counts": (
         r"list[int] — $\mathrm{result}[d]$ は距離が $d$ の頂点のunordered pair数。"
         r"include_same=Trueなら $\mathrm{result}[0]$ は頂点数"
@@ -1735,7 +1732,6 @@ API_DETAILS_BY_SYMBOL.update({
 
 
 for _module, _owner in (
-    ("graph/CSRGraph.py", "CSRSCC"),
     ("graph_connectivity/StronglyConnectedComponents.py", "SCC"),
     ("union_find/DynamicUnionFind.py", "DynamicUnionFind"),
     ("union_find/PartialPersistentUnionFind.py", "PartialPersistentUnionFind"),
@@ -2357,7 +2353,22 @@ COMPLEXITY_BY_MODULE = {
         "scc": "O(V+E)",
     },
     "graph/CSRGraph.py": {
-        "CSRSCC": "O(V+E)",
+        "CSRGraph": "O(V+E)",
+        "CSRGraph.from_adjacency": "有向 O(V+E)、無向 期待 O(V+E)",
+        "CSRGraph.transpose": "有向 O(V+E)、無向 O(1)",
+        "CSRGraph.neighbors": "1 辺 O(1)、全列挙 O(1+出次数)",
+        "CSRGraph.__len__": "O(1)",
+        "CSRSCC": "期待 O(V+E)、build_dag=False なら O(V+E)",
+        "CSRSCC.same": "O(1)",
+        "CSRSCC.__getitem__": "O(1)",
+        "CSRLowLink": "O(V+E)、隣接リストの場合は期待 O(V+E)",
+        "CSRLowLink.get_edge": "O(1)",
+        "dijkstra_csr": "O(V+E log(E+2))",
+        "zero_one_bfs_csr": "O(V+E)",
+        "bfs_csr": "O(V+E)",
+        "connected_components_csr": "O(V+E)、隣接リストの場合は期待 O(V+E)",
+        "bipartite_coloring_csr": "O(V+E)、隣接リストの場合は期待 O(V+E)",
+        "scc_ids_csr": "O(V+E)",
         "scc_csr": "O(V+E)",
     },
     "graph_enumeration/GraphCounting.py": {
@@ -3606,10 +3617,6 @@ API_DETAILS_BY_SYMBOL.update({
         "returnFormat": "tuple[list[int], list[int]]",
         "returnDescription": "閉路上の頂点列と、同じ順で閉路を構成するedge ID列。閉路がなければ([], [])。",
     },
-    ("graph/TopologicalSort.py", None, "topological_sort"): {
-        "returnFormat": "list[int] | None",
-        "returnDescription": "頂点のトポロジカル順。閉路があればNone。",
-    },
     ("graph_enumeration/GraphCounting.py", None, "evaluate_polynomial"): {
         "returnFormat": "number",
         "returnDescription": "昇冪係数で与えた多項式をpointへ代入した値。",
@@ -4465,7 +4472,6 @@ COMPLEXITY_BY_MODULE.update({
     },
     "graph/RestorePath.py": {"restore_path": "O(path length)"},
     "graph/ReverseGraph.py": {"reverse_graph": "O(V+E)"},
-    "graph/TopologicalSort.py": {"topological_sort": "O(V+E)"},
     "graph/TwoSAT.py": {
         "literal": "O(1)", "add_implication_literal": "O(1)",
         "add_clause_literal": "O(1)", "add_clause": "O(1)",
@@ -9529,6 +9535,131 @@ API_DETAILS_BY_SYMBOL[(_lex_sort_module, "PointUpdateLexSort", "proc")] = {
     "returnFormat": "list[int]",
     "returnDescription": "長さ count() の列。result[0] は初期列の順位、result[t] は先頭 t 回の代入後の順位。同じ列は同順位。",
 }
+
+_topo_module = "graph/TopologicalSort.py"
+_csr_module = "graph/CSRGraph.py"
+_topo_time = "通常 O(V+E)、辞書順最小 O(E+V log(V+1))"
+MODULE_OVERVIEWS[_topo_module] = ("トポロジカル順序・辞書順最小・一意性判定", _topo_time)
+MODULE_OVERVIEWS[_csr_module] = ("辺を連続配列で持つグラフ・最短路・連結性・トポロジカルソート", "構築 O(V+E)")
+MODULE_CAPABILITIES[_topo_module] = (
+    "有向辺の始点が終点より前に来るように全頂点を並べる。辞書順最小の順序も選べる。",
+    "順序が存在しない場合、1 通りの場合、複数ある場合を区別する。",
+)
+for _module, _name, _graph in (
+    (_topo_module, "topological_sort", "有向グラフの隣接リスト。各辺は行き先の番号、または行き先を先頭とする組。"),
+    (_csr_module, "topological_sort_csr", "有向の CSRGraph または隣接リスト。重みは使わない。"),
+):
+    SEARCH_TERMS_BY_SYMBOL[_module, _name] = ("トポロジカルソート", "DAG", "辞書順最小", "一意性判定", "Kahn")
+    COMPLEXITY_BY_MODULE.setdefault(_module, {})[_name] = _topo_time
+    API_DETAILS_BY_SYMBOL[_module, None, _name] = {
+        "description": "すべての辺の始点が終点より先に来るように頂点を並べる。",
+        "argumentDescriptions": {
+            "graph": _graph,
+            "lexicographical": "True なら辞書順最小。False なら入次数が 0 になった順に選ぶ。",
+            "check_unique": "True なら並べ方がちょうど 1 通りかどうかも返す。",
+            "in_deg": "各頂点の入次数の列。多重辺もすべて数える。渡した列は変更せず、辺との一致は検査しない。None なら辺から計算。",
+        },
+        "returnFormat": "list[int] | None | tuple[list[int] | None, bool]",
+        "returnDescription": "通常は頂点の順序。閉路があれば None。check_unique=True なら (order, unique) で、閉路は (None, False)、空グラフは ([], True)。",
+        "returnParts": (
+            {"name": "order", "format": "list[int] | None", "description": "全頂点を 1 回ずつ並べた列。閉路があれば None。"},
+            {"name": "unique", "format": "bool", "description": "順序が 1 通りなら True。辞書順最小を選んでも、ほかの順序があれば False。"},
+        ),
+    }
+
+CLASS_DETAILS_BY_SYMBOL[_csr_module, "CSRGraph"] = {
+    "description": "各頂点から出る辺を、行き先・重み・元の辺番号の配列にまとめる。",
+    "argumentDescriptions": {
+        "n": "頂点数。",
+        "edges": "(始点, 終点) または (始点, 終点, 重み) の列。重みのない辺は 1 とする。",
+        "directed": "False なら各辺を両方向に登録する。辺列には無向辺を 1 回ずつ書く。",
+    },
+    "constructorCreates": "頂点 u の出辺は半開区間 [start[u], start[u+1]) に並ぶ。neighbors(u) で列挙できる。",
+}
+CLASS_DETAILS_BY_SYMBOL[_csr_module, "CSRSCC"] = {
+    "description": "有向グラフの互いに行き来できる頂点を強連結成分にまとめる。",
+    "argumentDescriptions": {"build_dag": "False なら縮約グラフを作らず、dag は None。"},
+    "constructorCreates": "component[v] は頂点 v の成分番号、groups[i] は成分 i の頂点を昇順に並べた列。dag[i] は成分 i から直接移れる別の成分の一覧。",
+}
+CLASS_DETAILS_BY_SYMBOL[_csr_module, "CSRLowLink"] = {
+    "description": "無向グラフの関節点と橋を求める。",
+    "argumentDescriptions": {
+        "graph": "頂点数、無向の CSRGraph、または両方向の辺を持つ隣接リスト。",
+        "edges": "頂点数を渡す場合だけ指定する無向辺の列。1 本につき (u, v) を 1 回書く。",
+    },
+    "constructorCreates": "articulation は関節点の列、bridge_ids は橋の辺番号の列、bridges は対応する端点の組の列。",
+}
+
+for _name, _description, _missing, _args in (
+    ("dijkstra_csr", "非負の重みの総和を最小にする経路を調べる。", "inf",
+     {"check_nonnegative": "False なら非負の検査を省く。負の辺は使えない。"}),
+    ("bfs_csr", "辺の重みを無視し、始点からの最小辺数を求める。", "-1", {}),
+    ("zero_one_bfs_csr", "重みが 0 か 1 のグラフで、始点からの最短距離を求める。", "inf",
+     {"check_weights": "False なら重みの検査を省く。重みは 0 または 1 に限る。"}),
+):
+    _dist_type = "list[int]" if _name == "bfs_csr" else "list[number]"
+    if _name != "zero_one_bfs_csr":
+        _args["goal"] = "距離を確定したら打ち切る頂点。ほかの頂点の答えは保証しない。None なら全頂点を調べる。"
+    _distance = "distance[v] は v までの距離。未発見なら " + _missing + "。"
+    _previous = "previous[v] は経路上で v の直前の頂点。始点と未発見の頂点では -1。"
+    API_DETAILS_BY_SYMBOL[_csr_module, None, _name] = {
+        "description": _description, "argumentDescriptions": _args,
+        "returnFormat": f"tuple[{_dist_type}, list[int]]",
+        "returnDescription": _distance + _previous,
+        "returnParts": (
+            {"name": "distance", "format": _dist_type, "description": _distance},
+            {"name": "previous", "format": "list[int]", "description": _previous},
+        ),
+    }
+
+API_DETAILS_BY_SYMBOL[_csr_module, "CSRGraph", "from_adjacency"]["argumentDescriptions"] = {
+    "adjacency": "各頂点から出る辺を行き先または (行き先, 重み) で列挙する。",
+    "directed": "False なら同じ重みの逆辺を同数ずつ書く。自己辺は 2 件で 1 本。不一致は ValueError。",
+}
+for _owner, _name, _desc, _fmt, _ret in (
+    ("CSRGraph", "transpose", "各辺の向きを反転する。", "CSRGraph", "有向なら重み・辺番号を保つ新しいグラフ。無向なら自身。"),
+    ("CSRGraph", "__len__", "グラフの頂点数を返す。", "int", "頂点数 n。"),
+    ("CSRSCC", "same", "2 頂点が互いに到達できるか調べる。", "bool", "同じ強連結成分に属するとき True。"),
+    (None, "bipartite_coloring_csr", "無向グラフを隣接頂点が異なる色になるように塗る。", "list[int] | None", "各頂点の色 0 または 1 を頂点番号順に並べた列。奇閉路があれば None。"),
+):
+    API_DETAILS_BY_SYMBOL[_csr_module, _owner, _name] = {
+        "description": _desc, "returnFormat": _fmt, "returnDescription": _ret,
+    }
+API_DETAILS_BY_SYMBOL[_csr_module, "CSRSCC", "same"]["argumentDescriptions"] = {
+    "first": "一方の頂点。", "second": "もう一方の頂点。",
+}
+API_DETAILS_BY_SYMBOL[_csr_module, "CSRLowLink", "get_edge"] = {
+    "description": "辺番号から無向辺の両端を取り出す。",
+    "returnFormat": "tuple[int, int]",
+    "returnDescription": "頂点数と辺列で構築した場合は入力の順。グラフで構築した場合は小さい頂点が先。",
+    "returnParts": (
+        {"name": "u", "format": "int", "description": "最初の端点。"},
+        {"name": "v", "format": "int", "description": "もう一方の端点。"},
+    ),
+}
+for _name, _kind, _order in (
+    ("scc_csr", "強連結成分", "成分間の辺は番号の小さい成分から大きい成分に向かう。"),
+    ("connected_components_csr", "連結成分", "各成分の最小頂点が小さい順に番号を付ける。"),
+):
+    API_DETAILS_BY_SYMBOL[_csr_module, None, _name] = {
+        "description": ("有向" if _name == "scc_csr" else "無向") + "グラフを" + _kind + "に分ける。",
+        "returnFormat": "tuple[list[int], list[list[int]]]",
+        "returnDescription": "(component, groups)。component[v] は頂点 v の成分番号、groups[i] は成分 i の頂点列。" + _order,
+        "returnParts": (
+            {"name": "component", "format": "list[int]", "description": "頂点番号順の成分番号。"},
+            {"name": "groups", "format": "list[list[int]]", "description": "各成分に属する頂点列を成分番号順に並べた列。"},
+        ),
+    }
+API_DETAILS_BY_SYMBOL[_csr_module, None, "scc_ids_csr"] = {
+    "description": "有向グラフの強連結成分にトポロジカル順で番号を付ける。",
+    "returnFormat": "tuple[int, list[int]]",
+    "returnDescription": "(強連結成分の個数, 頂点番号順の成分番号)。成分をまたぐ辺では始点の番号の方が小さい。",
+    "returnParts": (
+        {"name": "count", "format": "int", "description": "強連結成分の個数。"},
+        {"name": "component", "format": "list[int]", "description": "component[v] は頂点 v の成分番号。"},
+    ),
+}
+
 
 _lis_module = "algorithm/SequenceAlgorithms.py"
 _weighted_lis_module = "optimization/WeightedLIS.py"

@@ -5,7 +5,7 @@
 
 | module | 概要 | functions | classes | methods |
 | --- | --- | ---: | ---: | ---: |
-| [`CSRGraph`](CSRGraph.md) | CSRグラフとDijkstra・SCC・LowLinkの高速省メモリbackend | 8 | 3 | 7 |
+| [`CSRGraph`](CSRGraph.md) | 辺を連続配列で持つグラフ・最短路・連結性・トポロジカルソート | 8 | 3 | 7 |
 | [`CycleDetection`](CycleDetection.md) | 有向・無向閉路検出（辺ID、多重辺対応、非再帰） | 2 | 0 | 0 |
 | [`DAGAntichain`](DAGAntichain.md) | DAGが表す半順序の最大反鎖を求める。 | 1 | 0 | 0 |
 | [`DFSForest`](DFSForest.md) | 深さ優先探索forestの親・順序・終了順を求める。 | 1 | 0 | 0 |
@@ -17,7 +17,7 @@
 | [`RangeEdgeGraph`](RangeEdgeGraph.md) | 区間内の頂点どうしを同じ費用で結ぶ有向辺をまとめて追加する。 | 0 | 1 | 7 |
 | [`RestorePath`](RestorePath.md) | 直前頂点列から始点から終点までのpathを復元する。 | 1 | 0 | 0 |
 | [`ReverseGraph`](ReverseGraph.md) | 有向グラフの全辺を反転した隣接listを作る。 | 1 | 0 | 0 |
-| [`TopologicalSort`](TopologicalSort.md) | DAGの頂点を辺の向きに沿う順序へ並べる。 | 1 | 0 | 0 |
+| [`TopologicalSort`](TopologicalSort.md) | トポロジカル順序・辞書順最小・一意性判定 | 1 | 0 | 0 |
 | [`TournamentPath`](TournamentPath.md) | tournament graphのHamilton pathを構成する。 | 1 | 0 | 0 |
 | [`TransitiveReduction`](TransitiveReduction.md) | DAGの到達関係を変えず、推移的に不要な辺を取り除く。 | 1 | 0 | 0 |
 | [`TwoSAT`](TwoSAT.md) | 2-SATの充足可能性を判定し、真偽割当を返す。 | 0 | 1 | 10 |

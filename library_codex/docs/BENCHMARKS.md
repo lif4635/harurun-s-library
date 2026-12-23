@@ -11,6 +11,7 @@
 - [RangeSet の一括構築と整列済み TreapSet](INTERVAL_BUILD_BENCHMARK.md)
 - [次数列の判定・単純無向グラフと二部グラフの構築](DEGREE_SEQUENCE_BENCHMARK.md)
 - [部分木の区間・LCAと経路の共通部分・区間辺の構築と最短路](TREE_INDEX_BENCHMARK.md)
+- [トポロジカルソート・一意性・入次数の再利用](TOPOLOGICAL_SORT_BENCHMARK.md)
 - [LIS・重み付き LIS・XOR の境界探索・対称性のある彩色](LIS_XOR_POLYA_BENCHMARK.md)
 - [最長増加部分列の個数・BIT と長さごとの集計](LIS_COUNT_BENCHMARK.md)
 - [module追加・削除時のcatalog生成](CATALOG_INCREMENTAL_BENCHMARK.md)

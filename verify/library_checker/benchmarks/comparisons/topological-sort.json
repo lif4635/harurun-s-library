@@ -1,0 +1,1956 @@
+{
+  "baseline": "ffb5534e3432480c5c7420969ba575df634cc869",
+  "revision": "working",
+  "command": [
+    "/home/harurun/.pyenv/versions/pypy3.10-7.3.16/bin/pypy3",
+    "library_codex/benchmarks/compare_topological_sort.py",
+    "--repeat",
+    "5",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/topological-sort.json"
+  ],
+  "seed": 122302,
+  "python": "3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "scriptSha256": "8aa159b9f7631b495dbcda5395ba80a0f8431c047dfcfc4176eb562a0ada40cb",
+  "sources": {
+    "before": "\"\"\"DAGの頂点を辺の向きに沿う順序へ並べる。\"\"\"\n\nfrom collections import deque\n\nimport heapq\n\ndef topological_sort(graph, lexicographical=False):\n    n = len(graph)\n    indegree = [0] * n\n    for row in graph:\n        for entry in row:\n            other = entry if isinstance(entry, int) else entry[0]\n            indegree[other] += 1\n    if lexicographical:\n        queue = [node for node in range(n) if indegree[node] == 0]\n        heapq.heapify(queue)\n        result = []\n        while queue:\n            node = heapq.heappop(queue)\n            result.append(node)\n            for entry in graph[node]:\n                other = entry if isinstance(entry, int) else entry[0]\n                indegree[other] -= 1\n                if indegree[other] == 0:\n                    heapq.heappush(queue, other)\n    else:\n        queue = deque(node for node in range(n) if indegree[node] == 0)\n        result = []\n        while queue:\n            node = queue.popleft()\n            result.append(node)\n            for entry in graph[node]:\n                other = entry if isinstance(entry, int) else entry[0]\n                indegree[other] -= 1\n                if indegree[other] == 0:\n                    queue.append(other)\n    return result if len(result) == n else None\n\n",
+    "before_csr": "\"\"\"Flat CSR graph storage and iterative graph algorithms for PyPy.\n\nCSR avoids one Python list per adjacency row and one tuple per arc.  The graph\nis immutable after construction, which lets hot algorithms use flat arrays\nwithout entry-shape checks.\n\"\"\"\n\nfrom collections import deque\nimport heapq\n\n\nINF = float(\"inf\")\n\n\nclass CSRGraph:\n    \"\"\"Immutable directed or undirected compressed sparse row graph.\"\"\"\n\n    __slots__ = (\"n\", \"m\", \"arc_count\", \"directed\", \"start\", \"to\", \"weight\", \"edge_id\")\n\n    def __init__(self, n, edges=(), directed=True):\n        if n < 0:\n            raise ValueError(\"number of vertices must be nonnegative\")\n        records = edges if isinstance(edges, (list, tuple)) else list(edges)\n        m = len(records)\n        arc_count = m if directed else m << 1\n        start = [0] * (n + 1)\n        for entry in records:\n            if len(entry) < 2:\n                raise ValueError(\"each edge needs at least two endpoints\")\n            source = entry[0]\n            target = entry[1]\n            if not (0 <= source < n and 0 <= target < n):\n                raise IndexError(\"vertex out of range\")\n            start[source + 1] += 1\n            if not directed:\n                start[target + 1] += 1\n        for vertex in range(n):\n            start[vertex + 1] += start[vertex]\n\n        cursor = start[:-1].copy()\n        to = [0] * arc_count\n        weight = [0] * arc_count\n        edge_id = [0] * arc_count\n        for edge, entry in enumerate(records):\n            source = entry[0]\n            target = entry[1]\n            edge_weight = entry[2] if len(entry) >= 3 else 1\n            index = cursor[source]\n            cursor[source] = index + 1\n            to[index] = target\n            weight[index] = edge_weight\n            edge_id[index] = edge\n            if not directed:\n                index = cursor[target]\n                cursor[target] = index + 1\n                to[index] = source\n                weight[index] = edge_weight\n                edge_id[index] = edge\n\n        self.n = n\n        self.m = m\n        self.arc_count = arc_count\n        self.directed = directed\n        self.start = start\n        self.to = to\n        self.weight = weight\n        self.edge_id = edge_id\n\n    @classmethod\n    def from_adjacency(cls, adjacency, directed=True):\n        \"\"\"Build from an adjacency list.\n\n        A directed adjacency list contains every arc once.  An undirected\n        adjacency list must be symmetric: every entry, including each\n        parallel edge, needs one matching reverse entry.  A self-loop is\n        therefore represented by two identical entries.\n        \"\"\"\n        n = len(adjacency)\n        edges = []\n        if not directed:\n            pending = {}\n            for source, row in enumerate(adjacency):\n                for entry in row:\n                    if isinstance(entry, int):\n                        target = entry\n                        edge_weight = 1\n                    else:\n                        target = entry[0]\n                        edge_weight = entry[1]\n                    if not 0 <= target < n:\n                        raise IndexError(\"vertex out of range\")\n                    reverse = (target, source, edge_weight)\n                    count = pending.get(reverse, 0)\n                    if count:\n                        if count == 1:\n                            del pending[reverse]\n                        else:\n                            pending[reverse] = count - 1\n                        edges.append((source, target, edge_weight))\n                    else:\n                        key = (source, target, edge_weight)\n                        pending[key] = pending.get(key, 0) + 1\n            if pending:\n                raise ValueError(\n                    \"undirected adjacency must contain one reverse entry \"\n                    \"for every edge\"\n                )\n            return cls(n, edges, directed=False)\n\n        for source, row in enumerate(adjacency):\n            for entry in row:\n                if isinstance(entry, int):\n                    edges.append((source, entry, 1))\n                else:\n                    edges.append((source, entry[0], entry[1]))\n        return cls(n, edges, directed)\n\n    def transpose(self):\n        \"\"\"Return the edge-reversed CSR graph in linear time.\"\"\"\n        if not self.directed:\n            return self\n        n = self.n\n        start = [0] * (n + 1)\n        to = self.to\n        for target in to:\n            start[target + 1] += 1\n        for vertex in range(n):\n            start[vertex + 1] += start[vertex]\n        cursor = start[:-1].copy()\n        reverse_to = [0] * self.arc_count\n        reverse_weight = [0] * self.arc_count\n        reverse_edge_id = [0] * self.arc_count\n        for source in range(n):\n            for index in range(self.start[source], self.start[source + 1]):\n                target = to[index]\n                reverse_index = cursor[target]\n                cursor[target] = reverse_index + 1\n                reverse_to[reverse_index] = source\n                reverse_weight[reverse_index] = self.weight[index]\n                reverse_edge_id[reverse_index] = self.edge_id[index]\n        result = object.__new__(CSRGraph)\n        result.n = n\n        result.m = self.m\n        result.arc_count = self.arc_count\n        result.directed = True\n        result.start = start\n        result.to = reverse_to\n        result.weight = reverse_weight\n        result.edge_id = reverse_edge_id\n        return result\n\n    def neighbors(self, vertex):\n        \"\"\"Yield ``(to, weight, edge_id)`` triples for one vertex.\"\"\"\n        if not 0 <= vertex < self.n:\n            raise IndexError(\"vertex out of range\")\n        to = self.to\n        weight = self.weight\n        edge_id = self.edge_id\n        for index in range(self.start[vertex], self.start[vertex + 1]):\n            yield to[index], weight[index], edge_id[index]\n\n    def __len__(self):\n        return self.n\n\n\ndef _as_csr(graph, directed):\n    if isinstance(graph, CSRGraph):\n        return graph\n    return CSRGraph.from_adjacency(graph, directed=directed)\n\n\ndef dijkstra_csr(graph, start=0, goal=None, check_nonnegative=True):\n    \"\"\"Dijkstra on a CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    n = graph.n\n    if not 0 <= start < n:\n        raise IndexError(\"start vertex out of range\")\n    if goal is not None and not 0 <= goal < n:\n        raise IndexError(\"goal vertex out of range\")\n    weight = graph.weight\n    if check_nonnegative and any(value < 0 for value in weight):\n        raise ValueError(\"Dijkstra requires nonnegative weights\")\n\n    distance = [INF] * n\n    previous = [-1] * n\n    distance[start] = 0\n    heap = [(0, start)]\n    push = heapq.heappush\n    pop = heapq.heappop\n    offsets = graph.start\n    to = graph.to\n    while heap:\n        current, vertex = pop(heap)\n        if current != distance[vertex]:\n            continue\n        if vertex == goal:\n            break\n        for index in range(offsets[vertex], offsets[vertex + 1]):\n            other = to[index]\n            next_distance = current + weight[index]\n            if next_distance < distance[other]:\n                distance[other] = next_distance\n                previous[other] = vertex\n                push(heap, (next_distance, other))\n    return distance, previous\n\n\ndef zero_one_bfs_csr(graph, start=0, check_weights=True):\n    \"\"\"0-1 BFS on a CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    n = graph.n\n    if not 0 <= start < n:\n        raise IndexError(\"start vertex out of range\")\n    weight = graph.weight\n    if check_weights and any(value != 0 and value != 1 for value in weight):\n        raise ValueError(\"edge weight must be 0 or 1\")\n    distance = [INF] * n\n    previous = [-1] * n\n    distance[start] = 0\n    queue = deque([start])\n    offsets = graph.start\n    to = graph.to\n    while queue:\n        vertex = queue.popleft()\n        current = distance[vertex]\n        for index in range(offsets[vertex], offsets[vertex + 1]):\n            other = to[index]\n            edge_weight = weight[index]\n            next_distance = current + edge_weight\n            if next_distance < distance[other]:\n                distance[other] = next_distance\n                previous[other] = vertex\n                if edge_weight:\n                    queue.append(other)\n                else:\n                    queue.appendleft(other)\n    return distance, previous\n\n\ndef bfs_csr(graph, start=0, goal=None):\n    \"\"\"Unweighted BFS on a CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    n = graph.n\n    if not 0 <= start < n:\n        raise IndexError(\"start vertex out of range\")\n    if goal is not None and not 0 <= goal < n:\n        raise IndexError(\"goal vertex out of range\")\n    distance = [-1] * n\n    previous = [-1] * n\n    distance[start] = 0\n    queue = deque([start])\n    offsets = graph.start\n    to = graph.to\n    while queue:\n        vertex = queue.popleft()\n        if vertex == goal:\n            break\n        next_distance = distance[vertex] + 1\n        for index in range(offsets[vertex], offsets[vertex + 1]):\n            other = to[index]\n            if distance[other] < 0:\n                distance[other] = next_distance\n                previous[other] = vertex\n                queue.append(other)\n    return distance, previous\n\n\ndef topological_sort_csr(graph, lexicographical=False):\n    \"\"\"Topologically sort a directed CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    if not graph.directed:\n        raise ValueError(\"topological sort requires a directed graph\")\n    n = graph.n\n    indegree = [0] * n\n    to = graph.to\n    for other in to:\n        indegree[other] += 1\n    offsets = graph.start\n    result = []\n    if lexicographical:\n        queue = [vertex for vertex in range(n) if indegree[vertex] == 0]\n        heapq.heapify(queue)\n        while queue:\n            vertex = heapq.heappop(queue)\n            result.append(vertex)\n            for index in range(offsets[vertex], offsets[vertex + 1]):\n                other = to[index]\n                indegree[other] -= 1\n                if indegree[other] == 0:\n                    heapq.heappush(queue, other)\n    else:\n        queue = deque(vertex for vertex in range(n) if indegree[vertex] == 0)\n        while queue:\n            vertex = queue.popleft()\n            result.append(vertex)\n            for index in range(offsets[vertex], offsets[vertex + 1]):\n                other = to[index]\n                indegree[other] -= 1\n                if indegree[other] == 0:\n                    queue.append(other)\n    return result if len(result) == n else None\n\n\ndef connected_components_csr(graph):\n    \"\"\"Find components of an undirected CSR graph or symmetric adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=False)\n    if graph.directed:\n        raise ValueError(\"connected components require an undirected graph\")\n    n = graph.n\n    component = [-1] * n\n    groups = []\n    offsets = graph.start\n    to = graph.to\n    for root in range(n):\n        if component[root] >= 0:\n            continue\n        group_id = len(groups)\n        component[root] = group_id\n        group = []\n        stack = [root]\n        while stack:\n            vertex = stack.pop()\n            group.append(vertex)\n            for index in range(offsets[vertex], offsets[vertex + 1]):\n                other = to[index]\n                if component[other] < 0:\n                    component[other] = group_id\n                    stack.append(other)\n        groups.append(group)\n    return component, groups\n\n\ndef bipartite_coloring_csr(graph):\n    \"\"\"Color an undirected CSR graph or symmetric adjacency list with 0/1.\"\"\"\n    graph = _as_csr(graph, directed=False)\n    if graph.directed:\n        raise ValueError(\"bipartite coloring requires an undirected graph\")\n    n = graph.n\n    color = [-1] * n\n    offsets = graph.start\n    to = graph.to\n    for root in range(n):\n        if color[root] >= 0:\n            continue\n        color[root] = 0\n        queue = deque([root])\n        while queue:\n            vertex = queue.popleft()\n            next_color = color[vertex] ^ 1\n            for index in range(offsets[vertex], offsets[vertex + 1]):\n                other = to[index]\n                if color[other] < 0:\n                    color[other] = next_color\n                    queue.append(other)\n                elif color[other] != next_color:\n                    return None\n    return color\n\n\ndef scc_ids_csr(graph):\n    \"\"\"Find SCCs of a directed CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    if not graph.directed:\n        raise ValueError(\"SCC requires a directed graph\")\n    n = graph.n\n    offsets = graph.start\n    to = graph.to\n    seen = bytearray(n)\n    order = []\n    for root in range(n):\n        if seen[root]:\n            continue\n        seen[root] = 1\n        stack_vertex = [root]\n        stack_index = [offsets[root]]\n        while stack_vertex:\n            vertex = stack_vertex[-1]\n            index = stack_index[-1]\n            if index == offsets[vertex + 1]:\n                order.append(vertex)\n                stack_vertex.pop()\n                stack_index.pop()\n                continue\n            stack_index[-1] = index + 1\n            other = to[index]\n            if not seen[other]:\n                seen[other] = 1\n                stack_vertex.append(other)\n                stack_index.append(offsets[other])\n\n    reverse = graph.transpose()\n    reverse_offsets = reverse.start\n    reverse_to = reverse.to\n    component = [-1] * n\n    count = 0\n    for root in reversed(order):\n        if component[root] >= 0:\n            continue\n        component[root] = count\n        stack = [root]\n        while stack:\n            vertex = stack.pop()\n            for index in range(reverse_offsets[vertex], reverse_offsets[vertex + 1]):\n                other = reverse_to[index]\n                if component[other] < 0:\n                    component[other] = count\n                    stack.append(other)\n        count += 1\n    return count, component\n\n\nclass CSRSCC:\n    \"\"\"SCC result compatible with the existing high-level SCC object.\"\"\"\n\n    __slots__ = (\"n\", \"graph\", \"component\", \"groups\", \"dag\", \"count\")\n\n    def __init__(self, graph, build_dag=True):\n        graph = _as_csr(graph, directed=True)\n        count, component = scc_ids_csr(graph)\n        groups = [[] for _ in range(count)]\n        for vertex, group in enumerate(component):\n            groups[group].append(vertex)\n        if build_dag:\n            dag_sets = [set() for _ in range(count)]\n            offsets = graph.start\n            to = graph.to\n            for vertex in range(graph.n):\n                first = component[vertex]\n                for index in range(offsets[vertex], offsets[vertex + 1]):\n                    second = component[to[index]]\n                    if first != second:\n                        dag_sets[first].add(second)\n            dag = [list(row) for row in dag_sets]\n        else:\n            dag = None\n        self.n = graph.n\n        self.graph = graph\n        self.component = component\n        self.groups = groups\n        self.dag = dag\n        self.count = count\n\n    def same(self, first, second):\n        return self.component[first] == self.component[second]\n\n    def __getitem__(self, vertex):\n        return self.component[vertex]\n\n\ndef scc_csr(graph):\n    solver = CSRSCC(graph, build_dag=False)\n    return solver.component, solver.groups\n\n\nclass CSRLowLink:\n    \"\"\"Iterative LowLink over an undirected CSR graph or adjacency list.\"\"\"\n\n    __slots__ = (\n        \"n\", \"graph\", \"edge_from\", \"edge_to\", \"order\", \"ord\", \"low\",\n        \"parent\", \"parent_edge\", \"is_articulation\", \"articulation\",\n        \"is_bridge\", \"bridge_ids\", \"bridges\", \"bridge\",\n    )\n\n    def __init__(self, graph, edges=None):\n        if isinstance(graph, int):\n            n = graph\n            records = () if edges is None else edges\n            records = records if isinstance(records, (list, tuple)) else list(records)\n            edge_from = [entry[0] for entry in records]\n            edge_to = [entry[1] for entry in records]\n            graph = CSRGraph(n, records, directed=False)\n        else:\n            if edges is not None:\n                raise TypeError(\"edges is only used with a vertex count\")\n            graph = _as_csr(graph, directed=False)\n            if graph.directed:\n                raise ValueError(\"LowLink requires an undirected graph\")\n            n = graph.n\n            edge_from = [0] * graph.m\n            edge_to = [0] * graph.m\n            seen_edge = bytearray(graph.m)\n            for source in range(n):\n                for index in range(graph.start[source], graph.start[source + 1]):\n                    edge = graph.edge_id[index]\n                    if not seen_edge[edge]:\n                        seen_edge[edge] = 1\n                        edge_from[edge] = source\n                        edge_to[edge] = graph.to[index]\n        offsets = graph.start\n        to = graph.to\n        arc_edge_id = graph.edge_id\n        order = [-1] * n\n        low = [-1] * n\n        parent = [-1] * n\n        parent_edge = [-1] * n\n        current = offsets[:-1].copy()\n        child_count = [0] * n\n        is_articulation = [False] * n\n        is_bridge = [False] * len(edge_from)\n        bridge_ids = []\n        timer = 0\n\n        for root in range(n):\n            if order[root] >= 0:\n                continue\n            order[root] = timer\n            low[root] = timer\n            timer += 1\n            stack = [root]\n            while stack:\n                vertex = stack[-1]\n                index = current[vertex]\n                if index < offsets[vertex + 1]:\n                    current[vertex] = index + 1\n                    edge = arc_edge_id[index]\n                    if edge == parent_edge[vertex]:\n                        continue\n                    other = to[index]\n                    if order[other] < 0:\n                        parent[other] = vertex\n                        parent_edge[other] = edge\n                        child_count[vertex] += 1\n                        order[other] = timer\n                        low[other] = timer\n                        timer += 1\n                        stack.append(other)\n                    elif order[other] < low[vertex]:\n                        low[vertex] = order[other]\n                    continue\n\n                stack.pop()\n                previous = parent[vertex]\n                if previous < 0:\n                    if child_count[vertex] >= 2:\n                        is_articulation[vertex] = True\n                    continue\n                if low[vertex] < low[previous]:\n                    low[previous] = low[vertex]\n                if low[vertex] > order[previous]:\n                    edge = parent_edge[vertex]\n                    is_bridge[edge] = True\n                    bridge_ids.append(edge)\n                if parent[previous] >= 0 and low[vertex] >= order[previous]:\n                    is_articulation[previous] = True\n\n        bridges = []\n        for edge in bridge_ids:\n            source = edge_from[edge]\n            target = edge_to[edge]\n            bridges.append((source, target) if source < target else (target, source))\n        self.n = n\n        self.graph = graph\n        self.edge_from = edge_from\n        self.edge_to = edge_to\n        self.order = order\n        self.ord = order\n        self.low = low\n        self.parent = parent\n        self.parent_edge = parent_edge\n        self.is_articulation = is_articulation\n        self.articulation = [v for v in range(n) if is_articulation[v]]\n        self.is_bridge = is_bridge\n        self.bridge_ids = bridge_ids\n        self.bridges = bridges\n        self.bridge = bridges\n\n    def get_edge(self, edge_id):\n        return self.edge_from[edge_id], self.edge_to[edge_id]\n\n\nFastDijkstra = dijkstra_csr\nFastLowLink = CSRLowLink\n",
+    "after": "\"\"\"有向グラフのトポロジカル順序を求め、その順序が一意か調べる。\"\"\"\n\ndef _lex_order(graph, indegree, check_unique, offsets=None):\n    n = len(indegree)\n    result = []\n    levels = []\n    size = n\n    while size > 32:\n        size = (size + 31) >> 5\n        levels.append([0] * size)\n    levels.append([0])\n    top = levels[-1]\n    down = levels[::-1]\n    pending = n\n    cursor = 0\n    unique = check_unique and indegree.count(0) <= 1\n    while True:\n        if pending < n:\n            node = pending\n            pending = n\n        elif top[0]:\n            node = 0\n            for row in down:\n                bits = row[node]\n                node = (node << 5) + (bits & -bits).bit_length() - 1\n            block = node\n            for row in levels:\n                block >>= 5\n                bits = row[block]\n                row[block] = bits & (bits - 1)\n                if row[block]:\n                    break\n        else:\n            while cursor < n and indegree[cursor]:\n                cursor += 1\n            if cursor == n:\n                break\n            node = cursor\n            cursor += 1\n        result.append(node)\n        added = 0\n        edges = graph[node] if offsets is None else range(offsets[node], offsets[node + 1])\n        for entry in edges:\n            if offsets is not None:\n                other = graph[entry]\n            else:\n                other = entry if isinstance(entry, int) else entry[0]\n            indegree[other] -= 1\n            if indegree[other] == 0:\n                added += 1\n                if other < cursor:\n                    if pending < n:\n                        if other < pending:\n                            pending, other = other, pending\n                    elif not top[0]:\n                        pending = other\n                        continue\n                    block = other\n                    for row in levels:\n                        bit = 1 << (block & 31)\n                        block >>= 5\n                        bits = row[block]\n                        row[block] = bits | bit\n                        if bits:\n                            break\n        if added > 1:\n            unique = False\n    return result, unique\n\n\n\ndef topological_sort(graph, lexicographical=False, *, check_unique=False, in_deg=None):\n    \"\"\"辺の始点が終点より先に来るように全頂点を並べる。\"\"\"\n    n = len(graph)\n    if in_deg is None:\n        indegree = [0] * n\n        for row in graph:\n            for entry in row:\n                other = entry if isinstance(entry, int) else entry[0]\n                indegree[other] += 1\n    else:\n        if len(in_deg) != n:\n            raise ValueError(\"in_deg must have one entry per vertex\")\n        indegree = list(in_deg)\n\n    if lexicographical:\n        result, unique = _lex_order(graph, indegree, check_unique)\n    else:\n        result = [node for node in range(n) if not indegree[node]]\n        unique = len(result) <= 1\n        for node in result:\n            before = len(result)\n            for entry in graph[node]:\n                other = entry if isinstance(entry, int) else entry[0]\n                indegree[other] -= 1\n                if indegree[other] == 0:\n                    result.append(other)\n            if len(result) > before + 1:\n                unique = False\n    if len(result) != n:\n        return (None, False) if check_unique else None\n    return (result, unique) if check_unique else result\n\n",
+    "after_csr": "\"\"\"Flat CSR graph storage and iterative graph algorithms for PyPy.\n\nCSR avoids one Python list per adjacency row and one tuple per arc.  The graph\nis immutable after construction, which lets hot algorithms use flat arrays\nwithout entry-shape checks.\n\"\"\"\n\nfrom collections import deque\nimport heapq\n\ndef _lex_order(graph, indegree, check_unique, offsets=None):\n    n = len(indegree)\n    result = []\n    levels = []\n    size = n\n    while size > 32:\n        size = (size + 31) >> 5\n        levels.append([0] * size)\n    levels.append([0])\n    top = levels[-1]\n    down = levels[::-1]\n    pending = n\n    cursor = 0\n    unique = check_unique and indegree.count(0) <= 1\n    while True:\n        if pending < n:\n            node = pending\n            pending = n\n        elif top[0]:\n            node = 0\n            for row in down:\n                bits = row[node]\n                node = (node << 5) + (bits & -bits).bit_length() - 1\n            block = node\n            for row in levels:\n                block >>= 5\n                bits = row[block]\n                row[block] = bits & (bits - 1)\n                if row[block]:\n                    break\n        else:\n            while cursor < n and indegree[cursor]:\n                cursor += 1\n            if cursor == n:\n                break\n            node = cursor\n            cursor += 1\n        result.append(node)\n        added = 0\n        edges = graph[node] if offsets is None else range(offsets[node], offsets[node + 1])\n        for entry in edges:\n            if offsets is not None:\n                other = graph[entry]\n            else:\n                other = entry if isinstance(entry, int) else entry[0]\n            indegree[other] -= 1\n            if indegree[other] == 0:\n                added += 1\n                if other < cursor:\n                    if pending < n:\n                        if other < pending:\n                            pending, other = other, pending\n                    elif not top[0]:\n                        pending = other\n                        continue\n                    block = other\n                    for row in levels:\n                        bit = 1 << (block & 31)\n                        block >>= 5\n                        bits = row[block]\n                        row[block] = bits | bit\n                        if bits:\n                            break\n        if added > 1:\n            unique = False\n    return result, unique\n\n\n\nINF = float(\"inf\")\n\n\nclass CSRGraph:\n    \"\"\"Immutable directed or undirected compressed sparse row graph.\"\"\"\n\n    __slots__ = (\"n\", \"m\", \"arc_count\", \"directed\", \"start\", \"to\", \"weight\", \"edge_id\")\n\n    def __init__(self, n, edges=(), directed=True):\n        if n < 0:\n            raise ValueError(\"number of vertices must be nonnegative\")\n        records = edges if isinstance(edges, (list, tuple)) else list(edges)\n        m = len(records)\n        arc_count = m if directed else m << 1\n        start = [0] * (n + 1)\n        for entry in records:\n            if len(entry) < 2:\n                raise ValueError(\"each edge needs at least two endpoints\")\n            source = entry[0]\n            target = entry[1]\n            if not (0 <= source < n and 0 <= target < n):\n                raise IndexError(\"vertex out of range\")\n            start[source + 1] += 1\n            if not directed:\n                start[target + 1] += 1\n        for vertex in range(n):\n            start[vertex + 1] += start[vertex]\n\n        cursor = start[:-1].copy()\n        to = [0] * arc_count\n        weight = [0] * arc_count\n        edge_id = [0] * arc_count\n        for edge, entry in enumerate(records):\n            source = entry[0]\n            target = entry[1]\n            edge_weight = entry[2] if len(entry) >= 3 else 1\n            index = cursor[source]\n            cursor[source] = index + 1\n            to[index] = target\n            weight[index] = edge_weight\n            edge_id[index] = edge\n            if not directed:\n                index = cursor[target]\n                cursor[target] = index + 1\n                to[index] = source\n                weight[index] = edge_weight\n                edge_id[index] = edge\n\n        self.n = n\n        self.m = m\n        self.arc_count = arc_count\n        self.directed = directed\n        self.start = start\n        self.to = to\n        self.weight = weight\n        self.edge_id = edge_id\n\n    @classmethod\n    def from_adjacency(cls, adjacency, directed=True):\n        \"\"\"Build from an adjacency list.\n\n        A directed adjacency list contains every arc once.  An undirected\n        adjacency list must be symmetric: every entry, including each\n        parallel edge, needs one matching reverse entry.  A self-loop is\n        therefore represented by two identical entries.\n        \"\"\"\n        n = len(adjacency)\n        edges = []\n        if not directed:\n            pending = {}\n            for source, row in enumerate(adjacency):\n                for entry in row:\n                    if isinstance(entry, int):\n                        target = entry\n                        edge_weight = 1\n                    else:\n                        target = entry[0]\n                        edge_weight = entry[1]\n                    if not 0 <= target < n:\n                        raise IndexError(\"vertex out of range\")\n                    reverse = (target, source, edge_weight)\n                    count = pending.get(reverse, 0)\n                    if count:\n                        if count == 1:\n                            del pending[reverse]\n                        else:\n                            pending[reverse] = count - 1\n                        edges.append((source, target, edge_weight))\n                    else:\n                        key = (source, target, edge_weight)\n                        pending[key] = pending.get(key, 0) + 1\n            if pending:\n                raise ValueError(\n                    \"undirected adjacency must contain one reverse entry \"\n                    \"for every edge\"\n                )\n            return cls(n, edges, directed=False)\n\n        for source, row in enumerate(adjacency):\n            for entry in row:\n                if isinstance(entry, int):\n                    edges.append((source, entry, 1))\n                else:\n                    edges.append((source, entry[0], entry[1]))\n        return cls(n, edges, directed)\n\n    def transpose(self):\n        \"\"\"Return the edge-reversed CSR graph in linear time.\"\"\"\n        if not self.directed:\n            return self\n        n = self.n\n        start = [0] * (n + 1)\n        to = self.to\n        for target in to:\n            start[target + 1] += 1\n        for vertex in range(n):\n            start[vertex + 1] += start[vertex]\n        cursor = start[:-1].copy()\n        reverse_to = [0] * self.arc_count\n        reverse_weight = [0] * self.arc_count\n        reverse_edge_id = [0] * self.arc_count\n        for source in range(n):\n            for index in range(self.start[source], self.start[source + 1]):\n                target = to[index]\n                reverse_index = cursor[target]\n                cursor[target] = reverse_index + 1\n                reverse_to[reverse_index] = source\n                reverse_weight[reverse_index] = self.weight[index]\n                reverse_edge_id[reverse_index] = self.edge_id[index]\n        result = object.__new__(CSRGraph)\n        result.n = n\n        result.m = self.m\n        result.arc_count = self.arc_count\n        result.directed = True\n        result.start = start\n        result.to = reverse_to\n        result.weight = reverse_weight\n        result.edge_id = reverse_edge_id\n        return result\n\n    def neighbors(self, vertex):\n        \"\"\"Yield ``(to, weight, edge_id)`` triples for one vertex.\"\"\"\n        if not 0 <= vertex < self.n:\n            raise IndexError(\"vertex out of range\")\n        to = self.to\n        weight = self.weight\n        edge_id = self.edge_id\n        for index in range(self.start[vertex], self.start[vertex + 1]):\n            yield to[index], weight[index], edge_id[index]\n\n    def __len__(self):\n        return self.n\n\n\ndef _as_csr(graph, directed):\n    if isinstance(graph, CSRGraph):\n        return graph\n    return CSRGraph.from_adjacency(graph, directed=directed)\n\n\ndef dijkstra_csr(graph, start=0, goal=None, check_nonnegative=True):\n    \"\"\"Dijkstra on a CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    n = graph.n\n    if not 0 <= start < n:\n        raise IndexError(\"start vertex out of range\")\n    if goal is not None and not 0 <= goal < n:\n        raise IndexError(\"goal vertex out of range\")\n    weight = graph.weight\n    if check_nonnegative and any(value < 0 for value in weight):\n        raise ValueError(\"Dijkstra requires nonnegative weights\")\n\n    distance = [INF] * n\n    previous = [-1] * n\n    distance[start] = 0\n    heap = [(0, start)]\n    push = heapq.heappush\n    pop = heapq.heappop\n    offsets = graph.start\n    to = graph.to\n    while heap:\n        current, vertex = pop(heap)\n        if current != distance[vertex]:\n            continue\n        if vertex == goal:\n            break\n        for index in range(offsets[vertex], offsets[vertex + 1]):\n            other = to[index]\n            next_distance = current + weight[index]\n            if next_distance < distance[other]:\n                distance[other] = next_distance\n                previous[other] = vertex\n                push(heap, (next_distance, other))\n    return distance, previous\n\n\ndef zero_one_bfs_csr(graph, start=0, check_weights=True):\n    \"\"\"0-1 BFS on a CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    n = graph.n\n    if not 0 <= start < n:\n        raise IndexError(\"start vertex out of range\")\n    weight = graph.weight\n    if check_weights and any(value != 0 and value != 1 for value in weight):\n        raise ValueError(\"edge weight must be 0 or 1\")\n    distance = [INF] * n\n    previous = [-1] * n\n    distance[start] = 0\n    queue = deque([start])\n    offsets = graph.start\n    to = graph.to\n    while queue:\n        vertex = queue.popleft()\n        current = distance[vertex]\n        for index in range(offsets[vertex], offsets[vertex + 1]):\n            other = to[index]\n            edge_weight = weight[index]\n            next_distance = current + edge_weight\n            if next_distance < distance[other]:\n                distance[other] = next_distance\n                previous[other] = vertex\n                if edge_weight:\n                    queue.append(other)\n                else:\n                    queue.appendleft(other)\n    return distance, previous\n\n\ndef bfs_csr(graph, start=0, goal=None):\n    \"\"\"Unweighted BFS on a CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    n = graph.n\n    if not 0 <= start < n:\n        raise IndexError(\"start vertex out of range\")\n    if goal is not None and not 0 <= goal < n:\n        raise IndexError(\"goal vertex out of range\")\n    distance = [-1] * n\n    previous = [-1] * n\n    distance[start] = 0\n    queue = deque([start])\n    offsets = graph.start\n    to = graph.to\n    while queue:\n        vertex = queue.popleft()\n        if vertex == goal:\n            break\n        next_distance = distance[vertex] + 1\n        for index in range(offsets[vertex], offsets[vertex + 1]):\n            other = to[index]\n            if distance[other] < 0:\n                distance[other] = next_distance\n                previous[other] = vertex\n                queue.append(other)\n    return distance, previous\n\n\ndef topological_sort_csr(graph, lexicographical=False, *, check_unique=False, in_deg=None):\n    \"\"\"有向 CSR グラフまたは隣接リストの全頂点をトポロジカル順に並べる。\"\"\"\n    graph = _as_csr(graph, directed=True)\n    if not graph.directed:\n        raise ValueError(\"topological sort requires a directed graph\")\n    n = graph.n\n    offsets = graph.start\n    to = graph.to\n    if in_deg is None:\n        indegree = [0] * n\n        for other in to:\n            indegree[other] += 1\n    else:\n        if len(in_deg) != n:\n            raise ValueError(\"in_deg must have one entry per vertex\")\n        indegree = list(in_deg)\n\n    if lexicographical:\n        result, unique = _lex_order(to, indegree, check_unique, offsets)\n    else:\n        result = [node for node in range(n) if not indegree[node]]\n        unique = len(result) <= 1\n        for node in result:\n            before = len(result)\n            for index in range(offsets[node], offsets[node + 1]):\n                other = to[index]\n                indegree[other] -= 1\n                if indegree[other] == 0:\n                    result.append(other)\n            if len(result) > before + 1:\n                unique = False\n    if len(result) != n:\n        return (None, False) if check_unique else None\n    return (result, unique) if check_unique else result\n\n\ndef connected_components_csr(graph):\n    \"\"\"Find components of an undirected CSR graph or symmetric adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=False)\n    if graph.directed:\n        raise ValueError(\"connected components require an undirected graph\")\n    n = graph.n\n    component = [-1] * n\n    groups = []\n    offsets = graph.start\n    to = graph.to\n    for root in range(n):\n        if component[root] >= 0:\n            continue\n        group_id = len(groups)\n        component[root] = group_id\n        group = []\n        stack = [root]\n        while stack:\n            vertex = stack.pop()\n            group.append(vertex)\n            for index in range(offsets[vertex], offsets[vertex + 1]):\n                other = to[index]\n                if component[other] < 0:\n                    component[other] = group_id\n                    stack.append(other)\n        groups.append(group)\n    return component, groups\n\n\ndef bipartite_coloring_csr(graph):\n    \"\"\"Color an undirected CSR graph or symmetric adjacency list with 0/1.\"\"\"\n    graph = _as_csr(graph, directed=False)\n    if graph.directed:\n        raise ValueError(\"bipartite coloring requires an undirected graph\")\n    n = graph.n\n    color = [-1] * n\n    offsets = graph.start\n    to = graph.to\n    for root in range(n):\n        if color[root] >= 0:\n            continue\n        color[root] = 0\n        queue = deque([root])\n        while queue:\n            vertex = queue.popleft()\n            next_color = color[vertex] ^ 1\n            for index in range(offsets[vertex], offsets[vertex + 1]):\n                other = to[index]\n                if color[other] < 0:\n                    color[other] = next_color\n                    queue.append(other)\n                elif color[other] != next_color:\n                    return None\n    return color\n\n\ndef scc_ids_csr(graph):\n    \"\"\"Find SCCs of a directed CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    if not graph.directed:\n        raise ValueError(\"SCC requires a directed graph\")\n    n = graph.n\n    offsets = graph.start\n    to = graph.to\n    seen = bytearray(n)\n    order = []\n    for root in range(n):\n        if seen[root]:\n            continue\n        seen[root] = 1\n        stack_vertex = [root]\n        stack_index = [offsets[root]]\n        while stack_vertex:\n            vertex = stack_vertex[-1]\n            index = stack_index[-1]\n            if index == offsets[vertex + 1]:\n                order.append(vertex)\n                stack_vertex.pop()\n                stack_index.pop()\n                continue\n            stack_index[-1] = index + 1\n            other = to[index]\n            if not seen[other]:\n                seen[other] = 1\n                stack_vertex.append(other)\n                stack_index.append(offsets[other])\n\n    reverse = graph.transpose()\n    reverse_offsets = reverse.start\n    reverse_to = reverse.to\n    component = [-1] * n\n    count = 0\n    for root in reversed(order):\n        if component[root] >= 0:\n            continue\n        component[root] = count\n        stack = [root]\n        while stack:\n            vertex = stack.pop()\n            for index in range(reverse_offsets[vertex], reverse_offsets[vertex + 1]):\n                other = reverse_to[index]\n                if component[other] < 0:\n                    component[other] = count\n                    stack.append(other)\n        count += 1\n    return count, component\n\n\nclass CSRSCC:\n    \"\"\"SCC result compatible with the existing high-level SCC object.\"\"\"\n\n    __slots__ = (\"n\", \"graph\", \"component\", \"groups\", \"dag\", \"count\")\n\n    def __init__(self, graph, build_dag=True):\n        graph = _as_csr(graph, directed=True)\n        count, component = scc_ids_csr(graph)\n        groups = [[] for _ in range(count)]\n        for vertex, group in enumerate(component):\n            groups[group].append(vertex)\n        if build_dag:\n            dag_sets = [set() for _ in range(count)]\n            offsets = graph.start\n            to = graph.to\n            for vertex in range(graph.n):\n                first = component[vertex]\n                for index in range(offsets[vertex], offsets[vertex + 1]):\n                    second = component[to[index]]\n                    if first != second:\n                        dag_sets[first].add(second)\n            dag = [list(row) for row in dag_sets]\n        else:\n            dag = None\n        self.n = graph.n\n        self.graph = graph\n        self.component = component\n        self.groups = groups\n        self.dag = dag\n        self.count = count\n\n    def same(self, first, second):\n        return self.component[first] == self.component[second]\n\n    def __getitem__(self, vertex):\n        return self.component[vertex]\n\n\ndef scc_csr(graph):\n    solver = CSRSCC(graph, build_dag=False)\n    return solver.component, solver.groups\n\n\nclass CSRLowLink:\n    \"\"\"Iterative LowLink over an undirected CSR graph or adjacency list.\"\"\"\n\n    __slots__ = (\n        \"n\", \"graph\", \"edge_from\", \"edge_to\", \"order\", \"ord\", \"low\",\n        \"parent\", \"parent_edge\", \"is_articulation\", \"articulation\",\n        \"is_bridge\", \"bridge_ids\", \"bridges\", \"bridge\",\n    )\n\n    def __init__(self, graph, edges=None):\n        if isinstance(graph, int):\n            n = graph\n            records = () if edges is None else edges\n            records = records if isinstance(records, (list, tuple)) else list(records)\n            edge_from = [entry[0] for entry in records]\n            edge_to = [entry[1] for entry in records]\n            graph = CSRGraph(n, records, directed=False)\n        else:\n            if edges is not None:\n                raise TypeError(\"edges is only used with a vertex count\")\n            graph = _as_csr(graph, directed=False)\n            if graph.directed:\n                raise ValueError(\"LowLink requires an undirected graph\")\n            n = graph.n\n            edge_from = [0] * graph.m\n            edge_to = [0] * graph.m\n            seen_edge = bytearray(graph.m)\n            for source in range(n):\n                for index in range(graph.start[source], graph.start[source + 1]):\n                    edge = graph.edge_id[index]\n                    if not seen_edge[edge]:\n                        seen_edge[edge] = 1\n                        edge_from[edge] = source\n                        edge_to[edge] = graph.to[index]\n        offsets = graph.start\n        to = graph.to\n        arc_edge_id = graph.edge_id\n        order = [-1] * n\n        low = [-1] * n\n        parent = [-1] * n\n        parent_edge = [-1] * n\n        current = offsets[:-1].copy()\n        child_count = [0] * n\n        is_articulation = [False] * n\n        is_bridge = [False] * len(edge_from)\n        bridge_ids = []\n        timer = 0\n\n        for root in range(n):\n            if order[root] >= 0:\n                continue\n            order[root] = timer\n            low[root] = timer\n            timer += 1\n            stack = [root]\n            while stack:\n                vertex = stack[-1]\n                index = current[vertex]\n                if index < offsets[vertex + 1]:\n                    current[vertex] = index + 1\n                    edge = arc_edge_id[index]\n                    if edge == parent_edge[vertex]:\n                        continue\n                    other = to[index]\n                    if order[other] < 0:\n                        parent[other] = vertex\n                        parent_edge[other] = edge\n                        child_count[vertex] += 1\n                        order[other] = timer\n                        low[other] = timer\n                        timer += 1\n                        stack.append(other)\n                    elif order[other] < low[vertex]:\n                        low[vertex] = order[other]\n                    continue\n\n                stack.pop()\n                previous = parent[vertex]\n                if previous < 0:\n                    if child_count[vertex] >= 2:\n                        is_articulation[vertex] = True\n                    continue\n                if low[vertex] < low[previous]:\n                    low[previous] = low[vertex]\n                if low[vertex] > order[previous]:\n                    edge = parent_edge[vertex]\n                    is_bridge[edge] = True\n                    bridge_ids.append(edge)\n                if parent[previous] >= 0 and low[vertex] >= order[previous]:\n                    is_articulation[previous] = True\n\n        bridges = []\n        for edge in bridge_ids:\n            source = edge_from[edge]\n            target = edge_to[edge]\n            bridges.append((source, target) if source < target else (target, source))\n        self.n = n\n        self.graph = graph\n        self.edge_from = edge_from\n        self.edge_to = edge_to\n        self.order = order\n        self.ord = order\n        self.low = low\n        self.parent = parent\n        self.parent_edge = parent_edge\n        self.is_articulation = is_articulation\n        self.articulation = [v for v in range(n) if is_articulation[v]]\n        self.is_bridge = is_bridge\n        self.bridge_ids = bridge_ids\n        self.bridges = bridges\n        self.bridge = bridges\n\n    def get_edge(self, edge_id):\n        return self.edge_from[edge_id], self.edge_to[edge_id]\n\n\nFastDijkstra = dijkstra_csr\nFastLowLink = CSRLowLink\n"
+  },
+  "sha256": {
+    "before": "4afdc4538c14a3d160a44335a77ad47fda345e0cf6e21db12df333bca8cbe268",
+    "before_csr": "9733a2099ab102e166b63b73467c0e2867cc34f795976fb85006bf74a1a37bfc",
+    "after": "28b28925c2f3eb3bd3a5c67e4f5728884d05f718a7ae989a1d94650c188c1bd8",
+    "after_csr": "5c3a6329dfeae5b5c223fec108896804fc57ccdcd236d2f43587d649823eb4d8"
+  },
+  "cases": {
+    "chain": {
+      "n": 200000,
+      "lex": false,
+      "csr": false,
+      "order": [
+        "after",
+        "before",
+        "supplied",
+        "checked",
+        "after",
+        "supplied",
+        "before",
+        "checked",
+        "before",
+        "checked",
+        "supplied",
+        "after",
+        "before",
+        "checked",
+        "supplied",
+        "after",
+        "after",
+        "supplied",
+        "before",
+        "checked"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.011289073037914932,
+            "peakKiB": 118244,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.011294736992567778,
+            "peakKiB": 116920,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.011390005005523562,
+            "peakKiB": 119016,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.013009240035898983,
+            "peakKiB": 120368,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.01301837299251929,
+            "peakKiB": 121716,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.010978849022649229,
+            "peakKiB": 119252,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.011274298012722284,
+            "peakKiB": 118108,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.01036042399937287,
+            "peakKiB": 118140,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.01117409102153033,
+            "peakKiB": 121276,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.01006801804760471,
+            "peakKiB": 118128,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          }
+        ],
+        "checked": [
+          {
+            "seconds": 0.010305340983904898,
+            "peakKiB": 117336,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.01024726004106924,
+            "peakKiB": 118488,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.015711947984527797,
+            "peakKiB": 120936,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.015814265003427863,
+            "peakKiB": 120676,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.010722042992711067,
+            "peakKiB": 117616,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          }
+        ],
+        "supplied": [
+          {
+            "seconds": 0.008170545974280685,
+            "peakKiB": 118036,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.008988229965325445,
+            "peakKiB": 120600,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.012197269010357559,
+            "peakKiB": 118836,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.00990391505183652,
+            "peakKiB": 118132,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.008700032019987702,
+            "peakKiB": 117380,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          11.39,
+          119016
+        ],
+        "after": [
+          10.979,
+          118140
+        ],
+        "checked": [
+          10.722,
+          118488
+        ],
+        "supplied": [
+          8.988,
+          118132
+        ]
+      }
+    },
+    "shuffled": {
+      "n": 120000,
+      "lex": false,
+      "csr": false,
+      "order": [
+        "checked",
+        "supplied",
+        "after",
+        "before",
+        "before",
+        "supplied",
+        "after",
+        "checked",
+        "checked",
+        "after",
+        "before",
+        "supplied",
+        "after",
+        "supplied",
+        "checked",
+        "before",
+        "checked",
+        "after",
+        "supplied",
+        "before"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.052651020989287645,
+            "peakKiB": 104200,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.05077922804048285,
+            "peakKiB": 104848,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.05096351896645501,
+            "peakKiB": 104476,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.055235923966392875,
+            "peakKiB": 104216,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.04706262098625302,
+            "peakKiB": 105952,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.037062514980789274,
+            "peakKiB": 104484,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.036420639022253454,
+            "peakKiB": 103868,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.04039848403772339,
+            "peakKiB": 104188,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.039717131992802024,
+            "peakKiB": 106780,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.03564421000191942,
+            "peakKiB": 104124,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          }
+        ],
+        "checked": [
+          {
+            "seconds": 0.041554600989911705,
+            "peakKiB": 104368,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.03905503096757457,
+            "peakKiB": 103832,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.037531140027567744,
+            "peakKiB": 102956,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.03547575802076608,
+            "peakKiB": 105036,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.04484017798677087,
+            "peakKiB": 107116,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          }
+        ],
+        "supplied": [
+          {
+            "seconds": 0.02905053098220378,
+            "peakKiB": 106436,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.02977949596242979,
+            "peakKiB": 104652,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.036275356949772686,
+            "peakKiB": 104960,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.027605658979155123,
+            "peakKiB": 104800,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.02614209899911657,
+            "peakKiB": 107152,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          50.964,
+          104476
+        ],
+        "after": [
+          37.063,
+          104188
+        ],
+        "checked": [
+          39.055,
+          104368
+        ],
+        "supplied": [
+          29.051,
+          104960
+        ]
+      }
+    },
+    "cycle": {
+      "n": 120000,
+      "lex": false,
+      "csr": false,
+      "order": [
+        "supplied",
+        "after",
+        "checked",
+        "before",
+        "checked",
+        "after",
+        "supplied",
+        "before",
+        "supplied",
+        "before",
+        "after",
+        "checked",
+        "before",
+        "after",
+        "supplied",
+        "checked",
+        "after",
+        "supplied",
+        "before",
+        "checked"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.008865112962666899,
+            "peakKiB": 102340,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          },
+          {
+            "seconds": 0.0065717140096239746,
+            "peakKiB": 101664,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          },
+          {
+            "seconds": 0.007600890996400267,
+            "peakKiB": 100732,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          },
+          {
+            "seconds": 0.006841126014478505,
+            "peakKiB": 101504,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          },
+          {
+            "seconds": 0.007373516971711069,
+            "peakKiB": 101588,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.005513435986358672,
+            "peakKiB": 101328,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          },
+          {
+            "seconds": 0.0054993570083752275,
+            "peakKiB": 101232,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          },
+          {
+            "seconds": 0.00670946401078254,
+            "peakKiB": 101904,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          },
+          {
+            "seconds": 0.00638254196383059,
+            "peakKiB": 101104,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          },
+          {
+            "seconds": 0.005716918036341667,
+            "peakKiB": 101248,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          }
+        ],
+        "checked": [
+          {
+            "seconds": 0.0065788449719548225,
+            "peakKiB": 101236,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          },
+          {
+            "seconds": 0.006392527953721583,
+            "peakKiB": 101344,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          },
+          {
+            "seconds": 0.005565966013818979,
+            "peakKiB": 101172,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          },
+          {
+            "seconds": 0.007010324974544346,
+            "peakKiB": 101112,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          },
+          {
+            "seconds": 0.006766456994228065,
+            "peakKiB": 101604,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          }
+        ],
+        "supplied": [
+          {
+            "seconds": 0.004625908040907234,
+            "peakKiB": 100824,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          },
+          {
+            "seconds": 0.00449477497022599,
+            "peakKiB": 101088,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          },
+          {
+            "seconds": 0.0046690700110048056,
+            "peakKiB": 101408,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          },
+          {
+            "seconds": 0.005114094994496554,
+            "peakKiB": 101272,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          },
+          {
+            "seconds": 0.004634547978639603,
+            "peakKiB": 100632,
+            "inputSha256": "3191d32d4620195ce1400958cfe03e64d9ac8122102a62c67d57ae0bd0a4239d",
+            "outputSha256": "91d0c683ab9bb076f50673c3099ff0cac0433b40219027a6e8a386832c88c25e"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          7.374,
+          101588
+        ],
+        "after": [
+          5.717,
+          101248
+        ],
+        "checked": [
+          6.579,
+          101236
+        ],
+        "supplied": [
+          4.635,
+          101088
+        ]
+      }
+    },
+    "lex_empty": {
+      "n": 200000,
+      "lex": true,
+      "csr": false,
+      "order": [
+        "after",
+        "before",
+        "supplied",
+        "checked",
+        "checked",
+        "supplied",
+        "before",
+        "after",
+        "supplied",
+        "checked",
+        "after",
+        "before",
+        "checked",
+        "after",
+        "before",
+        "supplied",
+        "supplied",
+        "after",
+        "before",
+        "checked"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.06955037399893627,
+            "peakKiB": 102556,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          },
+          {
+            "seconds": 0.07092320901574567,
+            "peakKiB": 102916,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          },
+          {
+            "seconds": 0.07063246000325307,
+            "peakKiB": 102976,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          },
+          {
+            "seconds": 0.0752917299978435,
+            "peakKiB": 102468,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          },
+          {
+            "seconds": 0.07124161801766604,
+            "peakKiB": 102280,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.0066593370283953846,
+            "peakKiB": 97284,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          },
+          {
+            "seconds": 0.006570607016328722,
+            "peakKiB": 97356,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          },
+          {
+            "seconds": 0.006686446024104953,
+            "peakKiB": 97232,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          },
+          {
+            "seconds": 0.0066068259766325355,
+            "peakKiB": 97276,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          },
+          {
+            "seconds": 0.006880806002300233,
+            "peakKiB": 97144,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          }
+        ],
+        "checked": [
+          {
+            "seconds": 0.007296608004253358,
+            "peakKiB": 97292,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          },
+          {
+            "seconds": 0.006878511980175972,
+            "peakKiB": 97288,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          },
+          {
+            "seconds": 0.007224996981676668,
+            "peakKiB": 97192,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          },
+          {
+            "seconds": 0.006599982967600226,
+            "peakKiB": 97232,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          },
+          {
+            "seconds": 0.007366173958871514,
+            "peakKiB": 96988,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          }
+        ],
+        "supplied": [
+          {
+            "seconds": 0.004975685034878552,
+            "peakKiB": 96480,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          },
+          {
+            "seconds": 0.005014902038965374,
+            "peakKiB": 96552,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          },
+          {
+            "seconds": 0.005333292996510863,
+            "peakKiB": 96540,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          },
+          {
+            "seconds": 0.005769286013673991,
+            "peakKiB": 96620,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          },
+          {
+            "seconds": 0.005409558012615889,
+            "peakKiB": 96516,
+            "inputSha256": "aab53fe3485c19f34ed6d208b27840a1c8ad90e4998300980be6280afbc27af2",
+            "outputSha256": "4fcfe7a75367e45384ecc5cb70c78097fbcf565e9b3dd9c776f59628832a4431"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          70.923,
+          102556
+        ],
+        "after": [
+          6.659,
+          97276
+        ],
+        "checked": [
+          7.225,
+          97232
+        ],
+        "supplied": [
+          5.333,
+          96540
+        ]
+      }
+    },
+    "lex_shuffled": {
+      "n": 120000,
+      "lex": true,
+      "csr": false,
+      "order": [
+        "before",
+        "checked",
+        "after",
+        "supplied",
+        "supplied",
+        "checked",
+        "before",
+        "after",
+        "supplied",
+        "checked",
+        "after",
+        "before",
+        "supplied",
+        "checked",
+        "after",
+        "before",
+        "supplied",
+        "before",
+        "after",
+        "checked"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.09526089497376233,
+            "peakKiB": 105672,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.08904370397794992,
+            "peakKiB": 106036,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.08834559499518946,
+            "peakKiB": 108924,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.09302642400143668,
+            "peakKiB": 105976,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.1029357899678871,
+            "peakKiB": 105824,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.06690754398005083,
+            "peakKiB": 105276,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.08434618602041155,
+            "peakKiB": 107160,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.07125534699298441,
+            "peakKiB": 103348,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.066998207999859,
+            "peakKiB": 103896,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.067343920993153,
+            "peakKiB": 104880,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          }
+        ],
+        "checked": [
+          {
+            "seconds": 0.07394865999231115,
+            "peakKiB": 105304,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.06768624304095283,
+            "peakKiB": 104700,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.07147221895866096,
+            "peakKiB": 103828,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.07024699600879103,
+            "peakKiB": 104944,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.06841158802853897,
+            "peakKiB": 105464,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          }
+        ],
+        "supplied": [
+          {
+            "seconds": 0.05596350599080324,
+            "peakKiB": 104148,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.05866658501327038,
+            "peakKiB": 104900,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.05485133995534852,
+            "peakKiB": 103844,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.06121769000310451,
+            "peakKiB": 105892,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.06371709797531366,
+            "peakKiB": 103832,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          93.026,
+          105976
+        ],
+        "after": [
+          67.344,
+          104880
+        ],
+        "checked": [
+          70.247,
+          104944
+        ],
+        "supplied": [
+          58.667,
+          104148
+        ]
+      }
+    },
+    "lex_reverse": {
+      "n": 200000,
+      "lex": true,
+      "csr": false,
+      "order": [
+        "after",
+        "before",
+        "checked",
+        "supplied",
+        "supplied",
+        "after",
+        "checked",
+        "before",
+        "before",
+        "after",
+        "checked",
+        "supplied",
+        "supplied",
+        "checked",
+        "after",
+        "before",
+        "after",
+        "checked",
+        "before",
+        "supplied"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.013281452003866434,
+            "peakKiB": 118824,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          },
+          {
+            "seconds": 0.01401400298345834,
+            "peakKiB": 119040,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          },
+          {
+            "seconds": 0.014589431986678392,
+            "peakKiB": 116896,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          },
+          {
+            "seconds": 0.012961542000994086,
+            "peakKiB": 118884,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          },
+          {
+            "seconds": 0.0134932899964042,
+            "peakKiB": 119324,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.011115191038697958,
+            "peakKiB": 116500,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          },
+          {
+            "seconds": 0.01251219300320372,
+            "peakKiB": 119984,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          },
+          {
+            "seconds": 0.012473364011384547,
+            "peakKiB": 118944,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          },
+          {
+            "seconds": 0.012891581980511546,
+            "peakKiB": 119084,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          },
+          {
+            "seconds": 0.012078145984560251,
+            "peakKiB": 119000,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          }
+        ],
+        "checked": [
+          {
+            "seconds": 0.01096242998028174,
+            "peakKiB": 116104,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          },
+          {
+            "seconds": 0.013316289987415075,
+            "peakKiB": 117664,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          },
+          {
+            "seconds": 0.011363513011019677,
+            "peakKiB": 118348,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          },
+          {
+            "seconds": 0.011685249977745116,
+            "peakKiB": 116828,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          },
+          {
+            "seconds": 0.013300470018293709,
+            "peakKiB": 118500,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          }
+        ],
+        "supplied": [
+          {
+            "seconds": 0.009682967967819422,
+            "peakKiB": 118040,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          },
+          {
+            "seconds": 0.0077546119573526084,
+            "peakKiB": 112980,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          },
+          {
+            "seconds": 0.008577639993745834,
+            "peakKiB": 116596,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          },
+          {
+            "seconds": 0.009569421003106982,
+            "peakKiB": 116304,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          },
+          {
+            "seconds": 0.008670206007082015,
+            "peakKiB": 116380,
+            "inputSha256": "1c86891407f69bb62d572d8222af34df283eaf2dd80637e28aad16395c13e0ab",
+            "outputSha256": "93216c3c100e1a4f282568f4b34867fba6c0d2918583a692d6e6b1942b8ab781"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          13.493,
+          118884
+        ],
+        "after": [
+          12.473,
+          119000
+        ],
+        "checked": [
+          11.685,
+          117664
+        ],
+        "supplied": [
+          8.67,
+          116380
+        ]
+      }
+    },
+    "lex_star": {
+      "n": 120000,
+      "lex": true,
+      "csr": false,
+      "order": [
+        "supplied",
+        "after",
+        "before",
+        "checked",
+        "checked",
+        "after",
+        "supplied",
+        "before",
+        "after",
+        "supplied",
+        "before",
+        "checked",
+        "supplied",
+        "before",
+        "after",
+        "checked",
+        "checked",
+        "after",
+        "before",
+        "supplied"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.04385108797578141,
+            "peakKiB": 93708,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          },
+          {
+            "seconds": 0.04237093997653574,
+            "peakKiB": 93684,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          },
+          {
+            "seconds": 0.04127802897710353,
+            "peakKiB": 93660,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          },
+          {
+            "seconds": 0.039927951991558075,
+            "peakKiB": 93744,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          },
+          {
+            "seconds": 0.041801364975981414,
+            "peakKiB": 93820,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.019200439972337335,
+            "peakKiB": 90516,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          },
+          {
+            "seconds": 0.019110532011836767,
+            "peakKiB": 90312,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          },
+          {
+            "seconds": 0.019046748988330364,
+            "peakKiB": 90356,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          },
+          {
+            "seconds": 0.01959945197449997,
+            "peakKiB": 90220,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          },
+          {
+            "seconds": 0.01946966297691688,
+            "peakKiB": 90400,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          }
+        ],
+        "checked": [
+          {
+            "seconds": 0.021706615982111543,
+            "peakKiB": 90364,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          },
+          {
+            "seconds": 0.019556913000997156,
+            "peakKiB": 90556,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          },
+          {
+            "seconds": 0.01986700197448954,
+            "peakKiB": 90264,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          },
+          {
+            "seconds": 0.01918588997796178,
+            "peakKiB": 90400,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          },
+          {
+            "seconds": 0.020062119991052896,
+            "peakKiB": 90444,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          }
+        ],
+        "supplied": [
+          {
+            "seconds": 0.01820949005195871,
+            "peakKiB": 90196,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          },
+          {
+            "seconds": 0.01871282100910321,
+            "peakKiB": 90172,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          },
+          {
+            "seconds": 0.01796171098249033,
+            "peakKiB": 90408,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          },
+          {
+            "seconds": 0.017727402970194817,
+            "peakKiB": 90456,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          },
+          {
+            "seconds": 0.01872337597887963,
+            "peakKiB": 90400,
+            "inputSha256": "ccecd03e09dbd4e09b406ce547dfb6269bc4e74439ae30410e4e77fd8df463d4",
+            "outputSha256": "48eaa32236562cd7f684927372eb1600c86912cbb09ad9d5b4256b7ad56ee598"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          41.801,
+          93708
+        ],
+        "after": [
+          19.2,
+          90356
+        ],
+        "checked": [
+          19.867,
+          90400
+        ],
+        "supplied": [
+          18.209,
+          90400
+        ]
+      }
+    },
+    "csr_chain": {
+      "n": 200000,
+      "lex": false,
+      "csr": true,
+      "order": [
+        "after",
+        "supplied",
+        "checked",
+        "before",
+        "supplied",
+        "checked",
+        "before",
+        "after",
+        "after",
+        "checked",
+        "before",
+        "supplied",
+        "supplied",
+        "before",
+        "checked",
+        "after",
+        "after",
+        "supplied",
+        "checked",
+        "before"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.008878065971657634,
+            "peakKiB": 140268,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.009439960005693138,
+            "peakKiB": 140680,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.009284917963668704,
+            "peakKiB": 142544,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.00906850304454565,
+            "peakKiB": 140248,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.009916257986333221,
+            "peakKiB": 142972,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.00733536301413551,
+            "peakKiB": 143104,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.006568526034243405,
+            "peakKiB": 142304,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.0071184709668159485,
+            "peakKiB": 140008,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.007084338983986527,
+            "peakKiB": 143440,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.0069159920094534755,
+            "peakKiB": 142316,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          }
+        ],
+        "checked": [
+          {
+            "seconds": 0.006856405991129577,
+            "peakKiB": 140636,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.006639558007009327,
+            "peakKiB": 143468,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.006804295000620186,
+            "peakKiB": 141804,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.006776170979719609,
+            "peakKiB": 141340,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.006769512023311108,
+            "peakKiB": 143628,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          }
+        ],
+        "supplied": [
+          {
+            "seconds": 0.005988211021758616,
+            "peakKiB": 143056,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.005883809004444629,
+            "peakKiB": 141976,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.006004666967783123,
+            "peakKiB": 143624,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.006526042998302728,
+            "peakKiB": 144028,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          },
+          {
+            "seconds": 0.006175550050102174,
+            "peakKiB": 143744,
+            "inputSha256": "af7bb1ea076ae386812e1ab722e4da13f01193116314f1d14ca8343bc4c0af2e",
+            "outputSha256": "7744420ce7ee704005bfd46325adbdc656e835b7d68b6d3c35a4c073eda10d09"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          9.285,
+          140680
+        ],
+        "after": [
+          7.084,
+          142316
+        ],
+        "checked": [
+          6.776,
+          141804
+        ],
+        "supplied": [
+          6.005,
+          143624
+        ]
+      }
+    },
+    "csr_shuffled": {
+      "n": 120000,
+      "lex": false,
+      "csr": true,
+      "order": [
+        "supplied",
+        "after",
+        "checked",
+        "before",
+        "checked",
+        "after",
+        "before",
+        "supplied",
+        "checked",
+        "supplied",
+        "after",
+        "before",
+        "supplied",
+        "checked",
+        "before",
+        "after",
+        "checked",
+        "before",
+        "after",
+        "supplied"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.025839348032604903,
+            "peakKiB": 143616,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.027220046031288803,
+            "peakKiB": 146396,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.027798074996098876,
+            "peakKiB": 144976,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.02696318895323202,
+            "peakKiB": 147248,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.026894281967543066,
+            "peakKiB": 144328,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.018785118008963764,
+            "peakKiB": 145940,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.016443349013570696,
+            "peakKiB": 148296,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.016030982020311058,
+            "peakKiB": 145716,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.01452792197233066,
+            "peakKiB": 148004,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.01703176600858569,
+            "peakKiB": 146840,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          }
+        ],
+        "checked": [
+          {
+            "seconds": 0.014887635014019907,
+            "peakKiB": 144648,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.014850672043394297,
+            "peakKiB": 145360,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.017969528038520366,
+            "peakKiB": 146568,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.020464761997573078,
+            "peakKiB": 147912,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.019645995984319597,
+            "peakKiB": 145740,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          }
+        ],
+        "supplied": [
+          {
+            "seconds": 0.019438559014815837,
+            "peakKiB": 145472,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.013040957972407341,
+            "peakKiB": 149028,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.01857576594920829,
+            "peakKiB": 144724,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.01480517303571105,
+            "peakKiB": 148280,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          },
+          {
+            "seconds": 0.016204123036004603,
+            "peakKiB": 146076,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "8cda5fad9863a942c2b7fa6e8977a00e2cb18c8adbad3a9f952c483570b12229"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          26.963,
+          144976
+        ],
+        "after": [
+          16.443,
+          146840
+        ],
+        "checked": [
+          17.97,
+          145740
+        ],
+        "supplied": [
+          16.204,
+          146076
+        ]
+      }
+    },
+    "csr_lex_shuffled": {
+      "n": 120000,
+      "lex": true,
+      "csr": true,
+      "order": [
+        "checked",
+        "after",
+        "before",
+        "supplied",
+        "after",
+        "before",
+        "checked",
+        "supplied",
+        "before",
+        "supplied",
+        "after",
+        "checked",
+        "checked",
+        "after",
+        "before",
+        "supplied",
+        "checked",
+        "supplied",
+        "before",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.06974385597277433,
+            "peakKiB": 150072,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.060585693980101496,
+            "peakKiB": 146724,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.0671960249892436,
+            "peakKiB": 144372,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.07700890896376222,
+            "peakKiB": 144508,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.06382050097454339,
+            "peakKiB": 147256,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.046562445000745356,
+            "peakKiB": 148204,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.04798901197500527,
+            "peakKiB": 148372,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.0453000629786402,
+            "peakKiB": 145480,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.04499969503376633,
+            "peakKiB": 144968,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.048276440997142345,
+            "peakKiB": 147852,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          }
+        ],
+        "checked": [
+          {
+            "seconds": 0.046781014010775834,
+            "peakKiB": 145888,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.05539317597867921,
+            "peakKiB": 145368,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.049814822035841644,
+            "peakKiB": 148124,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.04252290399745107,
+            "peakKiB": 146184,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.04823027999373153,
+            "peakKiB": 147440,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          }
+        ],
+        "supplied": [
+          {
+            "seconds": 0.045486433955375105,
+            "peakKiB": 146860,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.0455215530237183,
+            "peakKiB": 147152,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.04548136901576072,
+            "peakKiB": 144560,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.04279030300676823,
+            "peakKiB": 146932,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          },
+          {
+            "seconds": 0.04581681598210707,
+            "peakKiB": 145364,
+            "inputSha256": "841009b0366c43977d409a20d3d3bea27b12263d61073134c7d3706e64525f6d",
+            "outputSha256": "9f529d28d199d2dab2dd1479706e6ebe7ed8ae2a485bfb877ba38fb649eac422"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          67.196,
+          146724
+        ],
+        "after": [
+          46.562,
+          147852
+        ],
+        "checked": [
+          48.23,
+          146184
+        ],
+        "supplied": [
+          45.486,
+          146860
+        ]
+      }
+    },
+    "tiny": {
+      "n": 10,
+      "lex": false,
+      "csr": false,
+      "order": [
+        "before",
+        "supplied",
+        "after",
+        "checked",
+        "supplied",
+        "after",
+        "checked",
+        "before",
+        "supplied",
+        "after",
+        "checked",
+        "before",
+        "supplied",
+        "checked",
+        "before",
+        "after",
+        "supplied",
+        "before",
+        "checked",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 6.793899228796363e-05,
+            "peakKiB": 74624,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          },
+          {
+            "seconds": 6.070197559893131e-05,
+            "peakKiB": 74596,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          },
+          {
+            "seconds": 5.855801282450557e-05,
+            "peakKiB": 74556,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          },
+          {
+            "seconds": 7.902196375653148e-05,
+            "peakKiB": 74556,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          },
+          {
+            "seconds": 4.46949852630496e-05,
+            "peakKiB": 74156,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 5.145499017089605e-05,
+            "peakKiB": 74512,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          },
+          {
+            "seconds": 5.1080016419291496e-05,
+            "peakKiB": 74568,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          },
+          {
+            "seconds": 5.2665011025965214e-05,
+            "peakKiB": 74616,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          },
+          {
+            "seconds": 5.302199861034751e-05,
+            "peakKiB": 74508,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          },
+          {
+            "seconds": 3.8762984331697226e-05,
+            "peakKiB": 74512,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          }
+        ],
+        "checked": [
+          {
+            "seconds": 8.350197458639741e-05,
+            "peakKiB": 74700,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          },
+          {
+            "seconds": 6.142299389466643e-05,
+            "peakKiB": 74508,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          },
+          {
+            "seconds": 5.116598913446069e-05,
+            "peakKiB": 74508,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          },
+          {
+            "seconds": 5.527999019250274e-05,
+            "peakKiB": 74568,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          },
+          {
+            "seconds": 5.0472968723624945e-05,
+            "peakKiB": 74456,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          }
+        ],
+        "supplied": [
+          {
+            "seconds": 6.892997771501541e-05,
+            "peakKiB": 74512,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          },
+          {
+            "seconds": 4.6667002607136965e-05,
+            "peakKiB": 74468,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          },
+          {
+            "seconds": 3.0566996429115534e-05,
+            "peakKiB": 74300,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          },
+          {
+            "seconds": 5.203101318329573e-05,
+            "peakKiB": 74316,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          },
+          {
+            "seconds": 5.5549026001244783e-05,
+            "peakKiB": 74452,
+            "inputSha256": "bc49ccaf947fbbf439188a29c11939710aa882399a68915a2a352862769edff6",
+            "outputSha256": "0ad8c7b302091c59ca3a45eec571a5420e994a9630d65e5f39a1332c4bee3741"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          0.061,
+          74556
+        ],
+        "after": [
+          0.051,
+          74512
+        ],
+        "checked": [
+          0.055,
+          74508
+        ],
+        "supplied": [
+          0.052,
+          74452
+        ]
+      }
+    }
+  }
+}

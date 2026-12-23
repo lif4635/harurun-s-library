@@ -101,11 +101,7 @@ def test_scc_random_against_reachability():
         assert topological_sort(solver.dag) is not None
 
 
-def test_topological_components_and_bipartite():
-    dag = [[1, 2], [3], [3], []]
-    order = topological_sort(dag, True)
-    assert order == [0, 1, 2, 3]
-    assert topological_sort([[1], [0]]) is None
+def test_components_and_bipartite():
     graph = [[1], [0], [3, 4], [2], [2]]
     component, groups = connected_components(graph)
     assert len(groups) == 2

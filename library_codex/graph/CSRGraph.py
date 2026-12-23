@@ -8,6 +8,8 @@ without entry-shape checks.
 from collections import deque
 import heapq
 
+from library_codex.graph._TopologicalOrder import _lex_order
+
 
 INF = float("inf")
 
@@ -265,40 +267,40 @@ def bfs_csr(graph, start=0, goal=None):
     return distance, previous
 
 
-def topological_sort_csr(graph, lexicographical=False):
-    """Topologically sort a directed CSR graph or adjacency list."""
+def topological_sort_csr(graph, lexicographical=False, *, check_unique=False, in_deg=None):
+    """有向 CSR グラフまたは隣接リストの全頂点をトポロジカル順に並べる。"""
     graph = _as_csr(graph, directed=True)
     if not graph.directed:
         raise ValueError("topological sort requires a directed graph")
     n = graph.n
-    indegree = [0] * n
-    to = graph.to
-    for other in to:
-        indegree[other] += 1
     offsets = graph.start
-    result = []
-    if lexicographical:
-        queue = [vertex for vertex in range(n) if indegree[vertex] == 0]
-        heapq.heapify(queue)
-        while queue:
-            vertex = heapq.heappop(queue)
-            result.append(vertex)
-            for index in range(offsets[vertex], offsets[vertex + 1]):
-                other = to[index]
-                indegree[other] -= 1
-                if indegree[other] == 0:
-                    heapq.heappush(queue, other)
+    to = graph.to
+    if in_deg is None:
+        indegree = [0] * n
+        for other in to:
+            indegree[other] += 1
     else:
-        queue = deque(vertex for vertex in range(n) if indegree[vertex] == 0)
-        while queue:
-            vertex = queue.popleft()
-            result.append(vertex)
-            for index in range(offsets[vertex], offsets[vertex + 1]):
+        if len(in_deg) != n:
+            raise ValueError("in_deg must have one entry per vertex")
+        indegree = list(in_deg)
+
+    if lexicographical:
+        result, unique = _lex_order(to, indegree, check_unique, offsets)
+    else:
+        result = [node for node in range(n) if not indegree[node]]
+        unique = len(result) <= 1
+        for node in result:
+            before = len(result)
+            for index in range(offsets[node], offsets[node + 1]):
                 other = to[index]
                 indegree[other] -= 1
                 if indegree[other] == 0:
-                    queue.append(other)
-    return result if len(result) == n else None
+                    result.append(other)
+            if len(result) > before + 1:
+                unique = False
+    if len(result) != n:
+        return (None, False) if check_unique else None
+    return (result, unique) if check_unique else result
 
 
 def connected_components_csr(graph):

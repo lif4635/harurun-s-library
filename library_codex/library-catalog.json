@@ -1,15 +1,15 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T18:06:18+00:00",
+  "generatedAt": "2026-12-23T02:12:03+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "cea340dcbe3eebf163ef17aa5bd94e6c854bd4f00a328af6e52e052bd983c2e0",
-  "inputStamp": "fb72fb69305faa94c6389fdf4091a58ac7bbd8d43f94cd0894b630b74a991fc0",
+  "sourceFingerprint": "8c67e11e4030d759906191a7a9ba444193fb56dc9fe4139b396109d9c50f49f5",
+  "inputStamp": "da75cd3ea0d13867b93ce09c2149445bde74b1f3edea7448161fbe635f6864b2",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 430,
-    "articles": 187,
+    "articles": 189,
     "functions": 572,
     "classes": 254,
     "methods": 1672,
@@ -36162,13 +36162,16 @@
       "domainLabel": "Graph",
       "name": "CSRGraph",
       "modulePath": "library_codex.graph.CSRGraph",
-      "summary": "CSRグラフとDijkstra・SCC・LowLinkの高速省メモリ実装。",
+      "summary": "辺を連続配列で持つグラフ・最短路・連結性・トポロジカルソート。",
       "capabilities": [
-        "辺をCSR形式の連続配列へ格納し、隣接リストより省メモリに走査できる。",
-        "各アルゴリズムへCSRGraphだけでなく通常の隣接リストもそのまま渡せる。",
-        "Dijkstra・BFS・SCC・LowLinkなどを非再帰で計算できる。"
+        "辺列や隣接リストからグラフを作り、最短路・強連結成分・橋・関節点を求める。",
+        "有向グラフのトポロジカル順序を求め、順序が一意か調べる。"
       ],
-      "article": null,
+      "article": {
+        "title": "辺を連続した配列に格納する CSR グラフ",
+        "markdown": "## 主な機能\n\n辺列からグラフを $$O(V+E)$$ で作る。同じグラフで何度も探索する場合は、最初に 1 回だけ構築して使い回せる。\n\n- `CSRGraph`：頂点ごとの行き先・重み・元の辺番号を取り出す。\n- `topological_sort_csr`：すべての辺の始点が終点より前に来る順序を求める。\n- `bfs_csr`、`zero_one_bfs_csr`、`dijkstra_csr`：始点からの距離と経路を求める。\n- `CSRSCC`：有向グラフで互いに行き来できる頂点をまとめる。\n- `CSRLowLink`：無向グラフで橋と関節点を求める。\n\n## 使い方\n\n```python\nfrom library_codex.graph.CSRGraph import CSRGraph, topological_sort_csr, dijkstra_csr\n\ng = CSRGraph(3, [(0, 2, 7), (0, 1, 2), (1, 2, 3)])\nassert list(g.neighbors(0)) == [(2, 7, 0), (1, 2, 1)]\nassert topological_sort_csr(g, check_unique=True) == ([0, 1, 2], True)\ndist, prev = dijkstra_csr(g)\nassert dist == [0, 2, 5]\nassert prev == [-1, 0, 1]\n```\n\n- `g.neighbors(u)`：頂点 `u` から出る辺を `(行き先, 重み, 辺番号)` の順で返す。辺列で重みを省くと 1。\n- `dist[v]`：頂点 `v` までの最短距離。例では 0 から 2 へ直接進むより、1 を経由すると短い。\n- `prev[v]`：最短経路上で `v` の直前にある頂点。始点と未発見の頂点では -1。\n\n## 隣接リストと無向辺\n\n```python\nfrom library_codex.graph.CSRGraph import CSRGraph, CSRLowLink\n\ng = CSRGraph.from_adjacency([[1, 1], [0, 0, 2], [1]], directed=False)\nassert g.m == 3\nassert CSRLowLink(g).bridges == [(1, 2)]\n```\n\n- `CSRGraph(n, edges, directed=False)` の辺列には無向辺を 1 本につき 1 回だけ書く。\n- `from_adjacency` では逆向きの辺も同じ重みで同じ本数だけ書く。自己辺は 2 回書く。\n- 上の例では 0 と 1 の間に辺が 2 本ある。片方を取り除いてもつながっているので、橋は 1 と 2 の間だけ。",
+        "sourcePath": "library_codex/docs/articles/graph/CSRGraph.md"
+      },
       "searchTerms": [
         "CSRGraph",
         "library_codex.graph.CSRGraph",
@@ -36176,13 +36179,15 @@
         "graph/CSRGraph.py",
         "グラフ基盤"
       ],
-      "complexity": "構築 O(V+E)、各アルゴリズムの標準計算量",
+      "complexity": "構築 O(V+E)",
       "sourcePath": "library_codex/graph/CSRGraph.py",
-      "inputFingerprint": "99ec29e1a8320ff5644afec882ab1b3d1011e73babb3159f6544029a986eda0c",
+      "inputFingerprint": "3fd9482973ac52bc4453bd0c3aa9e4a79c8fd33e0fa550dbfeaad5e4cda1e418",
       "importCode": "from library_codex.graph.CSRGraph import (\n    dijkstra_csr,\n    zero_one_bfs_csr,\n    bfs_csr,\n    topological_sort_csr,\n    connected_components_csr,\n    bipartite_coloring_csr,\n    scc_ids_csr,\n    scc_csr,\n    CSRGraph,\n    CSRSCC,\n    CSRLowLink,\n)",
-      "sourceCode": "\"\"\"Flat CSR graph storage and iterative graph algorithms for PyPy.\n\nCSR avoids one Python list per adjacency row and one tuple per arc.  The graph\nis immutable after construction, which lets hot algorithms use flat arrays\nwithout entry-shape checks.\n\"\"\"\n\nfrom collections import deque\nimport heapq\n\n\nINF = float(\"inf\")\n\n\nclass CSRGraph:\n    \"\"\"Immutable directed or undirected compressed sparse row graph.\"\"\"\n\n    __slots__ = (\"n\", \"m\", \"arc_count\", \"directed\", \"start\", \"to\", \"weight\", \"edge_id\")\n\n    def __init__(self, n, edges=(), directed=True):\n        if n < 0:\n            raise ValueError(\"number of vertices must be nonnegative\")\n        records = edges if isinstance(edges, (list, tuple)) else list(edges)\n        m = len(records)\n        arc_count = m if directed else m << 1\n        start = [0] * (n + 1)\n        for entry in records:\n            if len(entry) < 2:\n                raise ValueError(\"each edge needs at least two endpoints\")\n            source = entry[0]\n            target = entry[1]\n            if not (0 <= source < n and 0 <= target < n):\n                raise IndexError(\"vertex out of range\")\n            start[source + 1] += 1\n            if not directed:\n                start[target + 1] += 1\n        for vertex in range(n):\n            start[vertex + 1] += start[vertex]\n\n        cursor = start[:-1].copy()\n        to = [0] * arc_count\n        weight = [0] * arc_count\n        edge_id = [0] * arc_count\n        for edge, entry in enumerate(records):\n            source = entry[0]\n            target = entry[1]\n            edge_weight = entry[2] if len(entry) >= 3 else 1\n            index = cursor[source]\n            cursor[source] = index + 1\n            to[index] = target\n            weight[index] = edge_weight\n            edge_id[index] = edge\n            if not directed:\n                index = cursor[target]\n                cursor[target] = index + 1\n                to[index] = source\n                weight[index] = edge_weight\n                edge_id[index] = edge\n\n        self.n = n\n        self.m = m\n        self.arc_count = arc_count\n        self.directed = directed\n        self.start = start\n        self.to = to\n        self.weight = weight\n        self.edge_id = edge_id\n\n    @classmethod\n    def from_adjacency(cls, adjacency, directed=True):\n        \"\"\"Build from an adjacency list.\n\n        A directed adjacency list contains every arc once.  An undirected\n        adjacency list must be symmetric: every entry, including each\n        parallel edge, needs one matching reverse entry.  A self-loop is\n        therefore represented by two identical entries.\n        \"\"\"\n        n = len(adjacency)\n        edges = []\n        if not directed:\n            pending = {}\n            for source, row in enumerate(adjacency):\n                for entry in row:\n                    if isinstance(entry, int):\n                        target = entry\n                        edge_weight = 1\n                    else:\n                        target = entry[0]\n                        edge_weight = entry[1]\n                    if not 0 <= target < n:\n                        raise IndexError(\"vertex out of range\")\n                    reverse = (target, source, edge_weight)\n                    count = pending.get(reverse, 0)\n                    if count:\n                        if count == 1:\n                            del pending[reverse]\n                        else:\n                            pending[reverse] = count - 1\n                        edges.append((source, target, edge_weight))\n                    else:\n                        key = (source, target, edge_weight)\n                        pending[key] = pending.get(key, 0) + 1\n            if pending:\n                raise ValueError(\n                    \"undirected adjacency must contain one reverse entry \"\n                    \"for every edge\"\n                )\n            return cls(n, edges, directed=False)\n\n        for source, row in enumerate(adjacency):\n            for entry in row:\n                if isinstance(entry, int):\n                    edges.append((source, entry, 1))\n                else:\n                    edges.append((source, entry[0], entry[1]))\n        return cls(n, edges, directed)\n\n    def transpose(self):\n        \"\"\"Return the edge-reversed CSR graph in linear time.\"\"\"\n        if not self.directed:\n            return self\n        n = self.n\n        start = [0] * (n + 1)\n        to = self.to\n        for target in to:\n            start[target + 1] += 1\n        for vertex in range(n):\n            start[vertex + 1] += start[vertex]\n        cursor = start[:-1].copy()\n        reverse_to = [0] * self.arc_count\n        reverse_weight = [0] * self.arc_count\n        reverse_edge_id = [0] * self.arc_count\n        for source in range(n):\n            for index in range(self.start[source], self.start[source + 1]):\n                target = to[index]\n                reverse_index = cursor[target]\n                cursor[target] = reverse_index + 1\n                reverse_to[reverse_index] = source\n                reverse_weight[reverse_index] = self.weight[index]\n                reverse_edge_id[reverse_index] = self.edge_id[index]\n        result = object.__new__(CSRGraph)\n        result.n = n\n        result.m = self.m\n        result.arc_count = self.arc_count\n        result.directed = True\n        result.start = start\n        result.to = reverse_to\n        result.weight = reverse_weight\n        result.edge_id = reverse_edge_id\n        return result\n\n    def neighbors(self, vertex):\n        \"\"\"Yield ``(to, weight, edge_id)`` triples for one vertex.\"\"\"\n        if not 0 <= vertex < self.n:\n            raise IndexError(\"vertex out of range\")\n        to = self.to\n        weight = self.weight\n        edge_id = self.edge_id\n        for index in range(self.start[vertex], self.start[vertex + 1]):\n            yield to[index], weight[index], edge_id[index]\n\n    def __len__(self):\n        return self.n\n\n\ndef _as_csr(graph, directed):\n    if isinstance(graph, CSRGraph):\n        return graph\n    return CSRGraph.from_adjacency(graph, directed=directed)\n\n\ndef dijkstra_csr(graph, start=0, goal=None, check_nonnegative=True):\n    \"\"\"Dijkstra on a CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    n = graph.n\n    if not 0 <= start < n:\n        raise IndexError(\"start vertex out of range\")\n    if goal is not None and not 0 <= goal < n:\n        raise IndexError(\"goal vertex out of range\")\n    weight = graph.weight\n    if check_nonnegative and any(value < 0 for value in weight):\n        raise ValueError(\"Dijkstra requires nonnegative weights\")\n\n    distance = [INF] * n\n    previous = [-1] * n\n    distance[start] = 0\n    heap = [(0, start)]\n    push = heapq.heappush\n    pop = heapq.heappop\n    offsets = graph.start\n    to = graph.to\n    while heap:\n        current, vertex = pop(heap)\n        if current != distance[vertex]:\n            continue\n        if vertex == goal:\n            break\n        for index in range(offsets[vertex], offsets[vertex + 1]):\n            other = to[index]\n            next_distance = current + weight[index]\n            if next_distance < distance[other]:\n                distance[other] = next_distance\n                previous[other] = vertex\n                push(heap, (next_distance, other))\n    return distance, previous\n\n\ndef zero_one_bfs_csr(graph, start=0, check_weights=True):\n    \"\"\"0-1 BFS on a CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    n = graph.n\n    if not 0 <= start < n:\n        raise IndexError(\"start vertex out of range\")\n    weight = graph.weight\n    if check_weights and any(value != 0 and value != 1 for value in weight):\n        raise ValueError(\"edge weight must be 0 or 1\")\n    distance = [INF] * n\n    previous = [-1] * n\n    distance[start] = 0\n    queue = deque([start])\n    offsets = graph.start\n    to = graph.to\n    while queue:\n        vertex = queue.popleft()\n        current = distance[vertex]\n        for index in range(offsets[vertex], offsets[vertex + 1]):\n            other = to[index]\n            edge_weight = weight[index]\n            next_distance = current + edge_weight\n            if next_distance < distance[other]:\n                distance[other] = next_distance\n                previous[other] = vertex\n                if edge_weight:\n                    queue.append(other)\n                else:\n                    queue.appendleft(other)\n    return distance, previous\n\n\ndef bfs_csr(graph, start=0, goal=None):\n    \"\"\"Unweighted BFS on a CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    n = graph.n\n    if not 0 <= start < n:\n        raise IndexError(\"start vertex out of range\")\n    if goal is not None and not 0 <= goal < n:\n        raise IndexError(\"goal vertex out of range\")\n    distance = [-1] * n\n    previous = [-1] * n\n    distance[start] = 0\n    queue = deque([start])\n    offsets = graph.start\n    to = graph.to\n    while queue:\n        vertex = queue.popleft()\n        if vertex == goal:\n            break\n        next_distance = distance[vertex] + 1\n        for index in range(offsets[vertex], offsets[vertex + 1]):\n            other = to[index]\n            if distance[other] < 0:\n                distance[other] = next_distance\n                previous[other] = vertex\n                queue.append(other)\n    return distance, previous\n\n\ndef topological_sort_csr(graph, lexicographical=False):\n    \"\"\"Topologically sort a directed CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    if not graph.directed:\n        raise ValueError(\"topological sort requires a directed graph\")\n    n = graph.n\n    indegree = [0] * n\n    to = graph.to\n    for other in to:\n        indegree[other] += 1\n    offsets = graph.start\n    result = []\n    if lexicographical:\n        queue = [vertex for vertex in range(n) if indegree[vertex] == 0]\n        heapq.heapify(queue)\n        while queue:\n            vertex = heapq.heappop(queue)\n            result.append(vertex)\n            for index in range(offsets[vertex], offsets[vertex + 1]):\n                other = to[index]\n                indegree[other] -= 1\n                if indegree[other] == 0:\n                    heapq.heappush(queue, other)\n    else:\n        queue = deque(vertex for vertex in range(n) if indegree[vertex] == 0)\n        while queue:\n            vertex = queue.popleft()\n            result.append(vertex)\n            for index in range(offsets[vertex], offsets[vertex + 1]):\n                other = to[index]\n                indegree[other] -= 1\n                if indegree[other] == 0:\n                    queue.append(other)\n    return result if len(result) == n else None\n\n\ndef connected_components_csr(graph):\n    \"\"\"Find components of an undirected CSR graph or symmetric adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=False)\n    if graph.directed:\n        raise ValueError(\"connected components require an undirected graph\")\n    n = graph.n\n    component = [-1] * n\n    groups = []\n    offsets = graph.start\n    to = graph.to\n    for root in range(n):\n        if component[root] >= 0:\n            continue\n        group_id = len(groups)\n        component[root] = group_id\n        group = []\n        stack = [root]\n        while stack:\n            vertex = stack.pop()\n            group.append(vertex)\n            for index in range(offsets[vertex], offsets[vertex + 1]):\n                other = to[index]\n                if component[other] < 0:\n                    component[other] = group_id\n                    stack.append(other)\n        groups.append(group)\n    return component, groups\n\n\ndef bipartite_coloring_csr(graph):\n    \"\"\"Color an undirected CSR graph or symmetric adjacency list with 0/1.\"\"\"\n    graph = _as_csr(graph, directed=False)\n    if graph.directed:\n        raise ValueError(\"bipartite coloring requires an undirected graph\")\n    n = graph.n\n    color = [-1] * n\n    offsets = graph.start\n    to = graph.to\n    for root in range(n):\n        if color[root] >= 0:\n            continue\n        color[root] = 0\n        queue = deque([root])\n        while queue:\n            vertex = queue.popleft()\n            next_color = color[vertex] ^ 1\n            for index in range(offsets[vertex], offsets[vertex + 1]):\n                other = to[index]\n                if color[other] < 0:\n                    color[other] = next_color\n                    queue.append(other)\n                elif color[other] != next_color:\n                    return None\n    return color\n\n\ndef scc_ids_csr(graph):\n    \"\"\"Find SCCs of a directed CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    if not graph.directed:\n        raise ValueError(\"SCC requires a directed graph\")\n    n = graph.n\n    offsets = graph.start\n    to = graph.to\n    seen = bytearray(n)\n    order = []\n    for root in range(n):\n        if seen[root]:\n            continue\n        seen[root] = 1\n        stack_vertex = [root]\n        stack_index = [offsets[root]]\n        while stack_vertex:\n            vertex = stack_vertex[-1]\n            index = stack_index[-1]\n            if index == offsets[vertex + 1]:\n                order.append(vertex)\n                stack_vertex.pop()\n                stack_index.pop()\n                continue\n            stack_index[-1] = index + 1\n            other = to[index]\n            if not seen[other]:\n                seen[other] = 1\n                stack_vertex.append(other)\n                stack_index.append(offsets[other])\n\n    reverse = graph.transpose()\n    reverse_offsets = reverse.start\n    reverse_to = reverse.to\n    component = [-1] * n\n    count = 0\n    for root in reversed(order):\n        if component[root] >= 0:\n            continue\n        component[root] = count\n        stack = [root]\n        while stack:\n            vertex = stack.pop()\n            for index in range(reverse_offsets[vertex], reverse_offsets[vertex + 1]):\n                other = reverse_to[index]\n                if component[other] < 0:\n                    component[other] = count\n                    stack.append(other)\n        count += 1\n    return count, component\n\n\nclass CSRSCC:\n    \"\"\"SCC result compatible with the existing high-level SCC object.\"\"\"\n\n    __slots__ = (\"n\", \"graph\", \"component\", \"groups\", \"dag\", \"count\")\n\n    def __init__(self, graph, build_dag=True):\n        graph = _as_csr(graph, directed=True)\n        count, component = scc_ids_csr(graph)\n        groups = [[] for _ in range(count)]\n        for vertex, group in enumerate(component):\n            groups[group].append(vertex)\n        if build_dag:\n            dag_sets = [set() for _ in range(count)]\n            offsets = graph.start\n            to = graph.to\n            for vertex in range(graph.n):\n                first = component[vertex]\n                for index in range(offsets[vertex], offsets[vertex + 1]):\n                    second = component[to[index]]\n                    if first != second:\n                        dag_sets[first].add(second)\n            dag = [list(row) for row in dag_sets]\n        else:\n            dag = None\n        self.n = graph.n\n        self.graph = graph\n        self.component = component\n        self.groups = groups\n        self.dag = dag\n        self.count = count\n\n    def same(self, first, second):\n        return self.component[first] == self.component[second]\n\n    def __getitem__(self, vertex):\n        return self.component[vertex]\n\n\ndef scc_csr(graph):\n    solver = CSRSCC(graph, build_dag=False)\n    return solver.component, solver.groups\n\n\nclass CSRLowLink:\n    \"\"\"Iterative LowLink over an undirected CSR graph or adjacency list.\"\"\"\n\n    __slots__ = (\n        \"n\", \"graph\", \"edge_from\", \"edge_to\", \"order\", \"ord\", \"low\",\n        \"parent\", \"parent_edge\", \"is_articulation\", \"articulation\",\n        \"is_bridge\", \"bridge_ids\", \"bridges\", \"bridge\",\n    )\n\n    def __init__(self, graph, edges=None):\n        if isinstance(graph, int):\n            n = graph\n            records = () if edges is None else edges\n            records = records if isinstance(records, (list, tuple)) else list(records)\n            edge_from = [entry[0] for entry in records]\n            edge_to = [entry[1] for entry in records]\n            graph = CSRGraph(n, records, directed=False)\n        else:\n            if edges is not None:\n                raise TypeError(\"edges is only used with a vertex count\")\n            graph = _as_csr(graph, directed=False)\n            if graph.directed:\n                raise ValueError(\"LowLink requires an undirected graph\")\n            n = graph.n\n            edge_from = [0] * graph.m\n            edge_to = [0] * graph.m\n            seen_edge = bytearray(graph.m)\n            for source in range(n):\n                for index in range(graph.start[source], graph.start[source + 1]):\n                    edge = graph.edge_id[index]\n                    if not seen_edge[edge]:\n                        seen_edge[edge] = 1\n                        edge_from[edge] = source\n                        edge_to[edge] = graph.to[index]\n        offsets = graph.start\n        to = graph.to\n        arc_edge_id = graph.edge_id\n        order = [-1] * n\n        low = [-1] * n\n        parent = [-1] * n\n        parent_edge = [-1] * n\n        current = offsets[:-1].copy()\n        child_count = [0] * n\n        is_articulation = [False] * n\n        is_bridge = [False] * len(edge_from)\n        bridge_ids = []\n        timer = 0\n\n        for root in range(n):\n            if order[root] >= 0:\n                continue\n            order[root] = timer\n            low[root] = timer\n            timer += 1\n            stack = [root]\n            while stack:\n                vertex = stack[-1]\n                index = current[vertex]\n                if index < offsets[vertex + 1]:\n                    current[vertex] = index + 1\n                    edge = arc_edge_id[index]\n                    if edge == parent_edge[vertex]:\n                        continue\n                    other = to[index]\n                    if order[other] < 0:\n                        parent[other] = vertex\n                        parent_edge[other] = edge\n                        child_count[vertex] += 1\n                        order[other] = timer\n                        low[other] = timer\n                        timer += 1\n                        stack.append(other)\n                    elif order[other] < low[vertex]:\n                        low[vertex] = order[other]\n                    continue\n\n                stack.pop()\n                previous = parent[vertex]\n                if previous < 0:\n                    if child_count[vertex] >= 2:\n                        is_articulation[vertex] = True\n                    continue\n                if low[vertex] < low[previous]:\n                    low[previous] = low[vertex]\n                if low[vertex] > order[previous]:\n                    edge = parent_edge[vertex]\n                    is_bridge[edge] = True\n                    bridge_ids.append(edge)\n                if parent[previous] >= 0 and low[vertex] >= order[previous]:\n                    is_articulation[previous] = True\n\n        bridges = []\n        for edge in bridge_ids:\n            source = edge_from[edge]\n            target = edge_to[edge]\n            bridges.append((source, target) if source < target else (target, source))\n        self.n = n\n        self.graph = graph\n        self.edge_from = edge_from\n        self.edge_to = edge_to\n        self.order = order\n        self.ord = order\n        self.low = low\n        self.parent = parent\n        self.parent_edge = parent_edge\n        self.is_articulation = is_articulation\n        self.articulation = [v for v in range(n) if is_articulation[v]]\n        self.is_bridge = is_bridge\n        self.bridge_ids = bridge_ids\n        self.bridges = bridges\n        self.bridge = bridges\n\n    def get_edge(self, edge_id):\n        return self.edge_from[edge_id], self.edge_to[edge_id]\n\n\nFastDijkstra = dijkstra_csr\nFastLowLink = CSRLowLink\n",
-      "standaloneCode": "\"\"\"Flat CSR graph storage and iterative graph algorithms for PyPy.\n\nCSR avoids one Python list per adjacency row and one tuple per arc.  The graph\nis immutable after construction, which lets hot algorithms use flat arrays\nwithout entry-shape checks.\n\"\"\"\n\nfrom collections import deque\nimport heapq\n\n\nINF = float(\"inf\")\n\n\nclass CSRGraph:\n    \"\"\"Immutable directed or undirected compressed sparse row graph.\"\"\"\n\n    __slots__ = (\"n\", \"m\", \"arc_count\", \"directed\", \"start\", \"to\", \"weight\", \"edge_id\")\n\n    def __init__(self, n, edges=(), directed=True):\n        if n < 0:\n            raise ValueError(\"number of vertices must be nonnegative\")\n        records = edges if isinstance(edges, (list, tuple)) else list(edges)\n        m = len(records)\n        arc_count = m if directed else m << 1\n        start = [0] * (n + 1)\n        for entry in records:\n            if len(entry) < 2:\n                raise ValueError(\"each edge needs at least two endpoints\")\n            source = entry[0]\n            target = entry[1]\n            if not (0 <= source < n and 0 <= target < n):\n                raise IndexError(\"vertex out of range\")\n            start[source + 1] += 1\n            if not directed:\n                start[target + 1] += 1\n        for vertex in range(n):\n            start[vertex + 1] += start[vertex]\n\n        cursor = start[:-1].copy()\n        to = [0] * arc_count\n        weight = [0] * arc_count\n        edge_id = [0] * arc_count\n        for edge, entry in enumerate(records):\n            source = entry[0]\n            target = entry[1]\n            edge_weight = entry[2] if len(entry) >= 3 else 1\n            index = cursor[source]\n            cursor[source] = index + 1\n            to[index] = target\n            weight[index] = edge_weight\n            edge_id[index] = edge\n            if not directed:\n                index = cursor[target]\n                cursor[target] = index + 1\n                to[index] = source\n                weight[index] = edge_weight\n                edge_id[index] = edge\n\n        self.n = n\n        self.m = m\n        self.arc_count = arc_count\n        self.directed = directed\n        self.start = start\n        self.to = to\n        self.weight = weight\n        self.edge_id = edge_id\n\n    @classmethod\n    def from_adjacency(cls, adjacency, directed=True):\n        \"\"\"Build from an adjacency list.\n\n        A directed adjacency list contains every arc once.  An undirected\n        adjacency list must be symmetric: every entry, including each\n        parallel edge, needs one matching reverse entry.  A self-loop is\n        therefore represented by two identical entries.\n        \"\"\"\n        n = len(adjacency)\n        edges = []\n        if not directed:\n            pending = {}\n            for source, row in enumerate(adjacency):\n                for entry in row:\n                    if isinstance(entry, int):\n                        target = entry\n                        edge_weight = 1\n                    else:\n                        target = entry[0]\n                        edge_weight = entry[1]\n                    if not 0 <= target < n:\n                        raise IndexError(\"vertex out of range\")\n                    reverse = (target, source, edge_weight)\n                    count = pending.get(reverse, 0)\n                    if count:\n                        if count == 1:\n                            del pending[reverse]\n                        else:\n                            pending[reverse] = count - 1\n                        edges.append((source, target, edge_weight))\n                    else:\n                        key = (source, target, edge_weight)\n                        pending[key] = pending.get(key, 0) + 1\n            if pending:\n                raise ValueError(\n                    \"undirected adjacency must contain one reverse entry \"\n                    \"for every edge\"\n                )\n            return cls(n, edges, directed=False)\n\n        for source, row in enumerate(adjacency):\n            for entry in row:\n                if isinstance(entry, int):\n                    edges.append((source, entry, 1))\n                else:\n                    edges.append((source, entry[0], entry[1]))\n        return cls(n, edges, directed)\n\n    def transpose(self):\n        \"\"\"Return the edge-reversed CSR graph in linear time.\"\"\"\n        if not self.directed:\n            return self\n        n = self.n\n        start = [0] * (n + 1)\n        to = self.to\n        for target in to:\n            start[target + 1] += 1\n        for vertex in range(n):\n            start[vertex + 1] += start[vertex]\n        cursor = start[:-1].copy()\n        reverse_to = [0] * self.arc_count\n        reverse_weight = [0] * self.arc_count\n        reverse_edge_id = [0] * self.arc_count\n        for source in range(n):\n            for index in range(self.start[source], self.start[source + 1]):\n                target = to[index]\n                reverse_index = cursor[target]\n                cursor[target] = reverse_index + 1\n                reverse_to[reverse_index] = source\n                reverse_weight[reverse_index] = self.weight[index]\n                reverse_edge_id[reverse_index] = self.edge_id[index]\n        result = object.__new__(CSRGraph)\n        result.n = n\n        result.m = self.m\n        result.arc_count = self.arc_count\n        result.directed = True\n        result.start = start\n        result.to = reverse_to\n        result.weight = reverse_weight\n        result.edge_id = reverse_edge_id\n        return result\n\n    def neighbors(self, vertex):\n        \"\"\"Yield ``(to, weight, edge_id)`` triples for one vertex.\"\"\"\n        if not 0 <= vertex < self.n:\n            raise IndexError(\"vertex out of range\")\n        to = self.to\n        weight = self.weight\n        edge_id = self.edge_id\n        for index in range(self.start[vertex], self.start[vertex + 1]):\n            yield to[index], weight[index], edge_id[index]\n\n    def __len__(self):\n        return self.n\n\n\ndef _as_csr(graph, directed):\n    if isinstance(graph, CSRGraph):\n        return graph\n    return CSRGraph.from_adjacency(graph, directed=directed)\n\n\ndef dijkstra_csr(graph, start=0, goal=None, check_nonnegative=True):\n    \"\"\"Dijkstra on a CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    n = graph.n\n    if not 0 <= start < n:\n        raise IndexError(\"start vertex out of range\")\n    if goal is not None and not 0 <= goal < n:\n        raise IndexError(\"goal vertex out of range\")\n    weight = graph.weight\n    if check_nonnegative and any(value < 0 for value in weight):\n        raise ValueError(\"Dijkstra requires nonnegative weights\")\n\n    distance = [INF] * n\n    previous = [-1] * n\n    distance[start] = 0\n    heap = [(0, start)]\n    push = heapq.heappush\n    pop = heapq.heappop\n    offsets = graph.start\n    to = graph.to\n    while heap:\n        current, vertex = pop(heap)\n        if current != distance[vertex]:\n            continue\n        if vertex == goal:\n            break\n        for index in range(offsets[vertex], offsets[vertex + 1]):\n            other = to[index]\n            next_distance = current + weight[index]\n            if next_distance < distance[other]:\n                distance[other] = next_distance\n                previous[other] = vertex\n                push(heap, (next_distance, other))\n    return distance, previous\n\n\ndef zero_one_bfs_csr(graph, start=0, check_weights=True):\n    \"\"\"0-1 BFS on a CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    n = graph.n\n    if not 0 <= start < n:\n        raise IndexError(\"start vertex out of range\")\n    weight = graph.weight\n    if check_weights and any(value != 0 and value != 1 for value in weight):\n        raise ValueError(\"edge weight must be 0 or 1\")\n    distance = [INF] * n\n    previous = [-1] * n\n    distance[start] = 0\n    queue = deque([start])\n    offsets = graph.start\n    to = graph.to\n    while queue:\n        vertex = queue.popleft()\n        current = distance[vertex]\n        for index in range(offsets[vertex], offsets[vertex + 1]):\n            other = to[index]\n            edge_weight = weight[index]\n            next_distance = current + edge_weight\n            if next_distance < distance[other]:\n                distance[other] = next_distance\n                previous[other] = vertex\n                if edge_weight:\n                    queue.append(other)\n                else:\n                    queue.appendleft(other)\n    return distance, previous\n\n\ndef bfs_csr(graph, start=0, goal=None):\n    \"\"\"Unweighted BFS on a CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    n = graph.n\n    if not 0 <= start < n:\n        raise IndexError(\"start vertex out of range\")\n    if goal is not None and not 0 <= goal < n:\n        raise IndexError(\"goal vertex out of range\")\n    distance = [-1] * n\n    previous = [-1] * n\n    distance[start] = 0\n    queue = deque([start])\n    offsets = graph.start\n    to = graph.to\n    while queue:\n        vertex = queue.popleft()\n        if vertex == goal:\n            break\n        next_distance = distance[vertex] + 1\n        for index in range(offsets[vertex], offsets[vertex + 1]):\n            other = to[index]\n            if distance[other] < 0:\n                distance[other] = next_distance\n                previous[other] = vertex\n                queue.append(other)\n    return distance, previous\n\n\ndef topological_sort_csr(graph, lexicographical=False):\n    \"\"\"Topologically sort a directed CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    if not graph.directed:\n        raise ValueError(\"topological sort requires a directed graph\")\n    n = graph.n\n    indegree = [0] * n\n    to = graph.to\n    for other in to:\n        indegree[other] += 1\n    offsets = graph.start\n    result = []\n    if lexicographical:\n        queue = [vertex for vertex in range(n) if indegree[vertex] == 0]\n        heapq.heapify(queue)\n        while queue:\n            vertex = heapq.heappop(queue)\n            result.append(vertex)\n            for index in range(offsets[vertex], offsets[vertex + 1]):\n                other = to[index]\n                indegree[other] -= 1\n                if indegree[other] == 0:\n                    heapq.heappush(queue, other)\n    else:\n        queue = deque(vertex for vertex in range(n) if indegree[vertex] == 0)\n        while queue:\n            vertex = queue.popleft()\n            result.append(vertex)\n            for index in range(offsets[vertex], offsets[vertex + 1]):\n                other = to[index]\n                indegree[other] -= 1\n                if indegree[other] == 0:\n                    queue.append(other)\n    return result if len(result) == n else None\n\n\ndef connected_components_csr(graph):\n    \"\"\"Find components of an undirected CSR graph or symmetric adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=False)\n    if graph.directed:\n        raise ValueError(\"connected components require an undirected graph\")\n    n = graph.n\n    component = [-1] * n\n    groups = []\n    offsets = graph.start\n    to = graph.to\n    for root in range(n):\n        if component[root] >= 0:\n            continue\n        group_id = len(groups)\n        component[root] = group_id\n        group = []\n        stack = [root]\n        while stack:\n            vertex = stack.pop()\n            group.append(vertex)\n            for index in range(offsets[vertex], offsets[vertex + 1]):\n                other = to[index]\n                if component[other] < 0:\n                    component[other] = group_id\n                    stack.append(other)\n        groups.append(group)\n    return component, groups\n\n\ndef bipartite_coloring_csr(graph):\n    \"\"\"Color an undirected CSR graph or symmetric adjacency list with 0/1.\"\"\"\n    graph = _as_csr(graph, directed=False)\n    if graph.directed:\n        raise ValueError(\"bipartite coloring requires an undirected graph\")\n    n = graph.n\n    color = [-1] * n\n    offsets = graph.start\n    to = graph.to\n    for root in range(n):\n        if color[root] >= 0:\n            continue\n        color[root] = 0\n        queue = deque([root])\n        while queue:\n            vertex = queue.popleft()\n            next_color = color[vertex] ^ 1\n            for index in range(offsets[vertex], offsets[vertex + 1]):\n                other = to[index]\n                if color[other] < 0:\n                    color[other] = next_color\n                    queue.append(other)\n                elif color[other] != next_color:\n                    return None\n    return color\n\n\ndef scc_ids_csr(graph):\n    \"\"\"Find SCCs of a directed CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    if not graph.directed:\n        raise ValueError(\"SCC requires a directed graph\")\n    n = graph.n\n    offsets = graph.start\n    to = graph.to\n    seen = bytearray(n)\n    order = []\n    for root in range(n):\n        if seen[root]:\n            continue\n        seen[root] = 1\n        stack_vertex = [root]\n        stack_index = [offsets[root]]\n        while stack_vertex:\n            vertex = stack_vertex[-1]\n            index = stack_index[-1]\n            if index == offsets[vertex + 1]:\n                order.append(vertex)\n                stack_vertex.pop()\n                stack_index.pop()\n                continue\n            stack_index[-1] = index + 1\n            other = to[index]\n            if not seen[other]:\n                seen[other] = 1\n                stack_vertex.append(other)\n                stack_index.append(offsets[other])\n\n    reverse = graph.transpose()\n    reverse_offsets = reverse.start\n    reverse_to = reverse.to\n    component = [-1] * n\n    count = 0\n    for root in reversed(order):\n        if component[root] >= 0:\n            continue\n        component[root] = count\n        stack = [root]\n        while stack:\n            vertex = stack.pop()\n            for index in range(reverse_offsets[vertex], reverse_offsets[vertex + 1]):\n                other = reverse_to[index]\n                if component[other] < 0:\n                    component[other] = count\n                    stack.append(other)\n        count += 1\n    return count, component\n\n\nclass CSRSCC:\n    \"\"\"SCC result compatible with the existing high-level SCC object.\"\"\"\n\n    __slots__ = (\"n\", \"graph\", \"component\", \"groups\", \"dag\", \"count\")\n\n    def __init__(self, graph, build_dag=True):\n        graph = _as_csr(graph, directed=True)\n        count, component = scc_ids_csr(graph)\n        groups = [[] for _ in range(count)]\n        for vertex, group in enumerate(component):\n            groups[group].append(vertex)\n        if build_dag:\n            dag_sets = [set() for _ in range(count)]\n            offsets = graph.start\n            to = graph.to\n            for vertex in range(graph.n):\n                first = component[vertex]\n                for index in range(offsets[vertex], offsets[vertex + 1]):\n                    second = component[to[index]]\n                    if first != second:\n                        dag_sets[first].add(second)\n            dag = [list(row) for row in dag_sets]\n        else:\n            dag = None\n        self.n = graph.n\n        self.graph = graph\n        self.component = component\n        self.groups = groups\n        self.dag = dag\n        self.count = count\n\n    def same(self, first, second):\n        return self.component[first] == self.component[second]\n\n    def __getitem__(self, vertex):\n        return self.component[vertex]\n\n\ndef scc_csr(graph):\n    solver = CSRSCC(graph, build_dag=False)\n    return solver.component, solver.groups\n\n\nclass CSRLowLink:\n    \"\"\"Iterative LowLink over an undirected CSR graph or adjacency list.\"\"\"\n\n    __slots__ = (\n        \"n\", \"graph\", \"edge_from\", \"edge_to\", \"order\", \"ord\", \"low\",\n        \"parent\", \"parent_edge\", \"is_articulation\", \"articulation\",\n        \"is_bridge\", \"bridge_ids\", \"bridges\", \"bridge\",\n    )\n\n    def __init__(self, graph, edges=None):\n        if isinstance(graph, int):\n            n = graph\n            records = () if edges is None else edges\n            records = records if isinstance(records, (list, tuple)) else list(records)\n            edge_from = [entry[0] for entry in records]\n            edge_to = [entry[1] for entry in records]\n            graph = CSRGraph(n, records, directed=False)\n        else:\n            if edges is not None:\n                raise TypeError(\"edges is only used with a vertex count\")\n            graph = _as_csr(graph, directed=False)\n            if graph.directed:\n                raise ValueError(\"LowLink requires an undirected graph\")\n            n = graph.n\n            edge_from = [0] * graph.m\n            edge_to = [0] * graph.m\n            seen_edge = bytearray(graph.m)\n            for source in range(n):\n                for index in range(graph.start[source], graph.start[source + 1]):\n                    edge = graph.edge_id[index]\n                    if not seen_edge[edge]:\n                        seen_edge[edge] = 1\n                        edge_from[edge] = source\n                        edge_to[edge] = graph.to[index]\n        offsets = graph.start\n        to = graph.to\n        arc_edge_id = graph.edge_id\n        order = [-1] * n\n        low = [-1] * n\n        parent = [-1] * n\n        parent_edge = [-1] * n\n        current = offsets[:-1].copy()\n        child_count = [0] * n\n        is_articulation = [False] * n\n        is_bridge = [False] * len(edge_from)\n        bridge_ids = []\n        timer = 0\n\n        for root in range(n):\n            if order[root] >= 0:\n                continue\n            order[root] = timer\n            low[root] = timer\n            timer += 1\n            stack = [root]\n            while stack:\n                vertex = stack[-1]\n                index = current[vertex]\n                if index < offsets[vertex + 1]:\n                    current[vertex] = index + 1\n                    edge = arc_edge_id[index]\n                    if edge == parent_edge[vertex]:\n                        continue\n                    other = to[index]\n                    if order[other] < 0:\n                        parent[other] = vertex\n                        parent_edge[other] = edge\n                        child_count[vertex] += 1\n                        order[other] = timer\n                        low[other] = timer\n                        timer += 1\n                        stack.append(other)\n                    elif order[other] < low[vertex]:\n                        low[vertex] = order[other]\n                    continue\n\n                stack.pop()\n                previous = parent[vertex]\n                if previous < 0:\n                    if child_count[vertex] >= 2:\n                        is_articulation[vertex] = True\n                    continue\n                if low[vertex] < low[previous]:\n                    low[previous] = low[vertex]\n                if low[vertex] > order[previous]:\n                    edge = parent_edge[vertex]\n                    is_bridge[edge] = True\n                    bridge_ids.append(edge)\n                if parent[previous] >= 0 and low[vertex] >= order[previous]:\n                    is_articulation[previous] = True\n\n        bridges = []\n        for edge in bridge_ids:\n            source = edge_from[edge]\n            target = edge_to[edge]\n            bridges.append((source, target) if source < target else (target, source))\n        self.n = n\n        self.graph = graph\n        self.edge_from = edge_from\n        self.edge_to = edge_to\n        self.order = order\n        self.ord = order\n        self.low = low\n        self.parent = parent\n        self.parent_edge = parent_edge\n        self.is_articulation = is_articulation\n        self.articulation = [v for v in range(n) if is_articulation[v]]\n        self.is_bridge = is_bridge\n        self.bridge_ids = bridge_ids\n        self.bridges = bridges\n        self.bridge = bridges\n\n    def get_edge(self, edge_id):\n        return self.edge_from[edge_id], self.edge_to[edge_id]\n\n\nFastDijkstra = dijkstra_csr\nFastLowLink = CSRLowLink\n",
-      "bundledDependencies": [],
+      "sourceCode": "\"\"\"Flat CSR graph storage and iterative graph algorithms for PyPy.\n\nCSR avoids one Python list per adjacency row and one tuple per arc.  The graph\nis immutable after construction, which lets hot algorithms use flat arrays\nwithout entry-shape checks.\n\"\"\"\n\nfrom collections import deque\nimport heapq\n\nfrom library_codex.graph._TopologicalOrder import _lex_order\n\n\nINF = float(\"inf\")\n\n\nclass CSRGraph:\n    \"\"\"Immutable directed or undirected compressed sparse row graph.\"\"\"\n\n    __slots__ = (\"n\", \"m\", \"arc_count\", \"directed\", \"start\", \"to\", \"weight\", \"edge_id\")\n\n    def __init__(self, n, edges=(), directed=True):\n        if n < 0:\n            raise ValueError(\"number of vertices must be nonnegative\")\n        records = edges if isinstance(edges, (list, tuple)) else list(edges)\n        m = len(records)\n        arc_count = m if directed else m << 1\n        start = [0] * (n + 1)\n        for entry in records:\n            if len(entry) < 2:\n                raise ValueError(\"each edge needs at least two endpoints\")\n            source = entry[0]\n            target = entry[1]\n            if not (0 <= source < n and 0 <= target < n):\n                raise IndexError(\"vertex out of range\")\n            start[source + 1] += 1\n            if not directed:\n                start[target + 1] += 1\n        for vertex in range(n):\n            start[vertex + 1] += start[vertex]\n\n        cursor = start[:-1].copy()\n        to = [0] * arc_count\n        weight = [0] * arc_count\n        edge_id = [0] * arc_count\n        for edge, entry in enumerate(records):\n            source = entry[0]\n            target = entry[1]\n            edge_weight = entry[2] if len(entry) >= 3 else 1\n            index = cursor[source]\n            cursor[source] = index + 1\n            to[index] = target\n            weight[index] = edge_weight\n            edge_id[index] = edge\n            if not directed:\n                index = cursor[target]\n                cursor[target] = index + 1\n                to[index] = source\n                weight[index] = edge_weight\n                edge_id[index] = edge\n\n        self.n = n\n        self.m = m\n        self.arc_count = arc_count\n        self.directed = directed\n        self.start = start\n        self.to = to\n        self.weight = weight\n        self.edge_id = edge_id\n\n    @classmethod\n    def from_adjacency(cls, adjacency, directed=True):\n        \"\"\"Build from an adjacency list.\n\n        A directed adjacency list contains every arc once.  An undirected\n        adjacency list must be symmetric: every entry, including each\n        parallel edge, needs one matching reverse entry.  A self-loop is\n        therefore represented by two identical entries.\n        \"\"\"\n        n = len(adjacency)\n        edges = []\n        if not directed:\n            pending = {}\n            for source, row in enumerate(adjacency):\n                for entry in row:\n                    if isinstance(entry, int):\n                        target = entry\n                        edge_weight = 1\n                    else:\n                        target = entry[0]\n                        edge_weight = entry[1]\n                    if not 0 <= target < n:\n                        raise IndexError(\"vertex out of range\")\n                    reverse = (target, source, edge_weight)\n                    count = pending.get(reverse, 0)\n                    if count:\n                        if count == 1:\n                            del pending[reverse]\n                        else:\n                            pending[reverse] = count - 1\n                        edges.append((source, target, edge_weight))\n                    else:\n                        key = (source, target, edge_weight)\n                        pending[key] = pending.get(key, 0) + 1\n            if pending:\n                raise ValueError(\n                    \"undirected adjacency must contain one reverse entry \"\n                    \"for every edge\"\n                )\n            return cls(n, edges, directed=False)\n\n        for source, row in enumerate(adjacency):\n            for entry in row:\n                if isinstance(entry, int):\n                    edges.append((source, entry, 1))\n                else:\n                    edges.append((source, entry[0], entry[1]))\n        return cls(n, edges, directed)\n\n    def transpose(self):\n        \"\"\"Return the edge-reversed CSR graph in linear time.\"\"\"\n        if not self.directed:\n            return self\n        n = self.n\n        start = [0] * (n + 1)\n        to = self.to\n        for target in to:\n            start[target + 1] += 1\n        for vertex in range(n):\n            start[vertex + 1] += start[vertex]\n        cursor = start[:-1].copy()\n        reverse_to = [0] * self.arc_count\n        reverse_weight = [0] * self.arc_count\n        reverse_edge_id = [0] * self.arc_count\n        for source in range(n):\n            for index in range(self.start[source], self.start[source + 1]):\n                target = to[index]\n                reverse_index = cursor[target]\n                cursor[target] = reverse_index + 1\n                reverse_to[reverse_index] = source\n                reverse_weight[reverse_index] = self.weight[index]\n                reverse_edge_id[reverse_index] = self.edge_id[index]\n        result = object.__new__(CSRGraph)\n        result.n = n\n        result.m = self.m\n        result.arc_count = self.arc_count\n        result.directed = True\n        result.start = start\n        result.to = reverse_to\n        result.weight = reverse_weight\n        result.edge_id = reverse_edge_id\n        return result\n\n    def neighbors(self, vertex):\n        \"\"\"Yield ``(to, weight, edge_id)`` triples for one vertex.\"\"\"\n        if not 0 <= vertex < self.n:\n            raise IndexError(\"vertex out of range\")\n        to = self.to\n        weight = self.weight\n        edge_id = self.edge_id\n        for index in range(self.start[vertex], self.start[vertex + 1]):\n            yield to[index], weight[index], edge_id[index]\n\n    def __len__(self):\n        return self.n\n\n\ndef _as_csr(graph, directed):\n    if isinstance(graph, CSRGraph):\n        return graph\n    return CSRGraph.from_adjacency(graph, directed=directed)\n\n\ndef dijkstra_csr(graph, start=0, goal=None, check_nonnegative=True):\n    \"\"\"Dijkstra on a CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    n = graph.n\n    if not 0 <= start < n:\n        raise IndexError(\"start vertex out of range\")\n    if goal is not None and not 0 <= goal < n:\n        raise IndexError(\"goal vertex out of range\")\n    weight = graph.weight\n    if check_nonnegative and any(value < 0 for value in weight):\n        raise ValueError(\"Dijkstra requires nonnegative weights\")\n\n    distance = [INF] * n\n    previous = [-1] * n\n    distance[start] = 0\n    heap = [(0, start)]\n    push = heapq.heappush\n    pop = heapq.heappop\n    offsets = graph.start\n    to = graph.to\n    while heap:\n        current, vertex = pop(heap)\n        if current != distance[vertex]:\n            continue\n        if vertex == goal:\n            break\n        for index in range(offsets[vertex], offsets[vertex + 1]):\n            other = to[index]\n            next_distance = current + weight[index]\n            if next_distance < distance[other]:\n                distance[other] = next_distance\n                previous[other] = vertex\n                push(heap, (next_distance, other))\n    return distance, previous\n\n\ndef zero_one_bfs_csr(graph, start=0, check_weights=True):\n    \"\"\"0-1 BFS on a CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    n = graph.n\n    if not 0 <= start < n:\n        raise IndexError(\"start vertex out of range\")\n    weight = graph.weight\n    if check_weights and any(value != 0 and value != 1 for value in weight):\n        raise ValueError(\"edge weight must be 0 or 1\")\n    distance = [INF] * n\n    previous = [-1] * n\n    distance[start] = 0\n    queue = deque([start])\n    offsets = graph.start\n    to = graph.to\n    while queue:\n        vertex = queue.popleft()\n        current = distance[vertex]\n        for index in range(offsets[vertex], offsets[vertex + 1]):\n            other = to[index]\n            edge_weight = weight[index]\n            next_distance = current + edge_weight\n            if next_distance < distance[other]:\n                distance[other] = next_distance\n                previous[other] = vertex\n                if edge_weight:\n                    queue.append(other)\n                else:\n                    queue.appendleft(other)\n    return distance, previous\n\n\ndef bfs_csr(graph, start=0, goal=None):\n    \"\"\"Unweighted BFS on a CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    n = graph.n\n    if not 0 <= start < n:\n        raise IndexError(\"start vertex out of range\")\n    if goal is not None and not 0 <= goal < n:\n        raise IndexError(\"goal vertex out of range\")\n    distance = [-1] * n\n    previous = [-1] * n\n    distance[start] = 0\n    queue = deque([start])\n    offsets = graph.start\n    to = graph.to\n    while queue:\n        vertex = queue.popleft()\n        if vertex == goal:\n            break\n        next_distance = distance[vertex] + 1\n        for index in range(offsets[vertex], offsets[vertex + 1]):\n            other = to[index]\n            if distance[other] < 0:\n                distance[other] = next_distance\n                previous[other] = vertex\n                queue.append(other)\n    return distance, previous\n\n\ndef topological_sort_csr(graph, lexicographical=False, *, check_unique=False, in_deg=None):\n    \"\"\"有向 CSR グラフまたは隣接リストの全頂点をトポロジカル順に並べる。\"\"\"\n    graph = _as_csr(graph, directed=True)\n    if not graph.directed:\n        raise ValueError(\"topological sort requires a directed graph\")\n    n = graph.n\n    offsets = graph.start\n    to = graph.to\n    if in_deg is None:\n        indegree = [0] * n\n        for other in to:\n            indegree[other] += 1\n    else:\n        if len(in_deg) != n:\n            raise ValueError(\"in_deg must have one entry per vertex\")\n        indegree = list(in_deg)\n\n    if lexicographical:\n        result, unique = _lex_order(to, indegree, check_unique, offsets)\n    else:\n        result = [node for node in range(n) if not indegree[node]]\n        unique = len(result) <= 1\n        for node in result:\n            before = len(result)\n            for index in range(offsets[node], offsets[node + 1]):\n                other = to[index]\n                indegree[other] -= 1\n                if indegree[other] == 0:\n                    result.append(other)\n            if len(result) > before + 1:\n                unique = False\n    if len(result) != n:\n        return (None, False) if check_unique else None\n    return (result, unique) if check_unique else result\n\n\ndef connected_components_csr(graph):\n    \"\"\"Find components of an undirected CSR graph or symmetric adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=False)\n    if graph.directed:\n        raise ValueError(\"connected components require an undirected graph\")\n    n = graph.n\n    component = [-1] * n\n    groups = []\n    offsets = graph.start\n    to = graph.to\n    for root in range(n):\n        if component[root] >= 0:\n            continue\n        group_id = len(groups)\n        component[root] = group_id\n        group = []\n        stack = [root]\n        while stack:\n            vertex = stack.pop()\n            group.append(vertex)\n            for index in range(offsets[vertex], offsets[vertex + 1]):\n                other = to[index]\n                if component[other] < 0:\n                    component[other] = group_id\n                    stack.append(other)\n        groups.append(group)\n    return component, groups\n\n\ndef bipartite_coloring_csr(graph):\n    \"\"\"Color an undirected CSR graph or symmetric adjacency list with 0/1.\"\"\"\n    graph = _as_csr(graph, directed=False)\n    if graph.directed:\n        raise ValueError(\"bipartite coloring requires an undirected graph\")\n    n = graph.n\n    color = [-1] * n\n    offsets = graph.start\n    to = graph.to\n    for root in range(n):\n        if color[root] >= 0:\n            continue\n        color[root] = 0\n        queue = deque([root])\n        while queue:\n            vertex = queue.popleft()\n            next_color = color[vertex] ^ 1\n            for index in range(offsets[vertex], offsets[vertex + 1]):\n                other = to[index]\n                if color[other] < 0:\n                    color[other] = next_color\n                    queue.append(other)\n                elif color[other] != next_color:\n                    return None\n    return color\n\n\ndef scc_ids_csr(graph):\n    \"\"\"Find SCCs of a directed CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    if not graph.directed:\n        raise ValueError(\"SCC requires a directed graph\")\n    n = graph.n\n    offsets = graph.start\n    to = graph.to\n    seen = bytearray(n)\n    order = []\n    for root in range(n):\n        if seen[root]:\n            continue\n        seen[root] = 1\n        stack_vertex = [root]\n        stack_index = [offsets[root]]\n        while stack_vertex:\n            vertex = stack_vertex[-1]\n            index = stack_index[-1]\n            if index == offsets[vertex + 1]:\n                order.append(vertex)\n                stack_vertex.pop()\n                stack_index.pop()\n                continue\n            stack_index[-1] = index + 1\n            other = to[index]\n            if not seen[other]:\n                seen[other] = 1\n                stack_vertex.append(other)\n                stack_index.append(offsets[other])\n\n    reverse = graph.transpose()\n    reverse_offsets = reverse.start\n    reverse_to = reverse.to\n    component = [-1] * n\n    count = 0\n    for root in reversed(order):\n        if component[root] >= 0:\n            continue\n        component[root] = count\n        stack = [root]\n        while stack:\n            vertex = stack.pop()\n            for index in range(reverse_offsets[vertex], reverse_offsets[vertex + 1]):\n                other = reverse_to[index]\n                if component[other] < 0:\n                    component[other] = count\n                    stack.append(other)\n        count += 1\n    return count, component\n\n\nclass CSRSCC:\n    \"\"\"SCC result compatible with the existing high-level SCC object.\"\"\"\n\n    __slots__ = (\"n\", \"graph\", \"component\", \"groups\", \"dag\", \"count\")\n\n    def __init__(self, graph, build_dag=True):\n        graph = _as_csr(graph, directed=True)\n        count, component = scc_ids_csr(graph)\n        groups = [[] for _ in range(count)]\n        for vertex, group in enumerate(component):\n            groups[group].append(vertex)\n        if build_dag:\n            dag_sets = [set() for _ in range(count)]\n            offsets = graph.start\n            to = graph.to\n            for vertex in range(graph.n):\n                first = component[vertex]\n                for index in range(offsets[vertex], offsets[vertex + 1]):\n                    second = component[to[index]]\n                    if first != second:\n                        dag_sets[first].add(second)\n            dag = [list(row) for row in dag_sets]\n        else:\n            dag = None\n        self.n = graph.n\n        self.graph = graph\n        self.component = component\n        self.groups = groups\n        self.dag = dag\n        self.count = count\n\n    def same(self, first, second):\n        return self.component[first] == self.component[second]\n\n    def __getitem__(self, vertex):\n        return self.component[vertex]\n\n\ndef scc_csr(graph):\n    solver = CSRSCC(graph, build_dag=False)\n    return solver.component, solver.groups\n\n\nclass CSRLowLink:\n    \"\"\"Iterative LowLink over an undirected CSR graph or adjacency list.\"\"\"\n\n    __slots__ = (\n        \"n\", \"graph\", \"edge_from\", \"edge_to\", \"order\", \"ord\", \"low\",\n        \"parent\", \"parent_edge\", \"is_articulation\", \"articulation\",\n        \"is_bridge\", \"bridge_ids\", \"bridges\", \"bridge\",\n    )\n\n    def __init__(self, graph, edges=None):\n        if isinstance(graph, int):\n            n = graph\n            records = () if edges is None else edges\n            records = records if isinstance(records, (list, tuple)) else list(records)\n            edge_from = [entry[0] for entry in records]\n            edge_to = [entry[1] for entry in records]\n            graph = CSRGraph(n, records, directed=False)\n        else:\n            if edges is not None:\n                raise TypeError(\"edges is only used with a vertex count\")\n            graph = _as_csr(graph, directed=False)\n            if graph.directed:\n                raise ValueError(\"LowLink requires an undirected graph\")\n            n = graph.n\n            edge_from = [0] * graph.m\n            edge_to = [0] * graph.m\n            seen_edge = bytearray(graph.m)\n            for source in range(n):\n                for index in range(graph.start[source], graph.start[source + 1]):\n                    edge = graph.edge_id[index]\n                    if not seen_edge[edge]:\n                        seen_edge[edge] = 1\n                        edge_from[edge] = source\n                        edge_to[edge] = graph.to[index]\n        offsets = graph.start\n        to = graph.to\n        arc_edge_id = graph.edge_id\n        order = [-1] * n\n        low = [-1] * n\n        parent = [-1] * n\n        parent_edge = [-1] * n\n        current = offsets[:-1].copy()\n        child_count = [0] * n\n        is_articulation = [False] * n\n        is_bridge = [False] * len(edge_from)\n        bridge_ids = []\n        timer = 0\n\n        for root in range(n):\n            if order[root] >= 0:\n                continue\n            order[root] = timer\n            low[root] = timer\n            timer += 1\n            stack = [root]\n            while stack:\n                vertex = stack[-1]\n                index = current[vertex]\n                if index < offsets[vertex + 1]:\n                    current[vertex] = index + 1\n                    edge = arc_edge_id[index]\n                    if edge == parent_edge[vertex]:\n                        continue\n                    other = to[index]\n                    if order[other] < 0:\n                        parent[other] = vertex\n                        parent_edge[other] = edge\n                        child_count[vertex] += 1\n                        order[other] = timer\n                        low[other] = timer\n                        timer += 1\n                        stack.append(other)\n                    elif order[other] < low[vertex]:\n                        low[vertex] = order[other]\n                    continue\n\n                stack.pop()\n                previous = parent[vertex]\n                if previous < 0:\n                    if child_count[vertex] >= 2:\n                        is_articulation[vertex] = True\n                    continue\n                if low[vertex] < low[previous]:\n                    low[previous] = low[vertex]\n                if low[vertex] > order[previous]:\n                    edge = parent_edge[vertex]\n                    is_bridge[edge] = True\n                    bridge_ids.append(edge)\n                if parent[previous] >= 0 and low[vertex] >= order[previous]:\n                    is_articulation[previous] = True\n\n        bridges = []\n        for edge in bridge_ids:\n            source = edge_from[edge]\n            target = edge_to[edge]\n            bridges.append((source, target) if source < target else (target, source))\n        self.n = n\n        self.graph = graph\n        self.edge_from = edge_from\n        self.edge_to = edge_to\n        self.order = order\n        self.ord = order\n        self.low = low\n        self.parent = parent\n        self.parent_edge = parent_edge\n        self.is_articulation = is_articulation\n        self.articulation = [v for v in range(n) if is_articulation[v]]\n        self.is_bridge = is_bridge\n        self.bridge_ids = bridge_ids\n        self.bridges = bridges\n        self.bridge = bridges\n\n    def get_edge(self, edge_id):\n        return self.edge_from[edge_id], self.edge_to[edge_id]\n\n\nFastDijkstra = dijkstra_csr\nFastLowLink = CSRLowLink\n",
+      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: graph/_TopologicalOrder.py\ndef _graph___topological_order_lex_order(graph, indegree, check_unique, offsets=None):\n    n = len(indegree)\n    result = []\n    levels = []\n    size = n\n    while size > 32:\n        size = size + 31 >> 5\n        levels.append([0] * size)\n    levels.append([0])\n    top = levels[-1]\n    down = levels[::-1]\n    pending = n\n    cursor = 0\n    unique = check_unique and indegree.count(0) <= 1\n    while True:\n        if pending < n:\n            node = pending\n            pending = n\n        elif top[0]:\n            node = 0\n            for row in down:\n                bits = row[node]\n                node = (node << 5) + (bits & -bits).bit_length() - 1\n            block = node\n            for row in levels:\n                block >>= 5\n                bits = row[block]\n                row[block] = bits & bits - 1\n                if row[block]:\n                    break\n        else:\n            while cursor < n and indegree[cursor]:\n                cursor += 1\n            if cursor == n:\n                break\n            node = cursor\n            cursor += 1\n        result.append(node)\n        added = 0\n        edges = graph[node] if offsets is None else range(offsets[node], offsets[node + 1])\n        for entry in edges:\n            if offsets is not None:\n                other = graph[entry]\n            else:\n                other = entry if isinstance(entry, int) else entry[0]\n            indegree[other] -= 1\n            if indegree[other] == 0:\n                added += 1\n                if other < cursor:\n                    if pending < n:\n                        if other < pending:\n                            pending, other = (other, pending)\n                    elif not top[0]:\n                        pending = other\n                        continue\n                    block = other\n                    for row in levels:\n                        bit = 1 << (block & 31)\n                        block >>= 5\n                        bits = row[block]\n                        row[block] = bits | bit\n                        if bits:\n                            break\n        if added > 1:\n            unique = False\n    return (result, unique)\n\n# 本体\n\"\"\"Flat CSR graph storage and iterative graph algorithms for PyPy.\n\nCSR avoids one Python list per adjacency row and one tuple per arc.  The graph\nis immutable after construction, which lets hot algorithms use flat arrays\nwithout entry-shape checks.\n\"\"\"\nfrom collections import deque\nimport heapq\nINF = float('inf')\n\nclass CSRGraph:\n    \"\"\"Immutable directed or undirected compressed sparse row graph.\"\"\"\n    __slots__ = ('n', 'm', 'arc_count', 'directed', 'start', 'to', 'weight', 'edge_id')\n\n    def __init__(self, n, edges=(), directed=True):\n        if n < 0:\n            raise ValueError('number of vertices must be nonnegative')\n        records = edges if isinstance(edges, (list, tuple)) else list(edges)\n        m = len(records)\n        arc_count = m if directed else m << 1\n        start = [0] * (n + 1)\n        for entry in records:\n            if len(entry) < 2:\n                raise ValueError('each edge needs at least two endpoints')\n            source = entry[0]\n            target = entry[1]\n            if not (0 <= source < n and 0 <= target < n):\n                raise IndexError('vertex out of range')\n            start[source + 1] += 1\n            if not directed:\n                start[target + 1] += 1\n        for vertex in range(n):\n            start[vertex + 1] += start[vertex]\n        cursor = start[:-1].copy()\n        to = [0] * arc_count\n        weight = [0] * arc_count\n        edge_id = [0] * arc_count\n        for edge, entry in enumerate(records):\n            source = entry[0]\n            target = entry[1]\n            edge_weight = entry[2] if len(entry) >= 3 else 1\n            index = cursor[source]\n            cursor[source] = index + 1\n            to[index] = target\n            weight[index] = edge_weight\n            edge_id[index] = edge\n            if not directed:\n                index = cursor[target]\n                cursor[target] = index + 1\n                to[index] = source\n                weight[index] = edge_weight\n                edge_id[index] = edge\n        self.n = n\n        self.m = m\n        self.arc_count = arc_count\n        self.directed = directed\n        self.start = start\n        self.to = to\n        self.weight = weight\n        self.edge_id = edge_id\n\n    @classmethod\n    def from_adjacency(cls, adjacency, directed=True):\n        \"\"\"Build from an adjacency list.\n\n        A directed adjacency list contains every arc once.  An undirected\n        adjacency list must be symmetric: every entry, including each\n        parallel edge, needs one matching reverse entry.  A self-loop is\n        therefore represented by two identical entries.\n        \"\"\"\n        n = len(adjacency)\n        edges = []\n        if not directed:\n            pending = {}\n            for source, row in enumerate(adjacency):\n                for entry in row:\n                    if isinstance(entry, int):\n                        target = entry\n                        edge_weight = 1\n                    else:\n                        target = entry[0]\n                        edge_weight = entry[1]\n                    if not 0 <= target < n:\n                        raise IndexError('vertex out of range')\n                    reverse = (target, source, edge_weight)\n                    count = pending.get(reverse, 0)\n                    if count:\n                        if count == 1:\n                            del pending[reverse]\n                        else:\n                            pending[reverse] = count - 1\n                        edges.append((source, target, edge_weight))\n                    else:\n                        key = (source, target, edge_weight)\n                        pending[key] = pending.get(key, 0) + 1\n            if pending:\n                raise ValueError('undirected adjacency must contain one reverse entry for every edge')\n            return cls(n, edges, directed=False)\n        for source, row in enumerate(adjacency):\n            for entry in row:\n                if isinstance(entry, int):\n                    edges.append((source, entry, 1))\n                else:\n                    edges.append((source, entry[0], entry[1]))\n        return cls(n, edges, directed)\n\n    def transpose(self):\n        \"\"\"Return the edge-reversed CSR graph in linear time.\"\"\"\n        if not self.directed:\n            return self\n        n = self.n\n        start = [0] * (n + 1)\n        to = self.to\n        for target in to:\n            start[target + 1] += 1\n        for vertex in range(n):\n            start[vertex + 1] += start[vertex]\n        cursor = start[:-1].copy()\n        reverse_to = [0] * self.arc_count\n        reverse_weight = [0] * self.arc_count\n        reverse_edge_id = [0] * self.arc_count\n        for source in range(n):\n            for index in range(self.start[source], self.start[source + 1]):\n                target = to[index]\n                reverse_index = cursor[target]\n                cursor[target] = reverse_index + 1\n                reverse_to[reverse_index] = source\n                reverse_weight[reverse_index] = self.weight[index]\n                reverse_edge_id[reverse_index] = self.edge_id[index]\n        result = object.__new__(CSRGraph)\n        result.n = n\n        result.m = self.m\n        result.arc_count = self.arc_count\n        result.directed = True\n        result.start = start\n        result.to = reverse_to\n        result.weight = reverse_weight\n        result.edge_id = reverse_edge_id\n        return result\n\n    def neighbors(self, vertex):\n        \"\"\"Yield ``(to, weight, edge_id)`` triples for one vertex.\"\"\"\n        if not 0 <= vertex < self.n:\n            raise IndexError('vertex out of range')\n        to = self.to\n        weight = self.weight\n        edge_id = self.edge_id\n        for index in range(self.start[vertex], self.start[vertex + 1]):\n            yield (to[index], weight[index], edge_id[index])\n\n    def __len__(self):\n        return self.n\n\ndef _as_csr(graph, directed):\n    if isinstance(graph, CSRGraph):\n        return graph\n    return CSRGraph.from_adjacency(graph, directed=directed)\n\ndef dijkstra_csr(graph, start=0, goal=None, check_nonnegative=True):\n    \"\"\"Dijkstra on a CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    n = graph.n\n    if not 0 <= start < n:\n        raise IndexError('start vertex out of range')\n    if goal is not None and (not 0 <= goal < n):\n        raise IndexError('goal vertex out of range')\n    weight = graph.weight\n    if check_nonnegative and any((value < 0 for value in weight)):\n        raise ValueError('Dijkstra requires nonnegative weights')\n    distance = [INF] * n\n    previous = [-1] * n\n    distance[start] = 0\n    heap = [(0, start)]\n    push = heapq.heappush\n    pop = heapq.heappop\n    offsets = graph.start\n    to = graph.to\n    while heap:\n        current, vertex = pop(heap)\n        if current != distance[vertex]:\n            continue\n        if vertex == goal:\n            break\n        for index in range(offsets[vertex], offsets[vertex + 1]):\n            other = to[index]\n            next_distance = current + weight[index]\n            if next_distance < distance[other]:\n                distance[other] = next_distance\n                previous[other] = vertex\n                push(heap, (next_distance, other))\n    return (distance, previous)\n\ndef zero_one_bfs_csr(graph, start=0, check_weights=True):\n    \"\"\"0-1 BFS on a CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    n = graph.n\n    if not 0 <= start < n:\n        raise IndexError('start vertex out of range')\n    weight = graph.weight\n    if check_weights and any((value != 0 and value != 1 for value in weight)):\n        raise ValueError('edge weight must be 0 or 1')\n    distance = [INF] * n\n    previous = [-1] * n\n    distance[start] = 0\n    queue = deque([start])\n    offsets = graph.start\n    to = graph.to\n    while queue:\n        vertex = queue.popleft()\n        current = distance[vertex]\n        for index in range(offsets[vertex], offsets[vertex + 1]):\n            other = to[index]\n            edge_weight = weight[index]\n            next_distance = current + edge_weight\n            if next_distance < distance[other]:\n                distance[other] = next_distance\n                previous[other] = vertex\n                if edge_weight:\n                    queue.append(other)\n                else:\n                    queue.appendleft(other)\n    return (distance, previous)\n\ndef bfs_csr(graph, start=0, goal=None):\n    \"\"\"Unweighted BFS on a CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    n = graph.n\n    if not 0 <= start < n:\n        raise IndexError('start vertex out of range')\n    if goal is not None and (not 0 <= goal < n):\n        raise IndexError('goal vertex out of range')\n    distance = [-1] * n\n    previous = [-1] * n\n    distance[start] = 0\n    queue = deque([start])\n    offsets = graph.start\n    to = graph.to\n    while queue:\n        vertex = queue.popleft()\n        if vertex == goal:\n            break\n        next_distance = distance[vertex] + 1\n        for index in range(offsets[vertex], offsets[vertex + 1]):\n            other = to[index]\n            if distance[other] < 0:\n                distance[other] = next_distance\n                previous[other] = vertex\n                queue.append(other)\n    return (distance, previous)\n\ndef topological_sort_csr(graph, lexicographical=False, *, check_unique=False, in_deg=None):\n    \"\"\"有向 CSR グラフまたは隣接リストの全頂点をトポロジカル順に並べる。\"\"\"\n    graph = _as_csr(graph, directed=True)\n    if not graph.directed:\n        raise ValueError('topological sort requires a directed graph')\n    n = graph.n\n    offsets = graph.start\n    to = graph.to\n    if in_deg is None:\n        indegree = [0] * n\n        for other in to:\n            indegree[other] += 1\n    else:\n        if len(in_deg) != n:\n            raise ValueError('in_deg must have one entry per vertex')\n        indegree = list(in_deg)\n    if lexicographical:\n        result, unique = _graph___topological_order_lex_order(to, indegree, check_unique, offsets)\n    else:\n        result = [node for node in range(n) if not indegree[node]]\n        unique = len(result) <= 1\n        for node in result:\n            before = len(result)\n            for index in range(offsets[node], offsets[node + 1]):\n                other = to[index]\n                indegree[other] -= 1\n                if indegree[other] == 0:\n                    result.append(other)\n            if len(result) > before + 1:\n                unique = False\n    if len(result) != n:\n        return (None, False) if check_unique else None\n    return (result, unique) if check_unique else result\n\ndef connected_components_csr(graph):\n    \"\"\"Find components of an undirected CSR graph or symmetric adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=False)\n    if graph.directed:\n        raise ValueError('connected components require an undirected graph')\n    n = graph.n\n    component = [-1] * n\n    groups = []\n    offsets = graph.start\n    to = graph.to\n    for root in range(n):\n        if component[root] >= 0:\n            continue\n        group_id = len(groups)\n        component[root] = group_id\n        group = []\n        stack = [root]\n        while stack:\n            vertex = stack.pop()\n            group.append(vertex)\n            for index in range(offsets[vertex], offsets[vertex + 1]):\n                other = to[index]\n                if component[other] < 0:\n                    component[other] = group_id\n                    stack.append(other)\n        groups.append(group)\n    return (component, groups)\n\ndef bipartite_coloring_csr(graph):\n    \"\"\"Color an undirected CSR graph or symmetric adjacency list with 0/1.\"\"\"\n    graph = _as_csr(graph, directed=False)\n    if graph.directed:\n        raise ValueError('bipartite coloring requires an undirected graph')\n    n = graph.n\n    color = [-1] * n\n    offsets = graph.start\n    to = graph.to\n    for root in range(n):\n        if color[root] >= 0:\n            continue\n        color[root] = 0\n        queue = deque([root])\n        while queue:\n            vertex = queue.popleft()\n            next_color = color[vertex] ^ 1\n            for index in range(offsets[vertex], offsets[vertex + 1]):\n                other = to[index]\n                if color[other] < 0:\n                    color[other] = next_color\n                    queue.append(other)\n                elif color[other] != next_color:\n                    return None\n    return color\n\ndef scc_ids_csr(graph):\n    \"\"\"Find SCCs of a directed CSR graph or adjacency list.\"\"\"\n    graph = _as_csr(graph, directed=True)\n    if not graph.directed:\n        raise ValueError('SCC requires a directed graph')\n    n = graph.n\n    offsets = graph.start\n    to = graph.to\n    seen = bytearray(n)\n    order = []\n    for root in range(n):\n        if seen[root]:\n            continue\n        seen[root] = 1\n        stack_vertex = [root]\n        stack_index = [offsets[root]]\n        while stack_vertex:\n            vertex = stack_vertex[-1]\n            index = stack_index[-1]\n            if index == offsets[vertex + 1]:\n                order.append(vertex)\n                stack_vertex.pop()\n                stack_index.pop()\n                continue\n            stack_index[-1] = index + 1\n            other = to[index]\n            if not seen[other]:\n                seen[other] = 1\n                stack_vertex.append(other)\n                stack_index.append(offsets[other])\n    reverse = graph.transpose()\n    reverse_offsets = reverse.start\n    reverse_to = reverse.to\n    component = [-1] * n\n    count = 0\n    for root in reversed(order):\n        if component[root] >= 0:\n            continue\n        component[root] = count\n        stack = [root]\n        while stack:\n            vertex = stack.pop()\n            for index in range(reverse_offsets[vertex], reverse_offsets[vertex + 1]):\n                other = reverse_to[index]\n                if component[other] < 0:\n                    component[other] = count\n                    stack.append(other)\n        count += 1\n    return (count, component)\n\nclass CSRSCC:\n    \"\"\"SCC result compatible with the existing high-level SCC object.\"\"\"\n    __slots__ = ('n', 'graph', 'component', 'groups', 'dag', 'count')\n\n    def __init__(self, graph, build_dag=True):\n        graph = _as_csr(graph, directed=True)\n        count, component = scc_ids_csr(graph)\n        groups = [[] for _ in range(count)]\n        for vertex, group in enumerate(component):\n            groups[group].append(vertex)\n        if build_dag:\n            dag_sets = [set() for _ in range(count)]\n            offsets = graph.start\n            to = graph.to\n            for vertex in range(graph.n):\n                first = component[vertex]\n                for index in range(offsets[vertex], offsets[vertex + 1]):\n                    second = component[to[index]]\n                    if first != second:\n                        dag_sets[first].add(second)\n            dag = [list(row) for row in dag_sets]\n        else:\n            dag = None\n        self.n = graph.n\n        self.graph = graph\n        self.component = component\n        self.groups = groups\n        self.dag = dag\n        self.count = count\n\n    def same(self, first, second):\n        return self.component[first] == self.component[second]\n\n    def __getitem__(self, vertex):\n        return self.component[vertex]\n\ndef scc_csr(graph):\n    solver = CSRSCC(graph, build_dag=False)\n    return (solver.component, solver.groups)\n\nclass CSRLowLink:\n    \"\"\"Iterative LowLink over an undirected CSR graph or adjacency list.\"\"\"\n    __slots__ = ('n', 'graph', 'edge_from', 'edge_to', 'order', 'ord', 'low', 'parent', 'parent_edge', 'is_articulation', 'articulation', 'is_bridge', 'bridge_ids', 'bridges', 'bridge')\n\n    def __init__(self, graph, edges=None):\n        if isinstance(graph, int):\n            n = graph\n            records = () if edges is None else edges\n            records = records if isinstance(records, (list, tuple)) else list(records)\n            edge_from = [entry[0] for entry in records]\n            edge_to = [entry[1] for entry in records]\n            graph = CSRGraph(n, records, directed=False)\n        else:\n            if edges is not None:\n                raise TypeError('edges is only used with a vertex count')\n            graph = _as_csr(graph, directed=False)\n            if graph.directed:\n                raise ValueError('LowLink requires an undirected graph')\n            n = graph.n\n            edge_from = [0] * graph.m\n            edge_to = [0] * graph.m\n            seen_edge = bytearray(graph.m)\n            for source in range(n):\n                for index in range(graph.start[source], graph.start[source + 1]):\n                    edge = graph.edge_id[index]\n                    if not seen_edge[edge]:\n                        seen_edge[edge] = 1\n                        edge_from[edge] = source\n                        edge_to[edge] = graph.to[index]\n        offsets = graph.start\n        to = graph.to\n        arc_edge_id = graph.edge_id\n        order = [-1] * n\n        low = [-1] * n\n        parent = [-1] * n\n        parent_edge = [-1] * n\n        current = offsets[:-1].copy()\n        child_count = [0] * n\n        is_articulation = [False] * n\n        is_bridge = [False] * len(edge_from)\n        bridge_ids = []\n        timer = 0\n        for root in range(n):\n            if order[root] >= 0:\n                continue\n            order[root] = timer\n            low[root] = timer\n            timer += 1\n            stack = [root]\n            while stack:\n                vertex = stack[-1]\n                index = current[vertex]\n                if index < offsets[vertex + 1]:\n                    current[vertex] = index + 1\n                    edge = arc_edge_id[index]\n                    if edge == parent_edge[vertex]:\n                        continue\n                    other = to[index]\n                    if order[other] < 0:\n                        parent[other] = vertex\n                        parent_edge[other] = edge\n                        child_count[vertex] += 1\n                        order[other] = timer\n                        low[other] = timer\n                        timer += 1\n                        stack.append(other)\n                    elif order[other] < low[vertex]:\n                        low[vertex] = order[other]\n                    continue\n                stack.pop()\n                previous = parent[vertex]\n                if previous < 0:\n                    if child_count[vertex] >= 2:\n                        is_articulation[vertex] = True\n                    continue\n                if low[vertex] < low[previous]:\n                    low[previous] = low[vertex]\n                if low[vertex] > order[previous]:\n                    edge = parent_edge[vertex]\n                    is_bridge[edge] = True\n                    bridge_ids.append(edge)\n                if parent[previous] >= 0 and low[vertex] >= order[previous]:\n                    is_articulation[previous] = True\n        bridges = []\n        for edge in bridge_ids:\n            source = edge_from[edge]\n            target = edge_to[edge]\n            bridges.append((source, target) if source < target else (target, source))\n        self.n = n\n        self.graph = graph\n        self.edge_from = edge_from\n        self.edge_to = edge_to\n        self.order = order\n        self.ord = order\n        self.low = low\n        self.parent = parent\n        self.parent_edge = parent_edge\n        self.is_articulation = is_articulation\n        self.articulation = [v for v in range(n) if is_articulation[v]]\n        self.is_bridge = is_bridge\n        self.bridge_ids = bridge_ids\n        self.bridges = bridges\n        self.bridge = bridges\n\n    def get_edge(self, edge_id):\n        return (self.edge_from[edge_id], self.edge_to[edge_id])\nFastDijkstra = dijkstra_csr\nFastLowLink = CSRLowLink\n",
+      "bundledDependencies": [
+        "library_codex.graph._TopologicalOrder"
+      ],
       "counts": {
         "functions": 8,
         "classes": 3,
@@ -36193,14 +36198,14 @@
           "name": "dijkstra_csr",
           "kind": "function",
           "signature": "dijkstra_csr(graph, start=0, goal=None, check_nonnegative=True)",
-          "summary": "非負重みグラフでstartからの最短距離と経路復元用の直前頂点を求める。",
-          "description": "非負重みグラフでstartからの最短距離と経路復元用の直前頂点を求める。",
+          "summary": "非負の重みの総和を最小にする経路を調べる。",
+          "description": "非負の重みの総和を最小にする経路を調べる。",
           "searchTerms": [
             "dijkstra_csr",
             "dijkstra csr",
             "dijkstra_csr(graph, start=0, goal=None, check_nonnegative=True)"
           ],
-          "arguments": "graph: CSRGraph、または各頂点の隣接辺を並べた隣接list · start: 始点・開始位置。省略時: 0 · goal: 終点。Noneなら全体を処理。省略時: None · check_nonnegative: 負の辺重みがないことを検査するか。省略時: True",
+          "arguments": "graph: CSRGraph、または各頂点の隣接辺を並べた隣接リスト · start: 始点・開始位置。省略時は 0 · goal: 距離を確定したら打ち切る頂点。ほかの頂点の答えは保証しない。None なら全頂点を調べる。 · check_nonnegative: False なら非負の検査を省く。負の辺は使えない。",
           "argumentDetails": [
             {
               "name": "graph",
@@ -36212,31 +36217,43 @@
             },
             {
               "name": "goal",
-              "description": "終点。Noneなら全体を処理。省略時は None"
+              "description": "距離を確定したら打ち切る頂点。ほかの頂点の答えは保証しない。None なら全頂点を調べる。"
             },
             {
               "name": "check_nonnegative",
-              "description": "負の辺重みがないことを検査するか。省略時は True"
+              "description": "False なら非負の検査を省く。負の辺は使えない。"
             }
           ],
-          "returns": "tuple[list[number], list[int]] — 1つ目は各頂点への最短距離（未到達はinf）、2つ目は経路復元用の直前頂点（未設定は-1）",
+          "returns": "tuple[list[number], list[int]] — distance[v] は v までの距離。未発見なら inf。previous[v] は経路上で v の直前の頂点。始点と未発見の頂点では -1。",
           "returnFormat": "tuple[list[number], list[int]]",
-          "returnDescription": "1つ目は各頂点への最短距離（未到達はinf）、2つ目は経路復元用の直前頂点（未設定は-1）",
-          "complexity": "O(V+E)",
-          "sourceLine": 172
+          "returnDescription": "distance[v] は v までの距離。未発見なら inf。previous[v] は経路上で v の直前の頂点。始点と未発見の頂点では -1。",
+          "complexity": "O(V+E log(E+2))",
+          "sourceLine": 174,
+          "returnParts": [
+            {
+              "name": "distance",
+              "format": "list[number]",
+              "description": "distance[v] は v までの距離。未発見なら inf。"
+            },
+            {
+              "name": "previous",
+              "format": "list[int]",
+              "description": "previous[v] は経路上で v の直前の頂点。始点と未発見の頂点では -1。"
+            }
+          ]
         },
         {
           "name": "zero_one_bfs_csr",
           "kind": "function",
           "signature": "zero_one_bfs_csr(graph, start=0, check_weights=True)",
-          "summary": "重みが0または1のグラフでstartからの最短距離と直前頂点を求める。",
-          "description": "重みが0または1のグラフでstartからの最短距離と直前頂点を求める。",
+          "summary": "重みが 0 か 1 のグラフで、始点からの最短距離を求める。",
+          "description": "重みが 0 か 1 のグラフで、始点からの最短距離を求める。",
           "searchTerms": [
             "zero_one_bfs_csr",
             "zero one bfs csr",
             "zero_one_bfs_csr(graph, start=0, check_weights=True)"
           ],
-          "arguments": "graph: CSRGraph、または各頂点の隣接辺を並べた隣接list · start: 始点・開始位置。省略時: 0 · check_weights: 全ての辺重みが0または1か検査するか。省略時: True",
+          "arguments": "graph: CSRGraph、または各頂点の隣接辺を並べた隣接リスト · start: 始点・開始位置。省略時は 0 · check_weights: False なら重みの検査を省く。重みは 0 または 1 に限る。",
           "argumentDetails": [
             {
               "name": "graph",
@@ -36248,27 +36265,39 @@
             },
             {
               "name": "check_weights",
-              "description": "全ての辺重みが0または1か検査するか。省略時は True"
+              "description": "False なら重みの検査を省く。重みは 0 または 1 に限る。"
             }
           ],
-          "returns": "tuple[list[int], list[int]] — 1つ目は各頂点への最短距離（未到達はinf）、2つ目は経路復元用の直前頂点（未設定は-1）",
-          "returnFormat": "tuple[list[int], list[int]]",
-          "returnDescription": "1つ目は各頂点への最短距離（未到達はinf）、2つ目は経路復元用の直前頂点（未設定は-1）",
+          "returns": "tuple[list[number], list[int]] — distance[v] は v までの距離。未発見なら inf。previous[v] は経路上で v の直前の頂点。始点と未発見の頂点では -1。",
+          "returnFormat": "tuple[list[number], list[int]]",
+          "returnDescription": "distance[v] は v までの距離。未発見なら inf。previous[v] は経路上で v の直前の頂点。始点と未発見の頂点では -1。",
           "complexity": "O(V+E)",
-          "sourceLine": 208
+          "sourceLine": 210,
+          "returnParts": [
+            {
+              "name": "distance",
+              "format": "list[number]",
+              "description": "distance[v] は v までの距離。未発見なら inf。"
+            },
+            {
+              "name": "previous",
+              "format": "list[int]",
+              "description": "previous[v] は経路上で v の直前の頂点。始点と未発見の頂点では -1。"
+            }
+          ]
         },
         {
           "name": "bfs_csr",
           "kind": "function",
           "signature": "bfs_csr(graph, start=0, goal=None)",
-          "summary": "重みなしグラフでstartから各頂点までの最短辺数と直前頂点を求める。",
-          "description": "重みなしグラフでstartから各頂点までの最短辺数と直前頂点を求める。",
+          "summary": "辺の重みを無視し、始点からの最小辺数を求める。",
+          "description": "辺の重みを無視し、始点からの最小辺数を求める。",
           "searchTerms": [
             "bfs_csr",
             "bfs csr",
             "bfs_csr(graph, start=0, goal=None)"
           ],
-          "arguments": "graph: CSRGraph、または各頂点の隣接辺を並べた隣接list · start: 始点・開始位置。省略時: 0 · goal: 終点。Noneなら全体を処理。省略時: None",
+          "arguments": "graph: CSRGraph、または各頂点の隣接辺を並べた隣接リスト · start: 始点・開始位置。省略時は 0 · goal: 距離を確定したら打ち切る頂点。ほかの頂点の答えは保証しない。None なら全頂点を調べる。",
           "argumentDetails": [
             {
               "name": "graph",
@@ -36280,49 +36309,86 @@
             },
             {
               "name": "goal",
-              "description": "終点。Noneなら全体を処理。省略時は None"
+              "description": "距離を確定したら打ち切る頂点。ほかの頂点の答えは保証しない。None なら全頂点を調べる。"
             }
           ],
-          "returns": "tuple[list[int], list[int]] — 1つ目は各頂点までの辺数（未到達は-1）、2つ目は経路復元用の直前頂点（未設定は-1）",
+          "returns": "tuple[list[int], list[int]] — distance[v] は v までの距離。未発見なら -1。previous[v] は経路上で v の直前の頂点。始点と未発見の頂点では -1。",
           "returnFormat": "tuple[list[int], list[int]]",
-          "returnDescription": "1つ目は各頂点までの辺数（未到達は-1）、2つ目は経路復元用の直前頂点（未設定は-1）",
+          "returnDescription": "distance[v] は v までの距離。未発見なら -1。previous[v] は経路上で v の直前の頂点。始点と未発見の頂点では -1。",
           "complexity": "O(V+E)",
-          "sourceLine": 240
+          "sourceLine": 242,
+          "returnParts": [
+            {
+              "name": "distance",
+              "format": "list[int]",
+              "description": "distance[v] は v までの距離。未発見なら -1。"
+            },
+            {
+              "name": "previous",
+              "format": "list[int]",
+              "description": "previous[v] は経路上で v の直前の頂点。始点と未発見の頂点では -1。"
+            }
+          ]
         },
         {
           "name": "topological_sort_csr",
           "kind": "function",
-          "signature": "topological_sort_csr(graph, lexicographical=False)",
-          "summary": "有向非巡回グラフの頂点をトポロジカル順に並べる。閉路があればNoneを返す。",
-          "description": "有向非巡回グラフの頂点をトポロジカル順に並べる。閉路があればNoneを返す。",
+          "signature": "topological_sort_csr(graph, lexicographical=False, *, check_unique=False, in_deg=None)",
+          "summary": "すべての辺の始点が終点より先に来るように頂点を並べる。",
+          "description": "すべての辺の始点が終点より先に来るように頂点を並べる。",
           "searchTerms": [
             "topological_sort_csr",
             "topological sort csr",
-            "topological_sort_csr(graph, lexicographical=False)"
+            "topological_sort_csr(graph, lexicographical=False, *, check_unique=False, in_deg=None)",
+            "トポロジカルソート",
+            "DAG",
+            "辞書順最小",
+            "一意性判定",
+            "Kahn"
           ],
-          "arguments": "graph: CSRGraph、または各頂点の隣接辺を並べた隣接list · lexicographical: 頂点番号が小さい順を優先するか。省略時: False",
+          "arguments": "graph: 有向の CSRGraph または隣接リスト。重みは使わない。 · lexicographical: True なら辞書順最小。False なら入次数が 0 になった順に選ぶ。 · check_unique: True なら並べ方がちょうど 1 通りかどうかも返す。 · in_deg: 各頂点の入次数の列。多重辺もすべて数える。渡した列は変更せず、辺との一致は検査しない。None なら辺から計算。",
           "argumentDetails": [
             {
               "name": "graph",
-              "description": "CSRGraph、または各頂点の隣接辺を並べた隣接リスト"
+              "description": "有向の CSRGraph または隣接リスト。重みは使わない。"
             },
             {
               "name": "lexicographical",
-              "description": "頂点番号が小さい順を優先するか。省略時は False"
+              "description": "True なら辞書順最小。False なら入次数が 0 になった順に選ぶ。"
+            },
+            {
+              "name": "check_unique",
+              "description": "True なら並べ方がちょうど 1 通りかどうかも返す。"
+            },
+            {
+              "name": "in_deg",
+              "description": "各頂点の入次数の列。多重辺もすべて数える。渡した列は変更せず、辺との一致は検査しない。None なら辺から計算。"
             }
           ],
-          "returns": "list[int] | None — 頂点のトポロジカル順。閉路があればNone",
-          "returnFormat": "list[int] | None",
-          "returnDescription": "頂点のトポロジカル順。閉路があればNone",
-          "complexity": "O(V+E)",
-          "sourceLine": 268
+          "returns": "list[int] | None | tuple[list[int] | None, bool] — 通常は頂点の順序。閉路があれば None。check_unique=True なら (order, unique) で、閉路は (None, False)、空グラフは ([], True)。",
+          "returnFormat": "list[int] | None | tuple[list[int] | None, bool]",
+          "returnDescription": "通常は頂点の順序。閉路があれば None。check_unique=True なら (order, unique) で、閉路は (None, False)、空グラフは ([], True)。",
+          "complexity": "通常 O(V+E)、辞書順最小 O(E+V log(V+1))",
+          "sourceLine": 270,
+          "returnParts": [
+            {
+              "name": "order",
+              "format": "list[int] | None",
+              "description": "全頂点を 1 回ずつ並べた列。閉路があれば None。"
+            },
+            {
+              "name": "unique",
+              "format": "bool",
+              "description": "順序が 1 通りなら True。辞書順最小を選んでも、ほかの順序があれば False。"
+            }
+          ]
         },
         {
           "name": "connected_components_csr",
           "kind": "function",
           "signature": "connected_components_csr(graph)",
-          "summary": "無向グラフを連結成分へ分け、各頂点の成分IDと頂点グループを返す。",
-          "description": "無向グラフを連結成分へ分け、各頂点の成分IDと頂点グループを返す。",
+          "summary": "無向グラフを連結成分に分ける。",
+          "description": "無向グラフを連結成分に分ける。",
           "searchTerms": [
             "connected_components_csr",
             "connected components csr",
@@ -36335,18 +36401,30 @@
               "description": "CSRGraph、または各頂点の隣接辺を並べた隣接リスト"
             }
           ],
-          "returns": "tuple[list[int], list[list[int]]] — 1つ目は頂点ごとの成分ID、2つ目は各成分に属する頂点の列",
+          "returns": "tuple[list[int], list[list[int]]] — (component, groups)。component[v] は頂点 v の成分番号、groups[i] は成分 i の頂点列。各成分の最小頂点が小さい順に番号を付ける。",
           "returnFormat": "tuple[list[int], list[list[int]]]",
-          "returnDescription": "1つ目は頂点ごとの成分ID、2つ目は各成分に属する頂点の列",
-          "complexity": "O(V+E)",
-          "sourceLine": 304
+          "returnDescription": "(component, groups)。component[v] は頂点 v の成分番号、groups[i] は成分 i の頂点列。各成分の最小頂点が小さい順に番号を付ける。",
+          "complexity": "O(V+E)、隣接リストの場合は期待 O(V+E)",
+          "sourceLine": 306,
+          "returnParts": [
+            {
+              "name": "component",
+              "format": "list[int]",
+              "description": "頂点番号順の成分番号。"
+            },
+            {
+              "name": "groups",
+              "format": "list[list[int]]",
+              "description": "各成分に属する頂点列を成分番号順に並べた列。"
+            }
+          ]
         },
         {
           "name": "bipartite_coloring_csr",
           "kind": "function",
           "signature": "bipartite_coloring_csr(graph)",
-          "summary": "二部グラフ coloring csrを求める。",
-          "description": "二部グラフ coloring csrを求める。",
+          "summary": "無向グラフを隣接頂点が異なる色になるように塗る。",
+          "description": "無向グラフを隣接頂点が異なる色になるように塗る。",
           "searchTerms": [
             "bipartite_coloring_csr",
             "bipartite coloring csr",
@@ -36359,18 +36437,18 @@
               "description": "CSRGraph、または各頂点の隣接辺を並べた隣接リスト"
             }
           ],
-          "returns": "list[int] | None — 各頂点の色0/1。二部グラフでなければNone",
+          "returns": "list[int] | None — 各頂点の色 0 または 1 を頂点番号順に並べた列。奇閉路があれば None。",
           "returnFormat": "list[int] | None",
-          "returnDescription": "各頂点の色0/1。二部グラフでなければNone",
-          "complexity": "O(V+E)",
-          "sourceLine": 333
+          "returnDescription": "各頂点の色 0 または 1 を頂点番号順に並べた列。奇閉路があれば None。",
+          "complexity": "O(V+E)、隣接リストの場合は期待 O(V+E)",
+          "sourceLine": 335
         },
         {
           "name": "scc_ids_csr",
           "kind": "function",
           "signature": "scc_ids_csr(graph)",
-          "summary": "強連結成分数と頂点ごとの成分IDをトポロジカル順で返す。",
-          "description": "強連結成分数と頂点ごとの成分IDをトポロジカル順で返す。",
+          "summary": "有向グラフの強連結成分にトポロジカル順で番号を付ける。",
+          "description": "有向グラフの強連結成分にトポロジカル順で番号を付ける。",
           "searchTerms": [
             "scc_ids_csr",
             "scc ids csr",
@@ -36383,18 +36461,30 @@
               "description": "CSRGraph、または各頂点の隣接辺を並べた隣接リスト"
             }
           ],
-          "returns": "tuple[int, list[int]] — 強連結成分数と、頂点ごとの成分ID",
+          "returns": "tuple[int, list[int]] — (強連結成分の個数, 頂点番号順の成分番号)。成分をまたぐ辺では始点の番号の方が小さい。",
           "returnFormat": "tuple[int, list[int]]",
-          "returnDescription": "強連結成分数と、頂点ごとの成分ID",
+          "returnDescription": "(強連結成分の個数, 頂点番号順の成分番号)。成分をまたぐ辺では始点の番号の方が小さい。",
           "complexity": "O(V+E)",
-          "sourceLine": 360
+          "sourceLine": 362,
+          "returnParts": [
+            {
+              "name": "count",
+              "format": "int",
+              "description": "強連結成分の個数。"
+            },
+            {
+              "name": "component",
+              "format": "list[int]",
+              "description": "component[v] は頂点 v の成分番号。"
+            }
+          ]
         },
         {
           "name": "scc_csr",
           "kind": "function",
           "signature": "scc_csr(graph)",
-          "summary": "CSR有向グラフを強連結成分へ分け、各頂点の成分IDと頂点グループを返す。",
-          "description": "CSR有向グラフを強連結成分へ分け、各頂点の成分IDと頂点グループを返す。",
+          "summary": "有向グラフを強連結成分に分ける。",
+          "description": "有向グラフを強連結成分に分ける。",
           "searchTerms": [
             "scc_csr",
             "scc csr",
@@ -36407,44 +36497,56 @@
               "description": "CSRGraph、または各頂点の隣接辺を並べた隣接リスト"
             }
           ],
-          "returns": "tuple[list[int], list[list[int]]] — 頂点ごとの成分IDと、各成分に属する頂点の列",
+          "returns": "tuple[list[int], list[list[int]]] — (component, groups)。component[v] は頂点 v の成分番号、groups[i] は成分 i の頂点列。成分間の辺は番号の小さい成分から大きい成分に向かう。",
           "returnFormat": "tuple[list[int], list[list[int]]]",
-          "returnDescription": "頂点ごとの成分IDと、各成分に属する頂点の列",
+          "returnDescription": "(component, groups)。component[v] は頂点 v の成分番号、groups[i] は成分 i の頂点列。成分間の辺は番号の小さい成分から大きい成分に向かう。",
           "complexity": "O(V+E)",
-          "sourceLine": 450
+          "sourceLine": 452,
+          "returnParts": [
+            {
+              "name": "component",
+              "format": "list[int]",
+              "description": "頂点番号順の成分番号。"
+            },
+            {
+              "name": "groups",
+              "format": "list[list[int]]",
+              "description": "各成分に属する頂点列を成分番号順に並べた列。"
+            }
+          ]
         }
       ],
       "classes": [
         {
           "name": "CSRGraph",
-          "summary": "CSRグラフとDijkstra・SCC・LowLinkの高速省メモリ実装を行うクラス。",
-          "description": "CSRグラフとDijkstra・SCC・LowLinkの高速省メモリ実装を行うクラス。",
+          "summary": "各頂点から出る辺を、行き先・重み・元の辺番号の配列にまとめる。",
+          "description": "各頂点から出る辺を、行き先・重み・元の辺番号の配列にまとめる。",
           "searchTerms": [
             "CSRGraph",
             "CSRGraph(n, edges=(), directed=True)"
           ],
           "constructor": "CSRGraph(n, edges=(), directed=True)",
-          "constructorArguments": "n: 要素数・頂点数・次数 · edges: graphが頂点数のときに使う辺(source, target[, weight])のiterable。省略時: () · directed: Trueなら有向graphとして構築する。省略時: True",
+          "constructorArguments": "n: 頂点数。 · edges: (始点, 終点) または (始点, 終点, 重み) の列。重みのない辺は 1 とする。省略時: () · directed: False なら各辺を両方向に登録する。辺列には無向辺を 1 回ずつ書く。省略時: True",
           "constructorArgumentDetails": [
             {
               "name": "n",
-              "description": "要素数・頂点数・次数"
+              "description": "頂点数"
             },
             {
               "name": "edges",
-              "description": "グラフが頂点数のときに使う辺(source, target[, weight])の反復可能オブジェクト。省略時は ()"
+              "description": "(始点, 終点) または (始点, 終点, 重み) の列。重みのない辺は 1 とする。省略時は ()"
             },
             {
               "name": "directed",
-              "description": "Trueなら有向グラフとして構築する。省略時は True"
+              "description": "False なら各辺を両方向に登録する。辺列には無向辺を 1 回ずつ書く。省略時は True"
             }
           ],
           "constructorReturns": "CSRGraph instance",
           "constructorReturnFormat": "CSRGraph",
-          "constructorReturnDescription": "CSRグラフとDijkstra・SCC・LowLinkの高速省メモリ実装を行うクラス。",
-          "constructorCreates": "CSRグラフとDijkstra・SCC・LowLinkの高速省メモリ実装を行うクラス。",
+          "constructorReturnDescription": "頂点 u の出辺は半開区間 [start[u], start[u+1]) に並ぶ。neighbors(u) で列挙できる。",
+          "constructorCreates": "頂点 u の出辺は半開区間 [start[u], start[u+1]) に並ぶ。neighbors(u) で列挙できる。",
           "constructorComplexity": "O(V+E)",
-          "constructorSourceLine": 20,
+          "constructorSourceLine": 22,
           "methods": [
             {
               "name": "from_adjacency",
@@ -36457,40 +36559,40 @@
                 "from adjacency",
                 "from_adjacency(adjacency, directed=True)"
               ],
-              "arguments": "adjacency: 各頂点の隣接辺を並べた隣接list · directed: Trueなら有向graphとして構築する。省略時: True",
+              "arguments": "adjacency: 各頂点から出る辺を行き先または (行き先, 重み) で列挙する。 · directed: False なら同じ重みの逆辺を同数ずつ書く。自己辺は 2 件で 1 本。不一致は ValueError。",
               "argumentDetails": [
                 {
                   "name": "adjacency",
-                  "description": "各頂点の隣接辺を並べた隣接リスト"
+                  "description": "各頂点から出る辺を行き先または (行き先, 重み) で列挙する。"
                 },
                 {
                   "name": "directed",
-                  "description": "Trueなら有向グラフとして構築する。省略時は True"
+                  "description": "False なら同じ重みの逆辺を同数ずつ書く。自己辺は 2 件で 1 本。不一致は ValueError。"
                 }
               ],
               "returns": "CSRGraph — 入力隣接listと同じ辺を連続配列に格納したCSRGraph。",
               "returnFormat": "CSRGraph",
               "returnDescription": "入力隣接listと同じ辺を連続配列に格納したCSRGraph。",
-              "complexity": "O(V+E)",
-              "sourceLine": 70
+              "complexity": "有向 O(V+E)、無向 期待 O(V+E)",
+              "sourceLine": 72
             },
             {
               "name": "transpose",
               "kind": "method",
               "signature": "transpose()",
-              "summary": "全ての辺の向きを反転したCSRグラフを返す。",
-              "description": "全ての辺の向きを反転したCSRグラフを返す。",
+              "summary": "各辺の向きを反転する。",
+              "description": "各辺の向きを反転する。",
               "searchTerms": [
                 "transpose",
                 "transpose()"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "CSRGraph — self / 計算結果",
+              "returns": "CSRGraph — 有向なら重み・辺番号を保つ新しいグラフ。無向なら自身。",
               "returnFormat": "CSRGraph",
-              "returnDescription": "self / 計算結果",
-              "complexity": "O(N)",
-              "sourceLine": 118
+              "returnDescription": "有向なら重み・辺番号を保つ新しいグラフ。無向なら自身。",
+              "complexity": "有向 O(V+E)、無向 O(1)",
+              "sourceLine": 120
             },
             {
               "name": "neighbors",
@@ -36512,15 +36614,15 @@
               "returns": "iterator[tuple[int, number, int]] — (行き先頂点, 辺重み, 元の辺ID)を辺ごとにyieldする。",
               "returnFormat": "iterator[tuple[int, number, int]]",
               "returnDescription": "(行き先頂点, 辺重み, 元の辺ID)を辺ごとにyieldする。",
-              "complexity": "O(V+E)",
-              "sourceLine": 152
+              "complexity": "1 辺 O(1)、全列挙 O(1+出次数)",
+              "sourceLine": 154
             },
             {
               "name": "__len__",
               "kind": "method",
               "signature": "__len__()",
-              "summary": "要素数を返す。",
-              "description": "要素数を返す。",
+              "summary": "グラフの頂点数を返す。",
+              "description": "グラフの頂点数を返す。",
               "searchTerms": [
                 "__len__",
                 "len",
@@ -36528,24 +36630,24 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "int — 要素数。",
+              "returns": "int — 頂点数 n。",
               "returnFormat": "int",
-              "returnDescription": "要素数。",
+              "returnDescription": "頂点数 n。",
               "complexity": "O(1)",
-              "sourceLine": 162
+              "sourceLine": 164
             }
           ]
         },
         {
           "name": "CSRSCC",
-          "summary": "CSRグラフとDijkstra・SCC・LowLinkの高速省メモリ実装を行うクラス。",
-          "description": "CSRグラフとDijkstra・SCC・LowLinkの高速省メモリ実装を行うクラス。",
+          "summary": "有向グラフの互いに行き来できる頂点を強連結成分にまとめる。",
+          "description": "有向グラフの互いに行き来できる頂点を強連結成分にまとめる。",
           "searchTerms": [
             "CSRSCC",
             "CSRSCC(graph, build_dag=True)"
           ],
           "constructor": "CSRSCC(graph, build_dag=True)",
-          "constructorArguments": "graph: CSRGraph、または各頂点の隣接辺を並べた隣接list · build_dag: 強連結成分を縮約したDAGも構築するか。省略時: True",
+          "constructorArguments": "graph: CSRGraph、または各頂点の隣接辺を並べた隣接list · build_dag: False なら縮約グラフを作らず、dag は None。省略時: True",
           "constructorArgumentDetails": [
             {
               "name": "graph",
@@ -36553,42 +36655,42 @@
             },
             {
               "name": "build_dag",
-              "description": "強連結成分を縮約したDAGも構築するか。省略時は True"
+              "description": "False なら縮約グラフを作らず、dag は None。省略時は True"
             }
           ],
           "constructorReturns": "CSRSCC instance",
           "constructorReturnFormat": "CSRSCC",
-          "constructorReturnDescription": "CSRグラフとDijkstra・SCC・LowLinkの高速省メモリ実装を行うクラス。",
-          "constructorCreates": "CSRグラフとDijkstra・SCC・LowLinkの高速省メモリ実装を行うクラス。",
-          "constructorComplexity": "O(V+E)",
-          "constructorSourceLine": 417,
+          "constructorReturnDescription": "component[v] は頂点 v の成分番号、groups[i] は成分 i の頂点を昇順に並べた列。dag[i] は成分 i から直接移れる別の成分の一覧。",
+          "constructorCreates": "component[v] は頂点 v の成分番号、groups[i] は成分 i の頂点を昇順に並べた列。dag[i] は成分 i から直接移れる別の成分の一覧。",
+          "constructorComplexity": "期待 O(V+E)、build_dag=False なら O(V+E)",
+          "constructorSourceLine": 419,
           "methods": [
             {
               "name": "same",
               "kind": "method",
               "signature": "same(first, second)",
-              "summary": "2要素が指定時点で同じ連結成分に属するか判定する。",
-              "description": "2要素が指定時点で同じ連結成分に属するか判定する。",
+              "summary": "2 頂点が互いに到達できるか調べる。",
+              "description": "2 頂点が互いに到達できるか調べる。",
               "searchTerms": [
                 "same",
                 "same(first, second)"
               ],
-              "arguments": "first: 第1入力・左側の値 · second: 第2入力・右側の値",
+              "arguments": "first: 一方の頂点。 · second: もう一方の頂点。",
               "argumentDetails": [
                 {
                   "name": "first",
-                  "description": "第1入力・左側の値"
+                  "description": "一方の頂点。"
                 },
                 {
                   "name": "second",
-                  "description": "第2入力・右側の値"
+                  "description": "もう一方の頂点。"
                 }
               ],
-              "returns": "bool — 同じ連結成分ならTrue、異なればFalse。",
+              "returns": "bool — 同じ強連結成分に属するとき True。",
               "returnFormat": "bool",
-              "returnDescription": "同じ連結成分ならTrue、異なればFalse。",
-              "complexity": "O(V+E)",
-              "sourceLine": 443
+              "returnDescription": "同じ強連結成分に属するとき True。",
+              "complexity": "O(1)",
+              "sourceLine": 445
             },
             {
               "name": "__getitem__",
@@ -36611,45 +36713,45 @@
               "returns": "int — component[vertex]と同じ成分ID。このIDの頂点列はgroups[ID]。",
               "returnFormat": "int",
               "returnDescription": "component[vertex]と同じ成分ID。このIDの頂点列はgroups[ID]。",
-              "complexity": "O(V+E)",
-              "sourceLine": 446
+              "complexity": "O(1)",
+              "sourceLine": 448
             }
           ]
         },
         {
           "name": "CSRLowLink",
-          "summary": "CSRグラフとDijkstra・SCC・LowLinkの高速省メモリ実装を行うクラス。",
-          "description": "CSRグラフとDijkstra・SCC・LowLinkの高速省メモリ実装を行うクラス。",
+          "summary": "無向グラフの関節点と橋を求める。",
+          "description": "無向グラフの関節点と橋を求める。",
           "searchTerms": [
             "CSRLowLink",
             "CSRLow Link",
             "CSRLowLink(graph, edges=None)"
           ],
           "constructor": "CSRLowLink(graph, edges=None)",
-          "constructorArguments": "graph: CSRGraph、または各頂点の隣接辺を並べた隣接list · edges: graphが頂点数のときに使う辺(source, target[, weight])のiterable。省略時: None",
+          "constructorArguments": "graph: 頂点数、無向の CSRGraph、または両方向の辺を持つ隣接リスト。 · edges: 頂点数を渡す場合だけ指定する無向辺の列。1 本につき (u, v) を 1 回書く。省略時: None",
           "constructorArgumentDetails": [
             {
               "name": "graph",
-              "description": "CSRGraph、または各頂点の隣接辺を並べた隣接リスト"
+              "description": "頂点数、無向の CSRGraph、または両方向の辺を持つ隣接リスト"
             },
             {
               "name": "edges",
-              "description": "グラフが頂点数のときに使う辺(source, target[, weight])の反復可能オブジェクト。省略時は None"
+              "description": "頂点数を渡す場合だけ指定する無向辺の列。1 本につき (u, v) を 1 回書く。省略時は None"
             }
           ],
           "constructorReturns": "CSRLowLink instance",
           "constructorReturnFormat": "CSRLowLink",
-          "constructorReturnDescription": "CSRグラフとDijkstra・SCC・LowLinkの高速省メモリ実装を行うクラス。",
-          "constructorCreates": "CSRグラフとDijkstra・SCC・LowLinkの高速省メモリ実装を行うクラス。",
-          "constructorComplexity": "O(V+E)",
-          "constructorSourceLine": 464,
+          "constructorReturnDescription": "articulation は関節点の列、bridge_ids は橋の辺番号の列、bridges は対応する端点の組の列。",
+          "constructorCreates": "articulation は関節点の列、bridge_ids は橋の辺番号の列、bridges は対応する端点の組の列。",
+          "constructorComplexity": "O(V+E)、隣接リストの場合は期待 O(V+E)",
+          "constructorSourceLine": 466,
           "methods": [
             {
               "name": "get_edge",
               "kind": "method",
               "signature": "get_edge(edge_id)",
-              "summary": "edge_idに対応する辺情報を返す。",
-              "description": "edge_idに対応する辺情報を返す。",
+              "summary": "辺番号から無向辺の両端を取り出す。",
+              "description": "辺番号から無向辺の両端を取り出す。",
               "searchTerms": [
                 "get_edge",
                 "get edge",
@@ -36662,11 +36764,23 @@
                   "description": "辺 のID"
                 }
               ],
-              "returns": "tuple — edge_idに対応する辺情報。",
-              "returnFormat": "tuple",
-              "returnDescription": "edge_idに対応する辺情報。",
-              "complexity": "O(V+E)",
-              "sourceLine": 567
+              "returns": "tuple[int, int] — 頂点数と辺列で構築した場合は入力の順。グラフで構築した場合は小さい頂点が先。",
+              "returnFormat": "tuple[int, int]",
+              "returnDescription": "頂点数と辺列で構築した場合は入力の順。グラフで構築した場合は小さい頂点が先。",
+              "complexity": "O(1)",
+              "sourceLine": 569,
+              "returnParts": [
+                {
+                  "name": "u",
+                  "format": "int",
+                  "description": "最初の端点。"
+                },
+                {
+                  "name": "v",
+                  "format": "int",
+                  "description": "もう一方の端点。"
+                }
+              ]
             }
           ]
         }
@@ -38075,11 +38189,16 @@
       "domainLabel": "Graph",
       "name": "TopologicalSort",
       "modulePath": "library_codex.graph.TopologicalSort",
-      "summary": "DAGの頂点を辺の向きに沿う順序へ並べる。",
+      "summary": "トポロジカル順序・辞書順最小・一意性判定。",
       "capabilities": [
-        "topological_sort: 入力要素を指定した順序で並べ替える。"
+        "有向辺の始点が終点より前に来るように全頂点を並べる。辞書順最小の順序も選べる。",
+        "順序が存在しない場合、1 通りの場合、複数ある場合を区別する。"
       ],
-      "article": null,
+      "article": {
+        "title": "トポロジカルソートと順序の一意性",
+        "markdown": "## 主な機能\n\n有向グラフのすべての辺 $$u\\to v$$ について、$$u$$ が $$v$$ より前に来るように全頂点を並べる。\n\n- `topological_sort(g)` は条件を満たす順序を 1 つ求める。計算量は $$O(V+E)$$。\n- `check_unique=True` で、並べ方が 1 通りかどうかも分かる。\n- `lexicographical=True` で辞書順最小の順序を選ぶ。計算量は $$O(E+V\\log(V+1))$$。\n\n## 使い方\n\n```python\nfrom library_codex.graph.TopologicalSort import topological_sort\n\ng = [[2], [2], []]\norder, unique = topological_sort(g, check_unique=True)\nassert order == [0, 1, 2] and not unique\n\ng[1].append(0)\nassert topological_sort(g, check_unique=True) == ([1, 0, 2], True)\n\ng[2].append(1)\nassert topological_sort(g) is None\nassert topological_sort(g, check_unique=True) == (None, False)\n```\n\n最初のグラフでは 0 と 1 をどちらも 2 より先に置けばよく、`[1, 0, 2]` も正解。辺 $$1\\to 0$$ を足すと 1 通りに決まる。さらに $$2\\to 1$$ を足すと閉路になる。\n\n- `order`：頂点を並べたリスト。閉路があれば `None`。\n- `unique`：並べ方がちょうど 1 通りなら `True`。空グラフは `([], True)`。\n\n## 辞書順と入次数\n\n```python\ng = [[1], [], []]\ndeg = [0, 1, 0]\nassert topological_sort(g) == [0, 2, 1]\nassert topological_sort(g, True, in_deg=deg) == [0, 1, 2]\nassert deg == [0, 1, 0]\n```\n\n通常は先に候補に入った 2 を、辞書順では 0 の直後に選べるようになった 1 を先に置く。\n\n- `g[u]` には行き先の番号か、行き先を先頭にした組を並べる。重みは使わない。\n- 入次数が手元にあれば `in_deg` に渡せる。多重辺は 1 本ずつ数える。辺との一致は検査しない。\n\n## 一意性の判定\n\n入次数が 0 の頂点が同時に 2 個以上あれば、閉路のないグラフではどちらを先に置いても最後まで並べられる。最初の候補が 1 個以下なら、初めて候補が複数になるのは、1 頂点を取り除いて新たに 2 個以上の候補が生じたときに限る。",
+        "sourcePath": "library_codex/docs/articles/graph/TopologicalSort.md"
+      },
       "searchTerms": [
         "TopologicalSort",
         "Topological Sort",
@@ -38088,13 +38207,15 @@
         "graph/TopologicalSort.py",
         "グラフ基盤"
       ],
-      "complexity": "実装依存",
+      "complexity": "通常 O(V+E)、辞書順最小 O(E+V log(V+1))",
       "sourcePath": "library_codex/graph/TopologicalSort.py",
-      "inputFingerprint": "f9a0e1d1b63d0ca5a826be207aa05c08dda2fe39bd2766c205ff9561a6b59d16",
+      "inputFingerprint": "adaba19e4c106924241ce55d305903083d20fa844c1926cf767f0166719b5824",
       "importCode": "from library_codex.graph.TopologicalSort import topological_sort",
-      "sourceCode": "\"\"\"DAGの頂点を辺の向きに沿う順序へ並べる。\"\"\"\n\nfrom collections import deque\n\nimport heapq\n\ndef topological_sort(graph, lexicographical=False):\n    n = len(graph)\n    indegree = [0] * n\n    for row in graph:\n        for entry in row:\n            other = entry if isinstance(entry, int) else entry[0]\n            indegree[other] += 1\n    if lexicographical:\n        queue = [node for node in range(n) if indegree[node] == 0]\n        heapq.heapify(queue)\n        result = []\n        while queue:\n            node = heapq.heappop(queue)\n            result.append(node)\n            for entry in graph[node]:\n                other = entry if isinstance(entry, int) else entry[0]\n                indegree[other] -= 1\n                if indegree[other] == 0:\n                    heapq.heappush(queue, other)\n    else:\n        queue = deque(node for node in range(n) if indegree[node] == 0)\n        result = []\n        while queue:\n            node = queue.popleft()\n            result.append(node)\n            for entry in graph[node]:\n                other = entry if isinstance(entry, int) else entry[0]\n                indegree[other] -= 1\n                if indegree[other] == 0:\n                    queue.append(other)\n    return result if len(result) == n else None\n",
-      "standaloneCode": "\"\"\"DAGの頂点を辺の向きに沿う順序へ並べる。\"\"\"\n\nfrom collections import deque\n\nimport heapq\n\ndef topological_sort(graph, lexicographical=False):\n    n = len(graph)\n    indegree = [0] * n\n    for row in graph:\n        for entry in row:\n            other = entry if isinstance(entry, int) else entry[0]\n            indegree[other] += 1\n    if lexicographical:\n        queue = [node for node in range(n) if indegree[node] == 0]\n        heapq.heapify(queue)\n        result = []\n        while queue:\n            node = heapq.heappop(queue)\n            result.append(node)\n            for entry in graph[node]:\n                other = entry if isinstance(entry, int) else entry[0]\n                indegree[other] -= 1\n                if indegree[other] == 0:\n                    heapq.heappush(queue, other)\n    else:\n        queue = deque(node for node in range(n) if indegree[node] == 0)\n        result = []\n        while queue:\n            node = queue.popleft()\n            result.append(node)\n            for entry in graph[node]:\n                other = entry if isinstance(entry, int) else entry[0]\n                indegree[other] -= 1\n                if indegree[other] == 0:\n                    queue.append(other)\n    return result if len(result) == n else None\n",
-      "bundledDependencies": [],
+      "sourceCode": "\"\"\"有向グラフのトポロジカル順序を求め、その順序が一意か調べる。\"\"\"\n\nfrom library_codex.graph._TopologicalOrder import _lex_order\n\n\ndef topological_sort(graph, lexicographical=False, *, check_unique=False, in_deg=None):\n    \"\"\"辺の始点が終点より先に来るように全頂点を並べる。\"\"\"\n    n = len(graph)\n    if in_deg is None:\n        indegree = [0] * n\n        for row in graph:\n            for entry in row:\n                other = entry if isinstance(entry, int) else entry[0]\n                indegree[other] += 1\n    else:\n        if len(in_deg) != n:\n            raise ValueError(\"in_deg must have one entry per vertex\")\n        indegree = list(in_deg)\n\n    if lexicographical:\n        result, unique = _lex_order(graph, indegree, check_unique)\n    else:\n        result = [node for node in range(n) if not indegree[node]]\n        unique = len(result) <= 1\n        for node in result:\n            before = len(result)\n            for entry in graph[node]:\n                other = entry if isinstance(entry, int) else entry[0]\n                indegree[other] -= 1\n                if indegree[other] == 0:\n                    result.append(other)\n            if len(result) > before + 1:\n                unique = False\n    if len(result) != n:\n        return (None, False) if check_unique else None\n    return (result, unique) if check_unique else result\n",
+      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: graph/_TopologicalOrder.py\ndef _graph___topological_order_lex_order(graph, indegree, check_unique, offsets=None):\n    n = len(indegree)\n    result = []\n    levels = []\n    size = n\n    while size > 32:\n        size = size + 31 >> 5\n        levels.append([0] * size)\n    levels.append([0])\n    top = levels[-1]\n    down = levels[::-1]\n    pending = n\n    cursor = 0\n    unique = check_unique and indegree.count(0) <= 1\n    while True:\n        if pending < n:\n            node = pending\n            pending = n\n        elif top[0]:\n            node = 0\n            for row in down:\n                bits = row[node]\n                node = (node << 5) + (bits & -bits).bit_length() - 1\n            block = node\n            for row in levels:\n                block >>= 5\n                bits = row[block]\n                row[block] = bits & bits - 1\n                if row[block]:\n                    break\n        else:\n            while cursor < n and indegree[cursor]:\n                cursor += 1\n            if cursor == n:\n                break\n            node = cursor\n            cursor += 1\n        result.append(node)\n        added = 0\n        edges = graph[node] if offsets is None else range(offsets[node], offsets[node + 1])\n        for entry in edges:\n            if offsets is not None:\n                other = graph[entry]\n            else:\n                other = entry if isinstance(entry, int) else entry[0]\n            indegree[other] -= 1\n            if indegree[other] == 0:\n                added += 1\n                if other < cursor:\n                    if pending < n:\n                        if other < pending:\n                            pending, other = (other, pending)\n                    elif not top[0]:\n                        pending = other\n                        continue\n                    block = other\n                    for row in levels:\n                        bit = 1 << (block & 31)\n                        block >>= 5\n                        bits = row[block]\n                        row[block] = bits | bit\n                        if bits:\n                            break\n        if added > 1:\n            unique = False\n    return (result, unique)\n\n# 本体\n\"\"\"有向グラフのトポロジカル順序を求め、その順序が一意か調べる。\"\"\"\n\ndef topological_sort(graph, lexicographical=False, *, check_unique=False, in_deg=None):\n    \"\"\"辺の始点が終点より先に来るように全頂点を並べる。\"\"\"\n    n = len(graph)\n    if in_deg is None:\n        indegree = [0] * n\n        for row in graph:\n            for entry in row:\n                other = entry if isinstance(entry, int) else entry[0]\n                indegree[other] += 1\n    else:\n        if len(in_deg) != n:\n            raise ValueError('in_deg must have one entry per vertex')\n        indegree = list(in_deg)\n    if lexicographical:\n        result, unique = _graph___topological_order_lex_order(graph, indegree, check_unique)\n    else:\n        result = [node for node in range(n) if not indegree[node]]\n        unique = len(result) <= 1\n        for node in result:\n            before = len(result)\n            for entry in graph[node]:\n                other = entry if isinstance(entry, int) else entry[0]\n                indegree[other] -= 1\n                if indegree[other] == 0:\n                    result.append(other)\n            if len(result) > before + 1:\n                unique = False\n    if len(result) != n:\n        return (None, False) if check_unique else None\n    return (result, unique) if check_unique else result\n",
+      "bundledDependencies": [
+        "library_codex.graph._TopologicalOrder"
+      ],
       "counts": {
         "functions": 1,
         "classes": 0,
@@ -38104,30 +38225,55 @@
         {
           "name": "topological_sort",
           "kind": "function",
-          "signature": "topological_sort(graph, lexicographical=False)",
-          "summary": "入力要素を指定した順序で並べ替える。",
-          "description": "入力要素を指定した順序で並べ替える。",
+          "signature": "topological_sort(graph, lexicographical=False, *, check_unique=False, in_deg=None)",
+          "summary": "すべての辺の始点が終点より先に来るように頂点を並べる。",
+          "description": "すべての辺の始点が終点より先に来るように頂点を並べる。",
           "searchTerms": [
             "topological_sort",
             "topological sort",
-            "topological_sort(graph, lexicographical=False)"
+            "topological_sort(graph, lexicographical=False, *, check_unique=False, in_deg=None)",
+            "トポロジカルソート",
+            "DAG",
+            "辞書順最小",
+            "一意性判定",
+            "Kahn"
           ],
-          "arguments": "graph: 隣接listまたはグラフobject · lexicographical: 頂点番号が小さい順を優先するか。省略時: False",
+          "arguments": "graph: 有向グラフの隣接リスト。各辺は行き先の番号、または行き先を先頭とする組。 · lexicographical: True なら辞書順最小。False なら入次数が 0 になった順に選ぶ。 · check_unique: True なら並べ方がちょうど 1 通りかどうかも返す。 · in_deg: 各頂点の入次数の列。多重辺もすべて数える。渡した列は変更せず、辺との一致は検査しない。None なら辺から計算。",
           "argumentDetails": [
             {
               "name": "graph",
-              "description": "隣接リストまたはグラフオブジェクト"
+              "description": "有向グラフの隣接リスト。各辺は行き先の番号、または行き先を先頭とする組。"
             },
             {
               "name": "lexicographical",
-              "description": "頂点番号が小さい順を優先するか。省略時は False"
+              "description": "True なら辞書順最小。False なら入次数が 0 になった順に選ぶ。"
+            },
+            {
+              "name": "check_unique",
+              "description": "True なら並べ方がちょうど 1 通りかどうかも返す。"
+            },
+            {
+              "name": "in_deg",
+              "description": "各頂点の入次数の列。多重辺もすべて数える。渡した列は変更せず、辺との一致は検査しない。None なら辺から計算。"
             }
           ],
-          "returns": "list[int] | None — 頂点のトポロジカル順。閉路があればNone。",
-          "returnFormat": "list[int] | None",
-          "returnDescription": "頂点のトポロジカル順。閉路があればNone。",
-          "complexity": "O(V+E)",
-          "sourceLine": 7
+          "returns": "list[int] | None | tuple[list[int] | None, bool] — 通常は頂点の順序。閉路があれば None。check_unique=True なら (order, unique) で、閉路は (None, False)、空グラフは ([], True)。",
+          "returnFormat": "list[int] | None | tuple[list[int] | None, bool]",
+          "returnDescription": "通常は頂点の順序。閉路があれば None。check_unique=True なら (order, unique) で、閉路は (None, False)、空グラフは ([], True)。",
+          "complexity": "通常 O(V+E)、辞書順最小 O(E+V log(V+1))",
+          "sourceLine": 6,
+          "returnParts": [
+            {
+              "name": "order",
+              "format": "list[int] | None",
+              "description": "全頂点を 1 回ずつ並べた列。閉路があれば None。"
+            },
+            {
+              "name": "unique",
+              "format": "bool",
+              "description": "順序が 1 通りなら True。辞書順最小を選んでも、ほかの順序があれば False。"
+            }
+          ]
         }
       ],
       "classes": []
