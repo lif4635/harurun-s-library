@@ -67,7 +67,7 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [prime](api/prime/README.md) | 素数判定・素因数分解 | 2 | 13 | 1 | 2 |
 | [tree](api/tree/README.md) | 木アルゴリズム・動的木 | 24 | 24 | 28 | 153 |
 | [tree_query](api/tree_query/README.md) | path・部分木上の静的検索 | 4 | 0 | 4 | 21 |
-| [string](api/string/README.md) | 文字列アルゴリズム | 23 | 32 | 23 | 252 |
+| [string](api/string/README.md) | 文字列アルゴリズム | 23 | 33 | 23 | 252 |
 | [string_sequence](api/string_sequence/README.md) | 編集距離・巡回shift・Lyndon分解・共通substring | 4 | 6 | 0 | 0 |
 | [optimization](api/optimization/README.md) | 最適化・DP高速化 | 22 | 21 | 11 | 54 |
 | [geometry](api/geometry/README.md) | 幾何・2次元点 | 18 | 26 | 2 | 10 |
@@ -75,4 +75,4 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [heuristic](api/heuristic/README.md) | ヒューリスティック探索 | 4 | 0 | 5 | 9 |
 | [random](api/random/README.md) | 乱数・ランダムグラフ | 2 | 0 | 4 | 37 |
 
-合計: **430 modules / 572 functions / 254 classes / 1672 methods・properties**。
+合計: **430 modules / 573 functions / 254 classes / 1672 methods・properties**。

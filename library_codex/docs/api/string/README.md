@@ -14,7 +14,7 @@
 | [`PalindromePartition`](PalindromePartition.md) | 末尾への追加に対応し、最小個数の回文への分割とその区間を求める。 | 0 | 1 | 7 |
 | [`PalindromicTree`](PalindromicTree.md) | オンラインEertree（頻度・位置・復元対応） | 0 | 1 | 23 |
 | [`PersistentString`](PersistentString.md) | 64要素葉の永続AVL rope（split/concat/repeat） | 0 | 1 | 27 |
-| [`PrefixFunction`](PrefixFunction.md) | 列全体の周期・最小周期・先頭と末尾が一致する長さ | 4 | 0 | 0 |
+| [`PrefixFunction`](PrefixFunction.md) | 周期・先頭と末尾の一致長・接頭辞ごとの出現回数 | 5 | 0 | 0 |
 | [`PrefixSubstringLCS`](PrefixSubstringLCS.md) | prefix対substringのオフラインLCS | 1 | 1 | 2 |
 | [`RollingHash`](RollingHash.md) | $2^{61}-1$ 静的hash・連結・反転・LCP | 1 | 5 | 34 |
 | [`RollingHash2D`](RollingHash2D.md) | フラット配列による2次元矩形hash | 0 | 2 | 10 |

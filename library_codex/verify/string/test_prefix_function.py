@@ -1,7 +1,11 @@
 import itertools
 import random
+import re
+import subprocess
+import sys
+from pathlib import Path
 
-from library_codex.string.PrefixFunction import borders, min_period, periods, prefix_function
+from library_codex.string.PrefixFunction import borders, min_period, periods, prefix_counts, prefix_function
 
 
 def check_periods(sequence):
@@ -67,3 +71,62 @@ def test_deep_without_recursion():
     assert min_period(s, exact=True) == size + 1
     assert periods(s, exact=True) == [size + 1]
     assert borders(s) == list(range(1, size, 2))
+
+
+def direct_counts(s, text):
+    return [
+        sum(text[i:i + k] == s[:k] for i in range(len(text) - k + 1))
+        for k in range(len(s) + 1)
+    ]
+
+
+def test_prefix_counts_boundaries_and_overlaps():
+    assert prefix_counts("") == [1]
+    assert prefix_counts("", "abc") == [4]
+    assert prefix_counts("abc", "") == [1, 0, 0, 0]
+    assert prefix_counts("ababa") == [6, 3, 2, 2, 1, 1]
+    assert prefix_counts("aaaa", text="aaa") == [4, 3, 2, 1, 0]
+    assert prefix_counts("あいあ", "あいあいあ") == [6, 3, 2, 2]
+    assert prefix_counts(b"\xff\0", b"\0\xff\0\xff") == [5, 2, 1]
+    assert prefix_counts([[1], [], [1]], [[1], [], [1], [], [1]]) == [6, 3, 2, 2]
+
+
+def test_prefix_counts_exhaustive():
+    words = [s for n in range(6) for s in itertools.product((0, 1), repeat=n)]
+    for s in words:
+        assert prefix_counts(s) == direct_counts(s, s)
+        for text in words:
+            assert prefix_counts(s, text) == direct_counts(s, text)
+
+
+def test_random_prefix_counts():
+    rng = random.Random(122401)
+    for _ in range(500):
+        s = [rng.randrange(-1, 2) for _ in range(rng.randrange(25))]
+        text = [rng.randrange(-1, 2) for _ in range(rng.randrange(60))]
+        original = s.copy(), text.copy()
+        assert prefix_counts(s) == direct_counts(s, s)
+        assert prefix_counts(s, text) == direct_counts(s, text)
+        assert (s, text) == original
+
+
+def test_prefix_counts_long_chain():
+    n = 100000
+    s = "a" * n
+    assert prefix_counts(s) == list(range(n + 1, 0, -1))
+    assert prefix_counts(s, s + s) == list(range(2 * n + 1, n, -1))
+
+
+def test_article_and_standalone(tmp_path):
+    from library_codex.tools.build_library_catalog import build_standalone_code
+
+    root = Path(__file__).resolve().parents[2]
+    article = (root / "docs/articles/string/PrefixFunction.md").read_text(encoding="utf-8")
+    examples = "\n".join(re.findall(r"```python\n(.*?)```", article, re.S))
+    assert "prefix_counts(" in examples
+    exec(examples, {})
+    bundle, _ = build_standalone_code(root / "string/PrefixFunction.py", root)
+    assert "from library_codex" not in bundle
+    path = tmp_path / "prefix_function.py"
+    path.write_text(bundle + "\n" + re.sub(r"(?m)^from library_codex.*$", "", examples), encoding="utf-8")
+    subprocess.run([sys.executable, "-I", str(path)], cwd=tmp_path, check=True, timeout=30)

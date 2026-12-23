@@ -9,6 +9,15 @@
 
 ## 分野別の比較
 
+### 接頭辞ごとの出現回数
+
+2026-12-24（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [prefix_function.hpp](https://github.com/qandori/cp-library/blob/ef606462d4faddcdbb3fe8ec23cb8a7fbd6acb8d/string/prefix_function.hpp)・[kmp.hpp](https://github.com/qandori/cp-library/blob/ef606462d4faddcdbb3fe8ec23cb8a7fbd6acb8d/string/kmp.hpp)・[z_algorithm.hpp](https://github.com/qandori/cp-library/blob/ef606462d4faddcdbb3fe8ec23cb8a7fbd6acb8d/string/z_algorithm.hpp)（ef60646、[CC0-1.0](https://github.com/qandori/cp-library/blob/ef606462d4faddcdbb3fe8ec23cb8a7fbd6acb8d/LICENSE)）を確認。
+
+- qandori は接頭辞の表・周期・先頭と末尾の一致長を線形時間で求める。KMP はパターン 1 個の開始位置を重なりも含めて列挙し、空なら本文の長さに 1 を足した件数を返す。これらのファイルに全接頭辞の出現回数を一括で返す関数は見当たらない。
+- [Nyaan の Z 配列](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/string/z-algorithm.hpp)（b3981ad、[CC0-1.0](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/LICENSE)）は一致済みの区間を使って各開始位置の一致長を線形時間で求める。空列では空配列。旧 `library/string/Z_algorism.py` も同じ値を扱うが空列では先頭要素への代入ができない。
+- [PrefixFunction](articles/string/PrefixFunction.md) に `prefix_counts(sequence, text=None)` を追加。自分自身なら各長さに 1 回分を置き、別の本文なら最長の一致長ごとに集計する。本文と連結する方法も線形時間だが、本文に比例する配列や区切り記号は不要なので採用しなかった。[PyPy 比較と集計方法](PREFIX_COUNTS_BENCHMARK.md)。
+- 次は `BIT` の添字検査と一点取得を見直す。現状の `add(-1, x)` は更新位置が 0 のまま進まない。範囲外をどう扱うか、`get` で累積和 2 回を省いたときの `set` と通常更新の速度は未検証。
+
 ### 一次式の余りが指定区間に入る整数の個数
 
 2026-12-23（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [math/floor_sum.hpp](https://github.com/qandori/cp-library/blob/ab0f176010afd7ee90f01f8361c2621b0900f724/math/floor_sum.hpp)（ab0f176、[CC0-1.0](https://github.com/qandori/cp-library/blob/ab0f176010afd7ee90f01f8361c2621b0900f724/LICENSE)）を確認。
@@ -16,7 +25,6 @@
 - qandori は符号付き係数を正規化して床和を反復で求める。項数 0 の和は 0、法は正。一般化・モノイド版もあるが、通常版には整数と余りの下限を同時に指定する操作は見当たらない。固定幅整数の型切替は用いない。
 - [Nyaan の math/floor-sum.hpp](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/math/floor-sum.hpp)（b3981ad、[CC0-1.0](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/LICENSE)）は 0 始まりの 2 区間を、再帰的な床和 2 回の差で処理する。符号付き入力は Python の剰余で正規化し、商ごとの個数を 1 本の反復で数えた。どちらも $$O(\log(m+1))$$ 回の整数演算で、採用版は定数個の整数だけを保持する。
 - 旧 `library/number_theory/floor_sum.py` の `floor_sum(n, m, a, b)` と引数の順は同じ。既存のキーワード名は維持した。余りの区間指定は [FloorSum](articles/number_theory/FloorSum.md) の `mod_affine_range_count` に統合し、モーメントや等差数列の列挙は追加しない。[PyPy 比較と数え方](FLOOR_SUM_BENCHMARK.md)。
-- 次は文字列の各接頭辞の出現回数をまとめて求める操作を検討する。`PrefixFunction` と `ZAlgorithm` で、重なる一致と空の接頭辞の扱い、計算量・追加配列の比較は未実施。
 
 ### トポロジカル順序の一意性と辞書順最小
 

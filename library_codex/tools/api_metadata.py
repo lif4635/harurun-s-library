@@ -10321,17 +10321,31 @@ MODULE_CAPABILITIES[_z_module] = (
 )
 SEARCH_TERMS_BY_MODULE[_z_module] = ("Z 配列", "Z 関数")
 _pf_module = "string/PrefixFunction.py"
-MODULE_OVERVIEWS[_pf_module] = ("列全体の周期・最小周期・先頭と末尾が一致する長さ", "各操作 O(N)")
+MODULE_OVERVIEWS[_pf_module] = ("周期・先頭と末尾の一致長・接頭辞ごとの出現回数", "O(N)、別の本文を指定すると O(N+M)")
 MODULE_CAPABILITIES[_pf_module] = (
     "列全体の周期を列挙する。末尾までちょうど繰り返せる周期だけにも絞れる。",
     "先頭と末尾が一致する長さをすべて求める。",
+    "各接頭辞が元の列や別の本文に何回現れるかを、重なりも含めて数える。",
 )
 SEARCH_TERMS_BY_MODULE[_pf_module] = ("繰り返し単位", "最小周期", "原始根", "反復文字列")
 SEARCH_TERMS_BY_SYMBOL[_pf_module, "borders"] = ("共通接頭辞接尾辞", "ボーダー")
+SEARCH_TERMS_BY_SYMBOL[_pf_module, "prefix_counts"] = ("prefix occurrences", "接頭辞の頻度", "KMP")
 _z_args = {"sequence": "長さ N の文字列、バイト列、または要素の等値比較ができる配列。"}
 _period_args = {**_z_args, "exact": "True なら列全体を同じ長さのブロックに余りなく分けられる周期に限る。"}
 COMPLEXITY_BY_MODULE[_z_module] = {}
-COMPLEXITY_BY_MODULE[_pf_module] = {"prefix_function": "O(N) 時間・空間"}
+COMPLEXITY_BY_MODULE[_pf_module] = {
+    "prefix_function": "O(N) 時間・空間",
+    "prefix_counts": "O(N+M) 時間、返り値を含め O(N+1) 空間",
+}
+API_DETAILS_BY_SYMBOL[_pf_module, None, "prefix_counts"] = {
+    "description": "先頭から取った各長さの部分列が本文に連続して現れる回数を、重なりも含めて数える。",
+    "argumentDescriptions": {
+        "sequence": "接頭辞を取り出す長さ N の文字列、バイト列、または配列。",
+        "text": "出現を数える長さ M の本文。省略すると sequence 自身を使う。",
+    },
+    "returnFormat": "list[int]",
+    "returnDescription": "長さ N+1。counts[k] は sequence[:k] が本文に現れる回数。空列は両端を含む M+1 箇所。本文より長い接頭辞の回数は 0。",
+}
 for _name, _desc, _args, _fmt, _ret in (
     ("z_algorithm", "各位置から先頭と何要素続けて一致するかを求める。", _z_args, "list[int]",
      "長さ N の配列。z[i] は sequence と sequence[i:] の最長共通接頭辞の長さ。空列なら []、それ以外は z[0] = N。"),

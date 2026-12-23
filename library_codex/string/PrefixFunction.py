@@ -1,4 +1,4 @@
-"""列全体の周期と、先頭と末尾が一致する長さを求める。"""
+"""列の周期、先頭と末尾が一致する長さ、各接頭辞の出現回数を求める。"""
 
 
 def prefix_function(sequence):
@@ -60,3 +60,34 @@ def borders(sequence):
             result.append(i)
     result.reverse()
     return result
+
+
+def prefix_counts(sequence, text=None):
+    """各 k について、sequence[:k] が本文に現れる回数を重なりも含めて返す。"""
+    n = len(sequence)
+    if text is None or text is sequence:
+        counts = [1] * (n + 1)
+        pi = prefix_function(sequence)
+    else:
+        m = len(text)
+        counts = [0] * (n + 1)
+        if not n or not m:
+            counts[0] = m + 1
+            return counts
+        counts[0] = 1
+        if n > m:
+            n = m
+            sequence = sequence[:n]
+        pi = prefix_function(sequence)
+        j = 0
+        for value in text:
+            while j and value != sequence[j]:
+                j = pi[j - 1]
+            if value == sequence[j]:
+                j += 1
+            counts[j] += 1
+            if j == n:
+                j = pi[j - 1]
+    for i in range(n, 0, -1):
+        counts[pi[i - 1]] += counts[i]
+    return counts
