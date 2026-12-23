@@ -15,7 +15,7 @@
 | [`EnumerateQuotient`](EnumerateQuotient.md) | nを整数で割った商が等しい添字区間を列挙する。 | 1 | 0 | 0 |
 | [`FixedDiscreteLog`](FixedDiscreteLog.md) | 素数と原始根を固定して前計算し、離散対数を1回O(1)で求める。 | 0 | 1 | 2 |
 | [`FloorPolynomialSum`](FloorPolynomialSum.md) | floorを含む多項式和 | 1 | 0 | 0 |
-| [`FloorSum`](FloorSum.md) | 一次式の床和と合同条件を満たす整数の個数を高速に数える。 | 2 | 0 | 0 |
+| [`FloorSum`](FloorSum.md) | 一次式の床和・余りが指定区間に入る整数の個数 | 2 | 0 | 0 |
 | [`GaussianInteger`](GaussianInteger.md) | Gaussian整数の四則演算と最大公約数を扱う。 | 1 | 1 | 13 |
 | [`IntegerArithmetic`](IntegerArithmetic.md) | 整数のgcd・lcm・拡張gcdと法逆元を計算する。 | 5 | 0 | 0 |
 | [`IntegerDivision`](IntegerDivision.md) | 符号を含む整数除算の床・天井と厳密不等号版を計算する。 | 4 | 0 | 0 |

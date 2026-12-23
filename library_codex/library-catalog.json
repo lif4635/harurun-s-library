@@ -1,15 +1,15 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-23T02:12:03+00:00",
+  "generatedAt": "2026-12-23T10:12:03+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "8c67e11e4030d759906191a7a9ba444193fb56dc9fe4139b396109d9c50f49f5",
-  "inputStamp": "da75cd3ea0d13867b93ce09c2149445bde74b1f3edea7448161fbe635f6864b2",
+  "sourceFingerprint": "c8d50b1994baf5204a9767371bb9c9459017db253b4e5ecc0ef9e985181ec89c",
+  "inputStamp": "4a82da0988d92d46aabeaad3e9c201047d37f169c011159124f8738f8b5617e3",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 430,
-    "articles": 189,
+    "articles": 190,
     "functions": 572,
     "classes": 254,
     "methods": 1672,
@@ -49936,12 +49936,16 @@
       "domainLabel": "Math",
       "name": "FloorSum",
       "modulePath": "library_codex.number_theory.FloorSum",
-      "summary": "一次式の床和と合同条件を満たす整数の個数を高速に数える。",
+      "summary": "一次式の床和・余りが指定区間に入る整数の個数。",
       "capabilities": [
-        "floor_sum: floor sumを計算する。",
-        "mod_affine_range_count: mod affine 区間 countを求める。"
+        "一次式を正の整数で割り、各項の商を足す。",
+        "整数の範囲と余りの範囲を指定し、両方の条件に合う整数を数える。"
       ],
-      "article": null,
+      "article": {
+        "title": "一次式を割った商の総和と余りの個数",
+        "markdown": "## 主な機能\n\n- `floor_sum(n, m, a, b)` は $$0\\le i<n$$ について、$$ai+b$$ を $$m$$ で割った商を足す。商は負の無限大に向かって切り捨てる。\n- `mod_affine_range_count` は、指定した範囲の整数 $$x$$ のうち、$$(ax+b)\\bmod m$$ が指定区間に入るものを数える。\n\nどちらも $$O(\\log(m+1))$$ 回の整数演算で求める。\n\n## 使い方\n\n```python\nfrom library_codex.number_theory.FloorSum import floor_sum, mod_affine_range_count\n\nassert floor_sum(4, 5, 2, -1) == 0\nassert mod_affine_range_count(2, 1, 5, 5, 4) == 4\nassert mod_affine_range_count(2, 1, 5, 5, 4, x_start=-3, y_start=2) == 3\n```\n\n- `floor_sum`：商は `[-1, 0, 0, 1]`。最初の項は `-1 // 5` なので −1。\n- 下限を省略：$$0\\le x<5$$ で、余りが 4 未満になる整数は $$x=0,1,2,3$$。\n- 下限を指定：$$-3\\le x<5$$ で、余りが 2 以上 4 未満になる整数を数える。余りは順に `[0, 2, 4, 1, 3, 0, 2, 4]` で、該当するのは $$x=-2,1,3$$。\n\n## 注意点\n\n- `x_start` と `y_start` はそれぞれ省略すると 0。どちらの区間も左端を含み、右端を含まない。\n- $$m>0$$ とし、余りの区間は $$[0,m)$$ の中に取る。空区間なら 0、左右が逆なら `ValueError`。\n- $$a,b$$ と整数の範囲の両端は負でもよい。同じ余りが何度も出れば、その都度数える。",
+        "sourcePath": "library_codex/docs/articles/number_theory/FloorSum.md"
+      },
       "searchTerms": [
         "FloorSum",
         "Floor Sum",
@@ -49950,12 +49954,12 @@
         "number_theory/FloorSum.py",
         "整数・数論"
       ],
-      "complexity": "実装依存",
+      "complexity": "O(log(modulus+1))",
       "sourcePath": "library_codex/number_theory/FloorSum.py",
-      "inputFingerprint": "04a3053be83dd01b1c1f105053ae7a579b148a4c860806bd65bbbe62c9932bfd",
+      "inputFingerprint": "0eda1316591e021a777a39c3702f1d183169f48d9b76025fa62591268841df9e",
       "importCode": "from library_codex.number_theory.FloorSum import floor_sum, mod_affine_range_count",
-      "sourceCode": "\"\"\"一次式の床和と合同条件を満たす整数の個数を高速に数える。\"\"\"\n\ndef floor_sum(n, modulus, multiplier, addend):\n    \"\"\"Sum floor((multiplier*i+addend)/modulus), 0 <= i < n.\n\n    Unlike ACL's narrow interface, multiplier and addend may be negative.\n    \"\"\"\n    if n < 0 or modulus <= 0:\n        raise ValueError(\"requires n >= 0 and modulus > 0\")\n    quotient_a, multiplier = divmod(multiplier, modulus)\n    quotient_b, addend = divmod(addend, modulus)\n    answer = quotient_a * n * (n - 1) // 2 + quotient_b * n\n    while True:\n        if multiplier >= modulus:\n            quotient, multiplier = divmod(multiplier, modulus)\n            answer += quotient * n * (n - 1) // 2\n        if addend >= modulus:\n            quotient, addend = divmod(addend, modulus)\n            answer += quotient * n\n        maximum = multiplier * n + addend\n        if maximum < modulus:\n            return answer\n        n, addend = divmod(maximum, modulus)\n        multiplier, modulus = modulus, multiplier\n\ndef mod_affine_range_count(multiplier, addend, modulus, x_limit, y_limit):\n    \"\"\"Count x in [0,x_limit) with (multiplier*x+addend)%modulus<y_limit.\"\"\"\n    if not 0 <= y_limit <= modulus:\n        raise ValueError(\"y_limit out of range\")\n    return (floor_sum(x_limit, modulus, multiplier, addend + modulus)\n            - floor_sum(x_limit, modulus, multiplier,\n                        addend + modulus - y_limit))\n",
-      "standaloneCode": "\"\"\"一次式の床和と合同条件を満たす整数の個数を高速に数える。\"\"\"\n\ndef floor_sum(n, modulus, multiplier, addend):\n    \"\"\"Sum floor((multiplier*i+addend)/modulus), 0 <= i < n.\n\n    Unlike ACL's narrow interface, multiplier and addend may be negative.\n    \"\"\"\n    if n < 0 or modulus <= 0:\n        raise ValueError(\"requires n >= 0 and modulus > 0\")\n    quotient_a, multiplier = divmod(multiplier, modulus)\n    quotient_b, addend = divmod(addend, modulus)\n    answer = quotient_a * n * (n - 1) // 2 + quotient_b * n\n    while True:\n        if multiplier >= modulus:\n            quotient, multiplier = divmod(multiplier, modulus)\n            answer += quotient * n * (n - 1) // 2\n        if addend >= modulus:\n            quotient, addend = divmod(addend, modulus)\n            answer += quotient * n\n        maximum = multiplier * n + addend\n        if maximum < modulus:\n            return answer\n        n, addend = divmod(maximum, modulus)\n        multiplier, modulus = modulus, multiplier\n\ndef mod_affine_range_count(multiplier, addend, modulus, x_limit, y_limit):\n    \"\"\"Count x in [0,x_limit) with (multiplier*x+addend)%modulus<y_limit.\"\"\"\n    if not 0 <= y_limit <= modulus:\n        raise ValueError(\"y_limit out of range\")\n    return (floor_sum(x_limit, modulus, multiplier, addend + modulus)\n            - floor_sum(x_limit, modulus, multiplier,\n                        addend + modulus - y_limit))\n",
+      "sourceCode": "\"\"\"一次式を割った商の総和と、余りが指定区間に入る整数の個数を求める。\"\"\"\n\nfrom math import gcd\n\n\ndef floor_sum(n, modulus, multiplier, addend):\n    \"\"\"0 <= i < n で (multiplier*i + addend) // modulus を足す。\"\"\"\n    if n < 0 or modulus <= 0:\n        raise ValueError(\"requires n >= 0 and modulus > 0\")\n    quotient_a, multiplier = divmod(multiplier, modulus)\n    quotient_b, addend = divmod(addend, modulus)\n    answer = quotient_a * n * (n - 1) // 2 + quotient_b * n\n    while True:\n        if multiplier >= modulus:\n            quotient, multiplier = divmod(multiplier, modulus)\n            answer += quotient * n * (n - 1) // 2\n        if addend >= modulus:\n            quotient, addend = divmod(addend, modulus)\n            answer += quotient * n\n        maximum = multiplier * n + addend\n        if maximum < modulus:\n            return answer\n        n, addend = divmod(maximum, modulus)\n        multiplier, modulus = modulus, multiplier\n\n\ndef mod_affine_range_count(multiplier, addend, modulus, x_limit, y_limit, *, x_start=0, y_start=0):\n    \"\"\"[x_start, x_limit) で一次式の余りが [y_start, y_limit) に入る整数を数える。\"\"\"\n    if modulus <= 0 or not 0 <= y_start <= y_limit <= modulus:\n        raise ValueError(\"requires modulus > 0 and 0 <= y_start <= y_limit <= modulus\")\n    if x_start > x_limit:\n        raise ValueError(\"requires x_start <= x_limit\")\n    n = x_limit - x_start\n    width = y_limit - y_start\n    if not n or not width:\n        return 0\n    if width == modulus:\n        return n\n    a = multiplier % modulus\n    b = (a * x_start + addend - y_start) % modulus\n    if not a:\n        return n if b < width else 0\n    answer = 0\n    if n >= 1 << 63 and n >= modulus:\n        d = gcd(a, modulus)\n        cycles, n = divmod(n, modulus // d)\n        answer = cycles * ((width + d - 1 - b % d) // d)\n    if n <= 8:\n        for _ in range(n):\n            answer += b < width\n            b += a\n            if b >= modulus:\n                b -= modulus\n        return answer\n    while a:\n        n, end = divmod(a * n + b, modulus)\n        if b < width:\n            answer += (width - b + a - 1) // a\n        if end < width:\n            answer -= (width - end + a - 1) // a\n        whole, width = divmod(width, a)\n        answer += whole * n\n        if not n or not width:\n            return answer\n        b = end % a\n        a, modulus = modulus % a, a\n    return answer + n if b < width else answer\n",
+      "standaloneCode": "\"\"\"一次式を割った商の総和と、余りが指定区間に入る整数の個数を求める。\"\"\"\n\nfrom math import gcd\n\n\ndef floor_sum(n, modulus, multiplier, addend):\n    \"\"\"0 <= i < n で (multiplier*i + addend) // modulus を足す。\"\"\"\n    if n < 0 or modulus <= 0:\n        raise ValueError(\"requires n >= 0 and modulus > 0\")\n    quotient_a, multiplier = divmod(multiplier, modulus)\n    quotient_b, addend = divmod(addend, modulus)\n    answer = quotient_a * n * (n - 1) // 2 + quotient_b * n\n    while True:\n        if multiplier >= modulus:\n            quotient, multiplier = divmod(multiplier, modulus)\n            answer += quotient * n * (n - 1) // 2\n        if addend >= modulus:\n            quotient, addend = divmod(addend, modulus)\n            answer += quotient * n\n        maximum = multiplier * n + addend\n        if maximum < modulus:\n            return answer\n        n, addend = divmod(maximum, modulus)\n        multiplier, modulus = modulus, multiplier\n\n\ndef mod_affine_range_count(multiplier, addend, modulus, x_limit, y_limit, *, x_start=0, y_start=0):\n    \"\"\"[x_start, x_limit) で一次式の余りが [y_start, y_limit) に入る整数を数える。\"\"\"\n    if modulus <= 0 or not 0 <= y_start <= y_limit <= modulus:\n        raise ValueError(\"requires modulus > 0 and 0 <= y_start <= y_limit <= modulus\")\n    if x_start > x_limit:\n        raise ValueError(\"requires x_start <= x_limit\")\n    n = x_limit - x_start\n    width = y_limit - y_start\n    if not n or not width:\n        return 0\n    if width == modulus:\n        return n\n    a = multiplier % modulus\n    b = (a * x_start + addend - y_start) % modulus\n    if not a:\n        return n if b < width else 0\n    answer = 0\n    if n >= 1 << 63 and n >= modulus:\n        d = gcd(a, modulus)\n        cycles, n = divmod(n, modulus // d)\n        answer = cycles * ((width + d - 1 - b % d) // d)\n    if n <= 8:\n        for _ in range(n):\n            answer += b < width\n            b += a\n            if b >= modulus:\n                b -= modulus\n        return answer\n    while a:\n        n, end = divmod(a * n + b, modulus)\n        if b < width:\n            answer += (width - b + a - 1) // a\n        if end < width:\n            answer -= (width - end + a - 1) // a\n        whole, width = divmod(width, a)\n        answer += whole * n\n        if not n or not width:\n            return answer\n        b = end % a\n        a, modulus = modulus % a, a\n    return answer + n if b < width else answer\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 2,
@@ -49967,77 +49971,89 @@
           "name": "floor_sum",
           "kind": "function",
           "signature": "floor_sum(n, modulus, multiplier, addend)",
-          "summary": "floor sumを計算する。",
-          "description": "floor sumを計算する。",
+          "summary": "i を 0 から n−1 まで動かし、ai+b を m で割った商を足す。負の商も下に丸める。",
+          "description": "i を 0 から n−1 まで動かし、ai+b を m で割った商を足す。負の商も下に丸める。",
           "searchTerms": [
             "floor_sum",
             "floor sum",
-            "floor_sum(n, modulus, multiplier, addend)"
+            "floor_sum(n, modulus, multiplier, addend)",
+            "床関数の和",
+            "切り捨て和"
           ],
-          "arguments": "n: 要素数・頂点数・次数 · modulus: 法 · multiplier: 乗数または乗算する多項式 · addend: 加える値",
+          "arguments": "n: 足し合わせる項数。0 以上。 · modulus: 正の整数 m。一次式を割る数。 · multiplier: 一次式 ax+b の係数 a。負でもよい。 · addend: 定数項 b。負でもよい。",
           "argumentDetails": [
             {
               "name": "n",
-              "description": "要素数・頂点数・次数"
+              "description": "足し合わせる項数。0 以上。"
             },
             {
               "name": "modulus",
-              "description": "法"
+              "description": "正の整数 m。一次式を割る数。"
             },
             {
               "name": "multiplier",
-              "description": "乗数または乗算する多項式"
+              "description": "一次式 ax+b の係数 a。負でもよい。"
             },
             {
               "name": "addend",
-              "description": "加える値"
+              "description": "定数項 b。負でもよい。"
             }
           ],
-          "returns": "入力要素と同じ型 — 計算したfloor sum。",
-          "returnFormat": "入力要素と同じ型",
-          "returnDescription": "計算したfloor sum。",
-          "complexity": "O(log max(modulus, multiplier))",
-          "sourceLine": 3
+          "returns": "int — $$\\sum_{i=0}^{n-1}\\left\\lfloor (ai+b)/m\\right\\rfloor$$。n が 0 なら 0。",
+          "returnFormat": "int",
+          "returnDescription": "$$\\sum_{i=0}^{n-1}\\left\\lfloor (ai+b)/m\\right\\rfloor$$。n が 0 なら 0。",
+          "complexity": "O(log(modulus+1)) 回の整数演算",
+          "sourceLine": 6
         },
         {
           "name": "mod_affine_range_count",
           "kind": "function",
-          "signature": "mod_affine_range_count(multiplier, addend, modulus, x_limit, y_limit)",
-          "summary": "mod affine 区間 countを求める。",
-          "description": "mod affine 区間 countを求める。",
+          "signature": "mod_affine_range_count(multiplier, addend, modulus, x_limit, y_limit, *, x_start=0, y_start=0)",
+          "summary": "整数 x の範囲と、$$(ax+b)\\bmod m$$ の範囲を半開区間で指定する。",
+          "description": "整数 x の範囲と、$$(ax+b)\\bmod m$$ の範囲を半開区間で指定する。",
           "searchTerms": [
             "mod_affine_range_count",
             "mod affine range count",
-            "mod_affine_range_count(multiplier, addend, modulus, x_limit, y_limit)"
+            "mod_affine_range_count(multiplier, addend, modulus, x_limit, y_limit, *, x_start=0, y_start=0)",
+            "剰余の区間計数",
+            "mod 不等式"
           ],
-          "arguments": "multiplier: 乗数または乗算する多項式 · addend: 加える値 · modulus: 法 · x_limit: x limitとして使う入力 · y_limit: y limitとして使う入力",
+          "arguments": "multiplier: 一次式 ax+b の係数 a。負でもよい。 · addend: 定数項 b。負でもよい。 · modulus: 正の整数 m。一次式を割る数。 · x_limit: 整数 x の上限（含まない）。x_start 以上。 · y_limit: 余りの上限（含まない）。y_start 以上 m 以下。 · x_start: 整数 x の下限（含む）。負でもよい。 · y_start: 余りの下限（含む）。0 以上。",
           "argumentDetails": [
             {
               "name": "multiplier",
-              "description": "乗数または乗算する多項式"
+              "description": "一次式 ax+b の係数 a。負でもよい。"
             },
             {
               "name": "addend",
-              "description": "加える値"
+              "description": "定数項 b。負でもよい。"
             },
             {
               "name": "modulus",
-              "description": "法"
+              "description": "正の整数 m。一次式を割る数。"
             },
             {
               "name": "x_limit",
-              "description": "x limitとして使う入力"
+              "description": "整数 x の上限（含まない）。x_start 以上。"
             },
             {
               "name": "y_limit",
-              "description": "y limitとして使う入力"
+              "description": "余りの上限（含まない）。y_start 以上 m 以下。"
+            },
+            {
+              "name": "x_start",
+              "description": "整数 x の下限（含む）。負でもよい。"
+            },
+            {
+              "name": "y_start",
+              "description": "余りの下限（含む）。0 以上。"
             }
           ],
-          "returns": "入力要素と同じ型 — 求めたmod affine 区間 count。",
-          "returnFormat": "入力要素と同じ型",
-          "returnDescription": "求めたmod affine 区間 count。",
-          "complexity": "O(log modulus)",
-          "sourceLine": 26
+          "returns": "int — 半開区間 [x_start, x_limit) の整数で、余りが [y_start, y_limit) に入るものの個数。余りが同じでも x が違えば別々に数える。空区間なら 0。",
+          "returnFormat": "int",
+          "returnDescription": "半開区間 [x_start, x_limit) の整数で、余りが [y_start, y_limit) に入るものの個数。余りが同じでも x が違えば別々に数える。空区間なら 0。",
+          "complexity": "O(log(modulus+1)) 回の整数演算",
+          "sourceLine": 27
         }
       ],
       "classes": []

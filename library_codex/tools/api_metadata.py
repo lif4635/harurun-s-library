@@ -4276,8 +4276,8 @@ COMPLEXITY_BY_MODULE.update({
         "maximum_weight_independent_set": "最悪 O(2^V)",
     },
     "number_theory/FloorSum.py": {
-        "floor_sum": "O(log max(modulus, multiplier))",
-        "mod_affine_range_count": "O(log modulus)",
+        "floor_sum": "O(log(modulus+1)) 回の整数演算",
+        "mod_affine_range_count": "O(log(modulus+1)) 回の整数演算",
     },
     "number_theory/GaussianInteger.py": {
         "gaussian_gcd": "O(log min(norm(first), norm(second))) 回のGaussian整数除算",
@@ -9534,6 +9534,38 @@ API_DETAILS_BY_SYMBOL[(_lex_sort_module, "PointUpdateLexSort", "proc")] = {
     "description": "異なる列に辞書順で 0 から連番を付ける。",
     "returnFormat": "list[int]",
     "returnDescription": "長さ count() の列。result[0] は初期列の順位、result[t] は先頭 t 回の代入後の順位。同じ列は同順位。",
+}
+
+_floor_module = "number_theory/FloorSum.py"
+MODULE_OVERVIEWS[_floor_module] = ("一次式の床和・余りが指定区間に入る整数の個数", "O(log(modulus+1))")
+MODULE_CAPABILITIES[_floor_module] = (
+    "一次式を正の整数で割り、各項の商を足す。",
+    "整数の範囲と余りの範囲を指定し、両方の条件に合う整数を数える。",
+)
+_floor_args = {
+    "modulus": "正の整数 m。一次式を割る数。",
+    "multiplier": "一次式 ax+b の係数 a。負でもよい。",
+    "addend": "定数項 b。負でもよい。",
+}
+SEARCH_TERMS_BY_SYMBOL[_floor_module, "floor_sum"] = ("床関数の和", "切り捨て和")
+SEARCH_TERMS_BY_SYMBOL[_floor_module, "mod_affine_range_count"] = ("剰余の区間計数", "mod 不等式")
+API_DETAILS_BY_SYMBOL[_floor_module, None, "floor_sum"] = {
+    "description": "i を 0 から n−1 まで動かし、ai+b を m で割った商を足す。負の商も下に丸める。",
+    "argumentDescriptions": {**_floor_args, "n": "足し合わせる項数。0 以上。"},
+    "returnFormat": "int",
+    "returnDescription": r"$$\sum_{i=0}^{n-1}\left\lfloor (ai+b)/m\right\rfloor$$。n が 0 なら 0。",
+}
+API_DETAILS_BY_SYMBOL[_floor_module, None, "mod_affine_range_count"] = {
+    "description": r"整数 x の範囲と、$$(ax+b)\bmod m$$ の範囲を半開区間で指定する。",
+    "argumentDescriptions": {
+        **_floor_args,
+        "x_start": "整数 x の下限（含む）。負でもよい。",
+        "x_limit": "整数 x の上限（含まない）。x_start 以上。",
+        "y_start": "余りの下限（含む）。0 以上。",
+        "y_limit": "余りの上限（含まない）。y_start 以上 m 以下。",
+    },
+    "returnFormat": "int",
+    "returnDescription": "半開区間 [x_start, x_limit) の整数で、余りが [y_start, y_limit) に入るものの個数。余りが同じでも x が違えば別々に数える。空区間なら 0。",
 }
 
 _topo_module = "graph/TopologicalSort.py"

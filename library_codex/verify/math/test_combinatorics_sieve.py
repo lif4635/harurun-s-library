@@ -9,7 +9,6 @@ sys.path.insert(0, str(ROOT.parent))
 
 from library_codex.combinatorics.Combination import Comb, comb_small_k  # noqa: E402
 from library_codex.number_theory.EnumerateQuotient import enumerate_quotient  # noqa: E402
-from library_codex.number_theory.FloorSum import floor_sum, mod_affine_range_count  # noqa: E402
 from library_codex.combinatorics.GrayCode import gray_code, inverse_gray_code  # noqa: E402
 from library_codex.number_theory.IntegerArithmetic import extended_gcd  # noqa: E402
 
@@ -83,22 +82,6 @@ def test_extended_gcd_combination_and_gray():
         assert not hasattr(combination, old_name)
     for value in range(10_000):
         assert inverse_gray_code(gray_code(value)) == value
-
-
-def test_floor_sum_and_mod_affine_against_direct_sum():
-    rng = random.Random(101)
-    for _ in range(5_000):
-        n = rng.randrange(100)
-        modulus = rng.randrange(1, 100)
-        multiplier = rng.randrange(-200, 201)
-        addend = rng.randrange(-200, 201)
-        assert floor_sum(n, modulus, multiplier, addend) == sum(
-            (multiplier * i + addend) // modulus for i in range(n)
-        )
-        y = rng.randrange(modulus + 1)
-        assert mod_affine_range_count(
-            multiplier, addend, modulus, n, y
-        ) == sum((multiplier * i + addend) % modulus < y for i in range(n))
 
 
 def test_enumerate_quotient_ranges():

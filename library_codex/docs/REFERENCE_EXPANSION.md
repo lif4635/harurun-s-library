@@ -9,6 +9,15 @@
 
 ## 分野別の比較
 
+### 一次式の余りが指定区間に入る整数の個数
+
+2026-12-23（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [math/floor_sum.hpp](https://github.com/qandori/cp-library/blob/ab0f176010afd7ee90f01f8361c2621b0900f724/math/floor_sum.hpp)（ab0f176、[CC0-1.0](https://github.com/qandori/cp-library/blob/ab0f176010afd7ee90f01f8361c2621b0900f724/LICENSE)）を確認。
+
+- qandori は符号付き係数を正規化して床和を反復で求める。項数 0 の和は 0、法は正。一般化・モノイド版もあるが、通常版には整数と余りの下限を同時に指定する操作は見当たらない。固定幅整数の型切替は用いない。
+- [Nyaan の math/floor-sum.hpp](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/math/floor-sum.hpp)（b3981ad、[CC0-1.0](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/LICENSE)）は 0 始まりの 2 区間を、再帰的な床和 2 回の差で処理する。符号付き入力は Python の剰余で正規化し、商ごとの個数を 1 本の反復で数えた。どちらも $$O(\log(m+1))$$ 回の整数演算で、採用版は定数個の整数だけを保持する。
+- 旧 `library/number_theory/floor_sum.py` の `floor_sum(n, m, a, b)` と引数の順は同じ。既存のキーワード名は維持した。余りの区間指定は [FloorSum](articles/number_theory/FloorSum.md) の `mod_affine_range_count` に統合し、モーメントや等差数列の列挙は追加しない。[PyPy 比較と数え方](FLOOR_SUM_BENCHMARK.md)。
+- 次は文字列の各接頭辞の出現回数をまとめて求める操作を検討する。`PrefixFunction` と `ZAlgorithm` で、重なる一致と空の接頭辞の扱い、計算量・追加配列の比較は未実施。
+
 ### トポロジカル順序の一意性と辞書順最小
 
 2026-12-23（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [graph/topological_sort.hpp](https://github.com/qandori/cp-library/blob/4a5655e3741ce03c740cc32dacaa0b17eb8ef8aa/graph/topological_sort.hpp)（4a5655e、[CC0-1.0](https://github.com/qandori/cp-library/blob/4a5655e3741ce03c740cc32dacaa0b17eb8ef8aa/LICENSE)）を確認。
@@ -17,7 +26,6 @@
 - [Nyaan の topological-sort.hpp](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/graph/topological-sort.hpp)（b3981ad、[CC0-1.0](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/LICENSE)）は再帰 DFS の帰りがけ順を反転し、閉路なら空列。空グラフとの区別、辞書順最小、一意性の判定を同時に扱える入次数方式を保った。
 - 旧 `library/graph/topological_sort.py` は受け取った入次数を書き換え、閉路でも途中の列を返す。既存の第 2 引数を保ち、入次数はキーワード `in_deg` で受けてコピーする。[隣接リスト](articles/graph/TopologicalSort.md) と [CSR](articles/graph/CSRGraph.md) の両方で閉路は None、一意性付きなら (None, False)。[PyPy 比較](TOPOLOGICAL_SORT_BENCHMARK.md)。
 - [qandori の Dijkstra](https://github.com/qandori/cp-library/blob/4a5655e3741ce03c740cc32dacaa0b17eb8ef8aa/docs/dijkstra.md) は目標までの距離・経路を返す操作を分けている。既存 CSR 版は goal 指定時にも配列を返すため、未確定の頂点が残ることを説明し、打ち切り時のテストを追加した。
-- 次は `FloorSum` で、一次式の剰余が指定区間に入る整数を数える操作を検討する。引数の下限が 0 以外の場合と、負の係数・空区間は未検証。
 
 ### 最長増加部分列の個数
 

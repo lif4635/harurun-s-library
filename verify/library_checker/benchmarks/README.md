@@ -194,6 +194,7 @@
 | [suffixarray](suffixarray.json) | 3 / 50 | 5 | 0.277 | 115.4 | 一致 |
 | [sum_of_exponential_times_polynomial](sum_of_exponential_times_polynomial.json) | 3 / 20 | 5 | 1.691 | 364.9 | 一致 |
 | [sum_of_exponential_times_polynomial_limit](sum_of_exponential_times_polynomial_limit.json) | 3 / 10 | 5 | 0.917 | 212.3 | 一致 |
+| [sum_of_floor_of_linear](sum_of_floor_of_linear.json) | 3 / 11 | 5 | 0.124 | 67.0 | 一致 |
 | [sum_of_multiplicative_function](sum_of_multiplicative_function.json) | 3 / 30 | 5 | 1.318 | 94.7 | 一致 |
 | [sum_of_multiplicative_function_large](sum_of_multiplicative_function_large.json) | 3 / 20 | 5 | 28.550 | 284.8 | 一致 |
 | [sum_of_totient_function](sum_of_totient_function.json) | 3 / 48 | 5 | 0.402 | 96.0 | 一致 |
