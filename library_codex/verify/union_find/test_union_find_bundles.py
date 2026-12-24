@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -18,5 +19,10 @@ def test_standalone_union(name, code, tmp_path, monkeypatch):
     bundle, dependencies = build_standalone_code(root / "union_find" / (name + ".py"), root)
     assert "from library_codex" not in bundle
     source = tmp_path / "main.py"
+    if name in ("UnionFind", "EnumerateUnionFind"):
+        article = (root / "docs/articles/union_find" / (name + ".md")).read_text(encoding="utf-8")
+        example = "\n".join(re.findall(r"```python\n(.*?)```", article, re.S))
+        assert "assert " in example
+        code += "\n" + re.sub(r"(?m)^from library_codex.*$", "", example)
     source.write_text(bundle + "\n" + code, encoding="utf-8")
     subprocess.run([sys.executable, "-I", str(source)], cwd=tmp_path, check=True, timeout=10)

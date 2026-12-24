@@ -8,8 +8,8 @@
 
 ## できること
 
-- 要素の併合、同一連結成分判定、代表元と成分sizeの取得をほぼ定数時間で行える。
-- 連結成分数を保ちながら、辺追加だけの連結性問題を処理できる。
+- 辺を追加しながら、2 頂点が連結かどうかを調べる。
+- 各成分の代表元と要素数、現在の成分数を取得する。
 
 ## Import
 
@@ -29,10 +29,10 @@ from library_codex.union_find.UnionFind import UnionFind
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
-| [`find(node)`](../../../union_find/UnionFind.py#L11) | method | 要素が属する成分の代表元を取得する。 | `node`: 頂点・内部node番号 | int — 成分内の要素番号。最小の要素とは限らず、後のmergeで変わることがある。 | 償却O(α(N))時間・O(1)追加空間 |
-| [`merge(first, second)`](../../../union_find/UnionFind.py#L25) | method | 2要素が属する成分を一つにまとめる。 | `first`: 第1入力・左側の値<br>`second`: 第2入力・右側の値 | int — 併合後の代表元。既に同じ成分なら変更せず、その代表元を返す。異なる成分を併合するとcomponent_countが1減る。 | 償却O(α(N))時間・O(1)追加空間 |
-| [`same(first, second)`](../../../union_find/UnionFind.py#L41) | method | 2要素が同じ成分に属するか調べる。 | `first`: 第1入力・左側の値<br>`second`: 第2入力・右側の値 | bool — 同じ成分ならTrue、異なればFalse。 | 償却O(α(N))時間・O(1)追加空間 |
-| [`size(node)`](../../../union_find/UnionFind.py#L44) | method | 要素が属する成分の要素数を取得する。 | `node`: 頂点・内部node番号 | int — node自身を含む成分の要素数。 | 償却O(α(N))時間・O(1)追加空間 |
-| [`groups()`](../../../union_find/UnionFind.py#L47) | method | 全ての成分を、それぞれの要素番号のlistとして列挙する。 | なし | list[list[int]] — 外側は代表元の昇順、内側は要素番号の昇順。空の成分は含まず、N=0なら[]。内側・外側とも新しいlistで、書き換えても内部状態に影響しない。 | O(N)時間・追加空間 |
-| [`__str__()`](../../../union_find/UnionFind.py#L58) | method | 全成分の要素listを表示する。 | なし | str — groups()と同じ内容の文字列表現。連結状態は変更しない。 | O(N+S)時間・追加空間。Sは出力文字数 |
-| [`__repr__()`](../../../union_find/UnionFind.py#L61) | method | 全成分の要素listを型名付きで表示する。 | なし | str — UnionFind([[...], ...])の形式。連結状態は変更しない。 | O(N+S)時間・追加空間。Sは出力文字数 |
+| [`find(node)`](../../../union_find/UnionFind.py#L13) | method | 要素が属する成分の代表元を取得する。 | `node`: 代表元を調べる頂点。 | int — 成分内の要素番号。最小の要素とは限らず、後のmergeで変わることがある。 | 償却O(α(N))時間・O(1)追加空間 |
+| [`merge(first, second)`](../../../union_find/UnionFind.py#L31) | method | 2 頂点が別の成分にあるとき、併合して component_count を 1 減らす。 | `first`: 同じ大きさのときに代表元を残す側の頂点。<br>`second`: もう一方の頂点。 | int — 併合後の代表元。大きい成分の代表元を残し、同じ大きさなら first 側を残す。既に同じ成分なら現在の代表元を返す。 | 償却O(α(N))時間・O(1)追加空間 |
+| [`same(first, second)`](../../../union_find/UnionFind.py#L47) | method | 2要素が同じ成分に属するか調べる。 | `first`: 連結判定する頂点。<br>`second`: もう一方の頂点。 | bool — 同じ成分ならTrue、異なればFalse。 | 償却O(α(N))時間・O(1)追加空間 |
+| [`size(node)`](../../../union_find/UnionFind.py#L50) | method | 要素が属する成分の要素数を取得する。 | `node`: 成分の大きさを調べる頂点。 | int — node自身を含む成分の要素数。 | 償却O(α(N))時間・O(1)追加空間 |
+| [`groups()`](../../../union_find/UnionFind.py#L53) | method | 全ての成分を、それぞれの要素番号のlistとして列挙する。 | なし | list[list[int]] — 外側は代表元の昇順、内側は要素番号の昇順。空の成分は含まず、N=0なら[]。内側・外側とも新しいlistで、書き換えても内部状態に影響しない。 | O(N)時間・追加空間 |
+| [`__str__()`](../../../union_find/UnionFind.py#L64) | method | 全成分の要素listを表示する。 | なし | str — groups()と同じ内容の文字列表現。連結状態は変更しない。 | O(N+S)時間・追加空間。Sは出力文字数 |
+| [`__repr__()`](../../../union_find/UnionFind.py#L67) | method | 全成分の要素listを型名付きで表示する。 | なし | str — UnionFind([[...], ...])の形式。連結状態は変更しない。 | O(N+S)時間・追加空間。Sは出力文字数 |

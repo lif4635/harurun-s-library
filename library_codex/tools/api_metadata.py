@@ -238,8 +238,8 @@ MODULE_CAPABILITIES = {
         "変更経路だけをcopyするため、配列全体をversionごとに複製せず履歴を保存できる。",
     ),
     "union_find/UnionFind.py": (
-        "要素の併合、同一連結成分判定、代表元と成分sizeの取得をほぼ定数時間で行える。",
-        "連結成分数を保ちながら、辺追加だけの連結性問題を処理できる。",
+        "辺を追加しながら、2 頂点が連結かどうかを調べる。",
+        "各成分の代表元と要素数、現在の成分数を取得する。",
     ),
     "range_query/WaveletMatrix.py": (
         "静的な数列に対するk番目、順位、頻度、前後の値を対数時間で取得できる。",
@@ -2670,8 +2670,9 @@ COMPLEXITY_BY_MODULE.update({
         "size": "償却 O(alpha(N)) expected dictionary operations",
     },
     "union_find/EnumerateUnionFind.py": {
-        "merge": "償却 O(alpha(N))",
-        "members": "O(component size)",
+        "EnumerateUnionFind": "O(N) 時間・空間",
+        "merge": "償却 O(α(N)) 時間、O(1) 追加空間",
+        "members": "O(K) 時間・空間。K は指定した成分の要素数",
     },
     "union_find/MonoidUnionFind.py": {
         "merge": "償却 O(alpha(N)) + O(1) 回のop呼び出し",
@@ -3649,8 +3650,16 @@ API_DETAILS_BY_SYMBOL.update({
         "returnDescription": "result[row]=sum(matrix[row][j]*vector[j]) mod modとなる行数長のベクトル。",
     },
     ("union_find/EnumerateUnionFind.py", "EnumerateUnionFind", "merge"): {
+        "description": "2 頂点の成分を併合し、列挙用の巡回順をつなぐ。",
+        "argumentDescriptions": {"first": "併合する頂点。", "second": "もう一方の頂点。"},
         "returnFormat": "int",
-        "returnDescription": "併合後の連結成分の代表頂点。既に同じ成分なら現在の代表頂点。",
+        "returnDescription": "大きい成分の代表元。同じ大きさなら first 側を選ぶ。同じ成分なら巡回順を変えずに現在の代表元を返す。",
+    },
+    ("union_find/EnumerateUnionFind.py", "EnumerateUnionFind", "members"): {
+        "description": "指定した頂点と同じ成分に属する頂点だけを列挙する。",
+        "argumentDescriptions": {"node": "列挙を始める頂点。0 以上 N 未満。"},
+        "returnFormat": "list[int]",
+        "returnDescription": "node を先頭に、巡回順で各頂点を 1 回ずつ並べた新しいリスト。順序は併合履歴で決まる。範囲外なら IndexError。",
     },
     ("union_find/PersistentUnionFind.py", "PersistentUnionFind", "unite"): {
         "returnFormat": "int",
@@ -9448,6 +9457,11 @@ API_DETAILS_BY_SYMBOL[(_mitm_module, None, "knapsack_mitm")] = {
 
 _uf_module = "union_find/UnionFind.py"
 MODULE_OVERVIEWS.pop(_uf_module, None)
+CLASS_DETAILS_BY_SYMBOL[("union_find/EnumerateUnionFind.py", "EnumerateUnionFind")] = {
+    "description": "UnionFind の連結判定や併合に加え、指定した成分の頂点を列挙できる。",
+    "argumentDescriptions": {"size": "頂点数 N。0 以上。"},
+    "constructorCreates": "最初は各頂点が独立している。merge で辺を追加し、members で同じ成分の頂点を取り出せる。",
+}
 CLASS_DETAILS_BY_SYMBOL[(_uf_module, "UnionFind")] = {
     "description": "要素のグループを併合し、連結判定・成分サイズ・全成分の列挙を行う。",
     "argumentDescriptions": {"size": "要素数N。0以上の整数。最初は各要素が別の成分に属する。"},
@@ -9465,7 +9479,7 @@ COMPLEXITY_BY_MODULE[_uf_module] = {
 }
 for _method, _description, _format, _returns in (
     ("find", "要素が属する成分の代表元を取得する。", "int", "成分内の要素番号。最小の要素とは限らず、後のmergeで変わることがある。"),
-    ("merge", "2要素が属する成分を一つにまとめる。", "int", "併合後の代表元。既に同じ成分なら変更せず、その代表元を返す。異なる成分を併合するとcomponent_countが1減る。"),
+    ("merge", "2 頂点が別の成分にあるとき、併合して component_count を 1 減らす。", "int", "併合後の代表元。大きい成分の代表元を残し、同じ大きさなら first 側を残す。既に同じ成分なら現在の代表元を返す。"),
     ("same", "2要素が同じ成分に属するか調べる。", "bool", "同じ成分ならTrue、異なればFalse。"),
     ("size", "要素が属する成分の要素数を取得する。", "int", "node自身を含む成分の要素数。"),
     ("groups", "全ての成分を、それぞれの要素番号のlistとして列挙する。", "list[list[int]]", "外側は代表元の昇順、内側は要素番号の昇順。空の成分は含まず、N=0なら[]。内側・外側とも新しいlistで、書き換えても内部状態に影響しない。"),
@@ -9474,7 +9488,12 @@ for _method, _description, _format, _returns in (
 ):
     API_DETAILS_BY_SYMBOL[(_uf_module, "UnionFind", _method)] = {
         "description": _description, "returnFormat": _format, "returnDescription": _returns,
-        "argumentDescriptions": {},
+        "argumentDescriptions": {
+            "find": {"node": "代表元を調べる頂点。"},
+            "merge": {"first": "同じ大きさのときに代表元を残す側の頂点。", "second": "もう一方の頂点。"},
+            "same": {"first": "連結判定する頂点。", "second": "もう一方の頂点。"},
+            "size": {"node": "成分の大きさを調べる頂点。"},
+        }.get(_method, {}),
     }
 
 _treap_module = "ordered_set/TreapSet.py"

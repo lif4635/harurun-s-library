@@ -21,6 +21,8 @@ class EnumerateUnionFind(UnionFind):
     union = merge
 
     def members(self, node):
+        if not 0 <= node < self.n:
+            raise IndexError("EnumerateUnionFind index out of range")
         start = node
         result = [start]
         node = self.next[start]

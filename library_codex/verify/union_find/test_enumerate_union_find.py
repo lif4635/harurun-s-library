@@ -1,6 +1,21 @@
 import random
 
+import pytest
+
 from library_codex.union_find.EnumerateUnionFind import EnumerateUnionFind
+
+
+def test_members_checks_before_following_cycle():
+    class Guard(list):
+        def __getitem__(self, node):
+            pytest.fail(f"unexpected link access at {node}")
+
+    for n in (0, 1, 7):
+        uf = EnumerateUnionFind(n)
+        uf.next = Guard(uf.next)
+        for i in (-1, n):
+            with pytest.raises(IndexError):
+                uf.members(i)
 
 
 def test_merge_names_preserve_members():

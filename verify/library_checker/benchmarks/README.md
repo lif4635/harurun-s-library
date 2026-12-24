@@ -79,7 +79,7 @@
 | [global_minimum_cut_of_dynamic_star_augmented_graph](global_minimum_cut_of_dynamic_star_augmented_graph.json) | 3 / 21 | 5 | 5.160 | 107.5 | 一致 |
 | [hafnian_of_matrix](hafnian_of_matrix.json) | 3 / 11 | 5 | 3.946 | 91.0 | 一致 |
 | [incremental_minimum_spanning_forest](incremental_minimum_spanning_forest.json) | 3 / 17 | 5 | 2.467 | 153.7 | 一致 |
-| [incremental_scc](incremental_scc.json) | 3 / 23 | 5 | 1.913 | 370.2 | 要再測定 |
+| [incremental_scc](incremental_scc.json) | 3 / 23 | 5 | 2.069 | 367.7 | 一致 |
 | [intersection_of_f2_vector_spaces](intersection_of_f2_vector_spaces.json) | 3 / 17 | 5 | 3.777 | 121.3 | 一致 |
 | [inv_of_formal_power_series](inv_of_formal_power_series.json) | 3 / 25 | 5 | 0.873 | 127.8 | 一致 |
 | [inv_of_formal_power_series_2d](inv_of_formal_power_series_2d.json) | 3 / 28 | 5 | 1.900 | 137.8 | 一致 |
@@ -204,6 +204,7 @@
 | [tree_decomposition_width_2](tree_decomposition_width_2.json) | 3 / 24 | 5 | 2.636 | 372.3 | 一致 |
 | [tree_path_composite_sum](tree_path_composite_sum.json) | 3 / 16 | 5 | 1.834 | 207.4 | 一致 |
 | [two_square_sum](two_square_sum.json) | 3 / 38 | 5 | 0.541 | 105.3 | 一致 |
+| [unionfind](unionfind.json) | 3 / 18 | 5 | 0.157 | 63.8 | 一致 |
 | [unionfind_with_potential](unionfind_with_potential.json) | 3 / 18 | 5 | 0.288 | 81.1 | 一致 |
 | [unionfind_with_potential_non_commutative_group](unionfind_with_potential_non_commutative_group.json) | 3 / 18 | 5 | 0.535 | 95.7 | 一致 |
 | [vertex_add_path_sum](vertex_add_path_sum.json) | 3 / 19 | 5 | 2.799 | 356.7 | 一致 |

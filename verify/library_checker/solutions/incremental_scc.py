@@ -281,17 +281,23 @@ class UnionFind:
     __slots__ = ('n', 'parent', 'component_count')
 
     def __init__(self, size):
+        if size < 0:
+            raise ValueError('size must be nonnegative')
         self.n = size
         self.parent = [-1] * size
         self.component_count = size
 
     def find(self, node):
+        if not 0 <= node < self.n:
+            raise IndexError('UnionFind index out of range')
         parent = self.parent
         root = node
         while parent[root] >= 0:
             root = parent[root]
         while node != root:
             next_node = parent[node]
+            if next_node == root:
+                break
             parent[node] = root
             node = next_node
         return root

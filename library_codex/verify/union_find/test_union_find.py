@@ -1,6 +1,43 @@
 import random
 
+import pytest
+
 from library_codex.union_find.UnionFind import UnionFind
+
+
+def test_invalid_size_and_indices():
+    with pytest.raises(ValueError):
+        UnionFind(-1)
+    for n in (0, 1, 2, 9):
+        uf = UnionFind(size=n)
+        for bad in (-n - 1, -1, n, n + 1):
+            for lookup in (uf.find, uf.root, uf.leader, uf.size):
+                with pytest.raises(IndexError):
+                    lookup(node=bad)
+            for pair in (uf.same, uf.merge, uf.union, uf.unite):
+                for a, b in ((bad, 0), (0, bad)):
+                    with pytest.raises(IndexError):
+                        pair(first=a, second=b)
+            assert uf.parent == [-1] * n
+            assert uf.component_count == n
+
+
+def test_deep_paths_and_ties_before_enumeration():
+    n = 1 << 14
+    uf = UnionFind(n)
+    step = 1
+    while step < n:
+        for i in range(0, n, 2 * step):
+            assert uf.merge(i + step, i) == i + 2 * step - 1
+        step *= 2
+    assert uf.find(0) == n - 1
+    assert uf.parent[0] > 1
+    for i in range(n):
+        assert uf.leader(i) == uf.root(i) == n - 1
+        assert uf.size(i) == n
+    assert uf.parent[-1] == -n
+    assert uf.groups() == [list(range(n))]
+    assert uf.component_count == 1
 
 
 def test_empty_singletons_and_independent_results():
@@ -21,6 +58,28 @@ def test_empty_singletons_and_independent_results():
     assert repr(tree) == "UnionFind(%r)" % expected
     tree.merge(0, 2)
     assert tree.groups() == [[1, 3], [0, 2, 4]]
+
+
+def test_mixed_operations_against_component_labels():
+    rng = random.Random(122419)
+    for n in (1, 2, 7, 31, 128):
+        uf = UnionFind(n)
+        ids = list(range(n))
+        for i in range(6 * n):
+            u, v = rng.randrange(n), rng.randrange(n)
+            a, b = ids[u], ids[v]
+            if i % 2:
+                assert uf.same(u, v) == (a == b)
+            else:
+                if ids.count(a) < ids.count(b):
+                    a, b = b, a
+                assert uf.merge(first=u, second=v) == a
+                ids = [a if x == b else x for x in ids]
+            assert uf.find(u) == ids[u]
+            assert uf.size(v) == ids.count(ids[v])
+            assert uf.component_count == len(set(ids))
+        expected = [[i for i, x in enumerate(ids) if x == root] for root in sorted(set(ids))]
+        assert uf.groups() == expected
 
 
 def test_random_merges_and_group_order():

@@ -28,11 +28,12 @@ def solve():
     read = sys.stdin.buffer.readline
     n, q = map(int, read().split())
     uf = UnionFind(n)
-    answer = []
+    answer = bytearray()
     for _ in range(q):
-        t, u, v = map(int, read().split())
-        if t == 0:
-            uf.merge(u, v)
+        t, u, v = read().split()
+        if t == b"0":
+            uf.merge(int(u), int(v))
         else:
-            answer.append(int(uf.same(u, v)))
-    print("\n".join(map(str, answer)))
+            answer.append(48 + uf.same(int(u), int(v)))
+            answer.append(10)
+    sys.stdout.buffer.write(answer)

@@ -1,0 +1,398 @@
+{
+  "baseline": "4198dd3420d660bb6d29a26159f1e498b542f4c1",
+  "revision": "working",
+  "command": [
+    "/home/harurun/.pyenv/versions/pypy3.10-7.3.16/bin/pypy3",
+    "library_codex/benchmarks/compare_union_find.py",
+    "--repeat",
+    "3",
+    "--cases",
+    "mixed",
+    "merge",
+    "same",
+    "flat",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/union-find-helper.json"
+  ],
+  "seed": 122419,
+  "python": "3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "scriptSha256": "799a892e86b58a8e6e2f1fe2b2fe083eb458f18d28560b8cd49827ff7338b5ef",
+  "sources": {
+    "before": "\"\"\"要素の併合・連結判定・成分サイズを扱う基本Union-Find。\"\"\"\n\nclass UnionFind:\n    __slots__ = (\"n\", \"parent\", \"component_count\")\n\n    def __init__(self, size):\n        self.n = size\n        self.parent = [-1] * size\n        self.component_count = size\n\n    def find(self, node):\n        parent = self.parent\n        root = node\n        while parent[root] >= 0:\n            root = parent[root]\n        while node != root:\n            next_node = parent[node]\n            parent[node] = root\n            node = next_node\n        return root\n\n    leader = find\n    root = find\n\n    def merge(self, first, second):\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            return first\n        parent = self.parent\n        if parent[first] > parent[second]:\n            first, second = second, first\n        parent[first] += parent[second]\n        parent[second] = first\n        self.component_count -= 1\n        return first\n\n    unite = merge\n    union = merge\n\n    def same(self, first, second):\n        return self.find(first) == self.find(second)\n\n    def size(self, node):\n        return -self.parent[self.find(node)]\n\n    def groups(self):\n        indices = [0] * self.n\n        result = []\n        for node in range(self.n):\n            if self.parent[node] < 0:\n                indices[node] = len(result)\n                result.append([])\n        for node in range(self.n):\n            result[indices[self.find(node)]].append(node)\n        return result\n\n    def __str__(self):\n        return str(self.groups())\n\n    def __repr__(self):\n        return \"UnionFind(%r)\" % self.groups()\n",
+    "after": "\"\"\"要素の併合・連結判定・成分サイズを扱う基本Union-Find。\"\"\"\n\nclass UnionFind:\n    __slots__ = (\"n\", \"parent\", \"component_count\")\n\n    def __init__(self, size):\n        if size < 0:\n            raise ValueError(\"size must be nonnegative\")\n        self.n = size\n        self.parent = [-1] * size\n        self.component_count = size\n\n    def find(self, node):\n        if not 0 <= node < self.n:\n            raise IndexError(\"UnionFind index out of range\")\n        parent = self.parent\n        p = parent[node]\n        if p < 0:\n            return node\n        if parent[p] < 0:\n            return p\n        return self._compress(node, p)\n\n    def _compress(self, node, root):\n        parent = self.parent\n        while parent[root] >= 0:\n            root = parent[root]\n        while parent[node] != root:\n            p = parent[node]\n            parent[node] = root\n            node = p\n        return root\n\n    leader = find\n    root = find\n\n    def merge(self, first, second):\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            return first\n        parent = self.parent\n        if parent[first] > parent[second]:\n            first, second = second, first\n        parent[first] += parent[second]\n        parent[second] = first\n        self.component_count -= 1\n        return first\n\n    unite = merge\n    union = merge\n\n    def same(self, first, second):\n        return self.find(first) == self.find(second)\n\n    def size(self, node):\n        return -self.parent[self.find(node)]\n\n    def groups(self):\n        indices = [0] * self.n\n        result = []\n        for node in range(self.n):\n            if self.parent[node] < 0:\n                indices[node] = len(result)\n                result.append([])\n        for node in range(self.n):\n            result[indices[self.find(node)]].append(node)\n        return result\n\n    def __str__(self):\n        return str(self.groups())\n\n    def __repr__(self):\n        return \"UnionFind(%r)\" % self.groups()\n",
+    "halving": "\"\"\"要素の併合・連結判定・成分サイズを扱う基本Union-Find。\"\"\"\n\nclass UnionFind:\n    __slots__ = (\"n\", \"parent\", \"component_count\")\n\n    def __init__(self, size):\n        self.n = size\n        self.parent = [-1] * size\n        self.component_count = size\n\n    def find(self, node):\n        if not 0 <= node < self.n:\n            raise IndexError(\"UnionFind index out of range\")\n        parent = self.parent\n        while True:\n            p = parent[node]\n            if p < 0:\n                return node\n            grand = parent[p]\n            if grand < 0:\n                return p\n            parent[node] = grand\n            node = grand\n\n    leader = find\n    root = find\n\n    def merge(self, first, second):\n        first = self.find(first)\n        second = self.find(second)\n        if first == second:\n            return first\n        parent = self.parent\n        if parent[first] > parent[second]:\n            first, second = second, first\n        parent[first] += parent[second]\n        parent[second] = first\n        self.component_count -= 1\n        return first\n\n    unite = merge\n    union = merge\n\n    def same(self, first, second):\n        return self.find(first) == self.find(second)\n\n    def size(self, node):\n        return -self.parent[self.find(node)]\n\n    def groups(self):\n        indices = [0] * self.n\n        result = []\n        for node in range(self.n):\n            if self.parent[node] < 0:\n                indices[node] = len(result)\n                result.append([])\n        for node in range(self.n):\n            result[indices[self.find(node)]].append(node)\n        return result\n\n    def __str__(self):\n        return str(self.groups())\n\n    def __repr__(self):\n        return \"UnionFind(%r)\" % self.groups()\n"
+  },
+  "sha256": {
+    "before": "e6745582e16f6771d6434d70680839cb8142e58009cfc44afed20d2ca347589a",
+    "after": "08d0215f2ff2346fc0888752f425a96edd5a2b0325c8c5e25f30d1e178aeb90e",
+    "halving": "9a7c958e7e560927499f4a067a91c20ad8d48330f102497b66b094235e8325eb"
+  },
+  "cases": {
+    "mixed": {
+      "n": 262144,
+      "queries": 524288,
+      "order": [
+        "before",
+        "after",
+        "halving",
+        "after",
+        "before",
+        "halving",
+        "after",
+        "halving",
+        "before"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.19313352892640978,
+            "peakKiB": 117504,
+            "inputSha256": "e1470f88123a49c241257d898ec4dc968f159f9f7ed1138d1f7b823bcaa1e65a",
+            "outputSha256": "d4f826729a0dfd519b1c6e20928c630747d58bd401b553f47c3c0453ab040e65"
+          },
+          {
+            "seconds": 0.15913385490421206,
+            "peakKiB": 117624,
+            "inputSha256": "e1470f88123a49c241257d898ec4dc968f159f9f7ed1138d1f7b823bcaa1e65a",
+            "outputSha256": "d4f826729a0dfd519b1c6e20928c630747d58bd401b553f47c3c0453ab040e65"
+          },
+          {
+            "seconds": 0.1977022010833025,
+            "peakKiB": 117408,
+            "inputSha256": "e1470f88123a49c241257d898ec4dc968f159f9f7ed1138d1f7b823bcaa1e65a",
+            "outputSha256": "d4f826729a0dfd519b1c6e20928c630747d58bd401b553f47c3c0453ab040e65"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.2513156170025468,
+            "peakKiB": 117272,
+            "inputSha256": "e1470f88123a49c241257d898ec4dc968f159f9f7ed1138d1f7b823bcaa1e65a",
+            "outputSha256": "d4f826729a0dfd519b1c6e20928c630747d58bd401b553f47c3c0453ab040e65"
+          },
+          {
+            "seconds": 0.24188960995525122,
+            "peakKiB": 117252,
+            "inputSha256": "e1470f88123a49c241257d898ec4dc968f159f9f7ed1138d1f7b823bcaa1e65a",
+            "outputSha256": "d4f826729a0dfd519b1c6e20928c630747d58bd401b553f47c3c0453ab040e65"
+          },
+          {
+            "seconds": 0.23557505290955305,
+            "peakKiB": 117284,
+            "inputSha256": "e1470f88123a49c241257d898ec4dc968f159f9f7ed1138d1f7b823bcaa1e65a",
+            "outputSha256": "d4f826729a0dfd519b1c6e20928c630747d58bd401b553f47c3c0453ab040e65"
+          }
+        ],
+        "halving": [
+          {
+            "seconds": 0.22677423397544771,
+            "peakKiB": 117772,
+            "inputSha256": "e1470f88123a49c241257d898ec4dc968f159f9f7ed1138d1f7b823bcaa1e65a",
+            "outputSha256": "d4f826729a0dfd519b1c6e20928c630747d58bd401b553f47c3c0453ab040e65"
+          },
+          {
+            "seconds": 0.21344626403879374,
+            "peakKiB": 117520,
+            "inputSha256": "e1470f88123a49c241257d898ec4dc968f159f9f7ed1138d1f7b823bcaa1e65a",
+            "outputSha256": "d4f826729a0dfd519b1c6e20928c630747d58bd401b553f47c3c0453ab040e65"
+          },
+          {
+            "seconds": 0.22291735094040632,
+            "peakKiB": 117660,
+            "inputSha256": "e1470f88123a49c241257d898ec4dc968f159f9f7ed1138d1f7b823bcaa1e65a",
+            "outputSha256": "d4f826729a0dfd519b1c6e20928c630747d58bd401b553f47c3c0453ab040e65"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          193.134,
+          117504
+        ],
+        "after": [
+          241.89,
+          117272
+        ],
+        "halving": [
+          222.917,
+          117660
+        ]
+      }
+    },
+    "merge": {
+      "n": 262144,
+      "queries": 524288,
+      "order": [
+        "halving",
+        "after",
+        "before",
+        "after",
+        "before",
+        "halving",
+        "after",
+        "halving",
+        "before"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.15581138606648892,
+            "peakKiB": 116400,
+            "inputSha256": "e1470f88123a49c241257d898ec4dc968f159f9f7ed1138d1f7b823bcaa1e65a",
+            "outputSha256": "a01bddc3f2636325ba8bcae702f50750c5226a86ed1ae9df68066f45250caeeb"
+          },
+          {
+            "seconds": 0.14259978791233152,
+            "peakKiB": 116412,
+            "inputSha256": "e1470f88123a49c241257d898ec4dc968f159f9f7ed1138d1f7b823bcaa1e65a",
+            "outputSha256": "a01bddc3f2636325ba8bcae702f50750c5226a86ed1ae9df68066f45250caeeb"
+          },
+          {
+            "seconds": 0.1533752849791199,
+            "peakKiB": 116308,
+            "inputSha256": "e1470f88123a49c241257d898ec4dc968f159f9f7ed1138d1f7b823bcaa1e65a",
+            "outputSha256": "a01bddc3f2636325ba8bcae702f50750c5226a86ed1ae9df68066f45250caeeb"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.16053233097773045,
+            "peakKiB": 116504,
+            "inputSha256": "e1470f88123a49c241257d898ec4dc968f159f9f7ed1138d1f7b823bcaa1e65a",
+            "outputSha256": "a01bddc3f2636325ba8bcae702f50750c5226a86ed1ae9df68066f45250caeeb"
+          },
+          {
+            "seconds": 0.18060933495871723,
+            "peakKiB": 116360,
+            "inputSha256": "e1470f88123a49c241257d898ec4dc968f159f9f7ed1138d1f7b823bcaa1e65a",
+            "outputSha256": "a01bddc3f2636325ba8bcae702f50750c5226a86ed1ae9df68066f45250caeeb"
+          },
+          {
+            "seconds": 0.21682339895050973,
+            "peakKiB": 116432,
+            "inputSha256": "e1470f88123a49c241257d898ec4dc968f159f9f7ed1138d1f7b823bcaa1e65a",
+            "outputSha256": "a01bddc3f2636325ba8bcae702f50750c5226a86ed1ae9df68066f45250caeeb"
+          }
+        ],
+        "halving": [
+          {
+            "seconds": 0.1558358590118587,
+            "peakKiB": 116464,
+            "inputSha256": "e1470f88123a49c241257d898ec4dc968f159f9f7ed1138d1f7b823bcaa1e65a",
+            "outputSha256": "a01bddc3f2636325ba8bcae702f50750c5226a86ed1ae9df68066f45250caeeb"
+          },
+          {
+            "seconds": 0.1428465589415282,
+            "peakKiB": 116376,
+            "inputSha256": "e1470f88123a49c241257d898ec4dc968f159f9f7ed1138d1f7b823bcaa1e65a",
+            "outputSha256": "a01bddc3f2636325ba8bcae702f50750c5226a86ed1ae9df68066f45250caeeb"
+          },
+          {
+            "seconds": 0.13959263800643384,
+            "peakKiB": 116468,
+            "inputSha256": "e1470f88123a49c241257d898ec4dc968f159f9f7ed1138d1f7b823bcaa1e65a",
+            "outputSha256": "a01bddc3f2636325ba8bcae702f50750c5226a86ed1ae9df68066f45250caeeb"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          153.375,
+          116400
+        ],
+        "after": [
+          180.609,
+          116432
+        ],
+        "halving": [
+          142.847,
+          116464
+        ]
+      }
+    },
+    "same": {
+      "n": 262144,
+      "queries": 524288,
+      "order": [
+        "halving",
+        "before",
+        "after",
+        "halving",
+        "before",
+        "after",
+        "before",
+        "halving",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.1300611300393939,
+            "peakKiB": 129712,
+            "inputSha256": "72a5a597711faaa6923ac7d3457d4f668393dfebdc283deb04336a1cb41e6164",
+            "outputSha256": "da7914f801bc6554c51bdf3fba3c1bfe26f74b6e5d8c1071e9bce76f7d05ecf2"
+          },
+          {
+            "seconds": 0.15516491699963808,
+            "peakKiB": 129948,
+            "inputSha256": "72a5a597711faaa6923ac7d3457d4f668393dfebdc283deb04336a1cb41e6164",
+            "outputSha256": "da7914f801bc6554c51bdf3fba3c1bfe26f74b6e5d8c1071e9bce76f7d05ecf2"
+          },
+          {
+            "seconds": 0.14142038102727383,
+            "peakKiB": 129840,
+            "inputSha256": "72a5a597711faaa6923ac7d3457d4f668393dfebdc283deb04336a1cb41e6164",
+            "outputSha256": "da7914f801bc6554c51bdf3fba3c1bfe26f74b6e5d8c1071e9bce76f7d05ecf2"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.10255437507294118,
+            "peakKiB": 129756,
+            "inputSha256": "72a5a597711faaa6923ac7d3457d4f668393dfebdc283deb04336a1cb41e6164",
+            "outputSha256": "da7914f801bc6554c51bdf3fba3c1bfe26f74b6e5d8c1071e9bce76f7d05ecf2"
+          },
+          {
+            "seconds": 0.10638800694141537,
+            "peakKiB": 129864,
+            "inputSha256": "72a5a597711faaa6923ac7d3457d4f668393dfebdc283deb04336a1cb41e6164",
+            "outputSha256": "da7914f801bc6554c51bdf3fba3c1bfe26f74b6e5d8c1071e9bce76f7d05ecf2"
+          },
+          {
+            "seconds": 0.08928508393000811,
+            "peakKiB": 129640,
+            "inputSha256": "72a5a597711faaa6923ac7d3457d4f668393dfebdc283deb04336a1cb41e6164",
+            "outputSha256": "da7914f801bc6554c51bdf3fba3c1bfe26f74b6e5d8c1071e9bce76f7d05ecf2"
+          }
+        ],
+        "halving": [
+          {
+            "seconds": 0.08541603002231568,
+            "peakKiB": 129652,
+            "inputSha256": "72a5a597711faaa6923ac7d3457d4f668393dfebdc283deb04336a1cb41e6164",
+            "outputSha256": "da7914f801bc6554c51bdf3fba3c1bfe26f74b6e5d8c1071e9bce76f7d05ecf2"
+          },
+          {
+            "seconds": 0.10300291399471462,
+            "peakKiB": 129868,
+            "inputSha256": "72a5a597711faaa6923ac7d3457d4f668393dfebdc283deb04336a1cb41e6164",
+            "outputSha256": "da7914f801bc6554c51bdf3fba3c1bfe26f74b6e5d8c1071e9bce76f7d05ecf2"
+          },
+          {
+            "seconds": 0.09348206000868231,
+            "peakKiB": 129912,
+            "inputSha256": "72a5a597711faaa6923ac7d3457d4f668393dfebdc283deb04336a1cb41e6164",
+            "outputSha256": "da7914f801bc6554c51bdf3fba3c1bfe26f74b6e5d8c1071e9bce76f7d05ecf2"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          141.42,
+          129840
+        ],
+        "after": [
+          102.554,
+          129756
+        ],
+        "halving": [
+          93.482,
+          129868
+        ]
+      }
+    },
+    "flat": {
+      "n": 262144,
+      "queries": 524288,
+      "order": [
+        "after",
+        "before",
+        "halving",
+        "halving",
+        "after",
+        "before",
+        "halving",
+        "after",
+        "before"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.10823027999140322,
+            "peakKiB": 129640,
+            "inputSha256": "a0ae7da8da438fd3a5e4cd45c67cd75484da6c9171ef7445fb15204625058d13",
+            "outputSha256": "61bd257bef86edc454468ff1fbdf43f2faf756c27a36351403b5470997cc842f"
+          },
+          {
+            "seconds": 0.1271185390651226,
+            "peakKiB": 129716,
+            "inputSha256": "a0ae7da8da438fd3a5e4cd45c67cd75484da6c9171ef7445fb15204625058d13",
+            "outputSha256": "61bd257bef86edc454468ff1fbdf43f2faf756c27a36351403b5470997cc842f"
+          },
+          {
+            "seconds": 0.1092305020429194,
+            "peakKiB": 129752,
+            "inputSha256": "a0ae7da8da438fd3a5e4cd45c67cd75484da6c9171ef7445fb15204625058d13",
+            "outputSha256": "61bd257bef86edc454468ff1fbdf43f2faf756c27a36351403b5470997cc842f"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.0288446550257504,
+            "peakKiB": 129724,
+            "inputSha256": "a0ae7da8da438fd3a5e4cd45c67cd75484da6c9171ef7445fb15204625058d13",
+            "outputSha256": "61bd257bef86edc454468ff1fbdf43f2faf756c27a36351403b5470997cc842f"
+          },
+          {
+            "seconds": 0.030558330938220024,
+            "peakKiB": 129548,
+            "inputSha256": "a0ae7da8da438fd3a5e4cd45c67cd75484da6c9171ef7445fb15204625058d13",
+            "outputSha256": "61bd257bef86edc454468ff1fbdf43f2faf756c27a36351403b5470997cc842f"
+          },
+          {
+            "seconds": 0.028984572971239686,
+            "peakKiB": 129736,
+            "inputSha256": "a0ae7da8da438fd3a5e4cd45c67cd75484da6c9171ef7445fb15204625058d13",
+            "outputSha256": "61bd257bef86edc454468ff1fbdf43f2faf756c27a36351403b5470997cc842f"
+          }
+        ],
+        "halving": [
+          {
+            "seconds": 0.028464976930990815,
+            "peakKiB": 129636,
+            "inputSha256": "a0ae7da8da438fd3a5e4cd45c67cd75484da6c9171ef7445fb15204625058d13",
+            "outputSha256": "61bd257bef86edc454468ff1fbdf43f2faf756c27a36351403b5470997cc842f"
+          },
+          {
+            "seconds": 0.04560983495321125,
+            "peakKiB": 129764,
+            "inputSha256": "a0ae7da8da438fd3a5e4cd45c67cd75484da6c9171ef7445fb15204625058d13",
+            "outputSha256": "61bd257bef86edc454468ff1fbdf43f2faf756c27a36351403b5470997cc842f"
+          },
+          {
+            "seconds": 0.028949668048880994,
+            "peakKiB": 129728,
+            "inputSha256": "a0ae7da8da438fd3a5e4cd45c67cd75484da6c9171ef7445fb15204625058d13",
+            "outputSha256": "61bd257bef86edc454468ff1fbdf43f2faf756c27a36351403b5470997cc842f"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          109.231,
+          129716
+        ],
+        "after": [
+          28.985,
+          129724
+        ],
+        "halving": [
+          28.95,
+          129728
+        ]
+      }
+    }
+  }
+}
