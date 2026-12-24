@@ -12,7 +12,7 @@
 | [`DynamicProgramming`](DynamicProgramming.md) | 0/1 ナップサック・部分和の判定と復元 | 4 | 0 | 0 |
 | [`Fibonacci`](Fibonacci.md) | 第 n フィボナッチ数とその剰余 | 1 | 0 | 0 |
 | [`IntegerInput`](IntegerInput.md) | 空白区切りの整数列を分割して読み込む | 1 | 0 | 0 |
-| [`IntegerUtilities`](IntegerUtilities.md) | 非負整数の整数n乗根 | 1 | 0 | 0 |
+| [`IntegerUtilities`](IntegerUtilities.md) | 非負整数の n 乗根を小数点以下切り捨てで求める | 1 | 0 | 0 |
 | [`ModularProgression`](ModularProgression.md) | 等差数列の剰余を等差部分列に分割する | 1 | 0 | 0 |
 | [`OfflineSetIntersection`](OfflineSetIntersection.md) | 指定した 2 集合の共通部分の大きさをオフラインで求める | 1 | 0 | 0 |
 | [`ParallelBinarySearch`](ParallelBinarySearch.md) | 並列二分探索：各条件を満たす最初または最後の更新回数 | 1 | 0 | 0 |

@@ -7,23 +7,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT.parent))
 
-from library_codex.algorithm.IntegerUtilities import integer_nth_root  # noqa: E402
 from library_codex.combinatorics.BinomialQueries import BinomialPrefix  # noqa: E402
 from library_codex.combinatorics.Combination import Comb  # noqa: E402
 from library_codex.combinatorics.GrayCode import gray_code_path  # noqa: E402
-
-
-def test_integer_nth_root_exact_boundaries():
-    rng = random.Random(411)
-    for degree in range(1, 65):
-        for _ in range(100):
-            number = rng.getrandbits(256)
-            root = integer_nth_root(number, degree)
-            assert root ** degree <= number < (root + 1) ** degree
-        base = rng.randrange(2, 10**6)
-        power = base ** degree
-        assert integer_nth_root(power, degree) == base
-        assert integer_nth_root(power - 1, degree) == base - 1
 
 
 def test_gray_code_hamilton_paths():

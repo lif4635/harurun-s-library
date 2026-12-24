@@ -1,0 +1,389 @@
+{
+  "baseline": "d55cc537c71fe49f86f6cca82548e747a33e81f4",
+  "revision": "working",
+  "command": [
+    "/home/harurun/.pyenv/versions/pypy3.10-7.3.16/bin/pypy3",
+    "library_codex/benchmarks/compare_integer_root.py",
+    "--square-trials",
+    "--repeat",
+    "3",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/integer-root-squares.json"
+  ],
+  "seed": 122503,
+  "python": "3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "scriptSha256": "7e2997dd191313f078cfefa67529925205b8502c9752384e204cb9e798000d9d",
+  "sources": {
+    "before": "\"\"\"非負整数の整数n乗根。\"\"\"\n\n\ndef integer_nth_root(number, degree):\n    \"\"\"非負整数numberのdegree乗根をNewton法で切り捨てて返す。\"\"\"\n    if number < 0:\n        raise ValueError(\"number must be nonnegative\")\n    if degree <= 0:\n        raise ValueError(\"degree must be positive\")\n    if number < 2 or degree == 1:\n        return number\n    bits = number.bit_length()\n    if degree >= bits:\n        return 1\n    root = 1 << ((bits + degree - 1) // degree)\n    exponent = degree - 1\n    while True:\n        next_root = (exponent * root + number // root ** exponent) // degree\n        if next_root >= root:\n            break\n        root = next_root\n\n    # Integer Newton iteration may stop one step next to floor(root).\n    while (root + 1) ** degree <= number:\n        root += 1\n    while root ** degree > number:\n        root -= 1\n    return root\n",
+    "isqrt_only": "from math import isqrt\n\"\"\"非負整数の整数n乗根。\"\"\"\n\n\ndef integer_nth_root(number, degree):\n    \"\"\"非負整数numberのdegree乗根をNewton法で切り捨てて返す。\"\"\"\n    if number < 0:\n        raise ValueError(\"number must be nonnegative\")\n    if degree <= 0:\n        raise ValueError(\"degree must be positive\")\n    if number < 2 or degree == 1:\n        return number\n    if degree == 2:\n        return isqrt(number)\n    bits = number.bit_length()\n    if degree >= bits:\n        return 1\n    root = 1 << ((bits + degree - 1) // degree)\n    exponent = degree - 1\n    while True:\n        next_root = (exponent * root + number // root ** exponent) // degree\n        if next_root >= root:\n            break\n        root = next_root\n\n    # Integer Newton iteration may stop one step next to floor(root).\n    while (root + 1) ** degree <= number:\n        root += 1\n    while root ** degree > number:\n        root -= 1\n    return root\n",
+    "sqrt53": "from math import isqrt, sqrt\n\"\"\"非負整数の整数n乗根。\"\"\"\n\n\ndef integer_nth_root(number, degree):\n    \"\"\"非負整数numberのdegree乗根をNewton法で切り捨てて返す。\"\"\"\n    if number < 0:\n        raise ValueError(\"number must be nonnegative\")\n    if degree <= 0:\n        raise ValueError(\"degree must be positive\")\n    if number < 2 or degree == 1:\n        return number\n    if degree == 2:\n        if number.bit_length() > 53:\n            return isqrt(number)\n        root = int(sqrt(number))\n        while root * root > number:\n            root -= 1\n        while (root + 1) * (root + 1) <= number:\n            root += 1\n        return root\n    bits = number.bit_length()\n    if degree >= bits:\n        return 1\n    root = 1 << ((bits + degree - 1) // degree)\n    exponent = degree - 1\n    while True:\n        next_root = (exponent * root + number // root ** exponent) // degree\n        if next_root >= root:\n            break\n        root = next_root\n\n    # Integer Newton iteration may stop one step next to floor(root).\n    while (root + 1) ** degree <= number:\n        root += 1\n    while root ** degree > number:\n        root -= 1\n    return root\n",
+    "sqrt64": "from math import isqrt, sqrt\n\"\"\"非負整数の整数n乗根。\"\"\"\n\n\ndef integer_nth_root(number, degree):\n    \"\"\"非負整数numberのdegree乗根をNewton法で切り捨てて返す。\"\"\"\n    if number < 0:\n        raise ValueError(\"number must be nonnegative\")\n    if degree <= 0:\n        raise ValueError(\"degree must be positive\")\n    if number < 2 or degree == 1:\n        return number\n    if degree == 2:\n        if number.bit_length() > 64:\n            return isqrt(number)\n        root = int(sqrt(number))\n        while root * root > number:\n            root -= 1\n        while (root + 1) * (root + 1) <= number:\n            root += 1\n        return root\n    bits = number.bit_length()\n    if degree >= bits:\n        return 1\n    root = 1 << ((bits + degree - 1) // degree)\n    exponent = degree - 1\n    while True:\n        next_root = (exponent * root + number // root ** exponent) // degree\n        if next_root >= root:\n            break\n        root = next_root\n\n    # Integer Newton iteration may stop one step next to floor(root).\n    while (root + 1) ** degree <= number:\n        root += 1\n    while root ** degree > number:\n        root -= 1\n    return root\n"
+  },
+  "sha256": {
+    "before": "040c6efd208b5ae5367e9ca446433ffd7e7532a812f690a55459c31b6d68d26d",
+    "isqrt_only": "be0a802e8f97cafbfc77a625a2db4254de3d7031f7be4bf410ece035ca692893",
+    "sqrt53": "e43b02a96cb219407aa1de71e8787bd25f47e9f17cd5636ff5b3ac6fe1b85de5",
+    "sqrt64": "2ea629a375b9de33ce860e10224643991f6d59705dcc42b2526c17ecd505e138"
+  },
+  "cases": {
+    "square32": {
+      "bits": 32,
+      "degree": 2,
+      "size": 160000,
+      "order": [
+        "sqrt64",
+        "isqrt_only",
+        "before",
+        "sqrt53",
+        "sqrt64",
+        "before",
+        "sqrt53",
+        "isqrt_only",
+        "before",
+        "isqrt_only",
+        "sqrt53",
+        "sqrt64"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.02406048506963998,
+            "peakKiB": 82252,
+            "inputSha256": "4f6dc27b7401533ef03475bd630804fc021b948eb2b442900482a2d5aaf5e574",
+            "outputSha256": "1d462a54ed6ab8cc9f84e53a0d915ebc09fcaba6e99956b1bffab24ab1b21662"
+          },
+          {
+            "seconds": 0.022257502074353397,
+            "peakKiB": 82340,
+            "inputSha256": "4f6dc27b7401533ef03475bd630804fc021b948eb2b442900482a2d5aaf5e574",
+            "outputSha256": "1d462a54ed6ab8cc9f84e53a0d915ebc09fcaba6e99956b1bffab24ab1b21662"
+          },
+          {
+            "seconds": 0.02410220797173679,
+            "peakKiB": 82500,
+            "inputSha256": "4f6dc27b7401533ef03475bd630804fc021b948eb2b442900482a2d5aaf5e574",
+            "outputSha256": "1d462a54ed6ab8cc9f84e53a0d915ebc09fcaba6e99956b1bffab24ab1b21662"
+          }
+        ],
+        "isqrt_only": [
+          {
+            "seconds": 0.028449456905946136,
+            "peakKiB": 82192,
+            "inputSha256": "4f6dc27b7401533ef03475bd630804fc021b948eb2b442900482a2d5aaf5e574",
+            "outputSha256": "1d462a54ed6ab8cc9f84e53a0d915ebc09fcaba6e99956b1bffab24ab1b21662"
+          },
+          {
+            "seconds": 0.028290714020840824,
+            "peakKiB": 82256,
+            "inputSha256": "4f6dc27b7401533ef03475bd630804fc021b948eb2b442900482a2d5aaf5e574",
+            "outputSha256": "1d462a54ed6ab8cc9f84e53a0d915ebc09fcaba6e99956b1bffab24ab1b21662"
+          },
+          {
+            "seconds": 0.025583137990906835,
+            "peakKiB": 82256,
+            "inputSha256": "4f6dc27b7401533ef03475bd630804fc021b948eb2b442900482a2d5aaf5e574",
+            "outputSha256": "1d462a54ed6ab8cc9f84e53a0d915ebc09fcaba6e99956b1bffab24ab1b21662"
+          }
+        ],
+        "sqrt53": [
+          {
+            "seconds": 0.008826841018162668,
+            "peakKiB": 82120,
+            "inputSha256": "4f6dc27b7401533ef03475bd630804fc021b948eb2b442900482a2d5aaf5e574",
+            "outputSha256": "1d462a54ed6ab8cc9f84e53a0d915ebc09fcaba6e99956b1bffab24ab1b21662"
+          },
+          {
+            "seconds": 0.008981700986623764,
+            "peakKiB": 81912,
+            "inputSha256": "4f6dc27b7401533ef03475bd630804fc021b948eb2b442900482a2d5aaf5e574",
+            "outputSha256": "1d462a54ed6ab8cc9f84e53a0d915ebc09fcaba6e99956b1bffab24ab1b21662"
+          },
+          {
+            "seconds": 0.007023078971542418,
+            "peakKiB": 82416,
+            "inputSha256": "4f6dc27b7401533ef03475bd630804fc021b948eb2b442900482a2d5aaf5e574",
+            "outputSha256": "1d462a54ed6ab8cc9f84e53a0d915ebc09fcaba6e99956b1bffab24ab1b21662"
+          }
+        ],
+        "sqrt64": [
+          {
+            "seconds": 0.007912870962172747,
+            "peakKiB": 82220,
+            "inputSha256": "4f6dc27b7401533ef03475bd630804fc021b948eb2b442900482a2d5aaf5e574",
+            "outputSha256": "1d462a54ed6ab8cc9f84e53a0d915ebc09fcaba6e99956b1bffab24ab1b21662"
+          },
+          {
+            "seconds": 0.006596440100111067,
+            "peakKiB": 81980,
+            "inputSha256": "4f6dc27b7401533ef03475bd630804fc021b948eb2b442900482a2d5aaf5e574",
+            "outputSha256": "1d462a54ed6ab8cc9f84e53a0d915ebc09fcaba6e99956b1bffab24ab1b21662"
+          },
+          {
+            "seconds": 0.007982308976352215,
+            "peakKiB": 82408,
+            "inputSha256": "4f6dc27b7401533ef03475bd630804fc021b948eb2b442900482a2d5aaf5e574",
+            "outputSha256": "1d462a54ed6ab8cc9f84e53a0d915ebc09fcaba6e99956b1bffab24ab1b21662"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          24.06,
+          82340
+        ],
+        "isqrt_only": [
+          28.291,
+          82256
+        ],
+        "sqrt53": [
+          8.827,
+          82120
+        ],
+        "sqrt64": [
+          7.913,
+          82220
+        ]
+      }
+    },
+    "square64": {
+      "bits": 64,
+      "degree": 2,
+      "size": 160000,
+      "order": [
+        "sqrt53",
+        "before",
+        "isqrt_only",
+        "sqrt64",
+        "sqrt64",
+        "before",
+        "isqrt_only",
+        "sqrt53",
+        "sqrt64",
+        "before",
+        "isqrt_only",
+        "sqrt53"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.18366981693543494,
+            "peakKiB": 87824,
+            "inputSha256": "5948074995756379cb054fccbc2e22969d43b2481277601af8b7f928183d207f",
+            "outputSha256": "e2b2db11d2ac516fadc016f961ff444e8d315f88ab3c0bae455ad3e215f11a19"
+          },
+          {
+            "seconds": 0.19899366202298552,
+            "peakKiB": 88156,
+            "inputSha256": "5948074995756379cb054fccbc2e22969d43b2481277601af8b7f928183d207f",
+            "outputSha256": "e2b2db11d2ac516fadc016f961ff444e8d315f88ab3c0bae455ad3e215f11a19"
+          },
+          {
+            "seconds": 0.2173913950100541,
+            "peakKiB": 88012,
+            "inputSha256": "5948074995756379cb054fccbc2e22969d43b2481277601af8b7f928183d207f",
+            "outputSha256": "e2b2db11d2ac516fadc016f961ff444e8d315f88ab3c0bae455ad3e215f11a19"
+          }
+        ],
+        "isqrt_only": [
+          {
+            "seconds": 0.07944891101215035,
+            "peakKiB": 88196,
+            "inputSha256": "5948074995756379cb054fccbc2e22969d43b2481277601af8b7f928183d207f",
+            "outputSha256": "e2b2db11d2ac516fadc016f961ff444e8d315f88ab3c0bae455ad3e215f11a19"
+          },
+          {
+            "seconds": 0.10459816094953567,
+            "peakKiB": 88196,
+            "inputSha256": "5948074995756379cb054fccbc2e22969d43b2481277601af8b7f928183d207f",
+            "outputSha256": "e2b2db11d2ac516fadc016f961ff444e8d315f88ab3c0bae455ad3e215f11a19"
+          },
+          {
+            "seconds": 0.0774924869183451,
+            "peakKiB": 88044,
+            "inputSha256": "5948074995756379cb054fccbc2e22969d43b2481277601af8b7f928183d207f",
+            "outputSha256": "e2b2db11d2ac516fadc016f961ff444e8d315f88ab3c0bae455ad3e215f11a19"
+          }
+        ],
+        "sqrt53": [
+          {
+            "seconds": 0.07069315400440246,
+            "peakKiB": 88124,
+            "inputSha256": "5948074995756379cb054fccbc2e22969d43b2481277601af8b7f928183d207f",
+            "outputSha256": "e2b2db11d2ac516fadc016f961ff444e8d315f88ab3c0bae455ad3e215f11a19"
+          },
+          {
+            "seconds": 0.08388241403736174,
+            "peakKiB": 88152,
+            "inputSha256": "5948074995756379cb054fccbc2e22969d43b2481277601af8b7f928183d207f",
+            "outputSha256": "e2b2db11d2ac516fadc016f961ff444e8d315f88ab3c0bae455ad3e215f11a19"
+          },
+          {
+            "seconds": 0.07905807998031378,
+            "peakKiB": 88200,
+            "inputSha256": "5948074995756379cb054fccbc2e22969d43b2481277601af8b7f928183d207f",
+            "outputSha256": "e2b2db11d2ac516fadc016f961ff444e8d315f88ab3c0bae455ad3e215f11a19"
+          }
+        ],
+        "sqrt64": [
+          {
+            "seconds": 0.02134489396121353,
+            "peakKiB": 88028,
+            "inputSha256": "5948074995756379cb054fccbc2e22969d43b2481277601af8b7f928183d207f",
+            "outputSha256": "e2b2db11d2ac516fadc016f961ff444e8d315f88ab3c0bae455ad3e215f11a19"
+          },
+          {
+            "seconds": 0.019801285001449287,
+            "peakKiB": 88180,
+            "inputSha256": "5948074995756379cb054fccbc2e22969d43b2481277601af8b7f928183d207f",
+            "outputSha256": "e2b2db11d2ac516fadc016f961ff444e8d315f88ab3c0bae455ad3e215f11a19"
+          },
+          {
+            "seconds": 0.02563343895599246,
+            "peakKiB": 87984,
+            "inputSha256": "5948074995756379cb054fccbc2e22969d43b2481277601af8b7f928183d207f",
+            "outputSha256": "e2b2db11d2ac516fadc016f961ff444e8d315f88ab3c0bae455ad3e215f11a19"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          198.994,
+          88012
+        ],
+        "isqrt_only": [
+          79.449,
+          88196
+        ],
+        "sqrt53": [
+          79.058,
+          88152
+        ],
+        "sqrt64": [
+          21.345,
+          88028
+        ]
+      }
+    },
+    "near_square": {
+      "bits": 64,
+      "degree": 2,
+      "size": 160000,
+      "order": [
+        "sqrt64",
+        "sqrt53",
+        "before",
+        "isqrt_only",
+        "sqrt53",
+        "isqrt_only",
+        "before",
+        "sqrt64",
+        "before",
+        "sqrt64",
+        "isqrt_only",
+        "sqrt53"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.14065324503462762,
+            "peakKiB": 85604,
+            "inputSha256": "1cf264d3c9db208057b78fe633b03500df5d7955233ff21e00bc3e3d505431e9",
+            "outputSha256": "a6aae766ee669a7328bdb53e8f6401315a4bd55d32561141665b5f73c9531646"
+          },
+          {
+            "seconds": 0.12801168591249734,
+            "peakKiB": 85620,
+            "inputSha256": "1cf264d3c9db208057b78fe633b03500df5d7955233ff21e00bc3e3d505431e9",
+            "outputSha256": "a6aae766ee669a7328bdb53e8f6401315a4bd55d32561141665b5f73c9531646"
+          },
+          {
+            "seconds": 0.1269873179262504,
+            "peakKiB": 85568,
+            "inputSha256": "1cf264d3c9db208057b78fe633b03500df5d7955233ff21e00bc3e3d505431e9",
+            "outputSha256": "a6aae766ee669a7328bdb53e8f6401315a4bd55d32561141665b5f73c9531646"
+          }
+        ],
+        "isqrt_only": [
+          {
+            "seconds": 0.06683604803401977,
+            "peakKiB": 85852,
+            "inputSha256": "1cf264d3c9db208057b78fe633b03500df5d7955233ff21e00bc3e3d505431e9",
+            "outputSha256": "a6aae766ee669a7328bdb53e8f6401315a4bd55d32561141665b5f73c9531646"
+          },
+          {
+            "seconds": 0.06956073991023004,
+            "peakKiB": 85808,
+            "inputSha256": "1cf264d3c9db208057b78fe633b03500df5d7955233ff21e00bc3e3d505431e9",
+            "outputSha256": "a6aae766ee669a7328bdb53e8f6401315a4bd55d32561141665b5f73c9531646"
+          },
+          {
+            "seconds": 0.0610494069987908,
+            "peakKiB": 85948,
+            "inputSha256": "1cf264d3c9db208057b78fe633b03500df5d7955233ff21e00bc3e3d505431e9",
+            "outputSha256": "a6aae766ee669a7328bdb53e8f6401315a4bd55d32561141665b5f73c9531646"
+          }
+        ],
+        "sqrt53": [
+          {
+            "seconds": 0.0972694419324398,
+            "peakKiB": 85916,
+            "inputSha256": "1cf264d3c9db208057b78fe633b03500df5d7955233ff21e00bc3e3d505431e9",
+            "outputSha256": "a6aae766ee669a7328bdb53e8f6401315a4bd55d32561141665b5f73c9531646"
+          },
+          {
+            "seconds": 0.0713596799178049,
+            "peakKiB": 85876,
+            "inputSha256": "1cf264d3c9db208057b78fe633b03500df5d7955233ff21e00bc3e3d505431e9",
+            "outputSha256": "a6aae766ee669a7328bdb53e8f6401315a4bd55d32561141665b5f73c9531646"
+          },
+          {
+            "seconds": 0.06623984395992011,
+            "peakKiB": 85824,
+            "inputSha256": "1cf264d3c9db208057b78fe633b03500df5d7955233ff21e00bc3e3d505431e9",
+            "outputSha256": "a6aae766ee669a7328bdb53e8f6401315a4bd55d32561141665b5f73c9531646"
+          }
+        ],
+        "sqrt64": [
+          {
+            "seconds": 0.05463590892031789,
+            "peakKiB": 85920,
+            "inputSha256": "1cf264d3c9db208057b78fe633b03500df5d7955233ff21e00bc3e3d505431e9",
+            "outputSha256": "a6aae766ee669a7328bdb53e8f6401315a4bd55d32561141665b5f73c9531646"
+          },
+          {
+            "seconds": 0.028937921044416726,
+            "peakKiB": 85956,
+            "inputSha256": "1cf264d3c9db208057b78fe633b03500df5d7955233ff21e00bc3e3d505431e9",
+            "outputSha256": "a6aae766ee669a7328bdb53e8f6401315a4bd55d32561141665b5f73c9531646"
+          },
+          {
+            "seconds": 0.031183877028524876,
+            "peakKiB": 85880,
+            "inputSha256": "1cf264d3c9db208057b78fe633b03500df5d7955233ff21e00bc3e3d505431e9",
+            "outputSha256": "a6aae766ee669a7328bdb53e8f6401315a4bd55d32561141665b5f73c9531646"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          128.012,
+          85604
+        ],
+        "isqrt_only": [
+          66.836,
+          85852
+        ],
+        "sqrt53": [
+          71.36,
+          85876
+        ],
+        "sqrt64": [
+          31.184,
+          85920
+        ]
+      }
+    }
+  }
+}

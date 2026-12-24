@@ -89,6 +89,8 @@
 
 ## 数論・多項式・線形代数
 
+- [整数の n 乗根と完全 n 乗数の前後](INTEGER_ROOT_BENCHMARK.md)
+
 - [集合冪級数の合成で変換を再利用する](SET_SERIES_CACHE_BENCHMARK.md)
 - [GF(2^64)係数の畳み込み](BINARY_FIELD_CONVOLUTION_BENCHMARK.md)
 - [NTT上限を超える畳み込み](LARGE_CONVOLUTION_BENCHMARK.md)

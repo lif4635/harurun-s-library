@@ -88,6 +88,7 @@
 | [inverse_matrix](inverse_matrix.json) | 3 / 26 | 5 | 1.140 | 82.3 | 一致 |
 | [inverse_matrix_mod_2](inverse_matrix_mod_2.json) | 3 / 37 | 5 | 2.268 | 152.8 | 一致 |
 | [k_shortest_walk](k_shortest_walk.json) | 3 / 26 | 5 | 1.448 | 195.5 | 一致 |
+| [kth_root_integer](kth_root_integer.json) | 3 / 15 | 5 | 0.669 | 87.6 | 一致 |
 | [kth_term_of_linearly_recurrent_sequence](kth_term_of_linearly_recurrent_sequence.json) | 3 / 20 | 5 | 6.598 | 101.7 | 一致 |
 | [lca](lca.json) | 3 / 25 | 5 | 2.518 | 261.5 | 一致 |
 | [lcm_convolution](lcm_convolution.json) | 3 / 29 | 5 | 0.590 | 263.6 | 一致 |

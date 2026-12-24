@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-24T10:12:59+00:00",
+  "generatedAt": "2026-12-24T18:16:00+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "3262bd24ffe006e849054c31fd6dd16ceb226b598bdef16fd061f7a5ff6103e4",
-  "inputStamp": "2822ad4c8d745562a87ddf4ba88992c10543bdc0ebc36f394e99c451eb60fed8",
+  "sourceFingerprint": "859d967784c22b3994289ea3bd5144b78987ffdd17ca2e5dfe95f0fa1c64b8fb",
+  "inputStamp": "cc136f90d6525a51ca3f221a65685a43b66e248da149083b201d027fb2e60c7f",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
@@ -1475,14 +1475,13 @@
       "domainLabel": "Algorithms",
       "name": "IntegerUtilities",
       "modulePath": "library_codex.algorithm.IntegerUtilities",
-      "summary": "非負整数の整数n乗根。",
+      "summary": "非負整数の n 乗根を小数点以下切り捨てで求める。",
       "capabilities": [
-        "非負整数の整数n乗根を、浮動小数点数を使わず正確に求められる。",
-        "integer_nth_rootはNewton法でfloor(number^(1/degree))を返す。"
+        "平方根・立方根などの小数部分を切り捨てて整数で返す。64 ビットを超える整数にも対応する。"
       ],
       "article": {
         "title": "整数の n 乗根",
-        "markdown": "非負整数 `N` と正整数 `n` に対し、次を満たす非負整数 `r` を求める。\n\n$$\nr^n \\le N < (r+1)^n\n$$\n\n## 主な機能\n\n`integer_nth_root(N, n)` は整数演算によるニュートン法で `r` を求める。\n`N` のビット長を `B` とすると、`n` が定数のとき多倍長整数演算は `O(log(B+2))` 回。\n\n## 使い方\n\n```python\nfrom library_codex.algorithm.IntegerUtilities import integer_nth_root\n\nassert integer_nth_root(10**30 - 1, 3) == 10**10 - 1\nassert integer_nth_root(10**30, 3) == 10**10\n```",
+        "markdown": "非負整数 `N` と正整数 `n` に対し、次を満たす非負整数 `r` を求める。\n\n$$\nr^n \\le N < (r+1)^n\n$$\n\n## 主な機能\n\n`integer_nth_root(N, n)` は n 乗根の小数部分を切り捨てる。\n例えば $$5^3 = 125 \\le 215 < 216 = 6^3$$ なので、215 の整数立方根は 5。\n\n## 使い方\n\n```python\nfrom library_codex.algorithm.IntegerUtilities import integer_nth_root\n\nassert integer_nth_root(15, 2) == 3\nassert integer_nth_root(215, 3) == 5\nassert integer_nth_root(216, 3) == 6\nassert integer_nth_root(10**30 - 1, 3) == 10**10 - 1\nassert integer_nth_root(10**30, 3) == 10**10\n```\n\n## 注意点\n\n- 0 の n 乗根は 0。1 乗根は元の整数。\n- `N < 0` または `n <= 0` なら `ValueError`。\n\n## 仕組み\n\n64 ビット以内では定数時間。浮動小数点数で近似する場合も、最後は整数のべき乗で大小を判定する。\nより大きな整数では平方根に `math.isqrt` を使い、一般の n 乗根には整数のニュートン法を使う。次数を固定すると、ビット長 B に対し多倍長整数演算は `O(log(B+2))` 回。",
         "sourcePath": "library_codex/docs/articles/algorithm/IntegerUtilities.md"
       },
       "searchTerms": [
@@ -1491,14 +1490,18 @@
         "library_codex.algorithm.IntegerUtilities",
         "library codex algorithm Integer Utilities",
         "algorithm/IntegerUtilities.py",
-        "アルゴリズム"
+        "アルゴリズム",
+        "整数乗根",
+        "整数平方根",
+        "立方根",
+        "kth_root_integer"
       ],
-      "complexity": "degree固定で O(log  B) 回の多倍長整数演算（B はbit長）",
+      "complexity": "次数固定で O(log(B+2)) 回の整数演算（B は入力のビット長）",
       "sourcePath": "library_codex/algorithm/IntegerUtilities.py",
-      "inputFingerprint": "40e3bac51ecd6656411c3645f85ef82a596bc4e61fea0805732a603672fd1f3b",
+      "inputFingerprint": "434c6b4d725a1d681b8e97a7bdd43d56cdbb01367128459fd4a0a88d0c5e6fa5",
       "importCode": "from library_codex.algorithm.IntegerUtilities import integer_nth_root",
-      "sourceCode": "\"\"\"非負整数の整数n乗根。\"\"\"\n\n\ndef integer_nth_root(number, degree):\n    \"\"\"非負整数numberのdegree乗根をNewton法で切り捨てて返す。\"\"\"\n    if number < 0:\n        raise ValueError(\"number must be nonnegative\")\n    if degree <= 0:\n        raise ValueError(\"degree must be positive\")\n    if number < 2 or degree == 1:\n        return number\n    bits = number.bit_length()\n    if degree >= bits:\n        return 1\n    root = 1 << ((bits + degree - 1) // degree)\n    exponent = degree - 1\n    while True:\n        next_root = (exponent * root + number // root ** exponent) // degree\n        if next_root >= root:\n            break\n        root = next_root\n\n    # Integer Newton iteration may stop one step next to floor(root).\n    while (root + 1) ** degree <= number:\n        root += 1\n    while root ** degree > number:\n        root -= 1\n    return root\n",
-      "standaloneCode": "\"\"\"非負整数の整数n乗根。\"\"\"\n\n\ndef integer_nth_root(number, degree):\n    \"\"\"非負整数numberのdegree乗根をNewton法で切り捨てて返す。\"\"\"\n    if number < 0:\n        raise ValueError(\"number must be nonnegative\")\n    if degree <= 0:\n        raise ValueError(\"degree must be positive\")\n    if number < 2 or degree == 1:\n        return number\n    bits = number.bit_length()\n    if degree >= bits:\n        return 1\n    root = 1 << ((bits + degree - 1) // degree)\n    exponent = degree - 1\n    while True:\n        next_root = (exponent * root + number // root ** exponent) // degree\n        if next_root >= root:\n            break\n        root = next_root\n\n    # Integer Newton iteration may stop one step next to floor(root).\n    while (root + 1) ** degree <= number:\n        root += 1\n    while root ** degree > number:\n        root -= 1\n    return root\n",
+      "sourceCode": "\"\"\"非負整数の n 乗根を小数点以下切り捨てで求める。\"\"\"\n\nfrom bisect import bisect_right\nfrom math import isqrt, sqrt\n\n\n_POWERS = tuple(\n    tuple(x ** k for x in range(3, 1 << (63 // k + 1)))\n    for k in range(16, 41)\n)\n\n\ndef integer_nth_root(number, degree):\n    \"\"\"degree 乗しても number を超えない最大の非負整数を返す。\"\"\"\n    if number < 0:\n        raise ValueError(\"number must be nonnegative\")\n    if degree <= 0:\n        raise ValueError(\"degree must be positive\")\n    if number < 2 or degree == 1:\n        return number\n    if degree == 2:\n        if number.bit_length() > 64:\n            return isqrt(number)\n        root = int(sqrt(number))\n        while root * root > number:\n            root -= 1\n        while (root + 1) * (root + 1) <= number:\n            root += 1\n        return root\n    bits = number.bit_length()\n    if degree >= bits:\n        return 1\n    if bits <= 64 and degree >= 16:\n        if degree > 40:\n            return 2\n        return 2 + bisect_right(_POWERS[degree - 16], number)\n    if degree * 2 >= bits:\n        return 2 + (3 ** degree <= number)\n    if bits <= 64:\n        root = int(number ** (1.0 / degree))\n        while root ** degree > number:\n            root -= 1\n        while (root + 1) ** degree <= number:\n            root += 1\n        return root\n    root = 1 << ((bits + degree - 1) // degree)\n    exponent = degree - 1\n    while True:\n        next_root = (exponent * root + number // root ** exponent) // degree\n        if next_root >= root:\n            return root\n        root = next_root\n",
+      "standaloneCode": "\"\"\"非負整数の n 乗根を小数点以下切り捨てで求める。\"\"\"\n\nfrom bisect import bisect_right\nfrom math import isqrt, sqrt\n\n\n_POWERS = tuple(\n    tuple(x ** k for x in range(3, 1 << (63 // k + 1)))\n    for k in range(16, 41)\n)\n\n\ndef integer_nth_root(number, degree):\n    \"\"\"degree 乗しても number を超えない最大の非負整数を返す。\"\"\"\n    if number < 0:\n        raise ValueError(\"number must be nonnegative\")\n    if degree <= 0:\n        raise ValueError(\"degree must be positive\")\n    if number < 2 or degree == 1:\n        return number\n    if degree == 2:\n        if number.bit_length() > 64:\n            return isqrt(number)\n        root = int(sqrt(number))\n        while root * root > number:\n            root -= 1\n        while (root + 1) * (root + 1) <= number:\n            root += 1\n        return root\n    bits = number.bit_length()\n    if degree >= bits:\n        return 1\n    if bits <= 64 and degree >= 16:\n        if degree > 40:\n            return 2\n        return 2 + bisect_right(_POWERS[degree - 16], number)\n    if degree * 2 >= bits:\n        return 2 + (3 ** degree <= number)\n    if bits <= 64:\n        root = int(number ** (1.0 / degree))\n        while root ** degree > number:\n            root -= 1\n        while (root + 1) ** degree <= number:\n            root += 1\n        return root\n    root = 1 << ((bits + degree - 1) // degree)\n    exponent = degree - 1\n    while True:\n        next_root = (exponent * root + number // root ** exponent) // degree\n        if next_root >= root:\n            return root\n        root = next_root\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 1,
@@ -1510,29 +1513,29 @@
           "name": "integer_nth_root",
           "kind": "function",
           "signature": "integer_nth_root(number, degree)",
-          "summary": "$r^{\\mathrm{degree}}\\le\\mathrm{number}$ を満たす最大の非負整数 $r$ を求める。",
-          "description": "$r^{\\mathrm{degree}}\\le\\mathrm{number}$ を満たす最大の非負整数 $r$ を求める。",
+          "summary": "n 乗しても N を超えない最大の非負整数を求める。",
+          "description": "n 乗しても N を超えない最大の非負整数を求める。",
           "searchTerms": [
             "integer_nth_root",
             "integer nth root",
             "integer_nth_root(number, degree)"
           ],
-          "arguments": "number: 対象の非負整数 · degree: 求める根の正の次数",
+          "arguments": "number: 非負整数 N。 · degree: 正整数 n。平方根なら 2、立方根なら 3。",
           "argumentDetails": [
             {
               "name": "number",
-              "description": "対象の非負整数"
+              "description": "非負整数 N。"
             },
             {
               "name": "degree",
-              "description": "求める根の正の次数"
+              "description": "正整数 n。平方根なら 2、立方根なら 3。"
             }
           ],
-          "returns": "int — $r^{\\mathrm{degree}}\\le\\mathrm{number}<(r+1)^{\\mathrm{degree}}$ を満たす $r$。",
+          "returns": "int — $$r^n \\le N < (r+1)^n$$ を満たす整数 r。N が負、または n が 0 以下なら ValueError。",
           "returnFormat": "int",
-          "returnDescription": "$r^{\\mathrm{degree}}\\le\\mathrm{number}<(r+1)^{\\mathrm{degree}}$ を満たす $r$。",
-          "complexity": "degreeを固定すると O(log B) 回の多倍長整数演算（B = number.bit_length()）",
-          "sourceLine": 4
+          "returnDescription": "$$r^n \\le N < (r+1)^n$$ を満たす整数 r。N が負、または n が 0 以下なら ValueError。",
+          "complexity": "64 ビット以内は O(1)。次数固定で O(log(B+2)) 回の多倍長整数演算（B は N のビット長）",
+          "sourceLine": 13
         }
       ],
       "classes": []

@@ -55,6 +55,7 @@ PROTOCOL_METHODS = {
 
 
 SEARCH_TERMS_BY_MODULE = {
+    "algorithm/IntegerUtilities.py": ("整数乗根", "整数平方根", "立方根", "kth_root_integer"),
     "convolution/LargeConvolution.py": ("大規模畳み込み", "長い畳み込み", "overlap add"),
     "convolution/BinaryFieldConvolution.py": ("GF(2^64)", "F_2_64", "二元拡大体", "加法FFT", "additive FFT"),
     "fps998/MultipointEvaluation.py": (
@@ -310,8 +311,7 @@ MODULE_CAPABILITIES.update({
         "指定値の前後の登録済み整数と、指定値以上の最初の空き番号を探せる。",
     ),
     "algorithm/IntegerUtilities.py": (
-        "非負整数の整数n乗根を、浮動小数点数を使わず正確に求められる。",
-        "integer_nth_rootはNewton法でfloor(number^(1/degree))を返す。",
+        "平方根・立方根などの小数部分を切り捨てて整数で返す。64 ビットを超える整数にも対応する。",
     ),
     "geometry/Orientation.py": (
         "2本の2次元ベクトルの符号付き外積を求められる。",
@@ -807,13 +807,10 @@ API_DETAILS_BY_SYMBOL = {
         ),
     },
     ("algorithm/IntegerUtilities.py", None, "integer_nth_root"): {
-        "description": (
-            r"$r^{\mathrm{degree}}\le\mathrm{number}$ を満たす最大の非負整数 $r$ を求める。"
-        ),
+        "description": "n 乗しても N を超えない最大の非負整数を求める。",
+        "argumentDescriptions": {"number": "非負整数 N。", "degree": "正整数 n。平方根なら 2、立方根なら 3。"},
         "returnFormat": "int",
-        "returnDescription": (
-            r"$r^{\mathrm{degree}}\le\mathrm{number}<(r+1)^{\mathrm{degree}}$ を満たす $r$。"
-        ),
+        "returnDescription": r"$$r^n \le N < (r+1)^n$$ を満たす整数 r。N が負、または n が 0 以下なら ValueError。",
     },
     ("convolution/MinPlusConvolution.py", None, "minplus_conv"): {
         "description": (
@@ -2495,10 +2492,7 @@ COMPLEXITY_BY_MODULE = {
         "integer_partitions_up_to": "O(limit+1+S)。S は全タプルの長さの合計",
     },
     "algorithm/IntegerUtilities.py": {
-        "integer_nth_root": (
-            "degreeを固定すると O(log B) 回の多倍長整数演算"
-            "（B = number.bit_length()）"
-        ),
+        "integer_nth_root": "64 ビット以内は O(1)。次数固定で O(log(B+2)) 回の多倍長整数演算（B は N のビット長）",
     },
     "fenwick_tree/BIT.py": {
         "BIT": "O(N) 時間、O(N) 空間",
@@ -8069,7 +8063,7 @@ MODULE_OVERVIEWS = {
     "algorithm/Doubling.py": ("ダブリングによる遷移先と経路上の重みの総和", "構築 O(N log(K+2))、クエリ O(log(steps+2))"),
     "algorithm/DynamicProgramming.py": ("0/1 ナップサック・部分和の判定と復元", "ナップサックは O(NC)、部分和の判定は O(N) 回の多倍長整数演算"),
     "algorithm/Fibonacci.py": ("第 n フィボナッチ数とその剰余", "O(log(n+2)) 回の整数演算"),
-    "algorithm/IntegerUtilities.py": ("非負整数の整数n乗根", "degree固定で $O(\\log B)$ 回の多倍長整数演算（$B$ はbit長）"),
+    "algorithm/IntegerUtilities.py": ("非負整数の n 乗根を小数点以下切り捨てで求める", "次数固定で O(log(B+2)) 回の整数演算（B は入力のビット長）"),
     "algorithm/ModularProgression.py": ("等差数列の剰余を等差部分列に分割する", "O(√N + R)"),
     "algorithm/RangeQueries.py": ("Mo 法による区間クエリの一括処理", "ブロック幅 B で端点の移動は O(QB + N²/B + N) 回"),
     "algorithm/Search.py": ("整数・実数の二分探索と k 番目に小さい値の選択", "整数二分探索は区間幅の対数回の判定、選択は最悪 O(N log N)"),

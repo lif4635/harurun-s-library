@@ -9,6 +9,15 @@
 
 ## 分野別の比較
 
+### 整数の n 乗根
+
+2026-12-25（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [kth_root.hpp](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/math/kth_root.hpp)・[仕様](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/docs/kth_root.md)・[提出用コード](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/submissions/kth_root_integer.cpp)（8c2a0e6、[CC0-1.0](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/LICENSE)）を確認。
+
+- qandori は非負の 64 ビット整数と正の次数に対し、n 乗根を切り捨てる。固定幅で時間・空間は定数。平方根・低次数の近似を整数で補正し、高次数では小さい底のべき乗を表に持つ。Python では倍精度数のビット操作や逆数の表を使わず、平方根は sqrt、それ以外の近似にはべき乗を使った。最終判定は整数で行う。
+- 旧 `library/number_theory/nth_root.py` の `nth_root(x, n, is_64bit=True)` は次数ごとの上限と二分探索で求める。こちらの [integer_nth_root(number, degree)](articles/algorithm/IntegerUtilities.md) はビット長で分岐する。64 ビットを超える場合も指定不要。0 の根は 0、1 乗根は入力そのもの。負の整数や正でない次数は ValueError。
+- [Library Checker の公式解答](https://github.com/yosupo06/library-checker-problems/blob/1814c4e5205517e368bb57a8d1127eb961cfeaae/number_theory/kth_root_integer/sol/correct.cpp)（1814c4e、[Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/1814c4e5205517e368bb57a8d1127eb961cfeaae/LICENSE)）は二分探索。公式の [入力構成](https://github.com/yosupo06/library-checker-problems/blob/1814c4e5205517e368bb57a8d1127eb961cfeaae/number_theory/kth_root_integer/info.toml) と照合し、整数乗根の提出用コードから不要な依存を外した。ほかのモジュールの公開関数や旧名は変更しない。[PyPy 比較](INTEGER_ROOT_BENCHMARK.md)。
+- 次の候補は `algorithm/Doubling.py`。負の移動回数、前計算の範囲外の指定、移動回数の立っているビットだけをたどる方法と通常の走査の差は未検証。
+
 ### Union-Find の経路圧縮と成分列挙
 
 2026-12-24（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [dsu.hpp](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/data_structure/dsu.hpp)・[union_find_groups.hpp](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/components/union_find_groups.hpp)・[unionfind.cpp](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/submissions/unionfind.cpp)（8c2a0e6、[CC0-1.0](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/LICENSE)）を確認。
@@ -16,7 +25,6 @@
 - qandori は根に負のサイズを持つ配列 1 本を使う。添字を検査し、小さい成分を大きい成分へ、同じ大きさなら第 2 引数側を第 1 引数側へつなぐ。探索中に親を祖父へ付け替える経路半減は、PyPy では連結判定だけの入力で速く、併合との混在で遅かった。成分列挙は根ごとの添字を使う点が共通で、こちらは全頂点を反復で走査し代表元順を保つ。
 - [Nyaan の union-find.hpp](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/data-structure/union-find.hpp)（b3981ad、[CC0-1.0](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/LICENSE)）は再帰で全圧縮し、併合の成否を返す。いずれもサイズ併合と経路圧縮で探索・併合は償却 $$O(\alpha(N))$$。こちらでは反復で全圧縮し、親が既に根なら書き戻さない。
 - 旧 `library/UnionFind/UnionFind.py` の DSU は親とサイズが別配列で、標準では同じ大きさなら第 2 引数側が残る。既存の `library_codex` の代表元と列挙順は変更しない。添字を検査し、[members の巡回順](articles/union_find/EnumerateUnionFind.md)を例示した。公式問題の解答ではクエリ種別の整数変換を省き、出力を bytearray にまとめた。[PyPy 比較](UNION_FIND_BENCHMARK.md)。
-- 次の候補は `algorithm/IntegerUtilities.py` の整数乗根。2 乗根に限り Newton 法と math.isqrt を比較する。完全平方数の前後、大きな整数、次数が 2 以外の場合の分岐コストは未検証。
 
 ### BIT の添字と区間和
 
