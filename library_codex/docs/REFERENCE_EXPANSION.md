@@ -9,6 +9,15 @@
 
 ## 分野別の比較
 
+### BIT の添字と区間和
+
+2026-12-24（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [fenwick_tree.hpp](https://github.com/qandori/cp-library/blob/ef606462d4faddcdbb3fe8ec23cb8a7fbd6acb8d/data_structure/fenwick_tree.hpp)（ef60646、[CC0-1.0](https://github.com/qandori/cp-library/blob/ef606462d4faddcdbb3fe8ec23cb8a7fbd6acb8d/LICENSE)）を確認。
+
+- qandori は内部を 1 始まりの配列で持ち、半開区間の和は両端の経路が合流したところで打ち切る。これを採用した。1 点取得は長さ 1 の区間和を呼ばず、その位置で終わる区間から余分な部分だけを引く。配列の間隔を空ける設定や AVX2 向けの実装は PyPy には移していない。
+- [Nyaan の binary-indexed-tree.hpp](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/data-structure/binary-indexed-tree.hpp)（b3981ad、[CC0-1.0](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/LICENSE)）は閉区間を累積和の差で扱う。どちらの実装も更新・区間和・境界探索は $$O(\log N)$$。正の目標値に対する lower_bound は要素の位置を返すので、先頭からの個数を返すこちらの bisect_left とは 1 ずれる。
+- 旧 `library/SegTree/BIT.py` と共通の引数名・半開区間・探索結果は維持した。負の位置で更新が停止しない問題は [library_codex の BIT](articles/fenwick_tree/BIT.md) で修正。範囲外の位置・端点や逆順の区間は IndexError。[PyPy 比較](BIT_BENCHMARK.md)。
+- 次の候補は UnionFind の find。現在の根を探してから戻る 2 回の走査と、親を祖父に付け替えながら進む方法を比較する。併合の多い入力、連結判定が多い入力、groups の出力順への影響は未検証。
+
 ### 接頭辞ごとの出現回数
 
 2026-12-24（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [prefix_function.hpp](https://github.com/qandori/cp-library/blob/ef606462d4faddcdbb3fe8ec23cb8a7fbd6acb8d/string/prefix_function.hpp)・[kmp.hpp](https://github.com/qandori/cp-library/blob/ef606462d4faddcdbb3fe8ec23cb8a7fbd6acb8d/string/kmp.hpp)・[z_algorithm.hpp](https://github.com/qandori/cp-library/blob/ef606462d4faddcdbb3fe8ec23cb8a7fbd6acb8d/string/z_algorithm.hpp)（ef60646、[CC0-1.0](https://github.com/qandori/cp-library/blob/ef606462d4faddcdbb3fe8ec23cb8a7fbd6acb8d/LICENSE)）を確認。
@@ -16,7 +25,6 @@
 - qandori は接頭辞の表・周期・先頭と末尾の一致長を線形時間で求める。KMP はパターン 1 個の開始位置を重なりも含めて列挙し、空なら本文の長さに 1 を足した件数を返す。これらのファイルに全接頭辞の出現回数を一括で返す関数は見当たらない。
 - [Nyaan の Z 配列](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/string/z-algorithm.hpp)（b3981ad、[CC0-1.0](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/LICENSE)）は一致済みの区間を使って各開始位置の一致長を線形時間で求める。空列では空配列。旧 `library/string/Z_algorism.py` も同じ値を扱うが空列では先頭要素への代入ができない。
 - [PrefixFunction](articles/string/PrefixFunction.md) に `prefix_counts(sequence, text=None)` を追加。自分自身なら各長さに 1 回分を置き、別の本文なら最長の一致長ごとに集計する。本文と連結する方法も線形時間だが、本文に比例する配列や区切り記号は不要なので採用しなかった。[PyPy 比較と集計方法](PREFIX_COUNTS_BENCHMARK.md)。
-- 次は `BIT` の添字検査と一点取得を見直す。現状の `add(-1, x)` は更新位置が 0 のまま進まない。範囲外をどう扱うか、`get` で累積和 2 回を省いたときの `set` と通常更新の速度は未検証。
 
 ### 一次式の余りが指定区間に入る整数の個数
 

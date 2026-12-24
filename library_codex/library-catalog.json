@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-23T18:07:53+00:00",
+  "generatedAt": "2026-12-24T02:10:48+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "302556b51f792c4fc2abef266c0db0db84695caf9691ee1c4c32cd4fac9ad3f9",
-  "inputStamp": "0b3abf395e31bb201eaa90cb4770405a5bbc273a3a9f1ebe8fc9237deb244a24",
+  "sourceFingerprint": "ea28e231aca5816d34bd9b210cc033d8c6ce2697d2c31147d0ef578b5bf65b84",
+  "inputStamp": "5d804f3c26edb6e2fa5ff16a05b366333415a4d32999fbb275661e9d8355c6b1",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
@@ -18061,15 +18061,15 @@
       "domainLabel": "Data Structures",
       "name": "BIT",
       "modulePath": "library_codex.fenwick_tree.BIT",
-      "summary": "1D Fenwick Treeの一点加算・接頭/区間和。",
+      "summary": "配列の一点加算・代入と区間和、累積和の境界探索。",
       "capabilities": [
-        "1次元列の一点加算と接頭和・半開区間和を O(log N) で処理できる。",
-        "build(arr)で長さNの初期値を O(N) で設定できる。",
-        "bisect_left(w)・bisect_right(w)で累積和の境界を O(log N) で探索できる。"
+        "add で一つの要素に加算し、set で値を置き換える。",
+        "sum0(r) で先頭 r 個の和、sum(l, r) で半開区間 [l, r) の和を求める。",
+        "全要素が非負なら、先頭から何個足すと指定の値に届くかを探索できる。"
       ],
       "article": {
-        "title": "一点加算と区間和",
-        "markdown": "## 主な機能\n\n`BIT(n)`で長さnのゼロ列を作り、`build(arr)`で初期値を設定する。配列を直接渡す`BIT(arr)`も使える。構築はO(n)、一点加算・区間和・累積和の境界探索はO(log n)。\n\n## 使い方\n\n```python\nbit = BIT(n=3)\nbit.build([2, 0, 3])\nbit.add(p=1, x=1)\nprefix = bit.sum0(r=2)\ntotal = bit.sum(l=1, r=3)\nleft = bit.bisect_left(w=3)\nright = bit.bisect_right(w=3)\n```\n\n- `prefix`: 3。半開区間[0, 2)の和。\n- `total`: 4。半開区間[1, 3)の和。\n- `left`: 2。累積和が3以上となる最小の右端。\n- `right`: 2。累積和が3以下となる最大の右端。\n\n## 注意点\n\n- 探索の返り値は要素番号ではなく、先頭から何個取るかを表す。`bisect_left(w)`は届かなければn+1、wが0以下なら0。\n- `bisect_right(w)`はwが0以上のときに使い、0以上n以下を返す。末尾の0も含めて右端を求める。\n- 探索には全要素が非負であることが必要。加算・区間和だけなら負数も扱える。\n- `build(arr)`は長さnの列で全体を置き換える。以前の更新は残らない。\n- `data`は1-indexedの内部BIT配列。元の要素列は`tolist()`で取得する。",
+        "title": "一点更新と区間和",
+        "markdown": "## 主な機能\n\n配列の値を一つずつ変えながら、区間の合計を求める。要素がすべて非負なら、先頭から何個足すと指定の値に届くかもわかる。\n\n## 使い方\n\n```python\nfrom library_codex.fenwick_tree.BIT import BIT\n\nbit = BIT([2, 0, 3])\nassert bit.sum0(2) == 2\nassert bit.sum(1, 3) == 3\nassert bit.bisect_left(2) == 1\nassert bit.bisect_right(2) == 2\nassert bit.bisect_left(6) == 4\n```\n\n先頭から 0 個、1 個、2 個、3 個取ったときの和は順に `[0, 2, 2, 5]`。\n\n- `bisect_left(2)`：初めて 2 以上になるのは 1 個目。\n- `bisect_right(2)`：2 以下に収まるのは 2 個まで。途中の 0 も数える。\n- `bisect_left(6)`：全部足しても届かないので、長さに 1 を足した 4 を返す。\n\n```python\nbit.add(1, 4)\nbit.set(2, -1)\nassert bit.get(1) == 4\nassert bit.tolist() == [2, 4, -1]\nassert bit.sum(1, 3) == 3\n```\n\n## 注意点\n\n- `BIT(n)` は長さ n のゼロ列を作る。`build(arr)` は同じ長さの列で全体を置き換える。\n- `sum(l, r)` は半開区間 `[l, r)` の和。`sum0(r)` は `sum(0, r)` と同じ。空区間の和は 0。\n- 負の添字、範囲外の位置や端点、`l > r` は `IndexError`。右端には n を指定できる。\n- 負の要素があっても更新と区間和は使える。累積和の探索は全要素が非負のときに限る。\n- `w <= 0` なら `bisect_left(w)` は 0。`bisect_right(w)` に負の値を渡すと `ValueError`。\n- 元の配列の値を確認するには `tolist()` を使う。`data` は区間和を保存する内部配列。",
         "sourcePath": "library_codex/docs/articles/fenwick_tree/BIT.md"
       },
       "searchTerms": [
@@ -18081,12 +18081,12 @@
         "binary indexed tree",
         "累積和"
       ],
-      "complexity": "更新・取得 O(log  N)",
+      "complexity": "構築 O(N)、更新・取得・探索 O(log  N)",
       "sourcePath": "library_codex/fenwick_tree/BIT.py",
-      "inputFingerprint": "b05684d0ffea3b46987e21056380d9b3f0c2a9861994f7ff0022d61431e26a34",
+      "inputFingerprint": "af7331c85f2a60768b06909ab06e48432b223999b61f5304d1b750331e948d92",
       "importCode": "from library_codex.fenwick_tree.BIT import BIT",
-      "sourceCode": "\"\"\"一点加算・prefix和・区間和を対数時間で扱うBIT。\"\"\"\n\nclass BIT:\n    __slots__ = (\"n\", \"data\")\n\n    def __init__(self, n):\n        if isinstance(n, int):\n            if n < 0:\n                raise ValueError(\"size must be nonnegative\")\n            self.n = n\n            self.data = [0] * (n + 1)\n        else:\n            values = list(n)\n            self.n = len(values)\n            self.build(values)\n\n    def build(self, arr):\n        \"\"\"長さnのarrで全要素を置き換える。O(n)。\"\"\"\n        data = [0]\n        data.extend(arr)\n        n = self.n\n        if len(data) != n + 1:\n            raise ValueError(\"arr must have length n\")\n        for i in range(1, n + 1):\n            parent = i + (i & -i)\n            if parent <= n:\n                data[parent] += data[i]\n        self.data = data\n\n    def add(self, p, x):\n        \"\"\"a[p]へxを加える。\"\"\"\n        p += 1\n        data = self.data\n        while p <= self.n:\n            data[p] += x\n            p += p & -p\n\n    def sum0(self, r):\n        \"\"\"半開区間[0, r)の和を返す。\"\"\"\n        result = 0\n        data = self.data\n        while r:\n            result += data[r]\n            r &= r - 1\n        return result\n\n    def sum(self, l, r):\n        \"\"\"半開区間[l, r)の和を返す。\"\"\"\n        return self.sum0(r) - self.sum0(l)\n\n    def get(self, p):\n        \"\"\"a[p]を返す。\"\"\"\n        return self.sum(p, p + 1)\n\n    def set(self, index, value):\n        \"\"\"a[index]をvalueへ置き換える。\"\"\"\n        self.add(index, value - self.get(index))\n\n    def bisect_left(self, w):\n        \"\"\"sum0(r) >= wとなる最小のr。なければn+1。要素は非負。\"\"\"\n        if w <= 0:\n            return 0\n        index = 0\n        step = 1 << (self.n.bit_length() - 1) if self.n else 0\n        bit = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and bit[next_index] < w:\n                w -= bit[next_index]\n                index = next_index\n            step >>= 1\n        return index + 1\n\n    def bisect_right(self, w):\n        \"\"\"sum0(r) <= wとなる最大のrを返す。wと要素は非負。\"\"\"\n        if w < 0:\n            raise ValueError(\"w must be nonnegative\")\n        index = 0\n        step = 1 << (self.n.bit_length() - 1) if self.n else 0\n        data = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and data[next_index] <= w:\n                w -= data[next_index]\n                index = next_index\n            step >>= 1\n        return index\n\n    def __len__(self):\n        return self.n\n\n    def tolist(self):\n        \"\"\"現在の要素列をlistで返す。O(N)。\"\"\"\n        values = self.data[1:]\n        for index in range(self.n, 0, -1):\n            parent = index + (index & -index)\n            if parent <= self.n:\n                values[parent - 1] -= values[index - 1]\n        return values\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"BIT(%r)\" % self.tolist()\n",
-      "standaloneCode": "\"\"\"一点加算・prefix和・区間和を対数時間で扱うBIT。\"\"\"\n\nclass BIT:\n    __slots__ = (\"n\", \"data\")\n\n    def __init__(self, n):\n        if isinstance(n, int):\n            if n < 0:\n                raise ValueError(\"size must be nonnegative\")\n            self.n = n\n            self.data = [0] * (n + 1)\n        else:\n            values = list(n)\n            self.n = len(values)\n            self.build(values)\n\n    def build(self, arr):\n        \"\"\"長さnのarrで全要素を置き換える。O(n)。\"\"\"\n        data = [0]\n        data.extend(arr)\n        n = self.n\n        if len(data) != n + 1:\n            raise ValueError(\"arr must have length n\")\n        for i in range(1, n + 1):\n            parent = i + (i & -i)\n            if parent <= n:\n                data[parent] += data[i]\n        self.data = data\n\n    def add(self, p, x):\n        \"\"\"a[p]へxを加える。\"\"\"\n        p += 1\n        data = self.data\n        while p <= self.n:\n            data[p] += x\n            p += p & -p\n\n    def sum0(self, r):\n        \"\"\"半開区間[0, r)の和を返す。\"\"\"\n        result = 0\n        data = self.data\n        while r:\n            result += data[r]\n            r &= r - 1\n        return result\n\n    def sum(self, l, r):\n        \"\"\"半開区間[l, r)の和を返す。\"\"\"\n        return self.sum0(r) - self.sum0(l)\n\n    def get(self, p):\n        \"\"\"a[p]を返す。\"\"\"\n        return self.sum(p, p + 1)\n\n    def set(self, index, value):\n        \"\"\"a[index]をvalueへ置き換える。\"\"\"\n        self.add(index, value - self.get(index))\n\n    def bisect_left(self, w):\n        \"\"\"sum0(r) >= wとなる最小のr。なければn+1。要素は非負。\"\"\"\n        if w <= 0:\n            return 0\n        index = 0\n        step = 1 << (self.n.bit_length() - 1) if self.n else 0\n        bit = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and bit[next_index] < w:\n                w -= bit[next_index]\n                index = next_index\n            step >>= 1\n        return index + 1\n\n    def bisect_right(self, w):\n        \"\"\"sum0(r) <= wとなる最大のrを返す。wと要素は非負。\"\"\"\n        if w < 0:\n            raise ValueError(\"w must be nonnegative\")\n        index = 0\n        step = 1 << (self.n.bit_length() - 1) if self.n else 0\n        data = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and data[next_index] <= w:\n                w -= data[next_index]\n                index = next_index\n            step >>= 1\n        return index\n\n    def __len__(self):\n        return self.n\n\n    def tolist(self):\n        \"\"\"現在の要素列をlistで返す。O(N)。\"\"\"\n        values = self.data[1:]\n        for index in range(self.n, 0, -1):\n            parent = index + (index & -index)\n            if parent <= self.n:\n                values[parent - 1] -= values[index - 1]\n        return values\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"BIT(%r)\" % self.tolist()\n",
+      "sourceCode": "\"\"\"一点加算・代入、区間和、累積和の境界探索を扱う。\"\"\"\n\nclass BIT:\n    __slots__ = (\"n\", \"data\")\n\n    def __init__(self, n):\n        if isinstance(n, int):\n            if n < 0:\n                raise ValueError(\"size must be nonnegative\")\n            self.n = n\n            self.data = [0] * (n + 1)\n        else:\n            values = list(n)\n            self.n = len(values)\n            self.build(values)\n\n    def build(self, arr):\n        \"\"\"長さnのarrで全要素を置き換える。O(n)。\"\"\"\n        data = [0]\n        data.extend(arr)\n        n = self.n\n        if len(data) != n + 1:\n            raise ValueError(\"arr must have length n\")\n        for i in range(1, n + 1):\n            parent = i + (i & -i)\n            if parent <= n:\n                data[parent] += data[i]\n        self.data = data\n\n    def add(self, p, x):\n        \"\"\"a[p]へxを加える。\"\"\"\n        n = self.n\n        if not 0 <= p < n:\n            raise IndexError(\"BIT index out of range\")\n        p += 1\n        data = self.data\n        while p <= n:\n            data[p] += x\n            p += p & -p\n\n    def sum0(self, r):\n        \"\"\"半開区間[0, r)の和を返す。\"\"\"\n        if not 0 <= r <= self.n:\n            raise IndexError(\"BIT endpoint out of range\")\n        result = 0\n        data = self.data\n        while r:\n            result += data[r]\n            r &= r - 1\n        return result\n\n    def sum(self, l, r):\n        \"\"\"半開区間[l, r)の和を返す。\"\"\"\n        if not 0 <= l <= r <= self.n:\n            raise IndexError(\"requires 0 <= l <= r <= n\")\n        data = self.data\n        result = 0\n        while r > l:\n            result += data[r]\n            r &= r - 1\n        while l > r:\n            result -= data[l]\n            l &= l - 1\n        return result\n\n    def get(self, p):\n        \"\"\"a[p]を返す。\"\"\"\n        if not 0 <= p < self.n:\n            raise IndexError(\"BIT index out of range\")\n        data = self.data\n        result = data[p + 1]\n        left = p & (p + 1)\n        while p > left:\n            result = result - data[p]\n            p &= p - 1\n        return result\n\n    def set(self, index, value):\n        \"\"\"a[index]をvalueへ置き換える。\"\"\"\n        self.add(index, value - self.get(index))\n\n    def bisect_left(self, w):\n        \"\"\"sum0(r) >= wとなる最小のr。なければn+1。要素は非負。\"\"\"\n        if w <= 0:\n            return 0\n        index = 0\n        step = 1 << (self.n.bit_length() - 1) if self.n else 0\n        bit = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and bit[next_index] < w:\n                w -= bit[next_index]\n                index = next_index\n            step >>= 1\n        return index + 1\n\n    def bisect_right(self, w):\n        \"\"\"sum0(r) <= wとなる最大のrを返す。wと要素は非負。\"\"\"\n        if w < 0:\n            raise ValueError(\"w must be nonnegative\")\n        index = 0\n        step = 1 << (self.n.bit_length() - 1) if self.n else 0\n        data = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and data[next_index] <= w:\n                w -= data[next_index]\n                index = next_index\n            step >>= 1\n        return index\n\n    def __len__(self):\n        return self.n\n\n    def tolist(self):\n        \"\"\"現在の要素列をlistで返す。O(N)。\"\"\"\n        values = self.data[1:]\n        for index in range(self.n, 0, -1):\n            parent = index + (index & -index)\n            if parent <= self.n:\n                values[parent - 1] -= values[index - 1]\n        return values\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"BIT(%r)\" % self.tolist()\n",
+      "standaloneCode": "\"\"\"一点加算・代入、区間和、累積和の境界探索を扱う。\"\"\"\n\nclass BIT:\n    __slots__ = (\"n\", \"data\")\n\n    def __init__(self, n):\n        if isinstance(n, int):\n            if n < 0:\n                raise ValueError(\"size must be nonnegative\")\n            self.n = n\n            self.data = [0] * (n + 1)\n        else:\n            values = list(n)\n            self.n = len(values)\n            self.build(values)\n\n    def build(self, arr):\n        \"\"\"長さnのarrで全要素を置き換える。O(n)。\"\"\"\n        data = [0]\n        data.extend(arr)\n        n = self.n\n        if len(data) != n + 1:\n            raise ValueError(\"arr must have length n\")\n        for i in range(1, n + 1):\n            parent = i + (i & -i)\n            if parent <= n:\n                data[parent] += data[i]\n        self.data = data\n\n    def add(self, p, x):\n        \"\"\"a[p]へxを加える。\"\"\"\n        n = self.n\n        if not 0 <= p < n:\n            raise IndexError(\"BIT index out of range\")\n        p += 1\n        data = self.data\n        while p <= n:\n            data[p] += x\n            p += p & -p\n\n    def sum0(self, r):\n        \"\"\"半開区間[0, r)の和を返す。\"\"\"\n        if not 0 <= r <= self.n:\n            raise IndexError(\"BIT endpoint out of range\")\n        result = 0\n        data = self.data\n        while r:\n            result += data[r]\n            r &= r - 1\n        return result\n\n    def sum(self, l, r):\n        \"\"\"半開区間[l, r)の和を返す。\"\"\"\n        if not 0 <= l <= r <= self.n:\n            raise IndexError(\"requires 0 <= l <= r <= n\")\n        data = self.data\n        result = 0\n        while r > l:\n            result += data[r]\n            r &= r - 1\n        while l > r:\n            result -= data[l]\n            l &= l - 1\n        return result\n\n    def get(self, p):\n        \"\"\"a[p]を返す。\"\"\"\n        if not 0 <= p < self.n:\n            raise IndexError(\"BIT index out of range\")\n        data = self.data\n        result = data[p + 1]\n        left = p & (p + 1)\n        while p > left:\n            result = result - data[p]\n            p &= p - 1\n        return result\n\n    def set(self, index, value):\n        \"\"\"a[index]をvalueへ置き換える。\"\"\"\n        self.add(index, value - self.get(index))\n\n    def bisect_left(self, w):\n        \"\"\"sum0(r) >= wとなる最小のr。なければn+1。要素は非負。\"\"\"\n        if w <= 0:\n            return 0\n        index = 0\n        step = 1 << (self.n.bit_length() - 1) if self.n else 0\n        bit = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and bit[next_index] < w:\n                w -= bit[next_index]\n                index = next_index\n            step >>= 1\n        return index + 1\n\n    def bisect_right(self, w):\n        \"\"\"sum0(r) <= wとなる最大のrを返す。wと要素は非負。\"\"\"\n        if w < 0:\n            raise ValueError(\"w must be nonnegative\")\n        index = 0\n        step = 1 << (self.n.bit_length() - 1) if self.n else 0\n        data = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and data[next_index] <= w:\n                w -= data[next_index]\n                index = next_index\n            step >>= 1\n        return index\n\n    def __len__(self):\n        return self.n\n\n    def tolist(self):\n        \"\"\"現在の要素列をlistで返す。O(N)。\"\"\"\n        values = self.data[1:]\n        for index in range(self.n, 0, -1):\n            parent = index + (index & -index)\n            if parent <= self.n:\n                values[parent - 1] -= values[index - 1]\n        return values\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"BIT(%r)\" % self.tolist()\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 0,
@@ -18097,8 +18097,8 @@
       "classes": [
         {
           "name": "BIT",
-          "summary": "一点加算しながら区間和を求め、非負の列では累積和の境界も探索できる。",
-          "description": "一点加算しながら区間和を求め、非負の列では累積和の境界も探索できる。",
+          "summary": "配列の値を一つずつ更新しながら区間和を求める。",
+          "description": "配列の値を一つずつ更新しながら区間和を求める。",
           "searchTerms": [
             "BIT",
             "BIT(n)"
@@ -18113,9 +18113,9 @@
           ],
           "constructorReturns": "BIT instance",
           "constructorReturnFormat": "BIT",
-          "constructorReturnDescription": "長さnのゼロ列、または渡された初期値の列を保持する。add・sum0・sum・bisect_left・bisect_rightを使える。",
-          "constructorCreates": "長さnのゼロ列、または渡された初期値の列を保持する。add・sum0・sum・bisect_left・bisect_rightを使える。",
-          "constructorComplexity": "O(N)（列から構築）、O(N) memory。size指定なら O(N) 初期化",
+          "constructorReturnDescription": "長さ n のゼロ列、または指定した初期値の列を保持する。全要素が非負なら累積和の境界も探索できる。",
+          "constructorCreates": "長さ n のゼロ列、または指定した初期値の列を保持する。全要素が非負なら累積和の境界も探索できる。",
+          "constructorComplexity": "O(N) 時間、O(N) 空間",
           "constructorSourceLine": 6,
           "methods": [
             {
@@ -18145,26 +18145,26 @@
               "name": "add",
               "kind": "method",
               "signature": "add(p, x)",
-              "summary": "a[p]へxを加える。",
-              "description": "a[p]へxを加える。",
+              "summary": "a[p] に x を加える。",
+              "description": "a[p] に x を加える。",
               "searchTerms": [
                 "add",
                 "add(p, x)"
               ],
-              "arguments": "p: 加算する要素の位置。 · x: 加算量。負数も可。",
+              "arguments": "p: 加算する位置。0 以上 n 未満。 · x: 加算量。負数も可。",
               "argumentDetails": [
                 {
                   "name": "p",
-                  "description": "加算する要素の位置。"
+                  "description": "加算する位置。0 以上 n 未満。"
                 },
                 {
                   "name": "x",
                   "description": "加算量。負数も可。"
                 }
               ],
-              "returns": "None — 値は返さない。a[p]へxを加算する。",
+              "returns": "None — 値は返さない。範囲外の位置は IndexError。",
               "returnFormat": "None",
-              "returnDescription": "値は返さない。a[p]へxを加算する。",
+              "returnDescription": "値は返さない。範囲外の位置は IndexError。",
               "complexity": "O(log N)",
               "sourceLine": 30
             },
@@ -18178,18 +18178,18 @@
                 "sum0",
                 "sum0(r)"
               ],
-              "arguments": "r: 半開区間の右端（含まない）",
+              "arguments": "r: 先頭から取る個数。0 以上 n 以下。",
               "argumentDetails": [
                 {
                   "name": "r",
-                  "description": "半開区間の右端（含まない）"
+                  "description": "先頭から取る個数。0 以上 n 以下。"
                 }
               ],
               "returns": "number — $\\sum_{i=0}^{r-1}a_i$。空区間なら0。",
               "returnFormat": "number",
               "returnDescription": "$\\sum_{i=0}^{r-1}a_i$。空区間なら0。",
               "complexity": "O(log N)",
-              "sourceLine": 38
+              "sourceLine": 41
             },
             {
               "name": "sum",
@@ -18201,72 +18201,72 @@
                 "sum",
                 "sum(l, r)"
               ],
-              "arguments": "l: 半開区間の左端（含む） · r: 半開区間の右端（含まない）",
+              "arguments": "l: 左端。0 以上 r 以下。 · r: 右端。含めない。n まで指定できる。",
               "argumentDetails": [
                 {
                   "name": "l",
-                  "description": "半開区間の左端（含む）"
+                  "description": "左端。0 以上 r 以下。"
                 },
                 {
                   "name": "r",
-                  "description": "半開区間の右端（含まない）"
+                  "description": "右端。含めない。n まで指定できる。"
                 }
               ],
               "returns": "number — $\\sum_{i=l}^{r-1}a_i$。空区間なら0。",
               "returnFormat": "number",
               "returnDescription": "$\\sum_{i=l}^{r-1}a_i$。空区間なら0。",
               "complexity": "O(log N)",
-              "sourceLine": 47
+              "sourceLine": 52
             },
             {
               "name": "get",
               "kind": "method",
               "signature": "get(p)",
-              "summary": "位置pの値 $a_p$ を返す。",
-              "description": "位置pの値 $a_p$ を返す。",
+              "summary": "位置 p の現在の値を返す。",
+              "description": "位置 p の現在の値を返す。",
               "searchTerms": [
                 "get",
                 "get(p)"
               ],
-              "arguments": "p: 取得する要素の位置。",
+              "arguments": "p: 取得する位置。0 以上 n 未満。",
               "argumentDetails": [
                 {
                   "name": "p",
-                  "description": "取得する要素の位置。"
+                  "description": "取得する位置。0 以上 n 未満。"
                 }
               ],
-              "returns": "number — $a_p$。",
+              "returns": "number — これまでの更新を反映した $a_p$。",
               "returnFormat": "number",
-              "returnDescription": "$a_p$。",
+              "returnDescription": "これまでの更新を反映した $a_p$。",
               "complexity": "O(log N)",
-              "sourceLine": 51
+              "sourceLine": 66
             },
             {
               "name": "set",
               "kind": "method",
               "signature": "set(index, value)",
-              "summary": "index の値を value に置き換える。",
-              "description": "index の値を value に置き換える。",
+              "summary": "a[index] を value に置き換える。",
+              "description": "a[index] を value に置き換える。",
               "searchTerms": [
                 "set",
                 "set(index, value)"
               ],
-              "arguments": "index: 位置 · value: 追加・設定・問い合わせる値",
+              "arguments": "index: 代入する位置。0 以上 n 未満。 · value: 代入後の値。負数も可。",
               "argumentDetails": [
                 {
                   "name": "index",
-                  "description": "位置"
+                  "description": "代入する位置。0 以上 n 未満。"
                 },
                 {
                   "name": "value",
-                  "description": "追加・設定・問い合わせる値"
+                  "description": "代入後の値。負数も可。"
                 }
               ],
-              "returns": "None — 値は返さない。対象を直接更新する。",
+              "returns": "None — 値は返さない。範囲外の位置は IndexError。",
               "returnFormat": "None",
-              "returnDescription": "値は返さない。対象を直接更新する。",
+              "returnDescription": "値は返さない。範囲外の位置は IndexError。",
               "complexity": "O(log N)",
-              "sourceLine": 55
+              "sourceLine": 78
             },
             {
               "name": "bisect_left",
@@ -18290,7 +18290,7 @@
               "returnFormat": "int",
               "returnDescription": "要素番号ではなく先頭からの要素数r。w<=0なら0、合計がw未満ならn+1。例: [2,3]に対するbisect_left(3)は2。",
               "complexity": "O(log N)",
-              "sourceLine": 59
+              "sourceLine": 82
             },
             {
               "name": "bisect_right",
@@ -18314,7 +18314,7 @@
               "returnFormat": "int",
               "returnDescription": "0以上n以下の要素数r。末尾の0も含めて最大のrを返す。例: [2,0,3]でbisect_right(2)は2。",
               "complexity": "O(log N)",
-              "sourceLine": 74
+              "sourceLine": 97
             },
             {
               "name": "__len__",
@@ -18333,7 +18333,7 @@
               "returnFormat": "int",
               "returnDescription": "要素数。",
               "complexity": "O(1)",
-              "sourceLine": 89
+              "sourceLine": 112
             },
             {
               "name": "tolist",
@@ -18351,14 +18351,14 @@
               "returnFormat": "list[number]",
               "returnDescription": "現在のindex順の要素列",
               "complexity": "O(N)",
-              "sourceLine": 92
+              "sourceLine": 115
             },
             {
               "name": "__str__",
               "kind": "method",
               "signature": "__str__()",
-              "summary": "文字列表現を返す。",
-              "description": "文字列表現を返す。",
+              "summary": "配列の現在の値を表示する。",
+              "description": "配列の現在の値を表示する。",
               "searchTerms": [
                 "__str__",
                 "str",
@@ -18366,18 +18366,18 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "str — str のインスタンス。",
+              "returns": "str — 例: [2, 0, 3]。",
               "returnFormat": "str",
-              "returnDescription": "str のインスタンス。",
+              "returnDescription": "例: [2, 0, 3]。",
               "complexity": "O(N)",
-              "sourceLine": 101
+              "sourceLine": 124
             },
             {
               "name": "__repr__",
               "kind": "method",
               "signature": "__repr__()",
-              "summary": "デバッグ表示用の文字列を返す。",
-              "description": "デバッグ表示用の文字列を返す。",
+              "summary": "配列の現在の値をクラス名付きで表示する。",
+              "description": "配列の現在の値をクラス名付きで表示する。",
               "searchTerms": [
                 "__repr__",
                 "repr",
@@ -18385,11 +18385,11 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "list / 入力要素と同じ型 — デバッグ表示用の文字列。",
-              "returnFormat": "list / 入力要素と同じ型",
-              "returnDescription": "デバッグ表示用の文字列。",
+              "returns": "str — 例: BIT([2, 0, 3])。",
+              "returnFormat": "str",
+              "returnDescription": "例: BIT([2, 0, 3])。",
               "complexity": "O(N)",
-              "sourceLine": 104
+              "sourceLine": 127
             }
           ]
         }
@@ -18561,10 +18561,10 @@
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/fenwick_tree/RangeAddRangeSum.py",
-      "inputFingerprint": "fca2ba3e056f864dfa974790bc64c8c6f9e34e16600616e7b729713f9a6a8200",
+      "inputFingerprint": "dd4d9942b2e1149025761357562be61ebd3f1227a6753d42f2ad02aa213d53e2",
       "importCode": "from library_codex.fenwick_tree.RangeAddRangeSum import RangeAddRangeSum",
       "sourceCode": "\"\"\"区間加算と区間和を2本のFenwick Treeで処理する構造。\"\"\"\n\nfrom library_codex.fenwick_tree.BIT import BIT\n\nclass RangeAddRangeSum:\n    __slots__ = (\"n\", \"first\", \"second\")\n\n    def __init__(self, values):\n        if isinstance(values, int):\n            n = values\n            values = None\n        else:\n            values = list(values)\n            n = len(values)\n        self.n = n\n        self.first = BIT(n + 1)\n        self.second = BIT(n + 1)\n        if values is not None:\n            first = self.first.data\n            second = self.second.data\n            previous = 0\n            for index, value in enumerate(values, 1):\n                delta = value - previous\n                first[index] = delta\n                second[index] = delta * (index - 1)\n                previous = value\n            for index in range(1, n + 2):\n                parent = index + (index & -index)\n                if parent <= n + 1:\n                    first[parent] += first[index]\n                    second[parent] += second[index]\n\n    def add(self, left, right, value):\n        if left >= right:\n            return\n        self.first.add(left, value)\n        self.first.add(right, -value)\n        self.second.add(left, value * left)\n        self.second.add(right, -value * right)\n\n    range_add = add\n\n    def prefix_sum(self, right):\n        return (\n            self.first.sum0(right) * right\n            - self.second.sum0(right)\n        )\n\n    def sum(self, left, right):\n        return self.prefix_sum(right) - self.prefix_sum(left)\n\n    prod = sum\n\n    def get(self, index):\n        return self.sum(index, index + 1)\n\n    def __len__(self):\n        return self.n\n\n    def tolist(self):\n        values = self.first.tolist()\n        values.pop()\n        total = 0\n        for index, delta in enumerate(values):\n            total += delta\n            values[index] = total\n        return values\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"RangeAddRangeSum(%r)\" % self.tolist()\n",
-      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: fenwick_tree/BIT.py\n\"\"\"一点加算・prefix和・区間和を対数時間で扱うBIT。\"\"\"\n\nclass BIT:\n    __slots__ = ('n', 'data')\n\n    def __init__(self, n):\n        if isinstance(n, int):\n            if n < 0:\n                raise ValueError('size must be nonnegative')\n            self.n = n\n            self.data = [0] * (n + 1)\n        else:\n            values = list(n)\n            self.n = len(values)\n            self.build(values)\n\n    def build(self, arr):\n        \"\"\"長さnのarrで全要素を置き換える。O(n)。\"\"\"\n        data = [0]\n        data.extend(arr)\n        n = self.n\n        if len(data) != n + 1:\n            raise ValueError('arr must have length n')\n        for i in range(1, n + 1):\n            parent = i + (i & -i)\n            if parent <= n:\n                data[parent] += data[i]\n        self.data = data\n\n    def add(self, p, x):\n        \"\"\"a[p]へxを加える。\"\"\"\n        p += 1\n        data = self.data\n        while p <= self.n:\n            data[p] += x\n            p += p & -p\n\n    def sum0(self, r):\n        \"\"\"半開区間[0, r)の和を返す。\"\"\"\n        result = 0\n        data = self.data\n        while r:\n            result += data[r]\n            r &= r - 1\n        return result\n\n    def sum(self, l, r):\n        \"\"\"半開区間[l, r)の和を返す。\"\"\"\n        return self.sum0(r) - self.sum0(l)\n\n    def get(self, p):\n        \"\"\"a[p]を返す。\"\"\"\n        return self.sum(p, p + 1)\n\n    def set(self, index, value):\n        \"\"\"a[index]をvalueへ置き換える。\"\"\"\n        self.add(index, value - self.get(index))\n\n    def bisect_left(self, w):\n        \"\"\"sum0(r) >= wとなる最小のr。なければn+1。要素は非負。\"\"\"\n        if w <= 0:\n            return 0\n        index = 0\n        step = 1 << self.n.bit_length() - 1 if self.n else 0\n        bit = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and bit[next_index] < w:\n                w -= bit[next_index]\n                index = next_index\n            step >>= 1\n        return index + 1\n\n    def bisect_right(self, w):\n        \"\"\"sum0(r) <= wとなる最大のrを返す。wと要素は非負。\"\"\"\n        if w < 0:\n            raise ValueError('w must be nonnegative')\n        index = 0\n        step = 1 << self.n.bit_length() - 1 if self.n else 0\n        data = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and data[next_index] <= w:\n                w -= data[next_index]\n                index = next_index\n            step >>= 1\n        return index\n\n    def __len__(self):\n        return self.n\n\n    def tolist(self):\n        \"\"\"現在の要素列をlistで返す。O(N)。\"\"\"\n        values = self.data[1:]\n        for index in range(self.n, 0, -1):\n            parent = index + (index & -index)\n            if parent <= self.n:\n                values[parent - 1] -= values[index - 1]\n        return values\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'BIT(%r)' % self.tolist()\n\n# 本体\n\"\"\"区間加算と区間和を2本のFenwick Treeで処理する構造。\"\"\"\n\nclass RangeAddRangeSum:\n    __slots__ = ('n', 'first', 'second')\n\n    def __init__(self, values):\n        if isinstance(values, int):\n            n = values\n            values = None\n        else:\n            values = list(values)\n            n = len(values)\n        self.n = n\n        self.first = BIT(n + 1)\n        self.second = BIT(n + 1)\n        if values is not None:\n            first = self.first.data\n            second = self.second.data\n            previous = 0\n            for index, value in enumerate(values, 1):\n                delta = value - previous\n                first[index] = delta\n                second[index] = delta * (index - 1)\n                previous = value\n            for index in range(1, n + 2):\n                parent = index + (index & -index)\n                if parent <= n + 1:\n                    first[parent] += first[index]\n                    second[parent] += second[index]\n\n    def add(self, left, right, value):\n        if left >= right:\n            return\n        self.first.add(left, value)\n        self.first.add(right, -value)\n        self.second.add(left, value * left)\n        self.second.add(right, -value * right)\n    range_add = add\n\n    def prefix_sum(self, right):\n        return self.first.sum0(right) * right - self.second.sum0(right)\n\n    def sum(self, left, right):\n        return self.prefix_sum(right) - self.prefix_sum(left)\n    prod = sum\n\n    def get(self, index):\n        return self.sum(index, index + 1)\n\n    def __len__(self):\n        return self.n\n\n    def tolist(self):\n        values = self.first.tolist()\n        values.pop()\n        total = 0\n        for index, delta in enumerate(values):\n            total += delta\n            values[index] = total\n        return values\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'RangeAddRangeSum(%r)' % self.tolist()\n",
+      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: fenwick_tree/BIT.py\n\"\"\"一点加算・代入、区間和、累積和の境界探索を扱う。\"\"\"\n\nclass BIT:\n    __slots__ = ('n', 'data')\n\n    def __init__(self, n):\n        if isinstance(n, int):\n            if n < 0:\n                raise ValueError('size must be nonnegative')\n            self.n = n\n            self.data = [0] * (n + 1)\n        else:\n            values = list(n)\n            self.n = len(values)\n            self.build(values)\n\n    def build(self, arr):\n        \"\"\"長さnのarrで全要素を置き換える。O(n)。\"\"\"\n        data = [0]\n        data.extend(arr)\n        n = self.n\n        if len(data) != n + 1:\n            raise ValueError('arr must have length n')\n        for i in range(1, n + 1):\n            parent = i + (i & -i)\n            if parent <= n:\n                data[parent] += data[i]\n        self.data = data\n\n    def add(self, p, x):\n        \"\"\"a[p]へxを加える。\"\"\"\n        n = self.n\n        if not 0 <= p < n:\n            raise IndexError('BIT index out of range')\n        p += 1\n        data = self.data\n        while p <= n:\n            data[p] += x\n            p += p & -p\n\n    def sum0(self, r):\n        \"\"\"半開区間[0, r)の和を返す。\"\"\"\n        if not 0 <= r <= self.n:\n            raise IndexError('BIT endpoint out of range')\n        result = 0\n        data = self.data\n        while r:\n            result += data[r]\n            r &= r - 1\n        return result\n\n    def sum(self, l, r):\n        \"\"\"半開区間[l, r)の和を返す。\"\"\"\n        if not 0 <= l <= r <= self.n:\n            raise IndexError('requires 0 <= l <= r <= n')\n        data = self.data\n        result = 0\n        while r > l:\n            result += data[r]\n            r &= r - 1\n        while l > r:\n            result -= data[l]\n            l &= l - 1\n        return result\n\n    def get(self, p):\n        \"\"\"a[p]を返す。\"\"\"\n        if not 0 <= p < self.n:\n            raise IndexError('BIT index out of range')\n        data = self.data\n        result = data[p + 1]\n        left = p & p + 1\n        while p > left:\n            result = result - data[p]\n            p &= p - 1\n        return result\n\n    def set(self, index, value):\n        \"\"\"a[index]をvalueへ置き換える。\"\"\"\n        self.add(index, value - self.get(index))\n\n    def bisect_left(self, w):\n        \"\"\"sum0(r) >= wとなる最小のr。なければn+1。要素は非負。\"\"\"\n        if w <= 0:\n            return 0\n        index = 0\n        step = 1 << self.n.bit_length() - 1 if self.n else 0\n        bit = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and bit[next_index] < w:\n                w -= bit[next_index]\n                index = next_index\n            step >>= 1\n        return index + 1\n\n    def bisect_right(self, w):\n        \"\"\"sum0(r) <= wとなる最大のrを返す。wと要素は非負。\"\"\"\n        if w < 0:\n            raise ValueError('w must be nonnegative')\n        index = 0\n        step = 1 << self.n.bit_length() - 1 if self.n else 0\n        data = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and data[next_index] <= w:\n                w -= data[next_index]\n                index = next_index\n            step >>= 1\n        return index\n\n    def __len__(self):\n        return self.n\n\n    def tolist(self):\n        \"\"\"現在の要素列をlistで返す。O(N)。\"\"\"\n        values = self.data[1:]\n        for index in range(self.n, 0, -1):\n            parent = index + (index & -index)\n            if parent <= self.n:\n                values[parent - 1] -= values[index - 1]\n        return values\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'BIT(%r)' % self.tolist()\n\n# 本体\n\"\"\"区間加算と区間和を2本のFenwick Treeで処理する構造。\"\"\"\n\nclass RangeAddRangeSum:\n    __slots__ = ('n', 'first', 'second')\n\n    def __init__(self, values):\n        if isinstance(values, int):\n            n = values\n            values = None\n        else:\n            values = list(values)\n            n = len(values)\n        self.n = n\n        self.first = BIT(n + 1)\n        self.second = BIT(n + 1)\n        if values is not None:\n            first = self.first.data\n            second = self.second.data\n            previous = 0\n            for index, value in enumerate(values, 1):\n                delta = value - previous\n                first[index] = delta\n                second[index] = delta * (index - 1)\n                previous = value\n            for index in range(1, n + 2):\n                parent = index + (index & -index)\n                if parent <= n + 1:\n                    first[parent] += first[index]\n                    second[parent] += second[index]\n\n    def add(self, left, right, value):\n        if left >= right:\n            return\n        self.first.add(left, value)\n        self.first.add(right, -value)\n        self.second.add(left, value * left)\n        self.second.add(right, -value * right)\n    range_add = add\n\n    def prefix_sum(self, right):\n        return self.first.sum0(right) * right - self.second.sum0(right)\n\n    def sum(self, left, right):\n        return self.prefix_sum(right) - self.prefix_sum(left)\n    prod = sum\n\n    def get(self, index):\n        return self.sum(index, index + 1)\n\n    def __len__(self):\n        return self.n\n\n    def tolist(self):\n        values = self.first.tolist()\n        values.pop()\n        total = 0\n        for index, delta in enumerate(values):\n            total += delta\n            values[index] = total\n        return values\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'RangeAddRangeSum(%r)' % self.tolist()\n",
       "bundledDependencies": [
         "library_codex.fenwick_tree.BIT"
       ],
@@ -35838,10 +35838,10 @@
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/spatial_structure/StaticRectangleSum.py",
-      "inputFingerprint": "56613e4f4586eef4b2a313948dfa02e5e808dc22983bca137c5be68cc675b219",
+      "inputFingerprint": "eea265c49c13d563eab7236c4a67b0eec7b71095d84e16f23c01ef1a2485551d",
       "importCode": "from library_codex.spatial_structure.StaticRectangleSum import StaticRectangleSum",
       "sourceCode": "\"\"\"重み付き点集合に対する静的なoffline矩形和queryを処理する。\"\"\"\n\nfrom bisect import bisect_left\n\nfrom library_codex.fenwick_tree.BIT import BIT\n\nclass StaticRectangleSum:\n    __slots__ = (\"points\", \"queries\")\n\n    def __init__(self):\n        self.points = []\n        self.queries = []\n\n    def add(self, x, y, value):\n        self.points.append((x, y, value))\n\n    def query(self, left, bottom, right, top):\n        self.queries.append((left, bottom, right, top))\n\n    def solve(self):\n        ys = sorted(set(y for _, y, _ in self.points))\n        points = sorted(self.points)\n        events = []\n        for index, (left, bottom, right, top) in enumerate(self.queries):\n            events.append((left, -1, index, bottom, top))\n            events.append((right, 1, index, bottom, top))\n        events.sort()\n        fenwick = BIT(len(ys))\n        result = [0] * len(self.queries)\n        point_index = 0\n        for x, sign, index, bottom, top in events:\n            while point_index < len(points) and points[point_index][0] < x:\n                _, y, value = points[point_index]\n                fenwick.add(bisect_left(ys, y), value)\n                point_index += 1\n            result[index] += sign * fenwick.sum(\n                bisect_left(ys, bottom), bisect_left(ys, top)\n            )\n        return result\n\n    run = solve\n",
-      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: fenwick_tree/BIT.py\n\"\"\"一点加算・prefix和・区間和を対数時間で扱うBIT。\"\"\"\n\nclass BIT:\n    __slots__ = ('n', 'data')\n\n    def __init__(self, n):\n        if isinstance(n, int):\n            if n < 0:\n                raise ValueError('size must be nonnegative')\n            self.n = n\n            self.data = [0] * (n + 1)\n        else:\n            values = list(n)\n            self.n = len(values)\n            self.build(values)\n\n    def build(self, arr):\n        \"\"\"長さnのarrで全要素を置き換える。O(n)。\"\"\"\n        data = [0]\n        data.extend(arr)\n        n = self.n\n        if len(data) != n + 1:\n            raise ValueError('arr must have length n')\n        for i in range(1, n + 1):\n            parent = i + (i & -i)\n            if parent <= n:\n                data[parent] += data[i]\n        self.data = data\n\n    def add(self, p, x):\n        \"\"\"a[p]へxを加える。\"\"\"\n        p += 1\n        data = self.data\n        while p <= self.n:\n            data[p] += x\n            p += p & -p\n\n    def sum0(self, r):\n        \"\"\"半開区間[0, r)の和を返す。\"\"\"\n        result = 0\n        data = self.data\n        while r:\n            result += data[r]\n            r &= r - 1\n        return result\n\n    def sum(self, l, r):\n        \"\"\"半開区間[l, r)の和を返す。\"\"\"\n        return self.sum0(r) - self.sum0(l)\n\n    def get(self, p):\n        \"\"\"a[p]を返す。\"\"\"\n        return self.sum(p, p + 1)\n\n    def set(self, index, value):\n        \"\"\"a[index]をvalueへ置き換える。\"\"\"\n        self.add(index, value - self.get(index))\n\n    def bisect_left(self, w):\n        \"\"\"sum0(r) >= wとなる最小のr。なければn+1。要素は非負。\"\"\"\n        if w <= 0:\n            return 0\n        index = 0\n        step = 1 << self.n.bit_length() - 1 if self.n else 0\n        bit = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and bit[next_index] < w:\n                w -= bit[next_index]\n                index = next_index\n            step >>= 1\n        return index + 1\n\n    def bisect_right(self, w):\n        \"\"\"sum0(r) <= wとなる最大のrを返す。wと要素は非負。\"\"\"\n        if w < 0:\n            raise ValueError('w must be nonnegative')\n        index = 0\n        step = 1 << self.n.bit_length() - 1 if self.n else 0\n        data = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and data[next_index] <= w:\n                w -= data[next_index]\n                index = next_index\n            step >>= 1\n        return index\n\n    def __len__(self):\n        return self.n\n\n    def tolist(self):\n        \"\"\"現在の要素列をlistで返す。O(N)。\"\"\"\n        values = self.data[1:]\n        for index in range(self.n, 0, -1):\n            parent = index + (index & -index)\n            if parent <= self.n:\n                values[parent - 1] -= values[index - 1]\n        return values\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'BIT(%r)' % self.tolist()\n\n# 本体\n\"\"\"重み付き点集合に対する静的なoffline矩形和queryを処理する。\"\"\"\nfrom bisect import bisect_left\n\nclass StaticRectangleSum:\n    __slots__ = ('points', 'queries')\n\n    def __init__(self):\n        self.points = []\n        self.queries = []\n\n    def add(self, x, y, value):\n        self.points.append((x, y, value))\n\n    def query(self, left, bottom, right, top):\n        self.queries.append((left, bottom, right, top))\n\n    def solve(self):\n        ys = sorted(set((y for _, y, _ in self.points)))\n        points = sorted(self.points)\n        events = []\n        for index, (left, bottom, right, top) in enumerate(self.queries):\n            events.append((left, -1, index, bottom, top))\n            events.append((right, 1, index, bottom, top))\n        events.sort()\n        fenwick = BIT(len(ys))\n        result = [0] * len(self.queries)\n        point_index = 0\n        for x, sign, index, bottom, top in events:\n            while point_index < len(points) and points[point_index][0] < x:\n                _, y, value = points[point_index]\n                fenwick.add(bisect_left(ys, y), value)\n                point_index += 1\n            result[index] += sign * fenwick.sum(bisect_left(ys, bottom), bisect_left(ys, top))\n        return result\n    run = solve\n",
+      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: fenwick_tree/BIT.py\n\"\"\"一点加算・代入、区間和、累積和の境界探索を扱う。\"\"\"\n\nclass BIT:\n    __slots__ = ('n', 'data')\n\n    def __init__(self, n):\n        if isinstance(n, int):\n            if n < 0:\n                raise ValueError('size must be nonnegative')\n            self.n = n\n            self.data = [0] * (n + 1)\n        else:\n            values = list(n)\n            self.n = len(values)\n            self.build(values)\n\n    def build(self, arr):\n        \"\"\"長さnのarrで全要素を置き換える。O(n)。\"\"\"\n        data = [0]\n        data.extend(arr)\n        n = self.n\n        if len(data) != n + 1:\n            raise ValueError('arr must have length n')\n        for i in range(1, n + 1):\n            parent = i + (i & -i)\n            if parent <= n:\n                data[parent] += data[i]\n        self.data = data\n\n    def add(self, p, x):\n        \"\"\"a[p]へxを加える。\"\"\"\n        n = self.n\n        if not 0 <= p < n:\n            raise IndexError('BIT index out of range')\n        p += 1\n        data = self.data\n        while p <= n:\n            data[p] += x\n            p += p & -p\n\n    def sum0(self, r):\n        \"\"\"半開区間[0, r)の和を返す。\"\"\"\n        if not 0 <= r <= self.n:\n            raise IndexError('BIT endpoint out of range')\n        result = 0\n        data = self.data\n        while r:\n            result += data[r]\n            r &= r - 1\n        return result\n\n    def sum(self, l, r):\n        \"\"\"半開区間[l, r)の和を返す。\"\"\"\n        if not 0 <= l <= r <= self.n:\n            raise IndexError('requires 0 <= l <= r <= n')\n        data = self.data\n        result = 0\n        while r > l:\n            result += data[r]\n            r &= r - 1\n        while l > r:\n            result -= data[l]\n            l &= l - 1\n        return result\n\n    def get(self, p):\n        \"\"\"a[p]を返す。\"\"\"\n        if not 0 <= p < self.n:\n            raise IndexError('BIT index out of range')\n        data = self.data\n        result = data[p + 1]\n        left = p & p + 1\n        while p > left:\n            result = result - data[p]\n            p &= p - 1\n        return result\n\n    def set(self, index, value):\n        \"\"\"a[index]をvalueへ置き換える。\"\"\"\n        self.add(index, value - self.get(index))\n\n    def bisect_left(self, w):\n        \"\"\"sum0(r) >= wとなる最小のr。なければn+1。要素は非負。\"\"\"\n        if w <= 0:\n            return 0\n        index = 0\n        step = 1 << self.n.bit_length() - 1 if self.n else 0\n        bit = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and bit[next_index] < w:\n                w -= bit[next_index]\n                index = next_index\n            step >>= 1\n        return index + 1\n\n    def bisect_right(self, w):\n        \"\"\"sum0(r) <= wとなる最大のrを返す。wと要素は非負。\"\"\"\n        if w < 0:\n            raise ValueError('w must be nonnegative')\n        index = 0\n        step = 1 << self.n.bit_length() - 1 if self.n else 0\n        data = self.data\n        while step:\n            next_index = index + step\n            if next_index <= self.n and data[next_index] <= w:\n                w -= data[next_index]\n                index = next_index\n            step >>= 1\n        return index\n\n    def __len__(self):\n        return self.n\n\n    def tolist(self):\n        \"\"\"現在の要素列をlistで返す。O(N)。\"\"\"\n        values = self.data[1:]\n        for index in range(self.n, 0, -1):\n            parent = index + (index & -index)\n            if parent <= self.n:\n                values[parent - 1] -= values[index - 1]\n        return values\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'BIT(%r)' % self.tolist()\n\n# 本体\n\"\"\"重み付き点集合に対する静的なoffline矩形和queryを処理する。\"\"\"\nfrom bisect import bisect_left\n\nclass StaticRectangleSum:\n    __slots__ = ('points', 'queries')\n\n    def __init__(self):\n        self.points = []\n        self.queries = []\n\n    def add(self, x, y, value):\n        self.points.append((x, y, value))\n\n    def query(self, left, bottom, right, top):\n        self.queries.append((left, bottom, right, top))\n\n    def solve(self):\n        ys = sorted(set((y for _, y, _ in self.points)))\n        points = sorted(self.points)\n        events = []\n        for index, (left, bottom, right, top) in enumerate(self.queries):\n            events.append((left, -1, index, bottom, top))\n            events.append((right, 1, index, bottom, top))\n        events.sort()\n        fenwick = BIT(len(ys))\n        result = [0] * len(self.queries)\n        point_index = 0\n        for x, sign, index, bottom, top in events:\n            while point_index < len(points) and points[point_index][0] < x:\n                _, y, value = points[point_index]\n                fenwick.add(bisect_left(ys, y), value)\n                point_index += 1\n            result[index] += sign * fenwick.sum(bisect_left(ys, bottom), bisect_left(ys, top))\n        return result\n    run = solve\n",
       "bundledDependencies": [
         "library_codex.fenwick_tree.BIT"
       ],

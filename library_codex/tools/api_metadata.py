@@ -195,9 +195,9 @@ MODULE_CAPABILITIES = {
         "必要なら最大値を作った凹列側の添字も同時に返せる。",
     ),
     "fenwick_tree/BIT.py": (
-        "1次元列の一点加算とprefix和・半開区間和を O(log N) で処理できる。",
-        "build(arr)で長さNの初期値を O(N) で設定できる。",
-        "bisect_left(w)・bisect_right(w)で累積和の境界を O(log N) で探索できる。",
+        "add で一つの要素に加算し、set で値を置き換える。",
+        "sum0(r) で先頭 r 個の和、sum(l, r) で半開区間 [l, r) の和を求める。",
+        "全要素が非負なら、先頭から何個足すと指定の値に届くかを探索できる。",
     ),
     "segment_tree/SegTree.py": (
         "任意の結合的演算で一点更新・半開区間集約を O(log N) で処理できる。",
@@ -976,9 +976,10 @@ API_DETAILS_BY_SYMBOL = {
         "returnDescription": r"現在位置の $\sum_{k=0}^{m}\binom{n}{k}\bmod\mathrm{mod}$。",
     },
     ("fenwick_tree/BIT.py", "BIT", "add"): {
-        "argumentDescriptions": {"p": "加算する要素の位置。", "x": "加算量。負数も可。"},
+        "description": "a[p] に x を加える。",
+        "argumentDescriptions": {"p": "加算する位置。0 以上 n 未満。", "x": "加算量。負数も可。"},
         "returnFormat": "None",
-        "returnDescription": "値は返さない。a[p]へxを加算する。",
+        "returnDescription": "値は返さない。範囲外の位置は IndexError。",
     },
     ("fenwick_tree/BIT.py", "BIT", "build"): {
         "description": "長さnのarrで全要素を置き換える。以前の加算は残さない。",
@@ -987,11 +988,13 @@ API_DETAILS_BY_SYMBOL = {
         "returnDescription": "値は返さない。以後の更新・取得はarrの内容を基準にする。",
     },
     ("fenwick_tree/BIT.py", "BIT", "sum0"): {
+        "argumentDescriptions": {"r": "先頭から取る個数。0 以上 n 以下。"},
         "description": r"半開区間 $[0,r)$ の和を返す。",
         "returnFormat": "number",
         "returnDescription": r"$\sum_{i=0}^{r-1}a_i$。空区間なら0。",
     },
     ("fenwick_tree/BIT.py", "BIT", "sum"): {
+        "argumentDescriptions": {"l": "左端。0 以上 r 以下。", "r": "右端。含めない。n まで指定できる。"},
         "returnFormat": "number",
         "description": (
             r"半開区間 $[l,r)$ の和を返す。"
@@ -1001,10 +1004,26 @@ API_DETAILS_BY_SYMBOL = {
         ),
     },
     ("fenwick_tree/BIT.py", "BIT", "get"): {
-        "argumentDescriptions": {"p": "取得する要素の位置。"},
+        "argumentDescriptions": {"p": "取得する位置。0 以上 n 未満。"},
         "returnFormat": "number",
-        "description": r"位置pの値 $a_p$ を返す。",
-        "returnDescription": r"$a_p$。",
+        "description": "位置 p の現在の値を返す。",
+        "returnDescription": r"これまでの更新を反映した $a_p$。",
+    },
+    ("fenwick_tree/BIT.py", "BIT", "set"): {
+        "description": "a[index] を value に置き換える。",
+        "argumentDescriptions": {"index": "代入する位置。0 以上 n 未満。", "value": "代入後の値。負数も可。"},
+        "returnFormat": "None",
+        "returnDescription": "値は返さない。範囲外の位置は IndexError。",
+    },
+    ("fenwick_tree/BIT.py", "BIT", "__str__"): {
+        "description": "配列の現在の値を表示する。",
+        "returnFormat": "str",
+        "returnDescription": "例: [2, 0, 3]。",
+    },
+    ("fenwick_tree/BIT.py", "BIT", "__repr__"): {
+        "description": "配列の現在の値をクラス名付きで表示する。",
+        "returnFormat": "str",
+        "returnDescription": "例: BIT([2, 0, 3])。",
     },
     ("fenwick_tree/BIT.py", "BIT", "bisect_left"): {
         "argumentDescriptions": {"w": "累積和で到達したい値。"},
@@ -2195,8 +2214,8 @@ API_DETAILS_BY_SYMBOL.update({
 CLASS_DETAILS_BY_SYMBOL = {
     ("fenwick_tree/BIT.py", "BIT"): {
         "argumentDescriptions": {"n": "ゼロ列の長さ。または初期値の列を直接渡す。"},
-        "description": "一点加算しながら区間和を求め、非負の列では累積和の境界も探索できる。",
-        "constructorCreates": "長さnのゼロ列、または渡された初期値の列を保持する。add・sum0・sum・bisect_left・bisect_rightを使える。",
+        "description": "配列の値を一つずつ更新しながら区間和を求める。",
+        "constructorCreates": "長さ n のゼロ列、または指定した初期値の列を保持する。全要素が非負なら累積和の境界も探索できる。",
     },
     ("combinatorics/Combination.py", "Comb"): {
         "argumentDescriptions": {"lim": "前計算する階乗の最大添字。0以上mod未満。"},
@@ -2482,7 +2501,7 @@ COMPLEXITY_BY_MODULE = {
         ),
     },
     "fenwick_tree/BIT.py": {
-        "BIT": "O(N)（列から構築）、O(N) memory。size指定なら O(N) 初期化",
+        "BIT": "O(N) 時間、O(N) 空間",
         "add": "O(log N)",
         "sum0": "O(log N)",
         "build": "O(N)",
@@ -8055,7 +8074,7 @@ MODULE_OVERVIEWS = {
     "combinatorics/Langford.py": ("通常・穴ありLangford列の構築", "$O(N)$"),
     "combinatorics/Skolem.py": ("通常・穴ありSkolem列の構築", "$O(N)$"),
     "convolution/NTT.py": ("動的radix-4 NTT・NTT-friendly/任意mod/符号付き整数畳み込み", "$O(N\\log N)$"),
-    "fenwick_tree/BIT.py": ("1D Fenwick Treeの一点加算・prefix/区間和", "更新・取得 $O(\\log N)$"),
+    "fenwick_tree/BIT.py": ("配列の一点加算・代入と区間和、累積和の境界探索", "構築 $O(N)$、更新・取得・探索 $O(\\log N)$"),
     "fps/FormalPowerSeries.py": ("FPS四則演算・inv/log/exp/pow・Taylor shift・一括積", "主要演算 $O(N\\log N)$"),
     "fps/PolynomialComposition.py": ("高速FPS合成・Brent--Kung fallback・合成逆関数", "$O(N\\log^2N)$（NTT法）"),
     "geometry/ConvexFurthest.py": ("凸多角形の各頂点から最遠の頂点", "O(N)"),

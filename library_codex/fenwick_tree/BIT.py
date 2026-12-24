@@ -1,4 +1,4 @@
-"""一点加算・prefix和・区間和を対数時間で扱うBIT。"""
+"""一点加算・代入、区間和、累積和の境界探索を扱う。"""
 
 class BIT:
     __slots__ = ("n", "data")
@@ -29,14 +29,19 @@ class BIT:
 
     def add(self, p, x):
         """a[p]へxを加える。"""
+        n = self.n
+        if not 0 <= p < n:
+            raise IndexError("BIT index out of range")
         p += 1
         data = self.data
-        while p <= self.n:
+        while p <= n:
             data[p] += x
             p += p & -p
 
     def sum0(self, r):
         """半開区間[0, r)の和を返す。"""
+        if not 0 <= r <= self.n:
+            raise IndexError("BIT endpoint out of range")
         result = 0
         data = self.data
         while r:
@@ -46,11 +51,29 @@ class BIT:
 
     def sum(self, l, r):
         """半開区間[l, r)の和を返す。"""
-        return self.sum0(r) - self.sum0(l)
+        if not 0 <= l <= r <= self.n:
+            raise IndexError("requires 0 <= l <= r <= n")
+        data = self.data
+        result = 0
+        while r > l:
+            result += data[r]
+            r &= r - 1
+        while l > r:
+            result -= data[l]
+            l &= l - 1
+        return result
 
     def get(self, p):
         """a[p]を返す。"""
-        return self.sum(p, p + 1)
+        if not 0 <= p < self.n:
+            raise IndexError("BIT index out of range")
+        data = self.data
+        result = data[p + 1]
+        left = p & (p + 1)
+        while p > left:
+            result = result - data[p]
+            p &= p - 1
+        return result
 
     def set(self, index, value):
         """a[index]をvalueへ置き換える。"""

@@ -136,7 +136,7 @@
 | [persistent_range_affine_range_sum](persistent_range_affine_range_sum.json) | 3 / 26 | 5 | 2.271 | 379.1 | 一致 |
 | [persistent_unionfind](persistent_unionfind.json) | 3 / 14 | 5 | 0.869 | 180.4 | 一致 |
 | [pfaffian_of_matrix](pfaffian_of_matrix.json) | 3 / 27 | 5 | 0.424 | 66.5 | 一致 |
-| [point_add_range_sum](point_add_range_sum.json) | 3 / 21 | 5 | 0.386 | 138.5 | 一致 |
+| [point_add_range_sum](point_add_range_sum.json) | 3 / 21 | 5 | 0.421 | 130.0 | 一致 |
 | [point_add_rectangle_sum](point_add_rectangle_sum.json) | 3 / 18 | 5 | 2.774 | 196.0 | 一致 |
 | [point_set_range_composite](point_set_range_composite.json) | 3 / 16 | 5 | 1.656 | 362.5 | 一致 |
 | [point_set_range_composite_large_array](point_set_range_composite_large_array.json) | 3 / 25 | 5 | 0.929 | 159.2 | 一致 |
@@ -166,7 +166,7 @@
 | [range_set_range_composite](range_set_range_composite.json) | 3 / 23 | 5 | 2.074 | 130.5 | 一致 |
 | [rational_approximation](rational_approximation.json) | 3 / 28 | 5 | 0.177 | 80.5 | 一致 |
 | [rectangle_add_point_get](rectangle_add_point_get.json) | 3 / 19 | 5 | 2.920 | 154.2 | 一致 |
-| [rectangle_sum](rectangle_sum.json) | 3 / 14 | 5 | 3.278 | 184.5 | 一致 |
+| [rectangle_sum](rectangle_sum.json) | 3 / 14 | 5 | 2.906 | 175.5 | 一致 |
 | [rooted_tree_topological_order_with_minimum_inversions](rooted_tree_topological_order_with_minimum_inversions.json) | 3 / 30 | 5 | 0.687 | 117.7 | 一致 |
 | [runenumerate](runenumerate.json) | 3 / 24 | 5 | 2.749 | 284.1 | 一致 |
 | [set_xor_min](set_xor_min.json) | 3 / 12 | 5 | 1.711 | 151.7 | 一致 |
@@ -206,9 +206,9 @@
 | [two_square_sum](two_square_sum.json) | 3 / 38 | 5 | 0.541 | 105.3 | 一致 |
 | [unionfind_with_potential](unionfind_with_potential.json) | 3 / 18 | 5 | 0.288 | 81.1 | 一致 |
 | [unionfind_with_potential_non_commutative_group](unionfind_with_potential_non_commutative_group.json) | 3 / 18 | 5 | 0.535 | 95.7 | 一致 |
-| [vertex_add_path_sum](vertex_add_path_sum.json) | 3 / 19 | 5 | 3.807 | 370.2 | 一致 |
+| [vertex_add_path_sum](vertex_add_path_sum.json) | 3 / 19 | 5 | 2.799 | 356.7 | 一致 |
 | [vertex_add_range_contour_sum_on_tree](vertex_add_range_contour_sum_on_tree.json) | 3 / 36 | 5 | 4.597 | 282.9 | 一致 |
-| [vertex_add_subtree_sum](vertex_add_subtree_sum.json) | 3 / 16 | 5 | 1.572 | 214.9 | 一致 |
+| [vertex_add_subtree_sum](vertex_add_subtree_sum.json) | 3 / 16 | 5 | 1.563 | 203.9 | 一致 |
 | [vertex_get_range_contour_add_on_tree](vertex_get_range_contour_add_on_tree.json) | 3 / 46 | 5 | 3.935 | 280.9 | 一致 |
 | [vertex_set_path_composite](vertex_set_path_composite.json) | 3 / 20 | 5 | 3.034 | 252.9 | 一致 |
 | [wildcard_pattern_matching](wildcard_pattern_matching.json) | 3 / 19 | 5 | 0.853 | 131.9 | 一致 |

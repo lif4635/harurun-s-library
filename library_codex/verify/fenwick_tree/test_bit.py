@@ -1,7 +1,10 @@
 import bisect
 import inspect
 import random
+import re
 import runpy
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -82,3 +85,70 @@ def test_signed_values_and_rebuild_validation():
     assert empty.sum0(0) == empty.sum(0, 0) == 0
     assert empty.bisect_left(1) == 1
     assert empty.bisect_right(1) == 0
+
+
+def test_invalid_indices_do_not_touch_storage():
+    class GuardedList(list):
+        def __setitem__(self, index, value):
+            pytest.fail(f"invalid update reached data[{index}]")
+
+    for n in (0, 1, 8, 9):
+        bit = BIT(n)
+        bit.build(range(n))
+        before = bit.data.copy()
+        bit.data = GuardedList(bit.data)
+        for p in (-1, -2, n, n + 1):
+            with pytest.raises(IndexError):
+                bit.add(p=p, x=5)
+            with pytest.raises(IndexError):
+                bit.get(p=p)
+            with pytest.raises(IndexError):
+                bit.set(index=p, value=42)
+        for r in (-1, n + 1):
+            with pytest.raises(IndexError):
+                bit.sum0(r=r)
+        for l, r in ((-1, 0), (0, -1), (n, n + 1), (n + 1, n + 1), (1, 0), (-1, -1)):
+            with pytest.raises(IndexError):
+                bit.sum(l=l, r=r)
+        assert bit.data == before
+
+
+def test_signed_updates_and_ranges_against_list():
+    rng = random.Random(122402)
+    for n in (1, 2, 3, 7, 8, 9, 15, 16, 17, 63, 64, 65, 256, 257):
+        values = [rng.randrange(-1000, 1001) for _ in range(n)]
+        bit = BIT(values)
+        for turn in range(200):
+            p = rng.choice((0, n - 1, rng.randrange(n)))
+            x = rng.randrange(-1000, 1001)
+            if turn % 2:
+                bit.add(p=p, x=x)
+                values[p] += x
+            else:
+                bit.set(index=p, value=x)
+                values[p] = x
+            l, r = sorted((rng.randrange(n + 1), rng.randrange(n + 1)))
+            assert bit.get(p=p) == bit.sum(p, p + 1) == values[p]
+            assert bit.sum0(r) == sum(values[:r])
+            assert bit.sum(l, r) == sum(values[l:r])
+            if turn % 25 == 0:
+                assert bit.tolist() == values
+                assert repr(bit) == f"BIT({values})"
+                assert [bit.get(i) for i in range(n)] == values
+        assert bit.sum(0, 0) == bit.sum(n, n) == 0
+        assert bit.sum0(n) == bit.sum(0, n) == sum(values)
+
+
+def test_article_and_standalone(tmp_path):
+    from library_codex.tools.build_library_catalog import build_standalone_code
+
+    root = ROOT / "library_codex"
+    article = (root / "docs/articles/fenwick_tree/BIT.md").read_text(encoding="utf-8")
+    examples = "\n".join(re.findall(r"```python\n(.*?)```", article, re.S))
+    assert "BIT(" in examples
+    exec(examples, {"BIT": BIT})
+    bundle, _ = build_standalone_code(root / "fenwick_tree/BIT.py", root)
+    assert "from library_codex" not in bundle
+    path = tmp_path / "bit.py"
+    path.write_text(bundle + "\n" + re.sub(r"(?m)^from library_codex.*$", "", examples), encoding="utf-8")
+    subprocess.run([sys.executable, "-I", str(path)], cwd=tmp_path, check=True, timeout=30)
