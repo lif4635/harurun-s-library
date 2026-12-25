@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T10:02:52+00:00",
+  "generatedAt": "2026-12-25T18:11:33+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "f140fb876ee05eef1a4d7804abf6bdc581e4897e002d396a1517d9772866377e",
-  "inputStamp": "9530c29b856c035a1f7e8a154b413a591bb364a4c5d3cf789e8c1694391bfef9",
+  "sourceFingerprint": "21a492f0ab027289999c383fabfbb0a627c707fe2b5a2e92468fb7a7a647a18b",
+  "inputStamp": "12d99116fc42ec9597501c84556a6a209167f76db469d67fcebaccad8497b34e",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
-    "modules": 430,
-    "articles": 192,
+    "modules": 431,
+    "articles": 193,
     "functions": 573,
-    "classes": 254,
-    "methods": 1675,
+    "classes": 255,
+    "methods": 1687,
     "tests": 1475
   },
   "categories": [
@@ -141,10 +141,10 @@
       "label": "順序集合・rank",
       "domain": "data_structure",
       "domainLabel": "Data Structures",
-      "modules": 14,
+      "modules": 15,
       "functions": 0,
-      "classes": 14,
-      "methods": 163
+      "classes": 15,
+      "methods": 175
     },
     {
       "slug": "sequence_structure",
@@ -411,7 +411,7 @@
     {
       "slug": "data_structure",
       "label": "Data Structures",
-      "modules": 92
+      "modules": 93
     },
     {
       "slug": "graph",
@@ -25536,6 +25536,358 @@
       "categoryLabel": "順序集合・rank",
       "domain": "data_structure",
       "domainLabel": "Data Structures",
+      "name": "SumMultiset",
+      "modulePath": "library_codex.ordered_set.SumMultiset",
+      "summary": "個数を変えながら取る上位・下位の和、値の区間内の個数と和。",
+      "capabilities": [
+        "SumMultiset: 数値を追加・削除しながら、上位や下位の和をその都度異なる個数で求める。"
+      ],
+      "article": {
+        "title": "個数を変えながら上位・下位の和を求める",
+        "markdown": "## 主な機能\n\n同じ値を何個でも追加できる多重集合。たとえば得点が `[8, 3, 8, -2]` なら、上位 2 人の合計は 16、下位 3 人の合計は 9。同点の 8 は必要な人数分だけ選ぶ。\n\n- `sum_k_largest(k)`、`sum_k_smallest(k)`：上位・下位の個数を問い合わせごとに指定する。\n- `kth(i)`：小さい順に並べたときの位置 $$i$$ の値。最小値は `kth(0)`。\n- `range_freq(l, r)`、`range_sum(l, r)`：値が半開区間 $$[l,r)$$ に入る要素の個数と和。\n\n異なる値の数を $$D$$ とすると、いずれも $$O(\\log(D+2))$$ 時間。前の問い合わせで何個選んだかにはよらない。\n\n## 使い方\n\n```python\nfrom library_codex.ordered_set.SumMultiset import SumMultiset\n\ns = SumMultiset([8, 3, 8, -2])\nassert s.sum_k_largest(2) == 16\nassert s.sum_k_smallest(3) == 9\nassert s.kth(1) == 3\nassert s.range_freq(3, 8) == 1\nassert s.range_sum(3, 9) == 19\n\ns.add(3, 2)\nassert s.discard(8, 5) == 2\nassert s.items() == [(-2, 1), (3, 3)]\nassert s.sum_k_largest(10) == 7\n```\n\n- `range_freq(3, 8)` は 3 を含み、8 を含まない。区間の両端は順位ではなく値。\n- `discard(8, 5)` は手元の 8 を 2 個とも消し、消した個数 2 を返す。\n- 合計を取る個数が 0 なら 0、要素数を超えれば全要素の和を返す。\n- 小数の和には丸め誤差が出る。特に区間和は累積和の差で求めるため、正確な値が必要なら整数や有理数を使う。\n\n## TopKSum との使い分け\n\n同じ人数の合計を繰り返し読むなら `TopKSum` の `sum()` は $$O(1)$$。人数を大きく変える場合や、同じ集合で上位と下位を両方調べる場合は `SumMultiset` を使う。\n\n## 仕組み\n\nAVL 木の各頂点に、同じ値の個数と、その部分木全体の個数・和を持つ。下位の和を調べるときは左の部分木をまとめて選び、境界にある値だけ必要な個数を掛ける。上位は右から選ぶ。削除で空いた位置は次の追加で再利用する。",
+        "sourcePath": "library_codex/docs/articles/ordered_set/SumMultiset.md"
+      },
+      "searchTerms": [
+        "SumMultiset",
+        "Sum Multiset",
+        "library_codex.ordered_set.SumMultiset",
+        "library codex ordered set Sum Multiset",
+        "ordered_set/SumMultiset.py",
+        "順序集合・rank",
+        "多重集合",
+        "順序付き多重集合",
+        "上位k個の和",
+        "下位k個の和",
+        "可変k",
+        "AVL木",
+        "Super Multiset"
+      ],
+      "complexity": "異なる値が D 種類のとき、更新と順位・和の問い合わせは O(log(D+2))",
+      "sourcePath": "library_codex/ordered_set/SumMultiset.py",
+      "inputFingerprint": "fab42673381ad911c45a39e4a566104ac049473d5f1b4812549d644f5cde92e9",
+      "importCode": "from library_codex.ordered_set.SumMultiset import SumMultiset",
+      "sourceCode": "\"\"\"数値を追加・削除しながら、指定した順位までの和と値の区間に含まれる個数・和を求める。\"\"\"\n\n\nfrom operator import index as _index\n\n\nclass SumMultiset:\n    __slots__ = (\n        \"_root\", \"_key\", \"_count\", \"_left\", \"_right\", \"_size\", \"_total\", \"_height\", \"_free\"\n    )\n\n    def __init__(self, values=()):\n        self._root = 0\n        self._key = [0]\n        self._count = [0]\n        self._left = [0]\n        self._right = [0]\n        self._size = [0]\n        self._total = [0]\n        self._height = [0]\n        self._free = []\n        for value in values:\n            self.add(value)\n\n    def _new(self, value, amount):\n        if self._free:\n            v = self._free.pop()\n            self._key[v] = value\n            self._count[v] = self._size[v] = amount\n            self._total[v] = value * amount\n            self._height[v] = 1\n            self._left[v] = self._right[v] = 0\n            return v\n        v = len(self._key)\n        self._key.append(value)\n        self._count.append(amount)\n        self._left.append(0)\n        self._right.append(0)\n        self._size.append(amount)\n        self._total.append(value * amount)\n        self._height.append(1)\n        return v\n\n    def _pull(self, v):\n        a, b = self._left[v], self._right[v]\n        self._size[v] = self._size[a] + self._size[b] + self._count[v]\n        self._total[v] = self._total[a] + self._total[b] + self._key[v] * self._count[v]\n        self._height[v] = max(self._height[a], self._height[b]) + 1\n\n    def _rotate(self, v, near, far):\n        u = near[v]\n        near[v] = far[u]\n        far[u] = v\n        self._pull(v)\n        self._pull(u)\n        return u\n\n    def _repair(self, path, child):\n        left, right, height = self._left, self._right, self._height\n        while path:\n            edge = path.pop()\n            v = abs(edge)\n            if edge < 0:\n                left[v] = child\n            else:\n                right[v] = child\n            diff = height[left[v]] - height[right[v]]\n            if -1 <= diff <= 1:\n                self._pull(v)\n                child = v\n                continue\n            near, far = (left, right) if diff > 0 else (right, left)\n            u = near[v]\n            if height[near[u]] < height[far[u]]:\n                near[v] = self._rotate(u, far, near)\n            child = self._rotate(v, near, far)\n        self._root = child\n\n    def _change(self, value, delta):\n        v = self._root\n        path = []\n        key, left, right = self._key, self._left, self._right\n        while v and key[v] != value:\n            if value < key[v]:\n                path.append(-v)\n                v = left[v]\n            else:\n                path.append(v)\n                v = right[v]\n        if not v:\n            if delta < 0:\n                return 0\n            self._repair(path, self._new(value, delta))\n            return 0\n        count = self._count\n        if count[v] + delta > 0:\n            count[v] += delta\n            self._pull(v)\n            self._repair(path, v)\n            return -delta\n        removed = count[v]\n        if left[v] and right[v]:\n            path.append(v)\n            u = right[v]\n            while left[u]:\n                path.append(-u)\n                u = left[u]\n            key[v], count[v] = key[u], count[u]\n            v = u\n        self._repair(path, left[v] or right[v])\n        key[v] = count[v] = self._size[v] = self._total[v] = 0\n        self._free.append(v)\n        return removed\n\n    def add(self, value, amount=1):\n        amount = _index(amount)\n        if amount < 0:\n            raise ValueError(\"amount must be nonnegative\")\n        if amount:\n            self._change(value, amount)\n\n    def discard(self, value, amount=1):\n        amount = _index(amount)\n        if amount < 0:\n            raise ValueError(\"amount must be nonnegative\")\n        return self._change(value, -amount) if amount else 0\n\n    def count(self, value):\n        v = self._root\n        while v:\n            if self._key[v] == value:\n                return self._count[v]\n            v = self._left[v] if value < self._key[v] else self._right[v]\n        return 0\n\n    def kth(self, index):\n        v = self._root\n        index = _index(index)\n        if not 0 <= index < self._size[v]:\n            raise IndexError(\"kth index out of range\")\n        while True:\n            left = self._left[v]\n            if index < self._size[left]:\n                v = left\n                continue\n            index -= self._size[left]\n            if index < self._count[v]:\n                return self._key[v]\n            index -= self._count[v]\n            v = self._right[v]\n\n    def _take(self, k, near, far):\n        k = _index(k)\n        if k < 0:\n            raise ValueError(\"k must be nonnegative\")\n        v = self._root\n        size, total = self._size, self._total\n        if k >= size[v]:\n            return total[v]\n        result = 0\n        while k:\n            u = near[v]\n            if k < size[u]:\n                v = u\n                continue\n            result += total[u]\n            k -= size[u]\n            if not k:\n                return result\n            if k <= self._count[v]:\n                return result + self._key[v] * k\n            result += self._key[v] * self._count[v]\n            k -= self._count[v]\n            v = far[v]\n        return result\n\n    def sum_k_smallest(self, k):\n        return self._take(k, self._left, self._right)\n\n    def sum_k_largest(self, k):\n        return self._take(k, self._right, self._left)\n\n    def _prefix(self, upper):\n        v = self._root\n        size = total = 0\n        while v:\n            if self._key[v] < upper:\n                u = self._left[v]\n                size += self._size[u] + self._count[v]\n                total += self._total[u] + self._key[v] * self._count[v]\n                v = self._right[v]\n            else:\n                v = self._left[v]\n        return size, total\n\n    def range_freq(self, lower, upper):\n        if lower >= upper:\n            return 0\n        return self._prefix(upper)[0] - self._prefix(lower)[0]\n\n    def range_sum(self, lower, upper):\n        if lower >= upper:\n            return 0\n        return self._prefix(upper)[1] - self._prefix(lower)[1]\n\n    def __len__(self):\n        return self._size[self._root]\n\n    def items(self):\n        result = []\n        stack = []\n        v = self._root\n        while v or stack:\n            while v:\n                stack.append(v)\n                v = self._left[v]\n            v = stack.pop()\n            result.append((self._key[v], self._count[v]))\n            v = self._right[v]\n        return result\n\n    def __str__(self):\n        return str(self.items())\n\n    def __repr__(self):\n        return \"SumMultiset(\" + str(self.items()) + \")\"\n",
+      "standaloneCode": "\"\"\"数値を追加・削除しながら、指定した順位までの和と値の区間に含まれる個数・和を求める。\"\"\"\n\n\nfrom operator import index as _index\n\n\nclass SumMultiset:\n    __slots__ = (\n        \"_root\", \"_key\", \"_count\", \"_left\", \"_right\", \"_size\", \"_total\", \"_height\", \"_free\"\n    )\n\n    def __init__(self, values=()):\n        self._root = 0\n        self._key = [0]\n        self._count = [0]\n        self._left = [0]\n        self._right = [0]\n        self._size = [0]\n        self._total = [0]\n        self._height = [0]\n        self._free = []\n        for value in values:\n            self.add(value)\n\n    def _new(self, value, amount):\n        if self._free:\n            v = self._free.pop()\n            self._key[v] = value\n            self._count[v] = self._size[v] = amount\n            self._total[v] = value * amount\n            self._height[v] = 1\n            self._left[v] = self._right[v] = 0\n            return v\n        v = len(self._key)\n        self._key.append(value)\n        self._count.append(amount)\n        self._left.append(0)\n        self._right.append(0)\n        self._size.append(amount)\n        self._total.append(value * amount)\n        self._height.append(1)\n        return v\n\n    def _pull(self, v):\n        a, b = self._left[v], self._right[v]\n        self._size[v] = self._size[a] + self._size[b] + self._count[v]\n        self._total[v] = self._total[a] + self._total[b] + self._key[v] * self._count[v]\n        self._height[v] = max(self._height[a], self._height[b]) + 1\n\n    def _rotate(self, v, near, far):\n        u = near[v]\n        near[v] = far[u]\n        far[u] = v\n        self._pull(v)\n        self._pull(u)\n        return u\n\n    def _repair(self, path, child):\n        left, right, height = self._left, self._right, self._height\n        while path:\n            edge = path.pop()\n            v = abs(edge)\n            if edge < 0:\n                left[v] = child\n            else:\n                right[v] = child\n            diff = height[left[v]] - height[right[v]]\n            if -1 <= diff <= 1:\n                self._pull(v)\n                child = v\n                continue\n            near, far = (left, right) if diff > 0 else (right, left)\n            u = near[v]\n            if height[near[u]] < height[far[u]]:\n                near[v] = self._rotate(u, far, near)\n            child = self._rotate(v, near, far)\n        self._root = child\n\n    def _change(self, value, delta):\n        v = self._root\n        path = []\n        key, left, right = self._key, self._left, self._right\n        while v and key[v] != value:\n            if value < key[v]:\n                path.append(-v)\n                v = left[v]\n            else:\n                path.append(v)\n                v = right[v]\n        if not v:\n            if delta < 0:\n                return 0\n            self._repair(path, self._new(value, delta))\n            return 0\n        count = self._count\n        if count[v] + delta > 0:\n            count[v] += delta\n            self._pull(v)\n            self._repair(path, v)\n            return -delta\n        removed = count[v]\n        if left[v] and right[v]:\n            path.append(v)\n            u = right[v]\n            while left[u]:\n                path.append(-u)\n                u = left[u]\n            key[v], count[v] = key[u], count[u]\n            v = u\n        self._repair(path, left[v] or right[v])\n        key[v] = count[v] = self._size[v] = self._total[v] = 0\n        self._free.append(v)\n        return removed\n\n    def add(self, value, amount=1):\n        amount = _index(amount)\n        if amount < 0:\n            raise ValueError(\"amount must be nonnegative\")\n        if amount:\n            self._change(value, amount)\n\n    def discard(self, value, amount=1):\n        amount = _index(amount)\n        if amount < 0:\n            raise ValueError(\"amount must be nonnegative\")\n        return self._change(value, -amount) if amount else 0\n\n    def count(self, value):\n        v = self._root\n        while v:\n            if self._key[v] == value:\n                return self._count[v]\n            v = self._left[v] if value < self._key[v] else self._right[v]\n        return 0\n\n    def kth(self, index):\n        v = self._root\n        index = _index(index)\n        if not 0 <= index < self._size[v]:\n            raise IndexError(\"kth index out of range\")\n        while True:\n            left = self._left[v]\n            if index < self._size[left]:\n                v = left\n                continue\n            index -= self._size[left]\n            if index < self._count[v]:\n                return self._key[v]\n            index -= self._count[v]\n            v = self._right[v]\n\n    def _take(self, k, near, far):\n        k = _index(k)\n        if k < 0:\n            raise ValueError(\"k must be nonnegative\")\n        v = self._root\n        size, total = self._size, self._total\n        if k >= size[v]:\n            return total[v]\n        result = 0\n        while k:\n            u = near[v]\n            if k < size[u]:\n                v = u\n                continue\n            result += total[u]\n            k -= size[u]\n            if not k:\n                return result\n            if k <= self._count[v]:\n                return result + self._key[v] * k\n            result += self._key[v] * self._count[v]\n            k -= self._count[v]\n            v = far[v]\n        return result\n\n    def sum_k_smallest(self, k):\n        return self._take(k, self._left, self._right)\n\n    def sum_k_largest(self, k):\n        return self._take(k, self._right, self._left)\n\n    def _prefix(self, upper):\n        v = self._root\n        size = total = 0\n        while v:\n            if self._key[v] < upper:\n                u = self._left[v]\n                size += self._size[u] + self._count[v]\n                total += self._total[u] + self._key[v] * self._count[v]\n                v = self._right[v]\n            else:\n                v = self._left[v]\n        return size, total\n\n    def range_freq(self, lower, upper):\n        if lower >= upper:\n            return 0\n        return self._prefix(upper)[0] - self._prefix(lower)[0]\n\n    def range_sum(self, lower, upper):\n        if lower >= upper:\n            return 0\n        return self._prefix(upper)[1] - self._prefix(lower)[1]\n\n    def __len__(self):\n        return self._size[self._root]\n\n    def items(self):\n        result = []\n        stack = []\n        v = self._root\n        while v or stack:\n            while v:\n                stack.append(v)\n                v = self._left[v]\n            v = stack.pop()\n            result.append((self._key[v], self._count[v]))\n            v = self._right[v]\n        return result\n\n    def __str__(self):\n        return str(self.items())\n\n    def __repr__(self):\n        return \"SumMultiset(\" + str(self.items()) + \")\"\n",
+      "bundledDependencies": [],
+      "counts": {
+        "functions": 0,
+        "classes": 1,
+        "methods": 12
+      },
+      "functions": [],
+      "classes": [
+        {
+          "name": "SumMultiset",
+          "summary": "数値を追加・削除しながら、上位や下位の和をその都度異なる個数で求める。",
+          "description": "数値を追加・削除しながら、上位や下位の和をその都度異なる個数で求める。",
+          "searchTerms": [
+            "SumMultiset",
+            "Sum Multiset",
+            "SumMultiset(values=())"
+          ],
+          "constructor": "SumMultiset(values=())",
+          "constructorArguments": "values: 初期値を並べた iterable。大小比較・加減算・整数倍ができる数値を使う。NaN は不可。省略時: ()",
+          "constructorArgumentDetails": [
+            {
+              "name": "values",
+              "description": "初期値を並べた 反復可能オブジェクト。大小比較・加減算・整数倍ができる数値を使う。NaN は不可。省略時は ()"
+            }
+          ],
+          "constructorReturns": "SumMultiset instance",
+          "constructorReturnFormat": "SumMultiset",
+          "constructorReturnDescription": "同じ値を個数でまとめて保持する。len で重複を含む要素数を取得できる。len の上限は sys.maxsize。",
+          "constructorCreates": "同じ値を個数でまとめて保持する。len で重複を含む要素数を取得できる。len の上限は sys.maxsize。",
+          "constructorComplexity": "O(1 + N log(D+2)) 時間。初期要素数 N、異なる値の数 D。保持領域は過去最大の D に対し O(D+1)",
+          "constructorSourceLine": 12,
+          "methods": [
+            {
+              "name": "add",
+              "kind": "method",
+              "signature": "add(value, amount=1)",
+              "summary": "value を amount 個追加する。",
+              "description": "value を amount 個追加する。",
+              "searchTerms": [
+                "add",
+                "add(value, amount=1)"
+              ],
+              "arguments": "value: 追加する数値。 · amount: 0 以上の整数。負なら ValueError。0 なら変更しない。",
+              "argumentDetails": [
+                {
+                  "name": "value",
+                  "description": "追加する数値。"
+                },
+                {
+                  "name": "amount",
+                  "description": "0 以上の整数。負なら ValueError。0 なら変更しない。"
+                }
+              ],
+              "returns": "None — 値は返さない。追加した個数だけ順位と和に反映する。",
+              "returnFormat": "None",
+              "returnDescription": "値は返さない。追加した個数だけ順位と和に反映する。",
+              "complexity": "償却 O(log(D+2))",
+              "sourceLine": 115
+            },
+            {
+              "name": "discard",
+              "kind": "method",
+              "signature": "discard(value, amount=1)",
+              "summary": "value を最大 amount 個削除する。",
+              "description": "value を最大 amount 個削除する。",
+              "searchTerms": [
+                "discard",
+                "discard(value, amount=1)"
+              ],
+              "arguments": "value: 削除する数値。 · amount: 0 以上の整数。負なら ValueError。0 なら変更しない。",
+              "argumentDetails": [
+                {
+                  "name": "value",
+                  "description": "削除する数値。"
+                },
+                {
+                  "name": "amount",
+                  "description": "0 以上の整数。負なら ValueError。0 なら変更しない。"
+                }
+              ],
+              "returns": "int — 実際に削除した個数。存在しなければ 0。",
+              "returnFormat": "int",
+              "returnDescription": "実際に削除した個数。存在しなければ 0。",
+              "complexity": "償却 O(log(D+2))",
+              "sourceLine": 122
+            },
+            {
+              "name": "count",
+              "kind": "method",
+              "signature": "count(value)",
+              "summary": "指定した値の重複数を調べる。",
+              "description": "指定した値の重複数を調べる。",
+              "searchTerms": [
+                "count",
+                "count(value)"
+              ],
+              "arguments": "value: 個数を調べる数値。",
+              "argumentDetails": [
+                {
+                  "name": "value",
+                  "description": "個数を調べる数値。"
+                }
+              ],
+              "returns": "int — value が現在何個あるか。なければ 0。",
+              "returnFormat": "int",
+              "returnDescription": "value が現在何個あるか。なければ 0。",
+              "complexity": "O(log(D+2))",
+              "sourceLine": 128
+            },
+            {
+              "name": "kth",
+              "kind": "method",
+              "signature": "kth(index)",
+              "summary": "昇順に並べたときの指定位置の値を求める。",
+              "description": "昇順に並べたときの指定位置の値を求める。",
+              "searchTerms": [
+                "kth",
+                "kth(index)"
+              ],
+              "arguments": "index: 0 が最小値。負の添字は使えない。",
+              "argumentDetails": [
+                {
+                  "name": "index",
+                  "description": "0 が最小値。負の添字は使えない。"
+                }
+              ],
+              "returns": "number — 重複を 1 個ずつ数えた位置 index の値。範囲外なら IndexError。",
+              "returnFormat": "number",
+              "returnDescription": "重複を 1 個ずつ数えた位置 index の値。範囲外なら IndexError。",
+              "complexity": "O(log(D+2))",
+              "sourceLine": 136
+            },
+            {
+              "name": "sum_k_smallest",
+              "kind": "method",
+              "signature": "sum_k_smallest(k)",
+              "summary": "小さい方から k 個を選ぶ。",
+              "description": "小さい方から k 個を選ぶ。",
+              "searchTerms": [
+                "sum_k_smallest",
+                "sum k smallest",
+                "sum_k_smallest(k)"
+              ],
+              "arguments": "k: 選ぶ個数。負の整数なら ValueError。前回の問い合わせとは独立。",
+              "argumentDetails": [
+                {
+                  "name": "k",
+                  "description": "選ぶ個数。負の整数なら ValueError。前回の問い合わせとは独立。"
+                }
+              ],
+              "returns": "number — 重複を含む下位 k 個の和。k が 0 なら 0、要素数を超えれば全要素の和。",
+              "returnFormat": "number",
+              "returnDescription": "重複を含む下位 k 個の和。k が 0 なら 0、要素数を超えれば全要素の和。",
+              "complexity": "O(log(D+2))",
+              "sourceLine": 177
+            },
+            {
+              "name": "sum_k_largest",
+              "kind": "method",
+              "signature": "sum_k_largest(k)",
+              "summary": "大きい方から k 個を選ぶ。",
+              "description": "大きい方から k 個を選ぶ。",
+              "searchTerms": [
+                "sum_k_largest",
+                "sum k largest",
+                "sum_k_largest(k)"
+              ],
+              "arguments": "k: 選ぶ個数。負の整数なら ValueError。前回の問い合わせとは独立。",
+              "argumentDetails": [
+                {
+                  "name": "k",
+                  "description": "選ぶ個数。負の整数なら ValueError。前回の問い合わせとは独立。"
+                }
+              ],
+              "returns": "number — 重複を含む上位 k 個の和。k が 0 なら 0、要素数を超えれば全要素の和。",
+              "returnFormat": "number",
+              "returnDescription": "重複を含む上位 k 個の和。k が 0 なら 0、要素数を超えれば全要素の和。",
+              "complexity": "O(log(D+2))",
+              "sourceLine": 180
+            },
+            {
+              "name": "range_freq",
+              "kind": "method",
+              "signature": "range_freq(lower, upper)",
+              "summary": "値が半開区間 [lower, upper) に入る要素を数える。",
+              "description": "値が半開区間 [lower, upper) に入る要素を数える。",
+              "searchTerms": [
+                "range_freq",
+                "range freq",
+                "range_freq(lower, upper)"
+              ],
+              "arguments": "lower: 値の下限。含む。 · upper: 値の上限。含まない。",
+              "argumentDetails": [
+                {
+                  "name": "lower",
+                  "description": "値の下限。含む。"
+                },
+                {
+                  "name": "upper",
+                  "description": "値の上限。含まない。"
+                }
+              ],
+              "returns": "int — 重複を含む個数。lower >= upper なら 0。",
+              "returnFormat": "int",
+              "returnDescription": "重複を含む個数。lower >= upper なら 0。",
+              "complexity": "O(log(D+2))",
+              "sourceLine": 196
+            },
+            {
+              "name": "range_sum",
+              "kind": "method",
+              "signature": "range_sum(lower, upper)",
+              "summary": "値が半開区間 [lower, upper) に入る要素を合計する。",
+              "description": "値が半開区間 [lower, upper) に入る要素を合計する。",
+              "searchTerms": [
+                "range_sum",
+                "range sum",
+                "range_sum(lower, upper)"
+              ],
+              "arguments": "lower: 値の下限。含む。 · upper: 値の上限。含まない。",
+              "argumentDetails": [
+                {
+                  "name": "lower",
+                  "description": "値の下限。含む。"
+                },
+                {
+                  "name": "upper",
+                  "description": "値の上限。含まない。"
+                }
+              ],
+              "returns": "number — 該当する値を個数分ずつ足した和。空区間なら 0。",
+              "returnFormat": "number",
+              "returnDescription": "該当する値を個数分ずつ足した和。空区間なら 0。",
+              "complexity": "O(log(D+2))",
+              "sourceLine": 201
+            },
+            {
+              "name": "__len__",
+              "kind": "method",
+              "signature": "__len__()",
+              "summary": "重複を含む要素の総数を求める。",
+              "description": "重複を含む要素の総数を求める。",
+              "searchTerms": [
+                "__len__",
+                "len",
+                "__len__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "int — 同じ値も個数分数えた合計。空なら 0。",
+              "returnFormat": "int",
+              "returnDescription": "同じ値も個数分数えた合計。空なら 0。",
+              "complexity": "O(1)",
+              "sourceLine": 206
+            },
+            {
+              "name": "items",
+              "kind": "method",
+              "signature": "items()",
+              "summary": "異なる値と個数を値の昇順に並べる。",
+              "description": "異なる値と個数を値の昇順に並べる。",
+              "searchTerms": [
+                "items",
+                "items()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "list[tuple[number, int]] — 各要素が (値, 個数) のリスト。同じ値は 1 回だけ現れ、空なら []。",
+              "returnFormat": "list[tuple[number, int]]",
+              "returnDescription": "各要素が (値, 個数) のリスト。同じ値は 1 回だけ現れ、空なら []。",
+              "complexity": "O(D+1) 時間・空間。D は異なる値の数",
+              "sourceLine": 209
+            },
+            {
+              "name": "__str__",
+              "kind": "method",
+              "signature": "__str__()",
+              "summary": "値と個数の一覧を表示する。",
+              "description": "値と個数の一覧を表示する。",
+              "searchTerms": [
+                "__str__",
+                "str",
+                "__str__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — items() と同じ順に並べた文字列。",
+              "returnFormat": "str",
+              "returnDescription": "items() と同じ順に並べた文字列。",
+              "complexity": "O(D+1) と文字列化の時間",
+              "sourceLine": 222
+            },
+            {
+              "name": "__repr__",
+              "kind": "method",
+              "signature": "__repr__()",
+              "summary": "型名を付けて値と個数の一覧を表示する。",
+              "description": "型名を付けて値と個数の一覧を表示する。",
+              "searchTerms": [
+                "__repr__",
+                "repr",
+                "__repr__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — SumMultiset に続いて items() の内容を括弧で囲んだ文字列。",
+              "returnFormat": "str",
+              "returnDescription": "SumMultiset に続いて items() の内容を括弧で囲んだ文字列。",
+              "complexity": "O(D+1) と文字列化の時間",
+              "sourceLine": 225
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "category": "ordered_set",
+      "categoryLabel": "順序集合・rank",
+      "domain": "data_structure",
+      "domainLabel": "Data Structures",
       "name": "TopKSum",
       "modulePath": "library_codex.ordered_set.TopKSum",
       "summary": "上位・下位k個の和・k番目の値・kの変更。",
@@ -25545,7 +25897,7 @@
       ],
       "article": {
         "title": "上位k人の合計と境界の得点",
-        "markdown": "## 主な機能\n\n得点を追加・削除しながら上位k人を選ぶ。下位から選ぶなら `largest=False`。\n\n- `sum()` — 選んだ人の合計。k人未満なら全員分。\n- `kth()` — k位の得点。k人未満またはk=0なら `None`。\n- `set_k(k)` — 得点を残したまま人数を変更。\n\n同点も1人ずつ数える。負数も含め、誰も選ばなければ合計は0。\n\n## 使い方\n\n```python\nfrom library_codex.ordered_set.TopKSum import TopKSum\n\nbest = TopKSum(2)\nfor value in [8, 3, 8, -2]:\n    best.add(value)\nfirst = best.sum()\ncutoff = best.kth()\nbest.discard(8)\nsecond = best.sum()\nbest.discard(-2)\nthird = best.sum()\nbest.set_k(1)\nsingle = best.sum()\n\nsmall = TopKSum(3, largest=False)\nsmall.add(4)\nsmall.add(-2)\nshort = small.sum()\nmissing = small.kth()\n```\n\n- `first`は16。2個の8を両方選ぶので、2位の得点 `cutoff` も8。\n- `second`は11。8を1個削除した後の、8と3の和。\n- `third`も11。選んでいない-2を削除しても上位2個は変わらない。\n- `single`は8。1人だけ選ぶように変えると、最高点だけが残る。\n- `short`は2。k=3でも2個しかないので、4と-2を両方選ぶ。\n- `missing`は `None`。3番目の値はまだない。\n\n## 固定長の窓で使う\n\n```python\nvalues = [5, 1, 4, 2, 8]\nwidth = 3\nwindow = TopKSum(2)\nwindow_sums = []\nfor i, value in enumerate(values):\n    window.add(value)\n    if i >= width:\n        window.discard(values[i - width])\n    if i + 1 >= width:\n        window_sums.append(window.sum())\n```\n\n`window_sums`は`[9, 6, 12]`。それぞれ`[5, 1, 4]`、`[1, 4, 2]`、`[4, 2, 8]`の大きい方2個の和になる。窓を1つずらすたびに追加と削除が各1回なので、長さNの列を償却O(N log(width+2))時間で処理できる。\n\n## 同点の値を削除するとき\n\n上位2人を選ぶ例で、選んだ側が `[9, 7]`、残りが `[7, 3]` なら境界は7。7より大きい値は必ず選んだ側、7より小さい値は必ず残りにある。7を1個消すときは選んだ側から消し、残りの最大値7を補えばよい。どの7を消しても得点の集まりは同じなので、値ごとの個数を別の辞書に記録する必要はない。\n\n## 計算量\n\nNは現在の全要素数。数値の比較・加減算・符号反転をO(1)とする。\n\n- 空の構築・`sum`・`kth` はO(1)。\n- `add`・`discard` は償却O(log(N+2))。\n- `set_k` は選ぶ個数が実際にD個変わると償却O(1+D log(N+2))。例えばN=5でkを3から100に変えても移すのは2個だけ。0とNを往復すると毎回N個を移す。\n- 2つのヒープが保持する要素と削除予約は合わせてO(N+64)。予約が増えると自動で再構築する。清掃や再構築が集中した1回の更新は最悪O((N+64)log(N+2))時間・O(N+64)追加空間。\n\n## 注意点\n\n- `discard` には必ず現在存在する値を渡す。Pythonのset.discardと異なり、不在を無視せず内部状態が壊れうる。\n- 選ぶ個数は0以上の整数。`k` を直接書き換えず `set_k` を使う。負の個数は `ValueError`。\n- NaNは使わない。浮動小数点数では追加・削除で丸め誤差が蓄積する場合がある。",
+        "markdown": "## 主な機能\n\n得点を追加・削除しながら上位k人を選ぶ。下位から選ぶなら `largest=False`。\n\n- `sum()` — 選んだ人の合計。k人未満なら全員分。\n- `kth()` — k位の得点。k人未満またはk=0なら `None`。\n- `set_k(k)` — 得点を残したまま人数を変更。\n\n同点も1人ずつ数える。負数も含め、誰も選ばなければ合計は0。\n\n人数を毎回大きく変える場合や、同じ集合から上位と下位を交互に選ぶ場合は `SumMultiset` の `sum_k_largest(k)` と `sum_k_smallest(k)` が使える。\n\n## 使い方\n\n```python\nfrom library_codex.ordered_set.TopKSum import TopKSum\n\nbest = TopKSum(2)\nfor value in [8, 3, 8, -2]:\n    best.add(value)\nfirst = best.sum()\ncutoff = best.kth()\nbest.discard(8)\nsecond = best.sum()\nbest.discard(-2)\nthird = best.sum()\nbest.set_k(1)\nsingle = best.sum()\n\nsmall = TopKSum(3, largest=False)\nsmall.add(4)\nsmall.add(-2)\nshort = small.sum()\nmissing = small.kth()\n```\n\n- `first`は16。2個の8を両方選ぶので、2位の得点 `cutoff` も8。\n- `second`は11。8を1個削除した後の、8と3の和。\n- `third`も11。選んでいない-2を削除しても上位2個は変わらない。\n- `single`は8。1人だけ選ぶように変えると、最高点だけが残る。\n- `short`は2。k=3でも2個しかないので、4と-2を両方選ぶ。\n- `missing`は `None`。3番目の値はまだない。\n\n## 固定長の窓で使う\n\n```python\nvalues = [5, 1, 4, 2, 8]\nwidth = 3\nwindow = TopKSum(2)\nwindow_sums = []\nfor i, value in enumerate(values):\n    window.add(value)\n    if i >= width:\n        window.discard(values[i - width])\n    if i + 1 >= width:\n        window_sums.append(window.sum())\n```\n\n`window_sums`は`[9, 6, 12]`。それぞれ`[5, 1, 4]`、`[1, 4, 2]`、`[4, 2, 8]`の大きい方2個の和になる。窓を1つずらすたびに追加と削除が各1回なので、長さNの列を償却O(N log(width+2))時間で処理できる。\n\n## 同点の値を削除するとき\n\n上位2人を選ぶ例で、選んだ側が `[9, 7]`、残りが `[7, 3]` なら境界は7。7より大きい値は必ず選んだ側、7より小さい値は必ず残りにある。7を1個消すときは選んだ側から消し、残りの最大値7を補えばよい。どの7を消しても得点の集まりは同じなので、値ごとの個数を別の辞書に記録する必要はない。\n\n## 計算量\n\nNは現在の全要素数。数値の比較・加減算・符号反転をO(1)とする。\n\n- 空の構築・`sum`・`kth` はO(1)。\n- `add`・`discard` は償却O(log(N+2))。\n- `set_k` は選ぶ個数が実際にD個変わると償却O(1+D log(N+2))。例えばN=5でkを3から100に変えても移すのは2個だけ。0とNを往復すると毎回N個を移す。\n- 2つのヒープが保持する要素と削除予約は合わせてO(N+64)。予約が増えると自動で再構築する。清掃や再構築が集中した1回の更新は最悪O((N+64)log(N+2))時間・O(N+64)追加空間。\n\n## 注意点\n\n- `discard` には必ず現在存在する値を渡す。Pythonのset.discardと異なり、不在を無視せず内部状態が壊れうる。\n- 選ぶ個数は0以上の整数。`k` を直接書き換えず `set_k` を使う。負の個数は `ValueError`。\n- NaNは使わない。浮動小数点数では追加・削除で丸め誤差が蓄積する場合がある。",
         "sourcePath": "library_codex/docs/articles/ordered_set/TopKSum.md"
       },
       "searchTerms": [
@@ -25562,7 +25914,7 @@
       ],
       "complexity": "追加・削除は償却O(log(N+2))、和とk番目の取得はO(1)",
       "sourcePath": "library_codex/ordered_set/TopKSum.py",
-      "inputFingerprint": "a19b84d83a41bb00f64f18a5647191c4fcc3c36e08edf2209b7ee77514a5cf03",
+      "inputFingerprint": "2cdad063f8fb0fd8f22307475f09d8fa77cfdaa47669c45e2846ff3ca6a9d8bb",
       "importCode": "from library_codex.ordered_set.TopKSum import TopKSum",
       "sourceCode": "\"\"\"数値を追加・削除しながら、上位または下位k個の和とk番目の値を求める。kは途中で変更できる。\"\"\"\n\nfrom library_codex.sequence_structure.ErasableHeap import ErasableHeap\n\nclass TopKSum:\n    __slots__ = (\"k\", \"largest\", \"selected\", \"rest\", \"total\")\n\n    def __init__(self, k, largest=True):\n        if k < 0:\n            raise ValueError(\"k must be nonnegative\")\n        self.k = k\n        self.largest = largest\n        self.selected = ErasableHeap(maximize=not largest)\n        self.rest = ErasableHeap(maximize=largest)\n        self.total = 0\n\n    def add(self, value):\n        selected = self.selected\n        if len(selected) == self.k:\n            if not self.k or not (value > selected.top() if self.largest else value < selected.top()):\n                self.rest.push(value)\n                return\n            worst = selected.pop()\n            self.rest.push(worst)\n            self.total -= worst\n        selected.push(value)\n        self.total += value\n\n    def discard(self, value):\n        selected = self.selected\n        if not self.k or (value < selected.top() if self.largest else value > selected.top()):\n            self.rest.erase(value)\n            return\n        selected.erase(value)\n        self.total -= value\n        if self.rest:\n            best = self.rest.pop()\n            selected.push(best)\n            self.total += best\n        elif not selected:\n            self.total = 0\n\n    def set_k(self, k):\n        if k < 0:\n            raise ValueError(\"k must be nonnegative\")\n        self.k = k\n        selected = self.selected\n        while len(selected) > k:\n            value = selected.pop()\n            self.rest.push(value)\n            self.total -= value\n        while len(selected) < k and self.rest:\n            value = self.rest.pop()\n            selected.push(value)\n            self.total += value\n        if not k:\n            self.total = 0\n\n    def kth(self):\n        if self.k and len(self.selected) == self.k:\n            return self.selected.top()\n        return None\n\n    def sum(self):\n        return self.total\n",
       "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: sequence_structure/ErasableHeap.py\n\"\"\"heapから任意の既存値を遅延削除できるpriority queue。\"\"\"\nimport heapq\n\nclass ErasableHeap:\n    __slots__ = ('heap', 'erased', 'sign', 'size')\n\n    def __init__(self, values=(), maximize=False):\n        self.sign = -1 if maximize else 1\n        self.heap = [self.sign * value for value in values]\n        heapq.heapify(self.heap)\n        self.erased = []\n        self.size = len(self.heap)\n\n    def _clean(self):\n        heap = self.heap\n        erased = self.erased\n        while erased and heap and (erased[0] == heap[0]):\n            heapq.heappop(erased)\n            heapq.heappop(heap)\n\n    def push(self, value):\n        heapq.heappush(self.heap, self.sign * value)\n        self.size += 1\n\n    def erase(self, value):\n        value = self.sign * value\n        if self.heap and self.heap[0] == value:\n            heapq.heappop(self.heap)\n            self._clean()\n        else:\n            heapq.heappush(self.erased, value)\n        self.size -= 1\n        if len(self.erased) > 8 * self.size + 64:\n            self._compact()\n    remove = erase\n\n    def top(self):\n        if not self.heap:\n            raise IndexError('top from empty ErasableHeap')\n        return self.sign * self.heap[0]\n\n    def pop(self):\n        value = self.top()\n        heapq.heappop(self.heap)\n        self.size -= 1\n        if len(self.erased) > 8 * self.size + 64:\n            self._compact()\n        self._clean()\n        return value\n\n    def __len__(self):\n        return self.size\n\n    def tolist(self):\n        \"\"\"削除予約を除いた現在の値を昇順listで返す。O(N log N)。\"\"\"\n        erased = {}\n        for value in self.erased:\n            erased[value] = erased.get(value, 0) + 1\n        result = []\n        for value in self.heap:\n            count = erased.get(value, 0)\n            if count:\n                if count == 1:\n                    del erased[value]\n                else:\n                    erased[value] = count - 1\n            else:\n                result.append(self.sign * value)\n        result.sort()\n        return result\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return 'ErasableHeap(%r)' % self.tolist()\n\n    def _compact(self):\n        pending = sorted(self.erased)\n        values = sorted(self.heap)\n        count = len(pending)\n        i = j = 0\n        for value in values:\n            if i < count and value == pending[i]:\n                i += 1\n            else:\n                values[j] = value\n                j += 1\n        del values[j:]\n        self.heap = values\n        self.erased = []\n\n# 本体\n\"\"\"数値を追加・削除しながら、上位または下位k個の和とk番目の値を求める。kは途中で変更できる。\"\"\"\n\nclass TopKSum:\n    __slots__ = ('k', 'largest', 'selected', 'rest', 'total')\n\n    def __init__(self, k, largest=True):\n        if k < 0:\n            raise ValueError('k must be nonnegative')\n        self.k = k\n        self.largest = largest\n        self.selected = ErasableHeap(maximize=not largest)\n        self.rest = ErasableHeap(maximize=largest)\n        self.total = 0\n\n    def add(self, value):\n        selected = self.selected\n        if len(selected) == self.k:\n            if not self.k or not (value > selected.top() if self.largest else value < selected.top()):\n                self.rest.push(value)\n                return\n            worst = selected.pop()\n            self.rest.push(worst)\n            self.total -= worst\n        selected.push(value)\n        self.total += value\n\n    def discard(self, value):\n        selected = self.selected\n        if not self.k or (value < selected.top() if self.largest else value > selected.top()):\n            self.rest.erase(value)\n            return\n        selected.erase(value)\n        self.total -= value\n        if self.rest:\n            best = self.rest.pop()\n            selected.push(best)\n            self.total += best\n        elif not selected:\n            self.total = 0\n\n    def set_k(self, k):\n        if k < 0:\n            raise ValueError('k must be nonnegative')\n        self.k = k\n        selected = self.selected\n        while len(selected) > k:\n            value = selected.pop()\n            self.rest.push(value)\n            self.total -= value\n        while len(selected) < k and self.rest:\n            value = self.rest.pop()\n            selected.push(value)\n            self.total += value\n        if not k:\n            self.total = 0\n\n    def kth(self):\n        if self.k and len(self.selected) == self.k:\n            return self.selected.top()\n        return None\n\n    def sum(self):\n        return self.total\n",

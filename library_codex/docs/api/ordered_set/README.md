@@ -17,5 +17,6 @@
 | [`PointSetRangeFrequency`](PointSetRangeFrequency.md) | 一点変更される列で、区間内の指定値の出現回数を数える構造。 | 0 | 1 | 5 |
 | [`RangeSet`](RangeSet.md) | 区間の追加・削除、区間内の個数、k 番目の整数、最初の空き番号（mex） | 0 | 1 | 15 |
 | [`RetroactivePriorityQueue`](RetroactivePriorityQueue.md) | 過去のpush/popを編集し、全操作の実行後に残る整数を管理する。 | 0 | 1 | 11 |
+| [`SumMultiset`](SumMultiset.md) | 個数を変えながら取る上位・下位の和、値の区間内の個数と和 | 0 | 1 | 12 |
 | [`TopKSum`](TopKSum.md) | 上位・下位k個の和・k番目の値・kの変更 | 0 | 1 | 5 |
 | [`TreapSet`](TreapSet.md) | 重複しない値を昇順に管理し、追加・削除、k番目、指定値の前後を検索する集合。 | 0 | 1 | 18 |

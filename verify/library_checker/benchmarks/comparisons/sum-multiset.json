@@ -1,0 +1,983 @@
+{
+  "baseline": "8d72a29979f91b05128e524ca0217f94f5322b3d",
+  "revision": "working",
+  "command": [
+    "/home/harurun/.pyenv/versions/pypy3.10-7.3.16/bin/pypy3",
+    "library_codex/benchmarks/compare_sum_multiset.py",
+    "--repeat",
+    "5",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/sum-multiset.json"
+  ],
+  "phases": [
+    "build",
+    "operations"
+  ],
+  "seed": 122603,
+  "python": "3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "scriptSha256": "6a97b84050f9167d46d3a11623c96024e0d5de91a3606106fa16c255a9f885dd",
+  "sources": {
+    "heap": "\"\"\"数値を追加・削除しながら、上位または下位k個の和とk番目の値を求める。kは途中で変更できる。\"\"\"\n\n\"\"\"heapから任意の既存値を遅延削除できるpriority queue。\"\"\"\n\nimport heapq\n\nclass ErasableHeap:\n    __slots__ = (\"heap\", \"erased\", \"sign\", \"size\")\n\n    def __init__(self, values=(), maximize=False):\n        self.sign = -1 if maximize else 1\n        self.heap = [self.sign * value for value in values]\n        heapq.heapify(self.heap)\n        self.erased = []\n        self.size = len(self.heap)\n\n    def _clean(self):\n        heap = self.heap\n        erased = self.erased\n        while erased and heap and erased[0] == heap[0]:\n            heapq.heappop(erased)\n            heapq.heappop(heap)\n\n    def push(self, value):\n        heapq.heappush(self.heap, self.sign * value)\n        self.size += 1\n\n    def erase(self, value):\n        value = self.sign * value\n        if self.heap and self.heap[0] == value:\n            heapq.heappop(self.heap)\n            self._clean()\n        else:\n            heapq.heappush(self.erased, value)\n        self.size -= 1\n        if len(self.erased) > 8 * self.size + 64:\n            self._compact()\n\n    remove = erase\n\n    def top(self):\n        if not self.heap:\n            raise IndexError(\"top from empty ErasableHeap\")\n        return self.sign * self.heap[0]\n\n    def pop(self):\n        value = self.top()\n        heapq.heappop(self.heap)\n        self.size -= 1\n        if len(self.erased) > 8 * self.size + 64:\n            self._compact()\n        self._clean()\n        return value\n\n    def __len__(self):\n        return self.size\n\n    def tolist(self):\n        \"\"\"削除予約を除いた現在の値を昇順listで返す。O(N log N)。\"\"\"\n        erased = {}\n        for value in self.erased:\n            erased[value] = erased.get(value, 0) + 1\n        result = []\n        for value in self.heap:\n            count = erased.get(value, 0)\n            if count:\n                if count == 1:\n                    del erased[value]\n                else:\n                    erased[value] = count - 1\n            else:\n                result.append(self.sign * value)\n        result.sort()\n        return result\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"ErasableHeap(%r)\" % self.tolist()\n\n    def _compact(self):\n        pending = sorted(self.erased)\n        values = sorted(self.heap)\n        count = len(pending)\n        i = j = 0\n        for value in values:\n            if i < count and value == pending[i]:\n                i += 1\n            else:\n                values[j] = value\n                j += 1\n        del values[j:]\n        self.heap = values\n        self.erased = []\n\n\nclass TopKSum:\n    __slots__ = (\"k\", \"largest\", \"selected\", \"rest\", \"total\")\n\n    def __init__(self, k, largest=True):\n        if k < 0:\n            raise ValueError(\"k must be nonnegative\")\n        self.k = k\n        self.largest = largest\n        self.selected = ErasableHeap(maximize=not largest)\n        self.rest = ErasableHeap(maximize=largest)\n        self.total = 0\n\n    def add(self, value):\n        selected = self.selected\n        if len(selected) == self.k:\n            if not self.k or not (value > selected.top() if self.largest else value < selected.top()):\n                self.rest.push(value)\n                return\n            worst = selected.pop()\n            self.rest.push(worst)\n            self.total -= worst\n        selected.push(value)\n        self.total += value\n\n    def discard(self, value):\n        selected = self.selected\n        if not self.k or (value < selected.top() if self.largest else value > selected.top()):\n            self.rest.erase(value)\n            return\n        selected.erase(value)\n        self.total -= value\n        if self.rest:\n            best = self.rest.pop()\n            selected.push(best)\n            self.total += best\n        elif not selected:\n            self.total = 0\n\n    def set_k(self, k):\n        if k < 0:\n            raise ValueError(\"k must be nonnegative\")\n        self.k = k\n        selected = self.selected\n        while len(selected) > k:\n            value = selected.pop()\n            self.rest.push(value)\n            self.total -= value\n        while len(selected) < k and self.rest:\n            value = self.rest.pop()\n            selected.push(value)\n            self.total += value\n        if not k:\n            self.total = 0\n\n    def kth(self):\n        if self.k and len(self.selected) == self.k:\n            return self.selected.top()\n        return None\n\n    def sum(self):\n        return self.total\n",
+    "tree": "\"\"\"数値を追加・削除しながら、指定した順位までの和と値の区間に含まれる個数・和を求める。\"\"\"\n\n\nfrom operator import index as _index\n\n\nclass SumMultiset:\n    __slots__ = (\n        \"_root\", \"_key\", \"_count\", \"_left\", \"_right\", \"_size\", \"_total\", \"_height\", \"_free\"\n    )\n\n    def __init__(self, values=()):\n        self._root = 0\n        self._key = [0]\n        self._count = [0]\n        self._left = [0]\n        self._right = [0]\n        self._size = [0]\n        self._total = [0]\n        self._height = [0]\n        self._free = []\n        for value in values:\n            self.add(value)\n\n    def _new(self, value, amount):\n        if self._free:\n            v = self._free.pop()\n            self._key[v] = value\n            self._count[v] = self._size[v] = amount\n            self._total[v] = value * amount\n            self._height[v] = 1\n            self._left[v] = self._right[v] = 0\n            return v\n        v = len(self._key)\n        self._key.append(value)\n        self._count.append(amount)\n        self._left.append(0)\n        self._right.append(0)\n        self._size.append(amount)\n        self._total.append(value * amount)\n        self._height.append(1)\n        return v\n\n    def _pull(self, v):\n        a, b = self._left[v], self._right[v]\n        self._size[v] = self._size[a] + self._size[b] + self._count[v]\n        self._total[v] = self._total[a] + self._total[b] + self._key[v] * self._count[v]\n        self._height[v] = max(self._height[a], self._height[b]) + 1\n\n    def _rotate(self, v, near, far):\n        u = near[v]\n        near[v] = far[u]\n        far[u] = v\n        self._pull(v)\n        self._pull(u)\n        return u\n\n    def _repair(self, path, child):\n        left, right, height = self._left, self._right, self._height\n        while path:\n            edge = path.pop()\n            v = abs(edge)\n            if edge < 0:\n                left[v] = child\n            else:\n                right[v] = child\n            diff = height[left[v]] - height[right[v]]\n            if -1 <= diff <= 1:\n                self._pull(v)\n                child = v\n                continue\n            near, far = (left, right) if diff > 0 else (right, left)\n            u = near[v]\n            if height[near[u]] < height[far[u]]:\n                near[v] = self._rotate(u, far, near)\n            child = self._rotate(v, near, far)\n        self._root = child\n\n    def _change(self, value, delta):\n        v = self._root\n        path = []\n        key, left, right = self._key, self._left, self._right\n        while v and key[v] != value:\n            if value < key[v]:\n                path.append(-v)\n                v = left[v]\n            else:\n                path.append(v)\n                v = right[v]\n        if not v:\n            if delta < 0:\n                return 0\n            self._repair(path, self._new(value, delta))\n            return 0\n        count = self._count\n        if count[v] + delta > 0:\n            count[v] += delta\n            self._pull(v)\n            self._repair(path, v)\n            return -delta\n        removed = count[v]\n        if left[v] and right[v]:\n            path.append(v)\n            u = right[v]\n            while left[u]:\n                path.append(-u)\n                u = left[u]\n            key[v], count[v] = key[u], count[u]\n            v = u\n        self._repair(path, left[v] or right[v])\n        key[v] = count[v] = self._size[v] = self._total[v] = 0\n        self._free.append(v)\n        return removed\n\n    def add(self, value, amount=1):\n        amount = _index(amount)\n        if amount < 0:\n            raise ValueError(\"amount must be nonnegative\")\n        if amount:\n            self._change(value, amount)\n\n    def discard(self, value, amount=1):\n        amount = _index(amount)\n        if amount < 0:\n            raise ValueError(\"amount must be nonnegative\")\n        return self._change(value, -amount) if amount else 0\n\n    def count(self, value):\n        v = self._root\n        while v:\n            if self._key[v] == value:\n                return self._count[v]\n            v = self._left[v] if value < self._key[v] else self._right[v]\n        return 0\n\n    def kth(self, index):\n        v = self._root\n        index = _index(index)\n        if not 0 <= index < self._size[v]:\n            raise IndexError(\"kth index out of range\")\n        while True:\n            left = self._left[v]\n            if index < self._size[left]:\n                v = left\n                continue\n            index -= self._size[left]\n            if index < self._count[v]:\n                return self._key[v]\n            index -= self._count[v]\n            v = self._right[v]\n\n    def _take(self, k, near, far):\n        k = _index(k)\n        if k < 0:\n            raise ValueError(\"k must be nonnegative\")\n        v = self._root\n        size, total = self._size, self._total\n        if k >= size[v]:\n            return total[v]\n        result = 0\n        while k:\n            u = near[v]\n            if k < size[u]:\n                v = u\n                continue\n            result += total[u]\n            k -= size[u]\n            if not k:\n                return result\n            if k <= self._count[v]:\n                return result + self._key[v] * k\n            result += self._key[v] * self._count[v]\n            k -= self._count[v]\n            v = far[v]\n        return result\n\n    def sum_k_smallest(self, k):\n        return self._take(k, self._left, self._right)\n\n    def sum_k_largest(self, k):\n        return self._take(k, self._right, self._left)\n\n    def _prefix(self, upper):\n        v = self._root\n        size = total = 0\n        while v:\n            if self._key[v] < upper:\n                u = self._left[v]\n                size += self._size[u] + self._count[v]\n                total += self._total[u] + self._key[v] * self._count[v]\n                v = self._right[v]\n            else:\n                v = self._left[v]\n        return size, total\n\n    def range_freq(self, lower, upper):\n        if lower >= upper:\n            return 0\n        return self._prefix(upper)[0] - self._prefix(lower)[0]\n\n    def range_sum(self, lower, upper):\n        if lower >= upper:\n            return 0\n        return self._prefix(upper)[1] - self._prefix(lower)[1]\n\n    def __len__(self):\n        return self._size[self._root]\n\n    def items(self):\n        result = []\n        stack = []\n        v = self._root\n        while v or stack:\n            while v:\n                stack.append(v)\n                v = self._left[v]\n            v = stack.pop()\n            result.append((self._key[v], self._count[v]))\n            v = self._right[v]\n        return result\n\n    def __str__(self):\n        return str(self.items())\n\n    def __repr__(self):\n        return \"SumMultiset(\" + str(self.items()) + \")\"\n"
+  },
+  "sha256": {
+    "heap": "80d11e9f6ec8df790963e1f3140778c137c08281fc8690c9ba1ea9791bc0845d",
+    "tree": "48714f7b5f80162c3565142602ef6045832b6e7ac913ac217bdb380b8668c7eb"
+  },
+  "cases": {
+    "fixed": {
+      "n": 8192,
+      "updates": 40000,
+      "order": [
+        "tree",
+        "heap",
+        "tree",
+        "heap",
+        "tree",
+        "heap",
+        "tree",
+        "heap",
+        "heap",
+        "tree"
+      ],
+      "runs": {
+        "heap": [
+          {
+            "seconds": [
+              0.06903696502558887,
+              0.40404679207131267
+            ],
+            "buildPeakKiB": 76184,
+            "peakKiB": 98840,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "4202478581beb538051d52413233fc215ce325d66bfb873d5c1521e0940fe690"
+          },
+          {
+            "seconds": [
+              0.05881008692085743,
+              0.3690310170641169
+            ],
+            "buildPeakKiB": 76184,
+            "peakKiB": 98840,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "4202478581beb538051d52413233fc215ce325d66bfb873d5c1521e0940fe690"
+          },
+          {
+            "seconds": [
+              0.06080650398507714,
+              0.3913571870652959
+            ],
+            "buildPeakKiB": 76004,
+            "peakKiB": 98788,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "4202478581beb538051d52413233fc215ce325d66bfb873d5c1521e0940fe690"
+          },
+          {
+            "seconds": [
+              0.061527232988737524,
+              0.36684129398781806
+            ],
+            "buildPeakKiB": 75728,
+            "peakKiB": 98512,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "4202478581beb538051d52413233fc215ce325d66bfb873d5c1521e0940fe690"
+          },
+          {
+            "seconds": [
+              0.07391127501614392,
+              0.4574945690110326
+            ],
+            "buildPeakKiB": 75776,
+            "peakKiB": 98560,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "4202478581beb538051d52413233fc215ce325d66bfb873d5c1521e0940fe690"
+          }
+        ],
+        "tree": [
+          {
+            "seconds": [
+              0.08112975000403821,
+              0.31676138704642653
+            ],
+            "buildPeakKiB": 78852,
+            "peakKiB": 90628,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "4202478581beb538051d52413233fc215ce325d66bfb873d5c1521e0940fe690"
+          },
+          {
+            "seconds": [
+              0.09396058903075755,
+              0.35063275101128966
+            ],
+            "buildPeakKiB": 78568,
+            "peakKiB": 90344,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "4202478581beb538051d52413233fc215ce325d66bfb873d5c1521e0940fe690"
+          },
+          {
+            "seconds": [
+              0.08099690394010395,
+              0.3158983060857281
+            ],
+            "buildPeakKiB": 78668,
+            "peakKiB": 90572,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "4202478581beb538051d52413233fc215ce325d66bfb873d5c1521e0940fe690"
+          },
+          {
+            "seconds": [
+              0.08251630305312574,
+              0.316215333994478
+            ],
+            "buildPeakKiB": 78864,
+            "peakKiB": 90512,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "4202478581beb538051d52413233fc215ce325d66bfb873d5c1521e0940fe690"
+          },
+          {
+            "seconds": [
+              0.08123643405269831,
+              0.3270422589266673
+            ],
+            "buildPeakKiB": 78808,
+            "peakKiB": 90456,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "4202478581beb538051d52413233fc215ce325d66bfb873d5c1521e0940fe690"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "heap": [
+          61.527,
+          391.357,
+          76004,
+          98788
+        ],
+        "tree": [
+          81.236,
+          316.761,
+          78808,
+          90512
+        ]
+      }
+    },
+    "near": {
+      "n": 8192,
+      "updates": 40000,
+      "order": [
+        "heap",
+        "tree",
+        "tree",
+        "heap",
+        "tree",
+        "heap",
+        "tree",
+        "heap",
+        "tree",
+        "heap"
+      ],
+      "runs": {
+        "heap": [
+          {
+            "seconds": [
+              0.06767282797954977,
+              0.18939525296445936
+            ],
+            "buildPeakKiB": 76164,
+            "peakKiB": 89220,
+            "inputSha256": "21cb727ed93b65d5b85e063b187f7de333e7db3506e2ebee022a60dda9d8cd86",
+            "outputSha256": "33cc1a53033183a60d0f027a7f0384b3b2964a9722b590ac4ccfd3de22123ede"
+          },
+          {
+            "seconds": [
+              0.06740794994402677,
+              0.40527335193473846
+            ],
+            "buildPeakKiB": 76020,
+            "peakKiB": 98944,
+            "inputSha256": "21cb727ed93b65d5b85e063b187f7de333e7db3506e2ebee022a60dda9d8cd86",
+            "outputSha256": "33cc1a53033183a60d0f027a7f0384b3b2964a9722b590ac4ccfd3de22123ede"
+          },
+          {
+            "seconds": [
+              0.06735829904209822,
+              0.1956801440101117
+            ],
+            "buildPeakKiB": 76164,
+            "peakKiB": 89220,
+            "inputSha256": "21cb727ed93b65d5b85e063b187f7de333e7db3506e2ebee022a60dda9d8cd86",
+            "outputSha256": "33cc1a53033183a60d0f027a7f0384b3b2964a9722b590ac4ccfd3de22123ede"
+          },
+          {
+            "seconds": [
+              0.06610272300895303,
+              0.1919012600556016
+            ],
+            "buildPeakKiB": 76172,
+            "peakKiB": 89100,
+            "inputSha256": "21cb727ed93b65d5b85e063b187f7de333e7db3506e2ebee022a60dda9d8cd86",
+            "outputSha256": "33cc1a53033183a60d0f027a7f0384b3b2964a9722b590ac4ccfd3de22123ede"
+          },
+          {
+            "seconds": [
+              0.07028451398946345,
+              0.17823105701245368
+            ],
+            "buildPeakKiB": 76016,
+            "peakKiB": 89200,
+            "inputSha256": "21cb727ed93b65d5b85e063b187f7de333e7db3506e2ebee022a60dda9d8cd86",
+            "outputSha256": "33cc1a53033183a60d0f027a7f0384b3b2964a9722b590ac4ccfd3de22123ede"
+          }
+        ],
+        "tree": [
+          {
+            "seconds": [
+              0.07935801497660577,
+              0.31283107004128397
+            ],
+            "buildPeakKiB": 78796,
+            "peakKiB": 89676,
+            "inputSha256": "21cb727ed93b65d5b85e063b187f7de333e7db3506e2ebee022a60dda9d8cd86",
+            "outputSha256": "33cc1a53033183a60d0f027a7f0384b3b2964a9722b590ac4ccfd3de22123ede"
+          },
+          {
+            "seconds": [
+              0.08339361101388931,
+              0.30929951393045485
+            ],
+            "buildPeakKiB": 78672,
+            "peakKiB": 89552,
+            "inputSha256": "21cb727ed93b65d5b85e063b187f7de333e7db3506e2ebee022a60dda9d8cd86",
+            "outputSha256": "33cc1a53033183a60d0f027a7f0384b3b2964a9722b590ac4ccfd3de22123ede"
+          },
+          {
+            "seconds": [
+              0.08082266198471189,
+              0.32055637799203396
+            ],
+            "buildPeakKiB": 78680,
+            "peakKiB": 89560,
+            "inputSha256": "21cb727ed93b65d5b85e063b187f7de333e7db3506e2ebee022a60dda9d8cd86",
+            "outputSha256": "33cc1a53033183a60d0f027a7f0384b3b2964a9722b590ac4ccfd3de22123ede"
+          },
+          {
+            "seconds": [
+              0.08364226401317865,
+              0.31456130801234394
+            ],
+            "buildPeakKiB": 78924,
+            "peakKiB": 89804,
+            "inputSha256": "21cb727ed93b65d5b85e063b187f7de333e7db3506e2ebee022a60dda9d8cd86",
+            "outputSha256": "33cc1a53033183a60d0f027a7f0384b3b2964a9722b590ac4ccfd3de22123ede"
+          },
+          {
+            "seconds": [
+              0.08838817104697227,
+              0.3298854200402275
+            ],
+            "buildPeakKiB": 78852,
+            "peakKiB": 89732,
+            "inputSha256": "21cb727ed93b65d5b85e063b187f7de333e7db3506e2ebee022a60dda9d8cd86",
+            "outputSha256": "33cc1a53033183a60d0f027a7f0384b3b2964a9722b590ac4ccfd3de22123ede"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "heap": [
+          67.408,
+          191.901,
+          76164,
+          89220
+        ],
+        "tree": [
+          83.394,
+          314.561,
+          78796,
+          89676
+        ]
+      }
+    },
+    "random": {
+      "n": 8192,
+      "updates": 320,
+      "order": [
+        "heap",
+        "tree",
+        "tree",
+        "heap",
+        "heap",
+        "tree",
+        "heap",
+        "tree",
+        "heap",
+        "tree"
+      ],
+      "runs": {
+        "heap": [
+          {
+            "seconds": [
+              0.06241943605709821,
+              0.31707894103601575
+            ],
+            "buildPeakKiB": 75604,
+            "peakKiB": 98132,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "80ae8cdb4b1d25f99ee43634549e0b88180f80db6f0d099270532b073e77bfcc"
+          },
+          {
+            "seconds": [
+              0.10597448993939906,
+              0.4318687639897689
+            ],
+            "buildPeakKiB": 75600,
+            "peakKiB": 98128,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "80ae8cdb4b1d25f99ee43634549e0b88180f80db6f0d099270532b073e77bfcc"
+          },
+          {
+            "seconds": [
+              0.07087646401487291,
+              0.3608621850144118
+            ],
+            "buildPeakKiB": 75348,
+            "peakKiB": 97876,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "80ae8cdb4b1d25f99ee43634549e0b88180f80db6f0d099270532b073e77bfcc"
+          },
+          {
+            "seconds": [
+              0.06372598104644567,
+              0.33551324694417417
+            ],
+            "buildPeakKiB": 75340,
+            "peakKiB": 97996,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "80ae8cdb4b1d25f99ee43634549e0b88180f80db6f0d099270532b073e77bfcc"
+          },
+          {
+            "seconds": [
+              0.06752292905002832,
+              0.3536019070306793
+            ],
+            "buildPeakKiB": 75400,
+            "peakKiB": 97928,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "80ae8cdb4b1d25f99ee43634549e0b88180f80db6f0d099270532b073e77bfcc"
+          }
+        ],
+        "tree": [
+          {
+            "seconds": [
+              0.08520866499748081,
+              0.0223140399903059
+            ],
+            "buildPeakKiB": 78208,
+            "peakKiB": 79360,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "80ae8cdb4b1d25f99ee43634549e0b88180f80db6f0d099270532b073e77bfcc"
+          },
+          {
+            "seconds": [
+              0.08924694999586791,
+              0.01907440007198602
+            ],
+            "buildPeakKiB": 77968,
+            "peakKiB": 79120,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "80ae8cdb4b1d25f99ee43634549e0b88180f80db6f0d099270532b073e77bfcc"
+          },
+          {
+            "seconds": [
+              0.07626584998797625,
+              0.017563343048095703
+            ],
+            "buildPeakKiB": 78224,
+            "peakKiB": 79376,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "80ae8cdb4b1d25f99ee43634549e0b88180f80db6f0d099270532b073e77bfcc"
+          },
+          {
+            "seconds": [
+              0.07860740297473967,
+              0.01563129504211247
+            ],
+            "buildPeakKiB": 78140,
+            "peakKiB": 79292,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "80ae8cdb4b1d25f99ee43634549e0b88180f80db6f0d099270532b073e77bfcc"
+          },
+          {
+            "seconds": [
+              0.0855542819481343,
+              0.020652875071391463
+            ],
+            "buildPeakKiB": 78176,
+            "peakKiB": 79328,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "80ae8cdb4b1d25f99ee43634549e0b88180f80db6f0d099270532b073e77bfcc"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "heap": [
+          67.523,
+          353.602,
+          75400,
+          97996
+        ],
+        "tree": [
+          85.209,
+          19.074,
+          78176,
+          79328
+        ]
+      }
+    },
+    "toggle": {
+      "n": 8192,
+      "updates": 160,
+      "order": [
+        "tree",
+        "heap",
+        "heap",
+        "tree",
+        "heap",
+        "tree",
+        "tree",
+        "heap",
+        "tree",
+        "heap"
+      ],
+      "runs": {
+        "heap": [
+          {
+            "seconds": [
+              0.06396383803803474,
+              0.4277658970095217
+            ],
+            "buildPeakKiB": 75544,
+            "peakKiB": 98072,
+            "inputSha256": "435cf39f1f2b75b75ef6eb146f10c69d93ba6aad94deba017c1a126a7d5adb71",
+            "outputSha256": "32f613eee9860d91aa53886e156acae840ee54f5e6ae7b3d353f57647c25fff5"
+          },
+          {
+            "seconds": [
+              0.06431267992593348,
+              0.4146409420063719
+            ],
+            "buildPeakKiB": 75504,
+            "peakKiB": 98032,
+            "inputSha256": "435cf39f1f2b75b75ef6eb146f10c69d93ba6aad94deba017c1a126a7d5adb71",
+            "outputSha256": "32f613eee9860d91aa53886e156acae840ee54f5e6ae7b3d353f57647c25fff5"
+          },
+          {
+            "seconds": [
+              0.06477559905033559,
+              0.44161815801635385
+            ],
+            "buildPeakKiB": 75372,
+            "peakKiB": 98028,
+            "inputSha256": "435cf39f1f2b75b75ef6eb146f10c69d93ba6aad94deba017c1a126a7d5adb71",
+            "outputSha256": "32f613eee9860d91aa53886e156acae840ee54f5e6ae7b3d353f57647c25fff5"
+          },
+          {
+            "seconds": [
+              0.06741111201699823,
+              0.5191343860933557
+            ],
+            "buildPeakKiB": 75512,
+            "peakKiB": 98040,
+            "inputSha256": "435cf39f1f2b75b75ef6eb146f10c69d93ba6aad94deba017c1a126a7d5adb71",
+            "outputSha256": "32f613eee9860d91aa53886e156acae840ee54f5e6ae7b3d353f57647c25fff5"
+          },
+          {
+            "seconds": [
+              0.07043766905553639,
+              0.46134424896445125
+            ],
+            "buildPeakKiB": 75544,
+            "peakKiB": 98072,
+            "inputSha256": "435cf39f1f2b75b75ef6eb146f10c69d93ba6aad94deba017c1a126a7d5adb71",
+            "outputSha256": "32f613eee9860d91aa53886e156acae840ee54f5e6ae7b3d353f57647c25fff5"
+          }
+        ],
+        "tree": [
+          {
+            "seconds": [
+              0.07935650704894215,
+              0.0029043949907645583
+            ],
+            "buildPeakKiB": 78028,
+            "peakKiB": 78540,
+            "inputSha256": "435cf39f1f2b75b75ef6eb146f10c69d93ba6aad94deba017c1a126a7d5adb71",
+            "outputSha256": "32f613eee9860d91aa53886e156acae840ee54f5e6ae7b3d353f57647c25fff5"
+          },
+          {
+            "seconds": [
+              0.08782186696771532,
+              0.0037650830345228314
+            ],
+            "buildPeakKiB": 78112,
+            "peakKiB": 78624,
+            "inputSha256": "435cf39f1f2b75b75ef6eb146f10c69d93ba6aad94deba017c1a126a7d5adb71",
+            "outputSha256": "32f613eee9860d91aa53886e156acae840ee54f5e6ae7b3d353f57647c25fff5"
+          },
+          {
+            "seconds": [
+              0.09490273601841182,
+              0.004119135905057192
+            ],
+            "buildPeakKiB": 78212,
+            "peakKiB": 78596,
+            "inputSha256": "435cf39f1f2b75b75ef6eb146f10c69d93ba6aad94deba017c1a126a7d5adb71",
+            "outputSha256": "32f613eee9860d91aa53886e156acae840ee54f5e6ae7b3d353f57647c25fff5"
+          },
+          {
+            "seconds": [
+              0.08167437103111297,
+              0.003305085003376007
+            ],
+            "buildPeakKiB": 77984,
+            "peakKiB": 78496,
+            "inputSha256": "435cf39f1f2b75b75ef6eb146f10c69d93ba6aad94deba017c1a126a7d5adb71",
+            "outputSha256": "32f613eee9860d91aa53886e156acae840ee54f5e6ae7b3d353f57647c25fff5"
+          },
+          {
+            "seconds": [
+              0.09187467105221003,
+              0.0033595759887248278
+            ],
+            "buildPeakKiB": 78212,
+            "peakKiB": 78724,
+            "inputSha256": "435cf39f1f2b75b75ef6eb146f10c69d93ba6aad94deba017c1a126a7d5adb71",
+            "outputSha256": "32f613eee9860d91aa53886e156acae840ee54f5e6ae7b3d353f57647c25fff5"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "heap": [
+          64.776,
+          441.618,
+          75512,
+          98040
+        ],
+        "tree": [
+          87.822,
+          3.36,
+          78112,
+          78596
+        ]
+      }
+    },
+    "lower": {
+      "n": 8192,
+      "updates": 320,
+      "order": [
+        "tree",
+        "heap",
+        "tree",
+        "heap",
+        "tree",
+        "heap",
+        "heap",
+        "tree",
+        "tree",
+        "heap"
+      ],
+      "runs": {
+        "heap": [
+          {
+            "seconds": [
+              0.06622593803331256,
+              0.31323895405512303
+            ],
+            "buildPeakKiB": 75992,
+            "peakKiB": 98136,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "61876b7a9a4dc91b6ac74a50eaf45d8f762d8a3f9f63e0455dd107af2058df63"
+          },
+          {
+            "seconds": [
+              0.0882215480087325,
+              0.323949262034148
+            ],
+            "buildPeakKiB": 75912,
+            "peakKiB": 98056,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "61876b7a9a4dc91b6ac74a50eaf45d8f762d8a3f9f63e0455dd107af2058df63"
+          },
+          {
+            "seconds": [
+              0.06856906390748918,
+              0.32283691491466016
+            ],
+            "buildPeakKiB": 75916,
+            "peakKiB": 98060,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "61876b7a9a4dc91b6ac74a50eaf45d8f762d8a3f9f63e0455dd107af2058df63"
+          },
+          {
+            "seconds": [
+              0.06608414999209344,
+              0.3174403429729864
+            ],
+            "buildPeakKiB": 75888,
+            "peakKiB": 98032,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "61876b7a9a4dc91b6ac74a50eaf45d8f762d8a3f9f63e0455dd107af2058df63"
+          },
+          {
+            "seconds": [
+              0.07343292608857155,
+              0.3284989210078493
+            ],
+            "buildPeakKiB": 75812,
+            "peakKiB": 97956,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "61876b7a9a4dc91b6ac74a50eaf45d8f762d8a3f9f63e0455dd107af2058df63"
+          }
+        ],
+        "tree": [
+          {
+            "seconds": [
+              0.0870124880457297,
+              0.018909709993749857
+            ],
+            "buildPeakKiB": 78148,
+            "peakKiB": 79172,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "61876b7a9a4dc91b6ac74a50eaf45d8f762d8a3f9f63e0455dd107af2058df63"
+          },
+          {
+            "seconds": [
+              0.08842570299748331,
+              0.01738313597161323
+            ],
+            "buildPeakKiB": 77916,
+            "peakKiB": 79068,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "61876b7a9a4dc91b6ac74a50eaf45d8f762d8a3f9f63e0455dd107af2058df63"
+          },
+          {
+            "seconds": [
+              0.07673931703902781,
+              0.01615010795649141
+            ],
+            "buildPeakKiB": 78084,
+            "peakKiB": 79236,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "61876b7a9a4dc91b6ac74a50eaf45d8f762d8a3f9f63e0455dd107af2058df63"
+          },
+          {
+            "seconds": [
+              0.07860823103692383,
+              0.020354015985503793
+            ],
+            "buildPeakKiB": 78092,
+            "peakKiB": 79244,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "61876b7a9a4dc91b6ac74a50eaf45d8f762d8a3f9f63e0455dd107af2058df63"
+          },
+          {
+            "seconds": [
+              0.07853415806312114,
+              0.018999970983713865
+            ],
+            "buildPeakKiB": 78212,
+            "peakKiB": 79236,
+            "inputSha256": "a3706391ea8ea4e43e59a8221c63379627eec3572d141b97f816b07177a00f6b",
+            "outputSha256": "61876b7a9a4dc91b6ac74a50eaf45d8f762d8a3f9f63e0455dd107af2058df63"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "heap": [
+          68.569,
+          322.837,
+          75912,
+          98056
+        ],
+        "tree": [
+          78.608,
+          18.91,
+          78092,
+          79236
+        ]
+      }
+    },
+    "duplicates": {
+      "n": 8192,
+      "updates": 320,
+      "order": [
+        "heap",
+        "tree",
+        "heap",
+        "tree",
+        "heap",
+        "tree",
+        "heap",
+        "tree",
+        "heap",
+        "tree"
+      ],
+      "runs": {
+        "heap": [
+          {
+            "seconds": [
+              0.06276560900732875,
+              0.3680820179870352
+            ],
+            "buildPeakKiB": 75612,
+            "peakKiB": 98268,
+            "inputSha256": "241227225b7aaadab6611d0e9b0347b7a58ffb9c3af50c14944e2b0d609785c3",
+            "outputSha256": "6002f88b179a8f9e8ab2f89973b59049dc4222568b8874a4c14927273aa496a9"
+          },
+          {
+            "seconds": [
+              0.07122433208860457,
+              0.38481084897648543
+            ],
+            "buildPeakKiB": 75476,
+            "peakKiB": 98132,
+            "inputSha256": "241227225b7aaadab6611d0e9b0347b7a58ffb9c3af50c14944e2b0d609785c3",
+            "outputSha256": "6002f88b179a8f9e8ab2f89973b59049dc4222568b8874a4c14927273aa496a9"
+          },
+          {
+            "seconds": [
+              0.06899267400149256,
+              0.37858440005220473
+            ],
+            "buildPeakKiB": 75544,
+            "peakKiB": 98200,
+            "inputSha256": "241227225b7aaadab6611d0e9b0347b7a58ffb9c3af50c14944e2b0d609785c3",
+            "outputSha256": "6002f88b179a8f9e8ab2f89973b59049dc4222568b8874a4c14927273aa496a9"
+          },
+          {
+            "seconds": [
+              0.06584572000429034,
+              0.3537342569325119
+            ],
+            "buildPeakKiB": 75304,
+            "peakKiB": 98088,
+            "inputSha256": "241227225b7aaadab6611d0e9b0347b7a58ffb9c3af50c14944e2b0d609785c3",
+            "outputSha256": "6002f88b179a8f9e8ab2f89973b59049dc4222568b8874a4c14927273aa496a9"
+          },
+          {
+            "seconds": [
+              0.07038019900210202,
+              0.38195623096544296
+            ],
+            "buildPeakKiB": 75548,
+            "peakKiB": 98204,
+            "inputSha256": "241227225b7aaadab6611d0e9b0347b7a58ffb9c3af50c14944e2b0d609785c3",
+            "outputSha256": "6002f88b179a8f9e8ab2f89973b59049dc4222568b8874a4c14927273aa496a9"
+          }
+        ],
+        "tree": [
+          {
+            "seconds": [
+              0.0642707539955154,
+              0.004183550947345793
+            ],
+            "buildPeakKiB": 75400,
+            "peakKiB": 75400,
+            "inputSha256": "241227225b7aaadab6611d0e9b0347b7a58ffb9c3af50c14944e2b0d609785c3",
+            "outputSha256": "6002f88b179a8f9e8ab2f89973b59049dc4222568b8874a4c14927273aa496a9"
+          },
+          {
+            "seconds": [
+              0.06735019490588456,
+              0.007024158025160432
+            ],
+            "buildPeakKiB": 75360,
+            "peakKiB": 75360,
+            "inputSha256": "241227225b7aaadab6611d0e9b0347b7a58ffb9c3af50c14944e2b0d609785c3",
+            "outputSha256": "6002f88b179a8f9e8ab2f89973b59049dc4222568b8874a4c14927273aa496a9"
+          },
+          {
+            "seconds": [
+              0.060212594107724726,
+              0.003982243943028152
+            ],
+            "buildPeakKiB": 75364,
+            "peakKiB": 75364,
+            "inputSha256": "241227225b7aaadab6611d0e9b0347b7a58ffb9c3af50c14944e2b0d609785c3",
+            "outputSha256": "6002f88b179a8f9e8ab2f89973b59049dc4222568b8874a4c14927273aa496a9"
+          },
+          {
+            "seconds": [
+              0.05875319696497172,
+              0.004210344981402159
+            ],
+            "buildPeakKiB": 75164,
+            "peakKiB": 75164,
+            "inputSha256": "241227225b7aaadab6611d0e9b0347b7a58ffb9c3af50c14944e2b0d609785c3",
+            "outputSha256": "6002f88b179a8f9e8ab2f89973b59049dc4222568b8874a4c14927273aa496a9"
+          },
+          {
+            "seconds": [
+              0.06426588795147836,
+              0.00442690693307668
+            ],
+            "buildPeakKiB": 75464,
+            "peakKiB": 75464,
+            "inputSha256": "241227225b7aaadab6611d0e9b0347b7a58ffb9c3af50c14944e2b0d609785c3",
+            "outputSha256": "6002f88b179a8f9e8ab2f89973b59049dc4222568b8874a4c14927273aa496a9"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "heap": [
+          68.993,
+          378.584,
+          75544,
+          98200
+        ],
+        "tree": [
+          64.266,
+          4.21,
+          75364,
+          75364
+        ]
+      }
+    },
+    "updates": {
+      "n": 8192,
+      "updates": 40000,
+      "order": [
+        "tree",
+        "heap",
+        "tree",
+        "heap",
+        "tree",
+        "heap",
+        "tree",
+        "heap",
+        "tree",
+        "heap"
+      ],
+      "runs": {
+        "heap": [
+          {
+            "seconds": [
+              0.07794507592916489,
+              0.38968742499127984
+            ],
+            "buildPeakKiB": 75996,
+            "peakKiB": 95452,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "ab9731258df5ca1144bba0c2141c87027a587c20cbc8b552a2f42e02abb4c8fd"
+          },
+          {
+            "seconds": [
+              0.0667010999750346,
+              0.36423928500153124
+            ],
+            "buildPeakKiB": 76020,
+            "peakKiB": 95476,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "ab9731258df5ca1144bba0c2141c87027a587c20cbc8b552a2f42e02abb4c8fd"
+          },
+          {
+            "seconds": [
+              0.0638898960314691,
+              0.36126523197162896
+            ],
+            "buildPeakKiB": 76056,
+            "peakKiB": 95384,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "ab9731258df5ca1144bba0c2141c87027a587c20cbc8b552a2f42e02abb4c8fd"
+          },
+          {
+            "seconds": [
+              0.07593236200045794,
+              0.37955522793345153
+            ],
+            "buildPeakKiB": 76052,
+            "peakKiB": 95508,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "ab9731258df5ca1144bba0c2141c87027a587c20cbc8b552a2f42e02abb4c8fd"
+          },
+          {
+            "seconds": [
+              0.06981747597455978,
+              0.3942648300435394
+            ],
+            "buildPeakKiB": 76056,
+            "peakKiB": 95512,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "ab9731258df5ca1144bba0c2141c87027a587c20cbc8b552a2f42e02abb4c8fd"
+          }
+        ],
+        "tree": [
+          {
+            "seconds": [
+              0.08317501202691346,
+              0.2892207090044394
+            ],
+            "buildPeakKiB": 78852,
+            "peakKiB": 86788,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "ab9731258df5ca1144bba0c2141c87027a587c20cbc8b552a2f42e02abb4c8fd"
+          },
+          {
+            "seconds": [
+              0.08755787799600512,
+              0.3200333119602874
+            ],
+            "buildPeakKiB": 78672,
+            "peakKiB": 86736,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "ab9731258df5ca1144bba0c2141c87027a587c20cbc8b552a2f42e02abb4c8fd"
+          },
+          {
+            "seconds": [
+              0.07475050108041614,
+              0.3038556940155104
+            ],
+            "buildPeakKiB": 78680,
+            "peakKiB": 86616,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "ab9731258df5ca1144bba0c2141c87027a587c20cbc8b552a2f42e02abb4c8fd"
+          },
+          {
+            "seconds": [
+              0.08242567500565201,
+              0.33161685906816274
+            ],
+            "buildPeakKiB": 78684,
+            "peakKiB": 86748,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "ab9731258df5ca1144bba0c2141c87027a587c20cbc8b552a2f42e02abb4c8fd"
+          },
+          {
+            "seconds": [
+              0.07939094700850546,
+              0.30308554600924253
+            ],
+            "buildPeakKiB": 78572,
+            "peakKiB": 86508,
+            "inputSha256": "cbf35bb6c587508bbf045b7d63f40f299134c965998b0a804f3dc3b3b0f8edec",
+            "outputSha256": "ab9731258df5ca1144bba0c2141c87027a587c20cbc8b552a2f42e02abb4c8fd"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "heap": [
+          69.817,
+          379.555,
+          76052,
+          95476
+        ],
+        "tree": [
+          82.426,
+          303.856,
+          78680,
+          86736
+        ]
+      }
+    }
+  }
+}

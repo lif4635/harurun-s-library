@@ -10703,6 +10703,53 @@ for _method, _time, _description, _args, _format, _returns in (
         "returnFormat": _format, "returnDescription": _returns,
     }
 
+_sum_multi = "ordered_set/SumMultiset.py"
+MODULE_OVERVIEWS[_sum_multi] = (
+    "個数を変えながら取る上位・下位の和、値の区間内の個数と和",
+    "異なる値が D 種類のとき、更新と順位・和の問い合わせは O(log(D+2))",
+)
+SEARCH_TERMS_BY_MODULE[_sum_multi] = (
+    "多重集合", "順序付き多重集合", "上位k個の和", "下位k個の和", "可変k", "AVL木", "Super Multiset",
+)
+CLASS_DETAILS_BY_SYMBOL[_sum_multi, "SumMultiset"] = {
+    "description": "数値を追加・削除しながら、上位や下位の和をその都度異なる個数で求める。",
+    "argumentDescriptions": {
+        "values": "初期値を並べた iterable。大小比較・加減算・整数倍ができる数値を使う。NaN は不可。",
+    },
+    "constructorCreates": "同じ値を個数でまとめて保持する。len で重複を含む要素数を取得できる。len の上限は sys.maxsize。",
+}
+COMPLEXITY_BY_MODULE[_sum_multi] = {
+    "SumMultiset": "O(1 + N log(D+2)) 時間。初期要素数 N、異なる値の数 D。保持領域は過去最大の D に対し O(D+1)",
+    "items": "O(D+1) 時間・空間。D は異なる値の数",
+    "__len__": "O(1)",
+    "__str__": "O(D+1) と文字列化の時間",
+    "__repr__": "O(D+1) と文字列化の時間",
+}
+_sum_multi_amount = "0 以上の整数。負なら ValueError。0 なら変更しない。"
+_sum_multi_k = {"k": "選ぶ個数。負の整数なら ValueError。前回の問い合わせとは独立。"}
+_sum_multi_range = {"lower": "値の下限。含む。", "upper": "値の上限。含まない。"}
+for _method, _description, _format, _returns, _arguments in (
+    ("add", "value を amount 個追加する。", "None", "値は返さない。追加した個数だけ順位と和に反映する。", {"value": "追加する数値。", "amount": _sum_multi_amount}),
+    ("discard", "value を最大 amount 個削除する。", "int", "実際に削除した個数。存在しなければ 0。", {"value": "削除する数値。", "amount": _sum_multi_amount}),
+    ("count", "指定した値の重複数を調べる。", "int", "value が現在何個あるか。なければ 0。", {"value": "個数を調べる数値。"}),
+    ("kth", "昇順に並べたときの指定位置の値を求める。", "number", "重複を 1 個ずつ数えた位置 index の値。範囲外なら IndexError。", {"index": "0 が最小値。負の添字は使えない。"}),
+    ("sum_k_smallest", "小さい方から k 個を選ぶ。", "number", "重複を含む下位 k 個の和。k が 0 なら 0、要素数を超えれば全要素の和。", _sum_multi_k),
+    ("sum_k_largest", "大きい方から k 個を選ぶ。", "number", "重複を含む上位 k 個の和。k が 0 なら 0、要素数を超えれば全要素の和。", _sum_multi_k),
+    ("range_freq", "値が半開区間 [lower, upper) に入る要素を数える。", "int", "重複を含む個数。lower >= upper なら 0。", _sum_multi_range),
+    ("range_sum", "値が半開区間 [lower, upper) に入る要素を合計する。", "number", "該当する値を個数分ずつ足した和。空区間なら 0。", _sum_multi_range),
+    ("__repr__", "型名を付けて値と個数の一覧を表示する。", "str", "SumMultiset に続いて items() の内容を括弧で囲んだ文字列。", {}),
+    ("__str__", "値と個数の一覧を表示する。", "str", "items() と同じ順に並べた文字列。", {}),
+    ("__len__", "重複を含む要素の総数を求める。", "int", "同じ値も個数分数えた合計。空なら 0。", {}),
+    ("items", "異なる値と個数を値の昇順に並べる。", "list[tuple[number, int]]", "各要素が (値, 個数) のリスト。同じ値は 1 回だけ現れ、空なら []。", {}),
+):
+    COMPLEXITY_BY_MODULE[_sum_multi].setdefault(
+        _method, "償却 O(log(D+2))" if _method in ("add", "discard") else "O(log(D+2))"
+    )
+    API_DETAILS_BY_SYMBOL[_sum_multi, "SumMultiset", _method] = {
+        "description": _description, "argumentDescriptions": _arguments,
+        "returnFormat": _format, "returnDescription": _returns,
+    }
+
 _topk_module = "ordered_set/TopKSum.py"
 MODULE_OVERVIEWS[_topk_module] = ("上位・下位k個の和・k番目の値・kの変更", "追加・削除は償却O(log(N+2))、和とk番目の取得はO(1)")
 MODULE_CAPABILITIES[_topk_module] = (

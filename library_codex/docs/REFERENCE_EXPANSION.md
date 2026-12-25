@@ -9,6 +9,15 @@
 
 ## 分野別の比較
 
+### 選ぶ個数を大きく変える上位・下位の和
+
+2026-12-26（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [super_multiset.hpp](https://github.com/qandori/cp-library/blob/56d0e2a56528ce24a09712eba4d329761a0b413f/data_structure/super_multiset.hpp)・[仕様](https://github.com/qandori/cp-library/blob/56d0e2a56528ce24a09712eba4d329761a0b413f/docs/super_multiset.md)（56d0e2a、[CC0-1.0](https://github.com/qandori/cp-library/blob/56d0e2a56528ce24a09712eba4d329761a0b413f/LICENSE)）を確認。12 月 18 日の版を調べたときと異なり、この版では上位・下位の和と任意の値の削除を同じ木が扱う。
+
+- qandori は AVL 木の各頂点に重複数、部分木の個数・和・高さを保持する。異なる値の数を $$D$$ とすると更新・順位・和は $$O(\log(D+2))$$。0 始まりの順位、選択数が要素数を超えたら全要素、個数指定の削除は存在する分まで、値の区間は半開とする点を採用した。独自比較・永続化や多数の同義の検索操作は追加していない。
+- [SumMultiset](articles/ordered_set/SumMultiset.md) は各配列を頂点番号で参照し、符号で左右を区別した経路をたどって反復で平衡を回復する。削除した領域は再利用する。順位と和は既存の TreapSet、WeightedWaveletMatrix に合わせて `kth`、`sum_k_smallest`、`sum_k_largest`。旧 `library` に同じ用途の公開クラスは見当たらなかった。
+- [ei1333 の PrioritySumStructure](https://github.com/ei1333/library/blob/5b877b0d84925a027fafa142d3550f3b74efc0ea/structure/others/priority-sum-structure.hpp)（5b877b0、[Unlicense](https://github.com/ei1333/library/blob/5b877b0d84925a027fafa142d3550f3b74efc0ea/LICENSE)）はヒープの間を移動して選ぶ個数を変更する。[既存の TopKSum](articles/ordered_set/TopKSum.md) は同様に和を定数時間で取得でき、個数の変化が小さい入力で木より速い場合がある。切り替え処理や新たな依存を入れず、用途別に選ぶ。[PyPy 比較](SUM_MULTISET_BENCHMARK.md)。
+- 次の候補は `algorithm/Search.py` の `kth_element`。最小・最大付近の順位や重複が多い入力で、直接の走査と現在の選択処理の差を確認する。
+
 ### 行き先が一つのグラフの移動・距離・合流
 
 2026-12-25（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [functional_graph.hpp](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/graph/functional_graph.hpp)・[level_ancestor.hpp](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/components/level_ancestor.hpp)・[仕様](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/docs/functional_graph.md)・[木への適用例](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/test/functional_graph_jump.test.cpp)（8c2a0e6、[CC0-1.0](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/LICENSE)）を確認。
@@ -16,7 +25,6 @@
 - qandori は閉路の辺を外した木を行きがけ順に並べる。部分木の区間で距離を判定し、木の形に応じて配列上の移動、短い親たどり、長い経路の分解と標本表を使い分ける。前計算は時間・空間とも $$O(N)$$、64 ビットの移動と LCA は $$O(1)$$。閉路の入口が異なる 2 点に共通祖先はない。
 - [Nyaan の functional-graph.hpp](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/graph/functional-graph.hpp)（b3981ad、[CC0-1.0](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/LICENSE)）は Union-Find で閉路を作る辺を検出し、仮想根と重み付き逆辺を使う。本実装では閉路を 1 周分そのまま参照できるよう従来の入次数による分解を残した。旧 `library` に同名のクラスは見当たらない。
 - [FunctionalGraph](articles/graph_connectivity/FunctionalGraph.md) では最大深さに合わせた祖先表も試したが、長い鎖では頂点数に応じた旧版とほぼ同じメモリが必要だった。未文書化の `up` を廃止し、重軽分解で構築を線形、距離を定数時間とした。移動と LCA は最悪 $$O(\log N)$$。十進文字列は扱わず、従来の整数の移動回数に対応する。既存の `jump` は保持。新たに `lca`、`subtree`、`vertex_at` を追加した。[PyPy 比較](FUNCTIONAL_GRAPH_BENCHMARK.md)。
-- 次の候補は TopKSum の `set_k` を大きく変動させる入力。個数と和を持つ木との差、通常の 1 個更新の負担は未検証。
 
 ### ダブリングの移動と重みの合計
 
@@ -185,7 +193,7 @@
 
 - [double_ended_priority_queue.hpp](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/data_structure/double_ended_priority_queue.hpp) は1つの配列で両端の値を管理し、最小・最大の取り出しが対数時間。重複は扱えるが任意の値の削除や上位の和とは操作が異なる。[offline_range_kth_smallest](https://github.com/qandori/cp-library/blob/998800b65ffcb20686c492b0933834b9b13d3090/docs/offline_range_kth_smallest.md) は静的な列への一括問い合わせ。調べた索引と data_structure には同じ更新と和を持つ専用構造は見当たらなかった。
 - [ei1333 の PrioritySumStructure](https://github.com/ei1333/library/blob/5b877b0d84925a027fafa142d3550f3b74efc0ea/structure/others/priority-sum-structure.hpp)（[Unlicense](https://github.com/ei1333/library/blob/5b877b0d84925a027fafa142d3550f3b74efc0ea/LICENSE)）の境界との比較、個数変更、順位取得を照合。4本の優先度付きキューを直接持つ実装は移植せず、削除予約を自動回収する既存のErasableHeapを2つ使う。順位が存在しない場合はこちらではNoneとした。
-- 旧 library には対応する公開操作が見当たらない。既存のTopKSumにset_kとkthを追加。以前不採用だった個数辞書の再構築は再試行せず、辞書自体を廃止した。選ぶ個数を大幅に変え続ける用途は、部分木の個数と和を持つ木との比較が未検証。
+- 旧 library には対応する公開操作が見当たらない。既存のTopKSumにset_kとkthを追加。以前不採用だった個数辞書の再構築は再試行せず、辞書自体を廃止した。個数を大きく変える場合は [SumMultiset との比較](SUM_MULTISET_BENCHMARK.md)を参照。
 
 ### 固定範囲の整数集合
 

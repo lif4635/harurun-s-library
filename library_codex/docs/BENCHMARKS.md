@@ -24,6 +24,7 @@
 - [ErasableHeapの削除予約と自動再構築](HEAP_COMPACTION_BENCHMARK.md)
 - [TopKSumの個数辞書の再構築（不採用）](TOPK_COMPACTION_BENCHMARK.md)
 - [TopKSumの境界判定と個数辞書の廃止](TOPK_BOUNDARY_BENCHMARK.md)
+- [上位・下位の個数を変えたときの TopKSum と SumMultiset](SUM_MULTISET_BENCHMARK.md)
 - [FastSetの整数列・0/1列・全登録からの構築](FAST_SET_BUILD_BENCHMARK.md)
 - [OrderedMapの初期値生成と例外時の状態](ORDERED_MAP_BENCHMARK.md)
 - [置換群の生成元走査・逆置換の再利用・固定点の省略](PERMUTATION_GROUP_BENCHMARK.md)
