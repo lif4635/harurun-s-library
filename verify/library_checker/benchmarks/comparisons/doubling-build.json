@@ -1,0 +1,387 @@
+{
+  "baseline": "4fdf6ff1e30cf2a24072f9c076289a9b01ebeaea",
+  "revision": "working",
+  "command": [
+    "/home/harurun/.pyenv/versions/pypy3.10-7.3.16/bin/pypy3",
+    "-c",
+    "--repeat",
+    "11",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/doubling-build.json"
+  ],
+  "seed": 122511,
+  "python": "3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "scriptSha256": "6975e11cc41e79eb7952b54d3979dc843e1fb484e859f4b18a416dc2699cf675",
+  "sources": {
+    "before": "\"\"\"Binary lifting for a functional graph.\"\"\"\n\n\nclass Doubling:\n    \"\"\"Jump through successors, optionally accumulating per-vertex values.\"\"\"\n\n    __slots__ = (\"table\", \"sums\")\n\n    def __init__(self, successor, max_steps, values=None):\n        levels = max(1, max_steps.bit_length())\n        self.table = [list(successor)]\n        self.sums = [list(values)] if values is not None else None\n        for _ in range(1, levels):\n            previous = self.table[-1]\n            self.table.append([previous[previous[v]] for v in range(len(previous))])\n            if values is not None:\n                old = self.sums[-1]\n                self.sums.append(\n                    [old[v] + old[previous[v]] for v in range(len(previous))]\n                )\n\n    def jump(self, vertex, steps):\n        level = 0\n        while steps:\n            if steps & 1:\n                vertex = self.table[level][vertex]\n            steps >>= 1\n            level += 1\n        return vertex\n\n    def jump_with_sum(self, vertex, steps):\n        if self.sums is None:\n            raise ValueError(\"values were not supplied\")\n        total = 0\n        level = 0\n        while steps:\n            if steps & 1:\n                total += self.sums[level][vertex]\n                vertex = self.table[level][vertex]\n            steps >>= 1\n            level += 1\n        return vertex, total\n",
+    "checked_scan": "\"\"\"Binary lifting for a functional graph.\"\"\"\n\n\nclass Doubling:\n    \"\"\"Jump through successors, optionally accumulating per-vertex values.\"\"\"\n\n    __slots__ = (\"table\", \"sums\", \"_max_steps\")\n\n    def __init__(self, successor, max_steps, values=None):\n        if max_steps < 0:\n            raise ValueError(\"max_steps must be nonnegative\")\n        self._max_steps = max_steps\n        successor = list(successor)\n        n = len(successor)\n        for v in successor:\n            if not 0 <= v < n:\n                raise IndexError(\"successor out of range\")\n        self.table = [successor]\n        self.sums = [list(values)] if values is not None else None\n        if self.sums is not None and len(self.sums[0]) != n:\n            raise ValueError(\"values and successor must have the same length\")\n        for _ in range(1, max_steps.bit_length()):\n            previous = self.table[-1]\n            self.table.append([previous[v] for v in previous])\n            if values is not None:\n                old = self.sums[-1]\n                self.sums.append([old[v] + old[previous[v]] for v in range(n)])\n\n    def _check(self, vertex, steps):\n        if not 0 <= steps <= self._max_steps:\n            raise ValueError(\"steps out of range\")\n        if not 0 <= vertex < len(self.table[0]):\n            raise IndexError(\"vertex out of range\")\n\n    def jump(self, vertex, steps):\n        self._check(vertex, steps)\n        level = 0\n        while steps:\n            if steps & 1:\n                vertex = self.table[level][vertex]\n            steps >>= 1\n            level += 1\n        return vertex\n\n    def jump_with_sum(self, vertex, steps):\n        if self.sums is None:\n            raise ValueError(\"values were not supplied\")\n        total = 0\n        self._check(vertex, steps)\n        level = 0\n        while steps:\n            if steps & 1:\n                total += self.sums[level][vertex]\n                vertex = self.table[level][vertex]\n            steps >>= 1\n            level += 1\n        return vertex, total\n",
+    "absolute": "\"\"\"Binary lifting for a functional graph.\"\"\"\n\n\nclass Doubling:\n    \"\"\"Jump through successors, optionally accumulating per-vertex values.\"\"\"\n\n    __slots__ = (\"table\", \"sums\", \"_max_steps\")\n\n    def __init__(self, successor, max_steps, values=None):\n        if max_steps < 0:\n            raise ValueError(\"max_steps must be nonnegative\")\n        self._max_steps = max_steps\n        successor = list(successor)\n        n = len(successor)\n        for v in successor:\n            if not 0 <= v < n:\n                raise IndexError(\"successor out of range\")\n        self.table = [successor]\n        self.sums = [list(values)] if values is not None else None\n        if self.sums is not None and len(self.sums[0]) != n:\n            raise ValueError(\"values and successor must have the same length\")\n        for _ in range(1, max_steps.bit_length()):\n            previous = self.table[-1]\n            self.table.append([previous[v] for v in previous])\n            if values is not None:\n                old = self.sums[-1]\n                self.sums.append([old[v] + old[previous[v]] for v in range(n)])\n\n    def _check(self, vertex, steps):\n        if not 0 <= steps <= self._max_steps:\n            raise ValueError(\"steps out of range\")\n        if not 0 <= vertex < len(self.table[0]):\n            raise IndexError(\"vertex out of range\")\n\n    def jump(self, vertex, steps):\n        self._check(vertex, steps)\n        table = self.table\n        while steps:\n            level = (steps & -steps).bit_length() - 1\n            vertex = table[level][vertex]\n            steps &= steps - 1\n        return vertex\n\n    def jump_with_sum(self, vertex, steps):\n        if self.sums is None:\n            raise ValueError(\"values were not supplied\")\n        self._check(vertex, steps)\n        table, sums = self.table, self.sums\n        total = 0\n        while steps:\n            level = (steps & -steps).bit_length() - 1\n            total += sums[level][vertex]\n            vertex = table[level][vertex]\n            steps &= steps - 1\n        return vertex, total\n",
+    "count": "\"\"\"Binary lifting for a functional graph.\"\"\"\n\n\nclass Doubling:\n    \"\"\"Jump through successors, optionally accumulating per-vertex values.\"\"\"\n\n    __slots__ = (\"table\", \"sums\", \"_max_steps\")\n\n    def __init__(self, successor, max_steps, values=None):\n        if max_steps < 0:\n            raise ValueError(\"max_steps must be nonnegative\")\n        self._max_steps = max_steps\n        successor = list(successor)\n        n = len(successor)\n        for v in successor:\n            if not 0 <= v < n:\n                raise IndexError(\"successor out of range\")\n        self.table = [successor]\n        self.sums = [list(values)] if values is not None else None\n        if self.sums is not None and len(self.sums[0]) != n:\n            raise ValueError(\"values and successor must have the same length\")\n        for _ in range(1, max_steps.bit_length()):\n            previous = self.table[-1]\n            self.table.append([previous[v] for v in previous])\n            if values is not None:\n                old = self.sums[-1]\n                self.sums.append([old[v] + old[previous[v]] for v in range(n)])\n\n    def _check(self, vertex, steps):\n        if not 0 <= steps <= self._max_steps:\n            raise ValueError(\"steps out of range\")\n        if not 0 <= vertex < len(self.table[0]):\n            raise IndexError(\"vertex out of range\")\n\n    def jump(self, vertex, steps):\n        self._check(vertex, steps)\n        table = self.table\n        while steps:\n            level = ((steps - 1) & ~steps).bit_count()\n            vertex = table[level][vertex]\n            steps &= steps - 1\n        return vertex\n\n    def jump_with_sum(self, vertex, steps):\n        if self.sums is None:\n            raise ValueError(\"values were not supplied\")\n        self._check(vertex, steps)\n        table, sums = self.table, self.sums\n        total = 0\n        while steps:\n            level = ((steps - 1) & ~steps).bit_count()\n            total += sums[level][vertex]\n            vertex = table[level][vertex]\n            steps &= steps - 1\n        return vertex, total\n",
+    "after": "\"\"\"Binary lifting for a functional graph.\"\"\"\n\n\nclass Doubling:\n    \"\"\"Jump through successors, optionally accumulating per-vertex values.\"\"\"\n\n    __slots__ = (\"table\", \"sums\", \"_max_steps\")\n\n    def __init__(self, successor, max_steps, values=None):\n        if max_steps < 0:\n            raise ValueError(\"max_steps must be nonnegative\")\n        self._max_steps = max_steps\n        successor = list(successor)\n        n = len(successor)\n        for v in successor:\n            if not 0 <= v < n:\n                raise IndexError(\"successor out of range\")\n        self.table = [successor]\n        self.sums = [list(values)] if values is not None else None\n        if self.sums is not None and len(self.sums[0]) != n:\n            raise ValueError(\"values and successor must have the same length\")\n        for _ in range(1, max_steps.bit_length()):\n            previous = self.table[-1]\n            self.table.append([previous[v] for v in previous])\n            if values is not None:\n                old = self.sums[-1]\n                self.sums.append([old[v] + old[previous[v]] for v in range(n)])\n\n    def _check(self, vertex, steps):\n        if not 0 <= steps <= self._max_steps:\n            raise ValueError(\"steps out of range\")\n        if not 0 <= vertex < len(self.table[0]):\n            raise IndexError(\"vertex out of range\")\n\n    def jump(self, vertex, steps):\n        self._check(vertex, steps)\n        table = self.table\n        level = -1\n        while steps:\n            shift = (steps & -steps).bit_length()\n            level += shift\n            vertex = table[level][vertex]\n            steps >>= shift\n        return vertex\n\n    def jump_with_sum(self, vertex, steps):\n        if self.sums is None:\n            raise ValueError(\"values were not supplied\")\n        self._check(vertex, steps)\n        table, sums = self.table, self.sums\n        total = 0\n        level = -1\n        while steps:\n            shift = (steps & -steps).bit_length()\n            level += shift\n            total += sums[level][vertex]\n            vertex = table[level][vertex]\n            steps >>= shift\n        return vertex, total\n"
+  },
+  "sha256": {
+    "before": "84a62f17eb11b8c5e7465cac3853a077b7c942c084397dfe31f22ef7249202bd",
+    "checked_scan": "e6480a303f6b1fdc2f46f6af89e9891b4588f9f0e6e5875a0aef8a935b6ff1d1",
+    "absolute": "6868e64b6c76497b45b5ab8fa17caa0470def0bacb8be47f603f90e079525287",
+    "count": "8fc0a6b9b21423c81633b76bb787143e754ddad02381242a0af3ead2002ea965",
+    "after": "5b23e4d203fd1add7d5c3f9d3729224a159a547f2d1973a9a63dc7f277d06b6a"
+  },
+  "cases": {
+    "build": {
+      "n": 32768,
+      "maxSteps": 1152921504606846975,
+      "queries": 0,
+      "order": [
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "after",
+        "before",
+        "before",
+        "after",
+        "after",
+        "before",
+        "before",
+        "after",
+        "before",
+        "after",
+        "after",
+        "before",
+        "before",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.011470056022517383,
+            "peakKiB": 90592,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.011411702958866954,
+            "peakKiB": 90564,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.012477137031964958,
+            "peakKiB": 90392,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.011165303061716259,
+            "peakKiB": 90416,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.011276972014456987,
+            "peakKiB": 90608,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.011061363038606942,
+            "peakKiB": 90604,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.017585234949365258,
+            "peakKiB": 90600,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.010752000962384045,
+            "peakKiB": 90532,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.011195846018381417,
+            "peakKiB": 90564,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.011266548070125282,
+            "peakKiB": 90664,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.011156994965858757,
+            "peakKiB": 90688,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.011241705971769989,
+            "peakKiB": 90856,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.013870498049072921,
+            "peakKiB": 90788,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.012531903921626508,
+            "peakKiB": 90836,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.011855566990561783,
+            "peakKiB": 90676,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.013148772064596415,
+            "peakKiB": 90824,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.011758924927562475,
+            "peakKiB": 90800,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.01152021496091038,
+            "peakKiB": 90784,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.0110450399806723,
+            "peakKiB": 90792,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.01205260306596756,
+            "peakKiB": 90624,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.011370203108526766,
+            "peakKiB": 90796,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          },
+          {
+            "seconds": 0.010846794000826776,
+            "peakKiB": 90640,
+            "inputSha256": "722f575af37d61b18e93ff78f01cb10be1c1a1d841ca3278342c11095e562e2f",
+            "outputSha256": "3f28123a8dda6d448bdb2eaa7c9b3f9eac779760787441facf3314dedc2d537d"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          11.267,
+          90592
+        ],
+        "after": [
+          11.759,
+          90792
+        ]
+      }
+    },
+    "build_sum": {
+      "n": 32768,
+      "maxSteps": 1152921504606846975,
+      "queries": 0,
+      "order": [
+        "after",
+        "before",
+        "after",
+        "before",
+        "before",
+        "after",
+        "before",
+        "after",
+        "after",
+        "before",
+        "before",
+        "after",
+        "before",
+        "after",
+        "before",
+        "after",
+        "after",
+        "before",
+        "before",
+        "after",
+        "after",
+        "before"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.028231406933628023,
+            "peakKiB": 106612,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.02799868304282427,
+            "peakKiB": 106464,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.026615777984261513,
+            "peakKiB": 106684,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.029794828966259956,
+            "peakKiB": 106456,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.03776458604261279,
+            "peakKiB": 106672,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.027420311933383346,
+            "peakKiB": 106500,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.028812441043555737,
+            "peakKiB": 106628,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.028984750038944185,
+            "peakKiB": 106668,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.027516797999851406,
+            "peakKiB": 106680,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.030641364981420338,
+            "peakKiB": 106592,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.027906907023862004,
+            "peakKiB": 106608,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          }
+        ],
+        "after": [
+          {
+            "seconds": 0.02884121600072831,
+            "peakKiB": 106744,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.02861233602743596,
+            "peakKiB": 106820,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.02752314298413694,
+            "peakKiB": 106744,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.03061517793685198,
+            "peakKiB": 106908,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.028035791940055788,
+            "peakKiB": 106736,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.0284541139844805,
+            "peakKiB": 106760,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.028728788951411843,
+            "peakKiB": 106696,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.027735388954170048,
+            "peakKiB": 106800,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.029562456998974085,
+            "peakKiB": 106852,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.02810902299825102,
+            "peakKiB": 106876,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          },
+          {
+            "seconds": 0.030484232935123146,
+            "peakKiB": 106680,
+            "inputSha256": "0c7237183187d04fcd8a46bd069eab30dc811b0ba737b3e8a349e6a92756a580",
+            "outputSha256": "5e7e0e14e0ce4354c6b44847ac90102a08ecbf16ccb99424f203731fc5daa723"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          28.231,
+          106612
+        ],
+        "after": [
+          28.612,
+          106760
+        ]
+      }
+    }
+  }
+}

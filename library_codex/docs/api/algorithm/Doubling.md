@@ -22,12 +22,12 @@ from library_codex.algorithm.Doubling import Doubling
 各頂点から次に移る頂点を前計算し、指定回数後の移動先と出発ごとの値の合計を求める。
 
 - constructor: [`Doubling(successor, max_steps, values=None)`](../../../algorithm/Doubling.py#L9)
-- 引数: `successor`: 長さNの整数iterable。successor[v]は頂点vの次の行き先で、0以上N未満。自己ループ・閉路も可。-1を終端として渡さない。<br>`max_steps`: 問い合わせる移動回数の上限K。0以上の整数。将来必要な最大値を構築時に渡す。<br>`values`: 長さ N の数列。頂点 v を出発するたびに values[v] を加える。None なら遷移先だけを前計算する。省略時: `None`
+- 引数: `successor`: 長さ N の整数列。successor[v] は頂点 v の次の行き先。0 以上 N 未満でなければ IndexError。終点には自己ループを張る。<br>`max_steps`: 1 回の問い合わせで移動できる回数の上限 K。負の整数なら ValueError。<br>`values`: 頂点 v を出発するたびに values[v] を加える。長さが N でなければ ValueError。省略時は移動先だけを前計算する。省略時: `None`
 - 返り値: `Doubling` instance
 - 計算量: O(N log(K+2))時間・空間。Nは頂点数、Kはmax_steps。加算をO(1)とする
 - 作成後: jumpで移動先を取得できる。valuesを渡した場合はjump_with_sumで(移動先, 合計)も取得できる。行き先や値の変更には再構築が必要。
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
-| [`jump(vertex, steps)`](../../../algorithm/Doubling.py#L22) | method | vertexからsuccessorをsteps回たどった移動先を返す。 | `vertex`: 頂点番号<br>`steps`: 0 <= steps <= max_stepsを満たす整数。0なら移動しない。 | int — 移動後の頂点番号。steps=0ならvertex自身。呼び出しで開始位置や表の状態は変わらない。 | O(log(steps+2))時間・O(1)追加空間 |
-| [`jump_with_sum(vertex, steps)`](../../../algorithm/Doubling.py#L31) | method | 移動先と、各移動の出発頂点にある値の合計を返す。 | `vertex`: 頂点番号<br>`steps`: 0 <= steps <= max_stepsを満たす整数。valuesを渡して構築した場合だけ使用できる。 | tuple[int, number] — (vertex_after, total)の組。最後の到着時点では値を加えない。同じ頂点を再訪したら出発するたびに加える。steps=0なら(vertex, 0)。valuesを省略して構築した場合は0回でもValueError。 | O(log(steps+2))回の加算・表参照、O(1)個の作業変数。数値加算をO(1)とすればO(log(steps+2))時間 |
+| [`jump(vertex, steps)`](../../../algorithm/Doubling.py#L35) | method | vertexからsuccessorをsteps回たどった移動先を返す。 | `vertex`: 出発点。0 以上 N 未満でなければ IndexError。<br>`steps`: 移動回数。0 <= steps <= max_steps の範囲外なら ValueError。 | int — 移動後の頂点番号。steps=0ならvertex自身。呼び出しで開始位置や表の状態は変わらない。 | O(log(steps+2)) 時間、O(1) 追加空間。表を引く回数は steps の 1 ビットの個数 |
+| [`jump_with_sum(vertex, steps)`](../../../algorithm/Doubling.py#L46) | method | 移動先と、各移動の出発頂点にある値の合計を返す。 | `vertex`: 出発点。0 以上 N 未満でなければ IndexError。<br>`steps`: 移動回数。0 <= steps <= max_steps の範囲外なら ValueError。 | tuple[int, number] — (vertex_after, total)の組。最後の到着時点では値を加えない。同じ頂点を再訪したら出発するたびに加える。steps=0なら(vertex, 0)。valuesを省略して構築した場合は0回でもValueError。 | O(log(steps+2)) 時間、O(1) 追加空間。加算は steps の 1 ビットにつき 1 回。整数演算と加算を O(1) とする |

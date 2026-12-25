@@ -9,6 +9,15 @@
 
 ## 分野別の比較
 
+### ダブリングの移動と重みの合計
+
+2026-12-25（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [functional_graph.hpp](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/graph/functional_graph.hpp)・[仕様](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/docs/functional_graph.md)・[jump のテスト](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/test/functional_graph_jump.test.cpp)（8c2a0e6、[CC0-1.0](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/LICENSE)）を確認。
+
+- qandori は各頂点から出る辺が 1 本のグラフを閉路と木に分ける。閉路上では移動回数の余りを使い、木では指定の深さの祖先を求める。前処理は時間・空間ともに $$O(N)$$。64 ビットの移動回数なら $$O(1)$$、十進文字列なら桁数に比例する。出発点の重みの合計は扱わない。こちらでは上限なしの移動に既存の `FunctionalGraph.move` があるので、今回この方式は移植していない。
+- [Nyaan の doubling.hpp](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/misc/doubling.hpp)（b3981ad、[CC0-1.0](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/LICENSE)）は行き先と累積値の組を持ち、上位から各桁を確認する。遷移先が −1 ならそこで打ち切る。[Doubling](articles/algorithm/Doubling.md) では全頂点に行き先が必要で、終点は自己ループとする。重みを省略したときに和の表を作らず、浮動小数点の加算順も保つため、別々の表を下位から引く設計を維持した。旧 `library` に同名の公開クラスは見当たらない。
+- 宣言した上限と同じビット長でも、上限を超えたら拒否する。0 歩でも頂点を確認する。[PyPy 比較](DOUBLING_BENCHMARK.md) で、残りの歩数を右にずらしながら次の 1 まで進む方法を採用した。
+- 次の候補は `graph_connectivity/FunctionalGraph.py`。祖先表の高さを頂点数ではなく木の最大深さに合わせた場合のメモリ削減と、`first_meeting` への影響は未検証。
+
 ### 整数の n 乗根
 
 2026-12-25（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [kth_root.hpp](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/math/kth_root.hpp)・[仕様](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/docs/kth_root.md)・[提出用コード](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/submissions/kth_root_integer.cpp)（8c2a0e6、[CC0-1.0](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/LICENSE)）を確認。
@@ -16,7 +25,6 @@
 - qandori は非負の 64 ビット整数と正の次数に対し、n 乗根を切り捨てる。固定幅で時間・空間は定数。平方根・低次数の近似を整数で補正し、高次数では小さい底のべき乗を表に持つ。Python では倍精度数のビット操作や逆数の表を使わず、平方根は sqrt、それ以外の近似にはべき乗を使った。最終判定は整数で行う。
 - 旧 `library/number_theory/nth_root.py` の `nth_root(x, n, is_64bit=True)` は次数ごとの上限と二分探索で求める。こちらの [integer_nth_root(number, degree)](articles/algorithm/IntegerUtilities.md) はビット長で分岐する。64 ビットを超える場合も指定不要。0 の根は 0、1 乗根は入力そのもの。負の整数や正でない次数は ValueError。
 - [Library Checker の公式解答](https://github.com/yosupo06/library-checker-problems/blob/1814c4e5205517e368bb57a8d1127eb961cfeaae/number_theory/kth_root_integer/sol/correct.cpp)（1814c4e、[Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/1814c4e5205517e368bb57a8d1127eb961cfeaae/LICENSE)）は二分探索。公式の [入力構成](https://github.com/yosupo06/library-checker-problems/blob/1814c4e5205517e368bb57a8d1127eb961cfeaae/number_theory/kth_root_integer/info.toml) と照合し、整数乗根の提出用コードから不要な依存を外した。ほかのモジュールの公開関数や旧名は変更しない。[PyPy 比較](INTEGER_ROOT_BENCHMARK.md)。
-- 次の候補は `algorithm/Doubling.py`。負の移動回数、前計算の範囲外の指定、移動回数の立っているビットだけをたどる方法と通常の走査の差は未検証。
 
 ### Union-Find の経路圧縮と成分列挙
 

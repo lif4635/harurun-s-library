@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-24T18:16:00+00:00",
+  "generatedAt": "2026-12-25T02:10:19+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "859d967784c22b3994289ea3bd5144b78987ffdd17ca2e5dfe95f0fa1c64b8fb",
-  "inputStamp": "cc136f90d6525a51ca3f221a65685a43b66e248da149083b201d027fb2e60c7f",
+  "sourceFingerprint": "955ceed385e48571f1b49699f52c904e35101684a22533906b0d0ed6f53dac3b",
+  "inputStamp": "73ddf7e14cb1e945b81bb49b135fa24931c6cb43860475cedfdfea54cd958719",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
@@ -1035,7 +1035,7 @@
       ],
       "article": {
         "title": "ダブリングによる遷移と累積和",
-        "markdown": "## 主な機能\n\n各頂点の遷移先 $$f(v)$$ と重み $$a_v$$ が与えられる。$$v_0=v,\\ v_{i+1}=f(v_i)$$ として、次のクエリに答える。\n\n- `jump(v, k)`：$$v_k$$ を求める。\n- `jump_with_sum(v, k)`：$$\\left(v_k,\\sum_{i=0}^{k-1}a_{v_i}\\right)$$ を求める。\n\n## 使い方\n\n```python\nfrom library_codex.algorithm.Doubling import Doubling\n\nmoves = Doubling([1, 2, 3, 1], 10**18, [5, 10, 20, 30])\nassert moves.jump(0, 3) == 3\nassert moves.jump_with_sum(0, 3) == (3, 35)\nassert moves.jump_with_sum(0, 4) == (1, 65)\nassert moves.jump_with_sum(0, 0) == (0, 0)\n```\n\n3 回の遷移で加算するのは出発点 0, 1, 2 の重み `5 + 10 + 20`。頂点 3 の重みは 4 回目に加える。\n\n- 遷移先だけを求めるときは `values` を省略できる。\n- 終点には自己ループを張る。停止後の加算が不要なら終点の重みを 0 にする。\n- `0 <= k <= max_steps` が必要。負の回数を渡すと停止しない。",
+        "markdown": "## 主な機能\n\n各頂点の遷移先 $$f(v)$$ と重み $$a_v$$ が与えられる。$$v_0=v,\\ v_{i+1}=f(v_i)$$ として、次のクエリに答える。\n\n- `jump(v, k)`：$$v_k$$ を求める。\n- `jump_with_sum(v, k)`：$$\\left(v_k,\\sum_{i=0}^{k-1}a_{v_i}\\right)$$ を求める。\n\n## 使い方\n\n```python\nfrom library_codex.algorithm.Doubling import Doubling\n\nmoves = Doubling([1, 2, 3, 1], 10**18, [5, 10, 20, 30])\nassert moves.jump(0, 3) == 3\nassert moves.jump_with_sum(0, 3) == (3, 35)\nassert moves.jump_with_sum(0, 4) == (1, 65)\nassert moves.jump_with_sum(0, 0) == (0, 0)\n```\n\n3 回の遷移で加算するのは出発点 0, 1, 2 の重み `5 + 10 + 20`。頂点 3 の重みは 4 回目に加える。\n\n- 遷移先だけを求めるときは `values` を省略できる。\n- 終点には自己ループを張る。停止後の加算が不要なら終点の重みを 0 にする。\n- `max_steps` を $$K$$ とすると移動回数は $$0 \\le k \\le K$$。たとえば上限が 5 なら 5 歩までは移動でき、6 歩を指定すると `ValueError`。\n- 頂点番号は $$0 \\le v < N$$。遷移先や出発点に `-1` など範囲外の番号を渡すと `IndexError`。0 歩でも出発点は必要。",
         "sourcePath": "library_codex/docs/articles/algorithm/Doubling.md"
       },
       "searchTerms": [
@@ -1047,10 +1047,10 @@
       ],
       "complexity": "構築 O(N log(K+2))、クエリ O(log(steps+2))",
       "sourcePath": "library_codex/algorithm/Doubling.py",
-      "inputFingerprint": "08ae8025fd71682c7fe61f8e8a7d63a8a9eb8d3309568be11fdbec7a9038d61c",
+      "inputFingerprint": "ab4d99818d02a4941e0355a23806bff6a91be23b9ac98ea84ef85b46a89fbcb0",
       "importCode": "from library_codex.algorithm.Doubling import Doubling",
-      "sourceCode": "\"\"\"Binary lifting for a functional graph.\"\"\"\n\n\nclass Doubling:\n    \"\"\"Jump through successors, optionally accumulating per-vertex values.\"\"\"\n\n    __slots__ = (\"table\", \"sums\")\n\n    def __init__(self, successor, max_steps, values=None):\n        levels = max(1, max_steps.bit_length())\n        self.table = [list(successor)]\n        self.sums = [list(values)] if values is not None else None\n        for _ in range(1, levels):\n            previous = self.table[-1]\n            self.table.append([previous[previous[v]] for v in range(len(previous))])\n            if values is not None:\n                old = self.sums[-1]\n                self.sums.append(\n                    [old[v] + old[previous[v]] for v in range(len(previous))]\n                )\n\n    def jump(self, vertex, steps):\n        level = 0\n        while steps:\n            if steps & 1:\n                vertex = self.table[level][vertex]\n            steps >>= 1\n            level += 1\n        return vertex\n\n    def jump_with_sum(self, vertex, steps):\n        if self.sums is None:\n            raise ValueError(\"values were not supplied\")\n        total = 0\n        level = 0\n        while steps:\n            if steps & 1:\n                total += self.sums[level][vertex]\n                vertex = self.table[level][vertex]\n            steps >>= 1\n            level += 1\n        return vertex, total\n",
-      "standaloneCode": "\"\"\"Binary lifting for a functional graph.\"\"\"\n\n\nclass Doubling:\n    \"\"\"Jump through successors, optionally accumulating per-vertex values.\"\"\"\n\n    __slots__ = (\"table\", \"sums\")\n\n    def __init__(self, successor, max_steps, values=None):\n        levels = max(1, max_steps.bit_length())\n        self.table = [list(successor)]\n        self.sums = [list(values)] if values is not None else None\n        for _ in range(1, levels):\n            previous = self.table[-1]\n            self.table.append([previous[previous[v]] for v in range(len(previous))])\n            if values is not None:\n                old = self.sums[-1]\n                self.sums.append(\n                    [old[v] + old[previous[v]] for v in range(len(previous))]\n                )\n\n    def jump(self, vertex, steps):\n        level = 0\n        while steps:\n            if steps & 1:\n                vertex = self.table[level][vertex]\n            steps >>= 1\n            level += 1\n        return vertex\n\n    def jump_with_sum(self, vertex, steps):\n        if self.sums is None:\n            raise ValueError(\"values were not supplied\")\n        total = 0\n        level = 0\n        while steps:\n            if steps & 1:\n                total += self.sums[level][vertex]\n                vertex = self.table[level][vertex]\n            steps >>= 1\n            level += 1\n        return vertex, total\n",
+      "sourceCode": "\"\"\"Binary lifting for a functional graph.\"\"\"\n\n\nclass Doubling:\n    \"\"\"Jump through successors, optionally accumulating per-vertex values.\"\"\"\n\n    __slots__ = (\"table\", \"sums\", \"_max_steps\")\n\n    def __init__(self, successor, max_steps, values=None):\n        if max_steps < 0:\n            raise ValueError(\"max_steps must be nonnegative\")\n        self._max_steps = max_steps\n        successor = list(successor)\n        n = len(successor)\n        for v in successor:\n            if not 0 <= v < n:\n                raise IndexError(\"successor out of range\")\n        self.table = [successor]\n        self.sums = [list(values)] if values is not None else None\n        if self.sums is not None and len(self.sums[0]) != n:\n            raise ValueError(\"values and successor must have the same length\")\n        for _ in range(1, max_steps.bit_length()):\n            previous = self.table[-1]\n            self.table.append([previous[v] for v in previous])\n            if values is not None:\n                old = self.sums[-1]\n                self.sums.append([old[v] + old[previous[v]] for v in range(n)])\n\n    def _check(self, vertex, steps):\n        if not 0 <= steps <= self._max_steps:\n            raise ValueError(\"steps out of range\")\n        if not 0 <= vertex < len(self.table[0]):\n            raise IndexError(\"vertex out of range\")\n\n    def jump(self, vertex, steps):\n        self._check(vertex, steps)\n        table = self.table\n        level = -1\n        while steps:\n            shift = (steps & -steps).bit_length()\n            level += shift\n            vertex = table[level][vertex]\n            steps >>= shift\n        return vertex\n\n    def jump_with_sum(self, vertex, steps):\n        if self.sums is None:\n            raise ValueError(\"values were not supplied\")\n        self._check(vertex, steps)\n        table, sums = self.table, self.sums\n        total = 0\n        level = -1\n        while steps:\n            shift = (steps & -steps).bit_length()\n            level += shift\n            total += sums[level][vertex]\n            vertex = table[level][vertex]\n            steps >>= shift\n        return vertex, total\n",
+      "standaloneCode": "\"\"\"Binary lifting for a functional graph.\"\"\"\n\n\nclass Doubling:\n    \"\"\"Jump through successors, optionally accumulating per-vertex values.\"\"\"\n\n    __slots__ = (\"table\", \"sums\", \"_max_steps\")\n\n    def __init__(self, successor, max_steps, values=None):\n        if max_steps < 0:\n            raise ValueError(\"max_steps must be nonnegative\")\n        self._max_steps = max_steps\n        successor = list(successor)\n        n = len(successor)\n        for v in successor:\n            if not 0 <= v < n:\n                raise IndexError(\"successor out of range\")\n        self.table = [successor]\n        self.sums = [list(values)] if values is not None else None\n        if self.sums is not None and len(self.sums[0]) != n:\n            raise ValueError(\"values and successor must have the same length\")\n        for _ in range(1, max_steps.bit_length()):\n            previous = self.table[-1]\n            self.table.append([previous[v] for v in previous])\n            if values is not None:\n                old = self.sums[-1]\n                self.sums.append([old[v] + old[previous[v]] for v in range(n)])\n\n    def _check(self, vertex, steps):\n        if not 0 <= steps <= self._max_steps:\n            raise ValueError(\"steps out of range\")\n        if not 0 <= vertex < len(self.table[0]):\n            raise IndexError(\"vertex out of range\")\n\n    def jump(self, vertex, steps):\n        self._check(vertex, steps)\n        table = self.table\n        level = -1\n        while steps:\n            shift = (steps & -steps).bit_length()\n            level += shift\n            vertex = table[level][vertex]\n            steps >>= shift\n        return vertex\n\n    def jump_with_sum(self, vertex, steps):\n        if self.sums is None:\n            raise ValueError(\"values were not supplied\")\n        self._check(vertex, steps)\n        table, sums = self.table, self.sums\n        total = 0\n        level = -1\n        while steps:\n            shift = (steps & -steps).bit_length()\n            level += shift\n            total += sums[level][vertex]\n            vertex = table[level][vertex]\n            steps >>= shift\n        return vertex, total\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 0,
@@ -1068,19 +1068,19 @@
             "Doubling(successor, max_steps, values=None)"
           ],
           "constructor": "Doubling(successor, max_steps, values=None)",
-          "constructorArguments": "successor: 長さNの整数iterable。successor[v]は頂点vの次の行き先で、0以上N未満。自己ループ・閉路も可。-1を終端として渡さない。 · max_steps: 問い合わせる移動回数の上限K。0以上の整数。将来必要な最大値を構築時に渡す。 · values: 長さ N の数列。頂点 v を出発するたびに values[v] を加える。None なら遷移先だけを前計算する。省略時: None",
+          "constructorArguments": "successor: 長さ N の整数列。successor[v] は頂点 v の次の行き先。0 以上 N 未満でなければ IndexError。終点には自己ループを張る。 · max_steps: 1 回の問い合わせで移動できる回数の上限 K。負の整数なら ValueError。 · values: 頂点 v を出発するたびに values[v] を加える。長さが N でなければ ValueError。省略時は移動先だけを前計算する。省略時: None",
           "constructorArgumentDetails": [
             {
               "name": "successor",
-              "description": "長さNの整数反復可能オブジェクト。successor[v]は頂点vの次の行き先で、0以上N未満。自己ループ・閉路も可。-1を終端として渡さない"
+              "description": "長さ N の整数列。successor[v] は頂点 v の次の行き先。0 以上 N 未満でなければ IndexError。終点には自己ループを張る"
             },
             {
               "name": "max_steps",
-              "description": "問い合わせる移動回数の上限K。0以上の整数。将来必要な最大値を構築時に渡す"
+              "description": "1 回の問い合わせで移動できる回数の上限 K。負の整数なら ValueError"
             },
             {
               "name": "values",
-              "description": "長さ N の数列。頂点 v を出発するたびに values[v] を加える。None なら遷移先だけを前計算する。省略時は None"
+              "description": "頂点 v を出発するたびに values[v] を加える。長さが N でなければ ValueError。省略時は移動先だけを前計算する。省略時は None"
             }
           ],
           "constructorReturns": "Doubling instance",
@@ -1100,22 +1100,22 @@
                 "jump",
                 "jump(vertex, steps)"
               ],
-              "arguments": "vertex: 頂点番号 · steps: 0 <= steps <= max_stepsを満たす整数。0なら移動しない。",
+              "arguments": "vertex: 出発点。0 以上 N 未満でなければ IndexError。 · steps: 移動回数。0 <= steps <= max_steps の範囲外なら ValueError。",
               "argumentDetails": [
                 {
                   "name": "vertex",
-                  "description": "頂点番号"
+                  "description": "出発点。0 以上 N 未満でなければ IndexError。"
                 },
                 {
                   "name": "steps",
-                  "description": "0 <= steps <= max_stepsを満たす整数。0なら移動しない。"
+                  "description": "移動回数。0 <= steps <= max_steps の範囲外なら ValueError。"
                 }
               ],
               "returns": "int — 移動後の頂点番号。steps=0ならvertex自身。呼び出しで開始位置や表の状態は変わらない。",
               "returnFormat": "int",
               "returnDescription": "移動後の頂点番号。steps=0ならvertex自身。呼び出しで開始位置や表の状態は変わらない。",
-              "complexity": "O(log(steps+2))時間・O(1)追加空間",
-              "sourceLine": 22
+              "complexity": "O(log(steps+2)) 時間、O(1) 追加空間。表を引く回数は steps の 1 ビットの個数",
+              "sourceLine": 35
             },
             {
               "name": "jump_with_sum",
@@ -1128,22 +1128,22 @@
                 "jump with sum",
                 "jump_with_sum(vertex, steps)"
               ],
-              "arguments": "vertex: 頂点番号 · steps: 0 <= steps <= max_stepsを満たす整数。valuesを渡して構築した場合だけ使用できる。",
+              "arguments": "vertex: 出発点。0 以上 N 未満でなければ IndexError。 · steps: 移動回数。0 <= steps <= max_steps の範囲外なら ValueError。",
               "argumentDetails": [
                 {
                   "name": "vertex",
-                  "description": "頂点番号"
+                  "description": "出発点。0 以上 N 未満でなければ IndexError。"
                 },
                 {
                   "name": "steps",
-                  "description": "0 <= steps <= max_stepsを満たす整数。valuesを渡して構築した場合だけ使用できる。"
+                  "description": "移動回数。0 <= steps <= max_steps の範囲外なら ValueError。"
                 }
               ],
               "returns": "tuple[int, number] — (vertex_after, total)の組。最後の到着時点では値を加えない。同じ頂点を再訪したら出発するたびに加える。steps=0なら(vertex, 0)。valuesを省略して構築した場合は0回でもValueError。",
               "returnFormat": "tuple[int, number]",
               "returnDescription": "(vertex_after, total)の組。最後の到着時点では値を加えない。同じ頂点を再訪したら出発するたびに加える。steps=0なら(vertex, 0)。valuesを省略して構築した場合は0回でもValueError。",
-              "complexity": "O(log(steps+2))回の加算・表参照、O(1)個の作業変数。数値加算をO(1)とすればO(log(steps+2))時間",
-              "sourceLine": 31,
+              "complexity": "O(log(steps+2)) 時間、O(1) 追加空間。加算は steps の 1 ビットにつき 1 回。整数演算と加算を O(1) とする",
+              "sourceLine": 46,
               "returnParts": [
                 {
                   "name": "vertex_after",

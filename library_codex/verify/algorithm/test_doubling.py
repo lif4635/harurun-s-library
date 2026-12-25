@@ -61,6 +61,52 @@ def test_missing_values_empty_input_and_copied_inputs():
     assert Doubling([1, 0], 8).sums is None
 
 
+def test_invalid_construction():
+    with pytest.raises(ValueError):
+        Doubling([0], -1)
+    for values in ([], [7], [7, 8, 9]):
+        with pytest.raises(ValueError):
+            Doubling(iter([1, 0]), 0, iter(values))
+    for successor in ([-1], [1], [0, -1], [0, 2]):
+        with pytest.raises(IndexError):
+            Doubling(iter(successor), 0)
+
+
+@pytest.mark.parametrize("limit", [0, 1, 8, 10, (1 << 119) + 1])
+def test_steps_must_be_within_declared_limit(limit):
+    moves = Doubling([0], limit, [3])
+    for query in (moves.jump, moves.jump_with_sum):
+        for steps in (-1, limit + 1, 1 << 120):
+            with pytest.raises(ValueError):
+                query(0, steps)
+
+
+@pytest.mark.parametrize("n", [0, 1, 3])
+def test_invalid_vertices_even_before_first_step(n):
+    moves = Doubling(range(n), 3, range(n))
+    for query in (moves.jump, moves.jump_with_sum):
+        for vertex in (-1, n):
+            for steps in (0, 1, 3):
+                with pytest.raises(IndexError):
+                    query(vertex, steps)
+
+
+def test_120_bit_steps_against_cycle_decomposition():
+    limit = (1 << 120) - 1
+    cycle = [-7, 9, 16, -5, 3]
+    moves = Doubling(successor=[1, 2, 3, 4, 5, 1], max_steps=limit, values=[8] + cycle)
+    for steps in (1, 2, 1 << 119, (1 << 119) + (1 << 63) + 3, limit):
+        loops, tail = divmod(steps - 1, len(cycle))
+        total = 8 + loops * sum(cycle) + sum(cycle[:tail])
+        assert moves.jump(vertex=0, steps=steps) == 1 + tail
+        assert moves.jump_with_sum(vertex=0, steps=steps) == (1 + tail, total)
+
+
+def test_float_sum_consumes_shorter_blocks_first():
+    moves = Doubling([1, 2, 2], 3, [1e16, -1e16, 1.0])
+    assert moves.jump_with_sum(0, 3) == (2, 1e16 + (-1e16 + 1.0))
+
+
 def test_article_example_and_isolated_bundle(tmp_path):
     from library_codex.tools.build_library_catalog import build_standalone_code
 
@@ -91,6 +137,10 @@ def test_catalog_describes_departure_sum_and_input_contract():
     assert "log(K+2)" in cls["constructorComplexity"]
     assert "再構築" in cls["constructorCreates"]
     methods = {item["name"]: item for item in cls["methods"]}
+    for name in ("jump", "jump_with_sum"):
+        assert "IndexError" in methods[name]["arguments"]
+        assert "ValueError" in methods[name]["arguments"]
+    assert "停止しない" not in module["article"]["markdown"]
     assert "steps+2" in methods["jump"]["complexity"]
     summed = methods["jump_with_sum"]
     assert [part["name"] for part in summed["returnParts"]] == ["vertex_after", "total"]

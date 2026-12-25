@@ -2432,8 +2432,8 @@ COMPLEXITY_BY_MODULE = {
     },
     "algorithm/Doubling.py": {
         "Doubling": "O(N log(K+2))時間・空間。Nは頂点数、Kはmax_steps。加算をO(1)とする",
-        "jump": "O(log(steps+2))時間・O(1)追加空間",
-        "jump_with_sum": "O(log(steps+2))回の加算・表参照、O(1)個の作業変数。数値加算をO(1)とすればO(log(steps+2))時間",
+        "jump": "O(log(steps+2)) 時間、O(1) 追加空間。表を引く回数は steps の 1 ビットの個数",
+        "jump_with_sum": "O(log(steps+2)) 時間、O(1) 追加空間。加算は steps の 1 ビットにつき 1 回。整数演算と加算を O(1) とする",
     },
     "algorithm/Search.py": {
         "binary_search_int": "判定 O(log(|true_value−false_value|+1)) 回",
@@ -10167,21 +10167,24 @@ _doubling_module = "algorithm/Doubling.py"
 CLASS_DETAILS_BY_SYMBOL[(_doubling_module, "Doubling")] = {
     "description": "各頂点から次に移る頂点を前計算し、指定回数後の移動先と出発ごとの値の合計を求める。",
     "argumentDescriptions": {
-        "successor": "長さNの整数iterable。successor[v]は頂点vの次の行き先で、0以上N未満。自己ループ・閉路も可。-1を終端として渡さない。",
-        "max_steps": "問い合わせる移動回数の上限K。0以上の整数。将来必要な最大値を構築時に渡す。",
-        "values": "長さ N の数列。頂点 v を出発するたびに values[v] を加える。None なら遷移先だけを前計算する。",
+        "successor": "長さ N の整数列。successor[v] は頂点 v の次の行き先。0 以上 N 未満でなければ IndexError。終点には自己ループを張る。",
+        "max_steps": "1 回の問い合わせで移動できる回数の上限 K。負の整数なら ValueError。",
+        "values": "頂点 v を出発するたびに values[v] を加える。長さが N でなければ ValueError。省略時は移動先だけを前計算する。",
     },
     "constructorCreates": "jumpで移動先を取得できる。valuesを渡した場合はjump_with_sumで(移動先, 合計)も取得できる。行き先や値の変更には再構築が必要。",
 }
 API_DETAILS_BY_SYMBOL[(_doubling_module, "Doubling", "jump")] = {
     "description": "vertexからsuccessorをsteps回たどった移動先を返す。",
-    "argumentDescriptions": {"steps": "0 <= steps <= max_stepsを満たす整数。0なら移動しない。"},
+    "argumentDescriptions": {
+        "vertex": "出発点。0 以上 N 未満でなければ IndexError。",
+        "steps": "移動回数。0 <= steps <= max_steps の範囲外なら ValueError。",
+    },
     "returnFormat": "int",
     "returnDescription": "移動後の頂点番号。steps=0ならvertex自身。呼び出しで開始位置や表の状態は変わらない。",
 }
 API_DETAILS_BY_SYMBOL[(_doubling_module, "Doubling", "jump_with_sum")] = {
     "description": "移動先と、各移動の出発頂点にある値の合計を返す。",
-    "argumentDescriptions": {"steps": "0 <= steps <= max_stepsを満たす整数。valuesを渡して構築した場合だけ使用できる。"},
+    "argumentDescriptions": API_DETAILS_BY_SYMBOL[(_doubling_module, "Doubling", "jump")]["argumentDescriptions"].copy(),
     "returnFormat": "tuple[int, number]",
     "returnDescription": "(vertex_after, total)の組。最後の到着時点では値を加えない。同じ頂点を再訪したら出発するたびに加える。steps=0なら(vertex, 0)。valuesを省略して構築した場合は0回でもValueError。",
     "returnParts": (
