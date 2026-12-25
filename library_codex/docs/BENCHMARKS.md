@@ -6,6 +6,7 @@
 
 - [差分検査の対象選択](CHECK_PLANNING_BENCHMARK.md)
 - [ダブリングの前計算と移動回数のビット走査](DOUBLING_BENCHMARK.md)
+- [FunctionalGraph の移動・距離・合流と祖先表のメモリ](FUNCTIONAL_GRAPH_BENCHMARK.md)
 - [整数分割の逐次列挙・項数指定](INTEGER_PARTITIONS_BENCHMARK.md)
 - [次数指定で直径最大の木を作る・Prüfer 列の復号](TREE_CONSTRUCTION_BENCHMARK.md)
 - [Prüfer 列への符号化と無向木の検査](PRUFER_ENCODE_BENCHMARK.md)

@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T02:10:19+00:00",
+  "generatedAt": "2026-12-25T10:02:52+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "955ceed385e48571f1b49699f52c904e35101684a22533906b0d0ed6f53dac3b",
-  "inputStamp": "73ddf7e14cb1e945b81bb49b135fa24931c6cb43860475cedfdfea54cd958719",
+  "sourceFingerprint": "f140fb876ee05eef1a4d7804abf6bdc581e4897e002d396a1517d9772866377e",
+  "inputStamp": "9530c29b856c035a1f7e8a154b413a591bb364a4c5d3cf789e8c1694391bfef9",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 430,
-    "articles": 191,
+    "articles": 192,
     "functions": 573,
     "classes": 254,
-    "methods": 1672,
+    "methods": 1675,
     "tests": 1475
   },
   "categories": [
@@ -204,7 +204,7 @@
       "modules": 21,
       "functions": 16,
       "classes": 15,
-      "methods": 88
+      "methods": 91
     },
     {
       "slug": "graph_flow",
@@ -41769,11 +41769,15 @@
       "domainLabel": "Graph",
       "name": "FunctionalGraph",
       "modulePath": "library_codex.graph_connectivity.FunctionalGraph",
-      "summary": "関数グラフ の周期分解・移動・距離。",
+      "summary": "行き先が一つのグラフでの移動・最短歩数・合流時刻。",
       "capabilities": [
-        "FunctionalGraph: 関数グラフ の周期分解・移動・距離を行うクラス。"
+        "FunctionalGraph: 各頂点から出る辺が 1 本の有向グラフを、閉路とそこへ流れ込む木に分解する。"
       ],
-      "article": null,
+      "article": {
+        "title": "行き先が一つのグラフでの移動と合流",
+        "markdown": "## 主な機能\n\n各頂点 $$v$$ から $$\\mathrm{to}[v]$$ へ辺が 1 本ずつ出ている。どの頂点から出発しても、しばらく進むと閉路を周回する。前計算は時間・空間ともに $$O(N)$$。\n\n- `move(v, k)`：$$k$$ 歩後の頂点。閉路に着く前は $$O(\\log N)$$、着いた後は $$O(1)$$。\n- `dist(u, v)`：$$u$$ から $$v$$ へ行く最小歩数。行けなければ −1。$$O(1)$$。\n- `meeting_vertex(u, v)`：同時に出発して毎秒 1 歩ずつ進み、初めて同じ頂点にいる時刻と頂点。$$O(\\log N)$$。\n\n## 使い方\n\n```python\nfrom library_codex.graph_connectivity.FunctionalGraph import FunctionalGraph\n\ng = FunctionalGraph([1, 2, 0, 0, 3, 3, 1])\nassert g.get_cycle(4) == [0, 1, 2]\nassert g.move(4, 3) == 1\nassert g.dist(4, 1) == 3\nassert g.dist(1, 4) == -1\nassert g.meeting_vertex(4, 5) == (1, 3)\nassert g.meeting_vertex(4, 3) is None\n```\n\n4 と 5 は 1 歩でどちらも 3 に着く。4 と 3 は同じ道を 1 歩ずれて進み、長さ 3 の閉路に入っても追いつかない。\n\n## 閉路に流れ込む木\n\n閉路の辺を除くと、閉路上の各頂点を根とする木が残る。残った辺は子から親に向く。\n\n```python\nassert g.root(4) == 0\nassert g.lca(4, 3) == 3\nassert g.lca(4, 6) == -1\nleft, right = g.subtree(3)\nassert sorted(g.vertex_at(i) for i in range(left, right)) == [3, 4, 5]\n```\n\n- `lca` は同時に到着する必要がない。最初に入る閉路の頂点が異なれば、同じ閉路でも −1。\n- `subtree(v)` は $$v$$ 自身と、閉路の辺を使わずに $$v$$ へ行ける頂点の半開区間 $$[l,r)$$。頂点番号ではなく、木を行きがけ順に並べたときの位置を返す。\n- `vertex_at(l)` は $$v$$。区間の長さ $$r-l$$ が部分木の頂点数になる。",
+        "sourcePath": "library_codex/docs/articles/graph_connectivity/FunctionalGraph.md"
+      },
       "searchTerms": [
         "FunctionalGraph",
         "Functional Graph",
@@ -41782,80 +41786,112 @@
         "graph_connectivity/FunctionalGraph.py",
         "連結性・分解"
       ],
-      "complexity": "構築 O(Nlog  N)、移動 O(log  N)（周期上は O(1)）",
+      "complexity": "構築 O(N)、距離 O(1)、移動と合流 O(log N)",
       "sourcePath": "library_codex/graph_connectivity/FunctionalGraph.py",
-      "inputFingerprint": "306d8109eb5fb41c6e15962435b550edad5812078b22ed5553f1676f6dfa7da5",
+      "inputFingerprint": "45389872da78118e82c32c6521e61d55404b0744189f0c9d30cb618ad3f0d51b",
       "importCode": "from library_codex.graph_connectivity.FunctionalGraph import FunctionalGraph",
-      "sourceCode": "class FunctionalGraph:\n    __slots__ = (\n        \"n\", \"to\", \"depth\", \"component\", \"entry\", \"cycle_pos\", \"cycles\", \"up\"\n    )\n\n    def __init__(self, to):\n        n = len(to)\n        for v in to:\n            assert 0 <= v < n\n\n        indeg = [0] * n\n        for v in to:\n            indeg[v] += 1\n        que = [v for v in range(n) if indeg[v] == 0]\n        for u in que:\n            v = to[u]\n            indeg[v] -= 1\n            if indeg[v] == 0:\n                que.append(v)\n\n        component = [-1] * n\n        entry = [-1] * n\n        cycle_pos = [-1] * n\n        depth = [0] * n\n        cycles = []\n        for s in range(n):\n            if indeg[s] and component[s] == -1:\n                cid = len(cycles)\n                cycle = []\n                u = s\n                while True:\n                    component[u] = cid\n                    entry[u] = u\n                    cycle_pos[u] = len(cycle)\n                    cycle.append(u)\n                    u = to[u]\n                    if u == s:\n                        break\n                cycles.append(cycle)\n\n        for u in reversed(que):\n            v = to[u]\n            component[u] = component[v]\n            entry[u] = entry[v]\n            cycle_pos[u] = cycle_pos[v]\n            depth[u] = depth[v] + 1\n\n        h = max(1, (n - 1).bit_length())\n        up = [0] * (n * h)\n        up[:n] = to\n        for level in range(1, h):\n            base = level * n\n            prev = base - n\n            for v in range(n):\n                up[base + v] = up[prev + up[prev + v]]\n\n        self.n = n\n        self.to = list(to)\n        self.depth = depth\n        self.component = component\n        self.entry = entry\n        self.cycle_pos = cycle_pos\n        self.cycles = cycles\n        self.up = up\n\n    def _jump_tree(self, v, k):\n        n = self.n\n        up = self.up\n        base = 0\n        while k:\n            if k & 1:\n                v = up[base + v]\n            base += n\n            k >>= 1\n        return v\n\n    def move(self, v, k):\n        assert k >= 0\n        d = self.depth[v]\n        if k < d:\n            return self._jump_tree(v, k)\n        cycle = self.cycles[self.component[v]]\n        return cycle[(self.cycle_pos[v] + k - d) % len(cycle)]\n\n    jump = move\n\n    def dist(self, u, v):\n        if self.component[u] != self.component[v]:\n            return -1\n        du = self.depth[u]\n        dv = self.depth[v]\n        if dv:\n            if du < dv:\n                return -1\n            d = du - dv\n            return d if self._jump_tree(u, d) == v else -1\n        cycle = self.cycles[self.component[u]]\n        return du + (self.cycle_pos[v] - self.cycle_pos[u]) % len(cycle)\n\n    def in_cycle(self, v):\n        return self.depth[v] == 0\n\n    def root(self, v):\n        return self.entry[v]\n\n    def cycle_size(self, v):\n        return len(self.cycles[self.component[v]])\n\n    def reachable_size(self, v):\n        return self.depth[v] + len(self.cycles[self.component[v]])\n\n    def get_cycle(self, v):\n        return self.cycles[self.component[v]]\n\n    def first_meeting(self, first, second):\n        \"\"\"Return the first time equal-speed walks meet, or ``-1``.\"\"\"\n        if self.component[first] != self.component[second]:\n            return -1\n        if first == second:\n            return 0\n        first_depth = self.depth[first]\n        second_depth = self.depth[second]\n        if first_depth == second_depth:\n            if self.entry[first] != self.entry[second]:\n                return -1\n            elapsed = 0\n            first_vertex = first\n            second_vertex = second\n            maximum = first_depth\n            bit = len(self.up) // self.n - 1\n            while bit >= 0:\n                step = 1 << bit\n                if elapsed + step <= maximum:\n                    next_first = self.up[bit * self.n + first_vertex]\n                    next_second = self.up[bit * self.n + second_vertex]\n                    if next_first != next_second:\n                        first_vertex = next_first\n                        second_vertex = next_second\n                        elapsed += step\n                bit -= 1\n            return elapsed + 1\n        cycle = self.cycles[self.component[first]]\n        size = len(cycle)\n        first_phase = self.cycle_pos[first] - first_depth\n        second_phase = self.cycle_pos[second] - second_depth\n        if (first_phase - second_phase) % size:\n            return -1\n        return max(first_depth, second_depth)\n\n    def meeting_vertex(self, first, second):\n        \"\"\"Return ``(time, vertex)`` of the first meeting, or ``None``.\"\"\"\n        time = self.first_meeting(first, second)\n        return None if time < 0 else (time, self.move(first, time))\n",
-      "standaloneCode": "class FunctionalGraph:\n    __slots__ = (\n        \"n\", \"to\", \"depth\", \"component\", \"entry\", \"cycle_pos\", \"cycles\", \"up\"\n    )\n\n    def __init__(self, to):\n        n = len(to)\n        for v in to:\n            assert 0 <= v < n\n\n        indeg = [0] * n\n        for v in to:\n            indeg[v] += 1\n        que = [v for v in range(n) if indeg[v] == 0]\n        for u in que:\n            v = to[u]\n            indeg[v] -= 1\n            if indeg[v] == 0:\n                que.append(v)\n\n        component = [-1] * n\n        entry = [-1] * n\n        cycle_pos = [-1] * n\n        depth = [0] * n\n        cycles = []\n        for s in range(n):\n            if indeg[s] and component[s] == -1:\n                cid = len(cycles)\n                cycle = []\n                u = s\n                while True:\n                    component[u] = cid\n                    entry[u] = u\n                    cycle_pos[u] = len(cycle)\n                    cycle.append(u)\n                    u = to[u]\n                    if u == s:\n                        break\n                cycles.append(cycle)\n\n        for u in reversed(que):\n            v = to[u]\n            component[u] = component[v]\n            entry[u] = entry[v]\n            cycle_pos[u] = cycle_pos[v]\n            depth[u] = depth[v] + 1\n\n        h = max(1, (n - 1).bit_length())\n        up = [0] * (n * h)\n        up[:n] = to\n        for level in range(1, h):\n            base = level * n\n            prev = base - n\n            for v in range(n):\n                up[base + v] = up[prev + up[prev + v]]\n\n        self.n = n\n        self.to = list(to)\n        self.depth = depth\n        self.component = component\n        self.entry = entry\n        self.cycle_pos = cycle_pos\n        self.cycles = cycles\n        self.up = up\n\n    def _jump_tree(self, v, k):\n        n = self.n\n        up = self.up\n        base = 0\n        while k:\n            if k & 1:\n                v = up[base + v]\n            base += n\n            k >>= 1\n        return v\n\n    def move(self, v, k):\n        assert k >= 0\n        d = self.depth[v]\n        if k < d:\n            return self._jump_tree(v, k)\n        cycle = self.cycles[self.component[v]]\n        return cycle[(self.cycle_pos[v] + k - d) % len(cycle)]\n\n    jump = move\n\n    def dist(self, u, v):\n        if self.component[u] != self.component[v]:\n            return -1\n        du = self.depth[u]\n        dv = self.depth[v]\n        if dv:\n            if du < dv:\n                return -1\n            d = du - dv\n            return d if self._jump_tree(u, d) == v else -1\n        cycle = self.cycles[self.component[u]]\n        return du + (self.cycle_pos[v] - self.cycle_pos[u]) % len(cycle)\n\n    def in_cycle(self, v):\n        return self.depth[v] == 0\n\n    def root(self, v):\n        return self.entry[v]\n\n    def cycle_size(self, v):\n        return len(self.cycles[self.component[v]])\n\n    def reachable_size(self, v):\n        return self.depth[v] + len(self.cycles[self.component[v]])\n\n    def get_cycle(self, v):\n        return self.cycles[self.component[v]]\n\n    def first_meeting(self, first, second):\n        \"\"\"Return the first time equal-speed walks meet, or ``-1``.\"\"\"\n        if self.component[first] != self.component[second]:\n            return -1\n        if first == second:\n            return 0\n        first_depth = self.depth[first]\n        second_depth = self.depth[second]\n        if first_depth == second_depth:\n            if self.entry[first] != self.entry[second]:\n                return -1\n            elapsed = 0\n            first_vertex = first\n            second_vertex = second\n            maximum = first_depth\n            bit = len(self.up) // self.n - 1\n            while bit >= 0:\n                step = 1 << bit\n                if elapsed + step <= maximum:\n                    next_first = self.up[bit * self.n + first_vertex]\n                    next_second = self.up[bit * self.n + second_vertex]\n                    if next_first != next_second:\n                        first_vertex = next_first\n                        second_vertex = next_second\n                        elapsed += step\n                bit -= 1\n            return elapsed + 1\n        cycle = self.cycles[self.component[first]]\n        size = len(cycle)\n        first_phase = self.cycle_pos[first] - first_depth\n        second_phase = self.cycle_pos[second] - second_depth\n        if (first_phase - second_phase) % size:\n            return -1\n        return max(first_depth, second_depth)\n\n    def meeting_vertex(self, first, second):\n        \"\"\"Return ``(time, vertex)`` of the first meeting, or ``None``.\"\"\"\n        time = self.first_meeting(first, second)\n        return None if time < 0 else (time, self.move(first, time))\n",
+      "sourceCode": "class FunctionalGraph:\n    __slots__ = (\n        \"n\", \"to\", \"depth\", \"component\", \"entry\", \"cycle_pos\", \"cycles\",\n        \"_pos\", \"_order\", \"_head\", \"_size\"\n    )\n\n    def __init__(self, to):\n        n = len(to)\n        indeg = [0] * n\n        for v in to:\n            assert 0 <= v < n\n            indeg[v] += 1\n        que = [v for v in range(n) if indeg[v] == 0]\n        size = [1] * n\n        heavy = [-1] * n\n        for u in que:\n            v = to[u]\n            size[v] += size[u]\n            if heavy[v] < 0 or size[u] > size[heavy[v]]:\n                heavy[v] = u\n            indeg[v] -= 1\n            if indeg[v] == 0:\n                que.append(v)\n\n        component = [-1] * n\n        entry = [-1] * n\n        cycle_pos = [-1] * n\n        depth = [0] * n\n        cycles = []\n        pos = [0] * n\n        head = [0] * n\n        end = indeg\n        start = 0\n        for s in range(n):\n            if indeg[s] and component[s] == -1:\n                cid = len(cycles)\n                cycle = []\n                u = s\n                while True:\n                    component[u] = cid\n                    entry[u] = u\n                    cycle_pos[u] = len(cycle)\n                    cycle.append(u)\n                    head[u] = u\n                    pos[u] = start\n                    start += size[u]\n                    end[u] = start\n                    u = to[u]\n                    if u == s:\n                        break\n                cycles.append(cycle)\n\n        for u in reversed(que):\n            v = to[u]\n            component[u] = component[v]\n            entry[u] = entry[v]\n            cycle_pos[u] = cycle_pos[v]\n            depth[u] = depth[v] + 1\n            if heavy[v] == u:\n                head[u] = head[v]\n                pos[u] = pos[v] + 1\n            else:\n                head[u] = u\n                end[v] -= size[u]\n                pos[u] = end[v]\n            end[u] = pos[u] + size[u]\n\n        order = end\n        for v in range(n):\n            order[pos[v]] = v\n\n        self.n = n\n        self.to = list(to)\n        self.depth = depth\n        self.component = component\n        self.entry = entry\n        self.cycle_pos = cycle_pos\n        self.cycles = cycles\n        self._pos = pos\n        self._order = order\n        self._head = head\n        self._size = size\n\n    def subtree(self, v):\n        assert 0 <= v < self.n\n        left = self._pos[v]\n        return left, left + self._size[v]\n\n    def vertex_at(self, i):\n        assert 0 <= i < self.n\n        return self._order[i]\n\n    def lca(self, u, v):\n        if self.entry[u] != self.entry[v]:\n            return -1\n        head, depth, to = self._head, self.depth, self.to\n        while head[u] != head[v]:\n            if depth[head[u]] < depth[head[v]]:\n                u, v = v, u\n            u = to[head[u]]\n        return u if depth[u] < depth[v] else v\n\n    def move(self, v, k):\n        assert k >= 0\n        d = self.depth[v]\n        if k < d:\n            if k < 8:\n                while k:\n                    v = self.to[v]\n                    k -= 1\n                return v\n            depth, head, to = self.depth, self._head, self.to\n            target = d - k\n            while depth[head[v]] > target:\n                v = to[head[v]]\n            return self._order[self._pos[v] - (depth[v] - target)]\n        cycle = self.cycles[self.component[v]]\n        return cycle[(self.cycle_pos[v] + k - d) % len(cycle)]\n\n    jump = move\n\n    def dist(self, u, v):\n        if self.component[u] != self.component[v]:\n            return -1\n        du = self.depth[u]\n        dv = self.depth[v]\n        if dv:\n            if du <= dv:\n                return 0 if u == v else -1\n            return du - dv if 0 <= self._pos[u] - self._pos[v] < self._size[v] else -1\n        cycle = self.cycles[self.component[u]]\n        return du + (self.cycle_pos[v] - self.cycle_pos[u]) % len(cycle)\n\n    def in_cycle(self, v):\n        return self.depth[v] == 0\n\n    def root(self, v):\n        return self.entry[v]\n\n    def cycle_size(self, v):\n        return len(self.cycles[self.component[v]])\n\n    def reachable_size(self, v):\n        return self.depth[v] + len(self.cycles[self.component[v]])\n\n    def get_cycle(self, v):\n        return self.cycles[self.component[v]]\n\n    def first_meeting(self, first, second):\n        \"\"\"Return the first time equal-speed walks meet, or ``-1``.\"\"\"\n        if self.component[first] != self.component[second]:\n            return -1\n        if first == second:\n            return 0\n        first_depth = self.depth[first]\n        second_depth = self.depth[second]\n        if first_depth == second_depth:\n            if self.to[first] == self.to[second]:\n                return 1\n            ancestor = self.lca(first, second)\n            return -1 if ancestor < 0 else first_depth - self.depth[ancestor]\n        cycle = self.cycles[self.component[first]]\n        size = len(cycle)\n        first_phase = self.cycle_pos[first] - first_depth\n        second_phase = self.cycle_pos[second] - second_depth\n        if (first_phase - second_phase) % size:\n            return -1\n        return max(first_depth, second_depth)\n\n    def meeting_vertex(self, first, second):\n        \"\"\"Return ``(time, vertex)`` of the first meeting, or ``None``.\"\"\"\n        time = self.first_meeting(first, second)\n        return None if time < 0 else (time, self.move(first, time))\n",
+      "standaloneCode": "class FunctionalGraph:\n    __slots__ = (\n        \"n\", \"to\", \"depth\", \"component\", \"entry\", \"cycle_pos\", \"cycles\",\n        \"_pos\", \"_order\", \"_head\", \"_size\"\n    )\n\n    def __init__(self, to):\n        n = len(to)\n        indeg = [0] * n\n        for v in to:\n            assert 0 <= v < n\n            indeg[v] += 1\n        que = [v for v in range(n) if indeg[v] == 0]\n        size = [1] * n\n        heavy = [-1] * n\n        for u in que:\n            v = to[u]\n            size[v] += size[u]\n            if heavy[v] < 0 or size[u] > size[heavy[v]]:\n                heavy[v] = u\n            indeg[v] -= 1\n            if indeg[v] == 0:\n                que.append(v)\n\n        component = [-1] * n\n        entry = [-1] * n\n        cycle_pos = [-1] * n\n        depth = [0] * n\n        cycles = []\n        pos = [0] * n\n        head = [0] * n\n        end = indeg\n        start = 0\n        for s in range(n):\n            if indeg[s] and component[s] == -1:\n                cid = len(cycles)\n                cycle = []\n                u = s\n                while True:\n                    component[u] = cid\n                    entry[u] = u\n                    cycle_pos[u] = len(cycle)\n                    cycle.append(u)\n                    head[u] = u\n                    pos[u] = start\n                    start += size[u]\n                    end[u] = start\n                    u = to[u]\n                    if u == s:\n                        break\n                cycles.append(cycle)\n\n        for u in reversed(que):\n            v = to[u]\n            component[u] = component[v]\n            entry[u] = entry[v]\n            cycle_pos[u] = cycle_pos[v]\n            depth[u] = depth[v] + 1\n            if heavy[v] == u:\n                head[u] = head[v]\n                pos[u] = pos[v] + 1\n            else:\n                head[u] = u\n                end[v] -= size[u]\n                pos[u] = end[v]\n            end[u] = pos[u] + size[u]\n\n        order = end\n        for v in range(n):\n            order[pos[v]] = v\n\n        self.n = n\n        self.to = list(to)\n        self.depth = depth\n        self.component = component\n        self.entry = entry\n        self.cycle_pos = cycle_pos\n        self.cycles = cycles\n        self._pos = pos\n        self._order = order\n        self._head = head\n        self._size = size\n\n    def subtree(self, v):\n        assert 0 <= v < self.n\n        left = self._pos[v]\n        return left, left + self._size[v]\n\n    def vertex_at(self, i):\n        assert 0 <= i < self.n\n        return self._order[i]\n\n    def lca(self, u, v):\n        if self.entry[u] != self.entry[v]:\n            return -1\n        head, depth, to = self._head, self.depth, self.to\n        while head[u] != head[v]:\n            if depth[head[u]] < depth[head[v]]:\n                u, v = v, u\n            u = to[head[u]]\n        return u if depth[u] < depth[v] else v\n\n    def move(self, v, k):\n        assert k >= 0\n        d = self.depth[v]\n        if k < d:\n            if k < 8:\n                while k:\n                    v = self.to[v]\n                    k -= 1\n                return v\n            depth, head, to = self.depth, self._head, self.to\n            target = d - k\n            while depth[head[v]] > target:\n                v = to[head[v]]\n            return self._order[self._pos[v] - (depth[v] - target)]\n        cycle = self.cycles[self.component[v]]\n        return cycle[(self.cycle_pos[v] + k - d) % len(cycle)]\n\n    jump = move\n\n    def dist(self, u, v):\n        if self.component[u] != self.component[v]:\n            return -1\n        du = self.depth[u]\n        dv = self.depth[v]\n        if dv:\n            if du <= dv:\n                return 0 if u == v else -1\n            return du - dv if 0 <= self._pos[u] - self._pos[v] < self._size[v] else -1\n        cycle = self.cycles[self.component[u]]\n        return du + (self.cycle_pos[v] - self.cycle_pos[u]) % len(cycle)\n\n    def in_cycle(self, v):\n        return self.depth[v] == 0\n\n    def root(self, v):\n        return self.entry[v]\n\n    def cycle_size(self, v):\n        return len(self.cycles[self.component[v]])\n\n    def reachable_size(self, v):\n        return self.depth[v] + len(self.cycles[self.component[v]])\n\n    def get_cycle(self, v):\n        return self.cycles[self.component[v]]\n\n    def first_meeting(self, first, second):\n        \"\"\"Return the first time equal-speed walks meet, or ``-1``.\"\"\"\n        if self.component[first] != self.component[second]:\n            return -1\n        if first == second:\n            return 0\n        first_depth = self.depth[first]\n        second_depth = self.depth[second]\n        if first_depth == second_depth:\n            if self.to[first] == self.to[second]:\n                return 1\n            ancestor = self.lca(first, second)\n            return -1 if ancestor < 0 else first_depth - self.depth[ancestor]\n        cycle = self.cycles[self.component[first]]\n        size = len(cycle)\n        first_phase = self.cycle_pos[first] - first_depth\n        second_phase = self.cycle_pos[second] - second_depth\n        if (first_phase - second_phase) % size:\n            return -1\n        return max(first_depth, second_depth)\n\n    def meeting_vertex(self, first, second):\n        \"\"\"Return ``(time, vertex)`` of the first meeting, or ``None``.\"\"\"\n        time = self.first_meeting(first, second)\n        return None if time < 0 else (time, self.move(first, time))\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 0,
         "classes": 1,
-        "methods": 9
+        "methods": 12
       },
       "functions": [],
       "classes": [
         {
           "name": "FunctionalGraph",
-          "summary": "関数グラフ の周期分解・移動・距離を行うクラス。",
-          "description": "関数グラフ の周期分解・移動・距離を行うクラス。",
+          "summary": "各頂点から出る辺が 1 本の有向グラフを、閉路とそこへ流れ込む木に分解する。",
+          "description": "各頂点から出る辺が 1 本の有向グラフを、閉路とそこへ流れ込む木に分解する。",
           "searchTerms": [
             "FunctionalGraph",
             "Functional Graph",
             "FunctionalGraph(to)"
           ],
           "constructor": "FunctionalGraph(to)",
-          "constructorArguments": "to: toとして使う入力",
+          "constructorArguments": "to: 長さ N の整数列。頂点 v の行き先を to[v] に入れる。各要素は 0 以上 N 未満。自己ループや複数の閉路も可。",
           "constructorArgumentDetails": [
             {
               "name": "to",
-              "description": "toとして使う入力"
+              "description": "長さ N の整数列。頂点 v の行き先を to[v] に入れる。各要素は 0 以上 N 未満。自己ループや複数の閉路も可"
             }
           ],
           "constructorReturns": "FunctionalGraph instance",
           "constructorReturnFormat": "FunctionalGraph",
-          "constructorReturnDescription": "関数グラフ の周期分解・移動・距離を行うクラス。",
-          "constructorCreates": "関数グラフ の周期分解・移動・距離を行うクラス。",
-          "constructorComplexity": "O(Nlog N)",
-          "constructorSourceLine": 6,
+          "constructorReturnDescription": "移動先、最短歩数、2 点から同時に進んだときの合流時刻を調べられる。depth[v] は頂点 v から閉路までの歩数。",
+          "constructorCreates": "移動先、最短歩数、2 点から同時に進んだときの合流時刻を調べられる。depth[v] は頂点 v から閉路までの歩数。",
+          "constructorComplexity": "O(N) 時間・空間",
+          "constructorSourceLine": 7,
           "methods": [
             {
-              "name": "move",
+              "name": "subtree",
               "kind": "method",
-              "signature": "move(v, k)",
-              "summary": "moveを求める。",
-              "description": "moveを求める。",
+              "signature": "subtree(v)",
+              "summary": "閉路の辺を使わずに v に着ける頂点を、木の行きがけ順で連続した区間として返す。",
+              "description": "閉路の辺を使わずに v に着ける頂点を、木の行きがけ順で連続した区間として返す。",
               "searchTerms": [
-                "move",
-                "move(v, k)"
+                "subtree",
+                "subtree(v)"
               ],
-              "arguments": "v: 頂点番号 · k: 選ぶ個数または0-indexedの順位",
+              "arguments": "v: 頂点番号",
               "argumentDetails": [
                 {
                   "name": "v",
                   "description": "頂点番号"
-                },
-                {
-                  "name": "k",
-                  "description": "選ぶ個数または0始まりの順位"
                 }
               ],
-              "returns": "計算結果（入力型に依存） — 求めたmove。",
-              "returnFormat": "計算結果（入力型に依存）",
-              "returnDescription": "求めたmove。",
-              "complexity": "O(Nlog N) / O(log N) / O(1)",
-              "sourceLine": 77
+              "returns": "tuple[int, int] — v 自身を含む半開区間 [left, right)。頂点数は right - left。兄弟間の順序は未規定。",
+              "returnFormat": "tuple[int, int]",
+              "returnDescription": "v 自身を含む半開区間 [left, right)。頂点数は right - left。兄弟間の順序は未規定。",
+              "complexity": "O(1)",
+              "sourceLine": 84,
+              "returnParts": [
+                {
+                  "name": "left",
+                  "format": "int",
+                  "description": "v の位置。vertex_at(left) は v。"
+                },
+                {
+                  "name": "right",
+                  "format": "int",
+                  "description": "部分木の最後の頂点の次の位置。区間には含まない。"
+                }
+              ]
             },
             {
-              "name": "dist",
+              "name": "vertex_at",
               "kind": "method",
-              "signature": "dist(u, v)",
-              "summary": "distを求める。",
-              "description": "distを求める。",
+              "signature": "vertex_at(i)",
+              "summary": "部分木の区間内の位置を元の頂点番号に戻す。",
+              "description": "部分木の区間内の位置を元の頂点番号に戻す。",
               "searchTerms": [
-                "dist",
-                "dist(u, v)"
+                "vertex_at",
+                "vertex at",
+                "vertex_at(i)"
+              ],
+              "arguments": "i: 木の行きがけ順での位置。0 以上 N 未満。",
+              "argumentDetails": [
+                {
+                  "name": "i",
+                  "description": "木の行きがけ順での位置。0 以上 N 未満。"
+                }
+              ],
+              "returns": "int — 位置 i の頂点番号。subtree(v) の各位置に使うと v とその子孫を列挙できる。",
+              "returnFormat": "int",
+              "returnDescription": "位置 i の頂点番号。subtree(v) の各位置に使うと v とその子孫を列挙できる。",
+              "complexity": "O(1)",
+              "sourceLine": 89
+            },
+            {
+              "name": "lca",
+              "kind": "method",
+              "signature": "lca(u, v)",
+              "summary": "閉路の辺を除いた木で、u と v の最も近い共通祖先を求める。",
+              "description": "閉路の辺を除いた木で、u と v の最も近い共通祖先を求める。",
+              "searchTerms": [
+                "lca",
+                "lca(u, v)"
               ],
               "arguments": "u: 頂点番号 · v: 頂点番号",
               "argumentDetails": [
@@ -41868,18 +41904,72 @@
                   "description": "頂点番号"
                 }
               ],
-              "returns": "入力要素と同じ型 — 求めたdist。",
-              "returnFormat": "入力要素と同じ型",
-              "returnDescription": "求めたdist。",
-              "complexity": "O(Nlog N) / O(log N) / O(1)",
-              "sourceLine": 87
+              "returns": "int — 両方から到達できる最初の共通頂点。到着時刻は問わない。root(u) と root(v) が異なれば -1。",
+              "returnFormat": "int",
+              "returnDescription": "両方から到達できる最初の共通頂点。到着時刻は問わない。root(u) と root(v) が異なれば -1。",
+              "complexity": "O(log N)",
+              "sourceLine": 93
+            },
+            {
+              "name": "move",
+              "kind": "method",
+              "signature": "move(v, k)",
+              "summary": "v から辺を k 回たどる。",
+              "description": "v から辺を k 回たどる。",
+              "searchTerms": [
+                "move",
+                "move(v, k)"
+              ],
+              "arguments": "v: 出発点。 · k: 移動回数。0 以上の整数で、構築時に上限を決める必要はない。",
+              "argumentDetails": [
+                {
+                  "name": "v",
+                  "description": "出発点。"
+                },
+                {
+                  "name": "k",
+                  "description": "移動回数。0 以上の整数で、構築時に上限を決める必要はない。"
+                }
+              ],
+              "returns": "int — k 歩後の頂点番号。0 歩なら v 自身。閉路に入ると何周でも進める。",
+              "returnFormat": "int",
+              "returnDescription": "k 歩後の頂点番号。0 歩なら v 自身。閉路に入ると何周でも進める。",
+              "complexity": "閉路に着く前は O(log N)、閉路上は O(1)。整数演算を O(1) とする",
+              "sourceLine": 103
+            },
+            {
+              "name": "dist",
+              "kind": "method",
+              "signature": "dist(u, v)",
+              "summary": "辺の向きに従って u から v へ行く最小歩数を求める。",
+              "description": "辺の向きに従って u から v へ行く最小歩数を求める。",
+              "searchTerms": [
+                "dist",
+                "dist(u, v)"
+              ],
+              "arguments": "u: 出発点。 · v: 目的地。",
+              "argumentDetails": [
+                {
+                  "name": "u",
+                  "description": "出発点。"
+                },
+                {
+                  "name": "v",
+                  "description": "目的地。"
+                }
+              ],
+              "returns": "int — 到達できなければ -1、同じ頂点なら 0。それ以外は初めて v に着くまでの歩数。",
+              "returnFormat": "int",
+              "returnDescription": "到達できなければ -1、同じ頂点なら 0。それ以外は初めて v に着くまでの歩数。",
+              "complexity": "O(1)",
+              "sourceLine": 122
             },
             {
               "name": "in_cycle",
               "kind": "method",
               "signature": "in_cycle(v)",
-              "summary": "in cycleを求める。",
-              "description": "in cycleを求める。",
+              "summary": "v 自身が閉路上にあるか判定する。",
+              "description": "v 自身が閉路上にあるか判定する。",
               "searchTerms": [
                 "in_cycle",
                 "in cycle",
@@ -41892,18 +41982,18 @@
                   "description": "頂点番号"
                 }
               ],
-              "returns": "bool — bool",
+              "returns": "bool — 1 歩以上進んで v に戻れるなら True。自己ループも含む。",
               "returnFormat": "bool",
-              "returnDescription": "bool",
-              "complexity": "O(Nlog N) / O(log N) / O(1)",
-              "sourceLine": 100
+              "returnDescription": "1 歩以上進んで v に戻れるなら True。自己ループも含む。",
+              "complexity": "O(1)",
+              "sourceLine": 134
             },
             {
               "name": "root",
               "kind": "method",
               "signature": "root(v)",
-              "summary": "根を求める。",
-              "description": "根を求める。",
+              "summary": "v から進んで初めて閉路に入る位置を調べる。",
+              "description": "v から進んで初めて閉路に入る位置を調べる。",
               "searchTerms": [
                 "root",
                 "root(v)"
@@ -41915,18 +42005,18 @@
                   "description": "頂点番号"
                 }
               ],
-              "returns": "int — 所属する成分の代表番号。",
+              "returns": "int — 最初に到達する閉路上の頂点番号。v が閉路上なら v 自身。",
               "returnFormat": "int",
-              "returnDescription": "所属する成分の代表番号。",
-              "complexity": "O(Nlog N) / O(log N) / O(1)",
-              "sourceLine": 103
+              "returnDescription": "最初に到達する閉路上の頂点番号。v が閉路上なら v 自身。",
+              "complexity": "O(1)",
+              "sourceLine": 137
             },
             {
               "name": "cycle_size",
               "kind": "method",
               "signature": "cycle_size(v)",
-              "summary": "cycle sizeを求める。",
-              "description": "cycle sizeを求める。",
+              "summary": "v から到達する閉路の長さを求める。",
+              "description": "v から到達する閉路の長さを求める。",
               "searchTerms": [
                 "cycle_size",
                 "cycle size",
@@ -41939,18 +42029,18 @@
                   "description": "頂点番号"
                 }
               ],
-              "returns": "int — 求めたcycle size。",
+              "returns": "int — 閉路上の頂点数。閉路に着くまでの道は数えない。自己ループなら 1。",
               "returnFormat": "int",
-              "returnDescription": "求めたcycle size。",
-              "complexity": "O(Nlog N) / O(log N) / O(1)",
-              "sourceLine": 106
+              "returnDescription": "閉路上の頂点数。閉路に着くまでの道は数えない。自己ループなら 1。",
+              "complexity": "O(1)",
+              "sourceLine": 140
             },
             {
               "name": "reachable_size",
               "kind": "method",
               "signature": "reachable_size(v)",
-              "summary": "reachable sizeを求める。",
-              "description": "reachable sizeを求める。",
+              "summary": "v からたどり着ける異なる頂点を数える。",
+              "description": "v からたどり着ける異なる頂点を数える。",
               "searchTerms": [
                 "reachable_size",
                 "reachable size",
@@ -41963,18 +42053,18 @@
                   "description": "頂点番号"
                 }
               ],
-              "returns": "入力要素と同じ型 — 求めたreachable size。",
-              "returnFormat": "入力要素と同じ型",
-              "returnDescription": "求めたreachable size。",
-              "complexity": "O(Nlog N) / O(log N) / O(1)",
-              "sourceLine": 109
+              "returns": "int — 出発点を含み、再訪を数えない頂点数。depth[v] + cycle_size(v) に等しい。",
+              "returnFormat": "int",
+              "returnDescription": "出発点を含み、再訪を数えない頂点数。depth[v] + cycle_size(v) に等しい。",
+              "complexity": "O(1)",
+              "sourceLine": 143
             },
             {
               "name": "get_cycle",
               "kind": "method",
               "signature": "get_cycle(v)",
-              "summary": "閉路を取得する。",
-              "description": "閉路を取得する。",
+              "summary": "v から到達する閉路を辺の向きに沿って取り出す。",
+              "description": "v から到達する閉路を辺の向きに沿って取り出す。",
               "searchTerms": [
                 "get_cycle",
                 "get cycle",
@@ -41987,18 +42077,18 @@
                   "description": "頂点番号"
                 }
               ],
-              "returns": "計算結果（入力型に依存） — 取得した閉路。",
-              "returnFormat": "計算結果（入力型に依存）",
-              "returnDescription": "取得した閉路。",
-              "complexity": "O(log N) / O(1)",
-              "sourceLine": 112
+              "returns": "list[int] — 最小の頂点番号から始まる 1 周分のリスト。先頭は末尾に繰り返さない。内部のリストを返すので編集する場合はコピーする。",
+              "returnFormat": "list[int]",
+              "returnDescription": "最小の頂点番号から始まる 1 周分のリスト。先頭は末尾に繰り返さない。内部のリストを返すので編集する場合はコピーする。",
+              "complexity": "O(1)",
+              "sourceLine": 146
             },
             {
               "name": "first_meeting",
               "kind": "method",
               "signature": "first_meeting(first, second)",
-              "summary": "二頂点から同時に一辺ずつ進む walk が、初めて同じ頂点にいる時刻を求める。",
-              "description": "二頂点から同時に一辺ずつ進む walk が、初めて同じ頂点にいる時刻を求める。",
+              "summary": "2 点から同時に出発し、毎秒 1 歩ずつ進んで初めて同じ頂点にいる時刻を求める。",
+              "description": "2 点から同時に出発し、毎秒 1 歩ずつ進んで初めて同じ頂点にいる時刻を求める。",
               "searchTerms": [
                 "first_meeting",
                 "first meeting",
@@ -42022,14 +42112,14 @@
               "returnFormat": "int",
               "returnDescription": "最小の非負整数 t で move(first,t) == move(second,t) となるもの。永遠に会わなければ -1。",
               "complexity": "O(log N)",
-              "sourceLine": 115
+              "sourceLine": 149
             },
             {
               "name": "meeting_vertex",
               "kind": "method",
               "signature": "meeting_vertex(first, second)",
-              "summary": "同時 walk の初回合流時刻と、その時にいる頂点をまとめて返す。",
-              "description": "同時 walk の初回合流時刻と、その時にいる頂点をまとめて返す。",
+              "summary": "2 点から同時に出発し、毎秒 1 歩ずつ進んで初めて出会う時刻と頂点を求める。",
+              "description": "2 点から同時に出発し、毎秒 1 歩ずつ進んで初めて出会う時刻と頂点を求める。",
               "searchTerms": [
                 "meeting_vertex",
                 "meeting vertex",
@@ -42050,7 +42140,7 @@
               "returnFormat": "tuple[int, int] | None",
               "returnDescription": "会うなら (time, vertex)。永遠に会わなければ None。",
               "complexity": "O(log N)",
-              "sourceLine": 150,
+              "sourceLine": 170,
               "returnParts": [
                 {
                   "name": "time",

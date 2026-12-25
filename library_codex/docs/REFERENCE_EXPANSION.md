@@ -9,6 +9,15 @@
 
 ## 分野別の比較
 
+### 行き先が一つのグラフの移動・距離・合流
+
+2026-12-25（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [functional_graph.hpp](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/graph/functional_graph.hpp)・[level_ancestor.hpp](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/components/level_ancestor.hpp)・[仕様](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/docs/functional_graph.md)・[木への適用例](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/test/functional_graph_jump.test.cpp)（8c2a0e6、[CC0-1.0](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/LICENSE)）を確認。
+
+- qandori は閉路の辺を外した木を行きがけ順に並べる。部分木の区間で距離を判定し、木の形に応じて配列上の移動、短い親たどり、長い経路の分解と標本表を使い分ける。前計算は時間・空間とも $$O(N)$$、64 ビットの移動と LCA は $$O(1)$$。閉路の入口が異なる 2 点に共通祖先はない。
+- [Nyaan の functional-graph.hpp](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/graph/functional-graph.hpp)（b3981ad、[CC0-1.0](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/LICENSE)）は Union-Find で閉路を作る辺を検出し、仮想根と重み付き逆辺を使う。本実装では閉路を 1 周分そのまま参照できるよう従来の入次数による分解を残した。旧 `library` に同名のクラスは見当たらない。
+- [FunctionalGraph](articles/graph_connectivity/FunctionalGraph.md) では最大深さに合わせた祖先表も試したが、長い鎖では頂点数に応じた旧版とほぼ同じメモリが必要だった。未文書化の `up` を廃止し、重軽分解で構築を線形、距離を定数時間とした。移動と LCA は最悪 $$O(\log N)$$。十進文字列は扱わず、従来の整数の移動回数に対応する。既存の `jump` は保持。新たに `lca`、`subtree`、`vertex_at` を追加した。[PyPy 比較](FUNCTIONAL_GRAPH_BENCHMARK.md)。
+- 次の候補は TopKSum の `set_k` を大きく変動させる入力。個数と和を持つ木との差、通常の 1 個更新の負担は未検証。
+
 ### ダブリングの移動と重みの合計
 
 2026-12-25（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [functional_graph.hpp](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/graph/functional_graph.hpp)・[仕様](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/docs/functional_graph.md)・[jump のテスト](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/test/functional_graph_jump.test.cpp)（8c2a0e6、[CC0-1.0](https://github.com/qandori/cp-library/blob/8c2a0e621da945f64194cde8f2c090b3f16a73e7/LICENSE)）を確認。
@@ -16,7 +25,6 @@
 - qandori は各頂点から出る辺が 1 本のグラフを閉路と木に分ける。閉路上では移動回数の余りを使い、木では指定の深さの祖先を求める。前処理は時間・空間ともに $$O(N)$$。64 ビットの移動回数なら $$O(1)$$、十進文字列なら桁数に比例する。出発点の重みの合計は扱わない。こちらでは上限なしの移動に既存の `FunctionalGraph.move` があるので、今回この方式は移植していない。
 - [Nyaan の doubling.hpp](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/misc/doubling.hpp)（b3981ad、[CC0-1.0](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/LICENSE)）は行き先と累積値の組を持ち、上位から各桁を確認する。遷移先が −1 ならそこで打ち切る。[Doubling](articles/algorithm/Doubling.md) では全頂点に行き先が必要で、終点は自己ループとする。重みを省略したときに和の表を作らず、浮動小数点の加算順も保つため、別々の表を下位から引く設計を維持した。旧 `library` に同名の公開クラスは見当たらない。
 - 宣言した上限と同じビット長でも、上限を超えたら拒否する。0 歩でも頂点を確認する。[PyPy 比較](DOUBLING_BENCHMARK.md) で、残りの歩数を右にずらしながら次の 1 まで進む方法を採用した。
-- 次の候補は `graph_connectivity/FunctionalGraph.py`。祖先表の高さを頂点数ではなく木の最大深さに合わせた場合のメモリ削減と、`first_meeting` への影響は未検証。
 
 ### 整数の n 乗根
 

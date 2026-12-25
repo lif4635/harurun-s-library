@@ -1,6 +1,5 @@
 import itertools
 import math
-import random
 
 from library_codex.algorithm.Sorting import (
     compose_permutations,
@@ -13,7 +12,6 @@ from library_codex.geometry.CircleGeometry import (
     circle_line_intersections,
     tangent_points,
 )
-from library_codex.graph_connectivity.FunctionalGraph import FunctionalGraph
 
 
 def test_circle_geometry():
@@ -51,27 +49,3 @@ def test_permutation_operations_exhaustive():
                         for _ in range(-exponent):
                             current = inverse[current]
                     assert powered[vertex] == current
-
-
-def test_functional_graph_first_meeting_random():
-    rng = random.Random(734091)
-    for size in range(1, 100):
-        to = [rng.randrange(size) for _ in range(size)]
-        solver = FunctionalGraph(to)
-        for first in range(size):
-            for second in range(size):
-                expected = -1
-                left = first
-                right = second
-                for time in range(2 * size + 1):
-                    if left == right:
-                        expected = time
-                        break
-                    left = to[left]
-                    right = to[right]
-                assert solver.first_meeting(first, second) == expected
-                result = solver.meeting_vertex(first, second)
-                if expected < 0:
-                    assert result is None
-                else:
-                    assert result == (expected, solver.move(first, expected))

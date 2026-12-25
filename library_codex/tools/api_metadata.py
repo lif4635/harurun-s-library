@@ -5551,13 +5551,13 @@ API_DETAILS_BY_SYMBOL.update({
         "returnDescription": "共通部分の両端 (u, v)。順序は不定。1頂点だけなら (v, v)、交わらない場合や成分が異なる場合は None。",
     },
     ("graph_connectivity/FunctionalGraph.py", "FunctionalGraph", "first_meeting"): {
-        "description": "二頂点から同時に一辺ずつ進む walk が、初めて同じ頂点にいる時刻を求める。",
+        "description": "2 点から同時に出発し、毎秒 1 歩ずつ進んで初めて同じ頂点にいる時刻を求める。",
         "argumentDescriptions": {"first": "一つ目の開始頂点。", "second": "二つ目の開始頂点。"},
         "returnFormat": "int",
         "returnDescription": "最小の非負整数 t で move(first,t) == move(second,t) となるもの。永遠に会わなければ -1。",
     },
     ("graph_connectivity/FunctionalGraph.py", "FunctionalGraph", "meeting_vertex"): {
-        "description": "同時 walk の初回合流時刻と、その時にいる頂点をまとめて返す。",
+        "description": "2 点から同時に出発し、毎秒 1 歩ずつ進んで初めて出会う時刻と頂点を求める。",
         "argumentDescriptions": {"first": "一つ目の開始頂点。", "second": "二つ目の開始頂点。"},
         "returnFormat": "tuple[int, int] | None",
         "returnDescription": "会うなら (time, vertex)。永遠に会わなければ None。",
@@ -5622,7 +5622,21 @@ COMPLEXITY_BY_MODULE.update({
     "geometry/CircleGeometry.py": {"circle_line_intersections": "O(1)", "circle_circle_intersections": "O(1)", "tangent_points": "O(1)"},
     "algorithm/Sorting.py": {**COMPLEXITY_BY_MODULE.get("algorithm/Sorting.py", {}), "inverse_permutation": "O(N)", "compose_permutations": "O(N)", "permutation_cycles": "O(N)", "permutation_power": "O(N)"},
     "tree/LCA.py": {**COMPLEXITY_BY_MODULE.get("tree/LCA.py", {}), "on_path": "O(1)", "path_intersection": "O(1)"},
-    "graph_connectivity/FunctionalGraph.py": {**COMPLEXITY_BY_MODULE.get("graph_connectivity/FunctionalGraph.py", {}), "first_meeting": "O(log N)", "meeting_vertex": "O(log N)"},
+    "graph_connectivity/FunctionalGraph.py": {
+        "FunctionalGraph": "O(N) 時間・空間",
+        "move": "閉路に着く前は O(log N)、閉路上は O(1)。整数演算を O(1) とする",
+        "dist": "O(1)",
+        "root": "O(1)",
+        "in_cycle": "O(1)",
+        "cycle_size": "O(1)",
+        "reachable_size": "O(1)",
+        "get_cycle": "O(1)",
+        "lca": "O(log N)",
+        "subtree": "O(1)",
+        "vertex_at": "O(1)",
+        "first_meeting": "O(log N)",
+        "meeting_vertex": "O(log N)",
+    },
     "graph_matching/BipartiteMatching.py": {**COMPLEXITY_BY_MODULE.get("graph_matching/BipartiteMatching.py", {}), "allowed_edges": "matching 済みなら O(V+E)、未実行なら Hopcroft--Karp を含む", "essential_edges": "matching 済みなら O(V+E)、未実行なら Hopcroft--Karp を含む"},
 })
 
@@ -8085,7 +8099,7 @@ MODULE_OVERVIEWS = {
     "graph/EulerianTrail.py": ("有向・無向Euler路・閉路・成分別分解（非再帰）", "$O(V+E)$"),
     "graph_connectivity/AdvancedConnectivity.py": ("三辺連結成分・辺追加offline SCC統合列", "$O(N+M)$ / $O((N+M)\\log M)$"),
     "graph_connectivity/BiconnectedComponents.py": ("二重頂点連結成分・block-cut forest（自己ループ・平行辺対応）", "$O(V+E)$"),
-    "graph_connectivity/FunctionalGraph.py": ("Functional graph の周期分解・移動・距離", "構築 $O(N\\log N)$、移動 $O(\\log N)$（周期上は $O(1)$）"),
+    "graph_connectivity/FunctionalGraph.py": ("行き先が一つのグラフでの移動・最短歩数・合流時刻", "構築 O(N)、距離 O(1)、移動と合流 O(log N)"),
     "graph_connectivity/LowLink.py": ("辺ID付きlowlink・橋・関節点（多重辺対応、非再帰）", "$O(V+E)$"),
     "graph_connectivity/NamoriDecomposition.py": ("重み付き擬森林の周期・付随木分解と距離", "構築 $O(V+E)$、距離 $O(\\log V)$"),
     "graph_connectivity/OfflineDynamicConnectivity.py": ("辺追加削除・連結性・成分和のオフライン処理", "$O((Q+K)\\log Q\\log N)$"),
@@ -10162,6 +10176,72 @@ API_DETAILS_BY_SYMBOL.update({
         "returnDescription": "キーの昇順に並べた新しい列。等しいキーを持つ要素は元の順序を保つ。",
     },
 })
+
+_fg_module = "graph_connectivity/FunctionalGraph.py"
+CLASS_DETAILS_BY_SYMBOL[_fg_module, "FunctionalGraph"] = {
+    "description": "各頂点から出る辺が 1 本の有向グラフを、閉路とそこへ流れ込む木に分解する。",
+    "argumentDescriptions": {
+        "to": "長さ N の整数列。頂点 v の行き先を to[v] に入れる。各要素は 0 以上 N 未満。自己ループや複数の閉路も可。",
+    },
+    "constructorCreates": "移動先、最短歩数、2 点から同時に進んだときの合流時刻を調べられる。depth[v] は頂点 v から閉路までの歩数。",
+}
+API_DETAILS_BY_SYMBOL[_fg_module, "FunctionalGraph", "move"] = {
+    "description": "v から辺を k 回たどる。",
+    "argumentDescriptions": {"v": "出発点。", "k": "移動回数。0 以上の整数で、構築時に上限を決める必要はない。"},
+    "returnFormat": "int",
+    "returnDescription": "k 歩後の頂点番号。0 歩なら v 自身。閉路に入ると何周でも進める。",
+}
+API_DETAILS_BY_SYMBOL[_fg_module, "FunctionalGraph", "dist"] = {
+    "description": "辺の向きに従って u から v へ行く最小歩数を求める。",
+    "argumentDescriptions": {"u": "出発点。", "v": "目的地。"},
+    "returnFormat": "int",
+    "returnDescription": "到達できなければ -1、同じ頂点なら 0。それ以外は初めて v に着くまでの歩数。",
+}
+API_DETAILS_BY_SYMBOL[_fg_module, "FunctionalGraph", "root"] = {
+    "description": "v から進んで初めて閉路に入る位置を調べる。",
+    "returnFormat": "int",
+    "returnDescription": "最初に到達する閉路上の頂点番号。v が閉路上なら v 自身。",
+}
+API_DETAILS_BY_SYMBOL[_fg_module, "FunctionalGraph", "in_cycle"] = {
+    "description": "v 自身が閉路上にあるか判定する。",
+    "returnFormat": "bool",
+    "returnDescription": "1 歩以上進んで v に戻れるなら True。自己ループも含む。",
+}
+API_DETAILS_BY_SYMBOL[_fg_module, "FunctionalGraph", "cycle_size"] = {
+    "description": "v から到達する閉路の長さを求める。",
+    "returnFormat": "int",
+    "returnDescription": "閉路上の頂点数。閉路に着くまでの道は数えない。自己ループなら 1。",
+}
+API_DETAILS_BY_SYMBOL[_fg_module, "FunctionalGraph", "reachable_size"] = {
+    "description": "v からたどり着ける異なる頂点を数える。",
+    "returnFormat": "int",
+    "returnDescription": "出発点を含み、再訪を数えない頂点数。depth[v] + cycle_size(v) に等しい。",
+}
+API_DETAILS_BY_SYMBOL[_fg_module, "FunctionalGraph", "get_cycle"] = {
+    "description": "v から到達する閉路を辺の向きに沿って取り出す。",
+    "returnFormat": "list[int]",
+    "returnDescription": "最小の頂点番号から始まる 1 周分のリスト。先頭は末尾に繰り返さない。内部のリストを返すので編集する場合はコピーする。",
+}
+API_DETAILS_BY_SYMBOL[_fg_module, "FunctionalGraph", "lca"] = {
+    "description": "閉路の辺を除いた木で、u と v の最も近い共通祖先を求める。",
+    "returnFormat": "int",
+    "returnDescription": "両方から到達できる最初の共通頂点。到着時刻は問わない。root(u) と root(v) が異なれば -1。",
+}
+API_DETAILS_BY_SYMBOL[_fg_module, "FunctionalGraph", "subtree"] = {
+    "description": "閉路の辺を使わずに v に着ける頂点を、木の行きがけ順で連続した区間として返す。",
+    "returnFormat": "tuple[int, int]",
+    "returnDescription": "v 自身を含む半開区間 [left, right)。頂点数は right - left。兄弟間の順序は未規定。",
+    "returnParts": (
+        {"name": "left", "format": "int", "description": "v の位置。vertex_at(left) は v。"},
+        {"name": "right", "format": "int", "description": "部分木の最後の頂点の次の位置。区間には含まない。"},
+    ),
+}
+API_DETAILS_BY_SYMBOL[_fg_module, "FunctionalGraph", "vertex_at"] = {
+    "description": "部分木の区間内の位置を元の頂点番号に戻す。",
+    "argumentDescriptions": {"i": "木の行きがけ順での位置。0 以上 N 未満。"},
+    "returnFormat": "int",
+    "returnDescription": "位置 i の頂点番号。subtree(v) の各位置に使うと v とその子孫を列挙できる。",
+}
 
 _doubling_module = "algorithm/Doubling.py"
 CLASS_DETAILS_BY_SYMBOL[(_doubling_module, "Doubling")] = {
