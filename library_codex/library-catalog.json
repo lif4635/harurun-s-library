@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-25T18:11:33+00:00",
+  "generatedAt": "2026-12-26T02:13:21+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "21a492f0ab027289999c383fabfbb0a627c707fe2b5a2e92468fb7a7a647a18b",
-  "inputStamp": "12d99116fc42ec9597501c84556a6a209167f76db469d67fcebaccad8497b34e",
+  "sourceFingerprint": "b8f15af6d863a34066691d8c1bd244db2150556adfdabbff48f70dbc5a0cf521",
+  "inputStamp": "fbcb3f3719ef25e75ca1b0c8e0c352a246fe0e05d59e7f177aa53843dda36f2f",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
@@ -2205,11 +2205,11 @@
       "capabilities": [
         "binary_search_int: 判定条件が切り替わる整数境界を二分探索する。",
         "binary_search_float: 判定条件が切り替わる実数境界を指定回数の二分探索で近似する。",
-        "kth_element: valuesを変更せず、0始まりでindex番目に小さい値をintroselect型のquickselectで返す。整列済み・逆順の入力は線形走査で検出し、分割が偏り続けた場合はソートへ切り替える。"
+        "kth_element: 入力を並べ替えず、重複を別々に数えて小さい順に一つ選ぶ。"
       ],
       "article": {
         "title": "二分探索と k 番目に小さい値",
-        "markdown": "## 主な機能\n\n偽となる端点 `f` と真となる端点 `t` の間で判定条件が単調なとき、真となる側の境界を求める。\n\n- `binary_search_int` は `f < t` なら条件を満たす最小の整数、`t < f` なら最大の整数を返す。判定は `O(log(|t-f|+1))` 回。\n- `binary_search_float` は指定回数の二分探索後に真の側の端点を返す。既定は 80 回。\n- `kth_element(a, k)` は長さ `N` の列 `a` を変更せず、重複を含めて `sorted(a)[k]` を返す。`0 <= k < N`。最悪 `O(N log(N+1))` 時間。\n\n## 使い方\n\n```python\nfrom library_codex.algorithm.Search import binary_search_int, binary_search_float, kth_element\n\nassert binary_search_int(lambda x: x * x >= 10, 0, 10) == 4\nassert binary_search_int(lambda x: x * x <= 10, 10, 0) == 3\nx = binary_search_float(lambda x: x * x >= 10, 0.0, 10.0)\nassert 10 <= x * x < 10 + 1e-12\nassert kth_element([4, 1, 1, 3], 1) == 1\n```",
+        "markdown": "## 主な機能\n\n- `kth_element(a, k)` は $$0 \\le k < N$$ で `sorted(a)[k]` と同じ値を返す。元の列は並べ替えず、重複も一つずつ数える。長さ $$N$$ に対して最悪 $$O(N \\log N)$$。\n- `binary_search_int` は条件を満たす最小または最大の整数を求める。両端の差が $$D$$ なら判定は $$O(\\log(D+1))$$ 回。\n- `binary_search_float` は条件が切り替わる位置を、条件を満たす側から近似する。判定は既定で 80 回。\n\n## 使い方\n\n### 2 番目に小さい値・大きい値\n\n昇順に並べると `[1, 1, 3, 4]`。小さい方から 2 番目も `1` になる。大きい方から $$k$$ 番目を選ぶときは、$$1 \\le k \\le N$$ に対して `len(a) - k` を渡す。\n\n```python\nfrom library_codex.algorithm.Search import kth_element\n\na = [4, 1, 1, 3]\nassert kth_element(a, 1) == 1\nassert kth_element(a, len(a) - 2) == 3\nassert a == [4, 1, 1, 3]\n```\n\n### 条件を満たす側の境界\n\n判定が偽になる端点、真になる端点の順に渡す。両端の間で真偽が一度だけ切り替わることが前提。\n\n```python\nfrom library_codex.algorithm.Search import binary_search_int, binary_search_float\n\nassert binary_search_int(lambda x: x * x >= 10, 0, 10) == 4\nassert binary_search_int(lambda x: x * x <= 10, 10, 0) == 3\nx = binary_search_float(lambda x: x * x >= 10, 0.0, 10.0)\nassert 10 <= x * x < 10 + 1e-12\n```\n\n## 順位を一つだけ調べるとき\n\n- 最小・最大だけなら `min(a)`・`max(a)` でもよい。既に昇順なら `a[k]` で取れる。\n- 未整列の列で端に近い順位を選ぶ場合は、一部の要素を見て候補を絞る。例えば抜き出した中の 2 番目に小さい値が `7` なら、列全体の 2 番目も `7` 以下。同じ値が並んでもこの上限は使える。\n- 同じ列で多くの順位を調べるなら、一度だけ `b = sorted(a)` を作って `b[k]` を読む。",
         "sourcePath": "library_codex/docs/articles/algorithm/Search.md"
       },
       "searchTerms": [
@@ -2221,10 +2221,10 @@
       ],
       "complexity": "整数二分探索は区間幅の対数回の判定、選択は最悪 O(N log N)",
       "sourcePath": "library_codex/algorithm/Search.py",
-      "inputFingerprint": "e0e229dec88390f3ee04689c6b05615daac96abcccb8b7a3dc76513c1d5f3038",
+      "inputFingerprint": "224a89e8c5e3b0981a738f8cd9988fb34b1e2da7c68014c2551d4bac5fd8d74e",
       "importCode": "from library_codex.algorithm.Search import binary_search_int, binary_search_float, kth_element",
-      "sourceCode": "\"\"\"Boundary binary search and order-statistic selection.\"\"\"\n\n\ndef binary_search_int(predicate, false_value, true_value):\n    \"\"\"Return the true-side integer boundary from known false/true endpoints.\"\"\"\n    while abs(true_value - false_value) > 1:\n        middle = (true_value + false_value) // 2\n        if predicate(middle):\n            true_value = middle\n        else:\n            false_value = middle\n    return true_value\n\n\ndef binary_search_float(predicate, false_value, true_value, iterations=80):\n    \"\"\"Approximate the true-side real boundary by fixed-count bisection.\"\"\"\n    for _ in range(iterations):\n        middle = (false_value + true_value) * 0.5\n        if predicate(middle):\n            true_value = middle\n        else:\n            false_value = middle\n    return true_value\n\n\ndef kth_element(values, index):\n    \"\"\"Return the 0-indexed k-th smallest value by introspective quickselect.\"\"\"\n    values = list(values)\n    size = len(values)\n    if not 0 <= index < size:\n        raise IndexError(\"index out of range\")\n\n    ascending = True\n    descending = True\n    for position in range(1, size):\n        previous = values[position - 1]\n        current = values[position]\n        if previous > current:\n            ascending = False\n        elif previous < current:\n            descending = False\n        if not ascending and not descending:\n            break\n    if ascending:\n        return values[index]\n    if descending:\n        return values[size - 1 - index]\n\n    left = 0\n    right = size - 1\n    depth_limit = 2 * size.bit_length()\n    while left < right:\n        if right - left <= 64 or depth_limit == 0:\n            remaining = values[left:right + 1]\n            remaining.sort()\n            return remaining[index - left]\n        depth_limit -= 1\n\n        middle = (left + right) >> 1\n        first = values[left]\n        center = values[middle]\n        last = values[right]\n        if first < center:\n            pivot = center if center < last else (last if first < last else first)\n        else:\n            pivot = first if first < last else (last if center < last else center)\n        lower = left\n        current = left\n        upper = right\n        while current <= upper:\n            if values[current] < pivot:\n                values[lower], values[current] = values[current], values[lower]\n                lower += 1\n                current += 1\n            elif values[current] > pivot:\n                values[current], values[upper] = values[upper], values[current]\n                upper -= 1\n            else:\n                current += 1\n        if index < lower:\n            right = lower - 1\n        elif index > upper:\n            left = upper + 1\n        else:\n            return pivot\n    return values[left]\n",
-      "standaloneCode": "\"\"\"Boundary binary search and order-statistic selection.\"\"\"\n\n\ndef binary_search_int(predicate, false_value, true_value):\n    \"\"\"Return the true-side integer boundary from known false/true endpoints.\"\"\"\n    while abs(true_value - false_value) > 1:\n        middle = (true_value + false_value) // 2\n        if predicate(middle):\n            true_value = middle\n        else:\n            false_value = middle\n    return true_value\n\n\ndef binary_search_float(predicate, false_value, true_value, iterations=80):\n    \"\"\"Approximate the true-side real boundary by fixed-count bisection.\"\"\"\n    for _ in range(iterations):\n        middle = (false_value + true_value) * 0.5\n        if predicate(middle):\n            true_value = middle\n        else:\n            false_value = middle\n    return true_value\n\n\ndef kth_element(values, index):\n    \"\"\"Return the 0-indexed k-th smallest value by introspective quickselect.\"\"\"\n    values = list(values)\n    size = len(values)\n    if not 0 <= index < size:\n        raise IndexError(\"index out of range\")\n\n    ascending = True\n    descending = True\n    for position in range(1, size):\n        previous = values[position - 1]\n        current = values[position]\n        if previous > current:\n            ascending = False\n        elif previous < current:\n            descending = False\n        if not ascending and not descending:\n            break\n    if ascending:\n        return values[index]\n    if descending:\n        return values[size - 1 - index]\n\n    left = 0\n    right = size - 1\n    depth_limit = 2 * size.bit_length()\n    while left < right:\n        if right - left <= 64 or depth_limit == 0:\n            remaining = values[left:right + 1]\n            remaining.sort()\n            return remaining[index - left]\n        depth_limit -= 1\n\n        middle = (left + right) >> 1\n        first = values[left]\n        center = values[middle]\n        last = values[right]\n        if first < center:\n            pivot = center if center < last else (last if first < last else first)\n        else:\n            pivot = first if first < last else (last if center < last else center)\n        lower = left\n        current = left\n        upper = right\n        while current <= upper:\n            if values[current] < pivot:\n                values[lower], values[current] = values[current], values[lower]\n                lower += 1\n                current += 1\n            elif values[current] > pivot:\n                values[current], values[upper] = values[upper], values[current]\n                upper -= 1\n            else:\n                current += 1\n        if index < lower:\n            right = lower - 1\n        elif index > upper:\n            left = upper + 1\n        else:\n            return pivot\n    return values[left]\n",
+      "sourceCode": "\"\"\"Boundary binary search and order-statistic selection.\"\"\"\n\n\ndef binary_search_int(predicate, false_value, true_value):\n    \"\"\"Return the true-side integer boundary from known false/true endpoints.\"\"\"\n    while abs(true_value - false_value) > 1:\n        middle = (true_value + false_value) // 2\n        if predicate(middle):\n            true_value = middle\n        else:\n            false_value = middle\n    return true_value\n\n\ndef binary_search_float(predicate, false_value, true_value, iterations=80):\n    \"\"\"Approximate the true-side real boundary by fixed-count bisection.\"\"\"\n    for _ in range(iterations):\n        middle = (false_value + true_value) * 0.5\n        if predicate(middle):\n            true_value = middle\n        else:\n            false_value = middle\n    return true_value\n\n\ndef kth_element(values, index):\n    \"\"\"Return the 0-indexed k-th smallest value by introspective quickselect.\"\"\"\n    borrowed = type(values) in (list, tuple)\n    if not borrowed:\n        values = list(values)\n    size = len(values)\n    if not 0 <= index < size:\n        raise IndexError(\"index out of range\")\n    if index == 0:\n        return min(values)\n    if index == size - 1:\n        return max(values)\n\n    ascending = True\n    descending = True\n    for position in range(1, size):\n        previous = values[position - 1]\n        current = values[position]\n        if previous > current:\n            ascending = False\n        elif previous < current:\n            descending = False\n        if not ascending and not descending:\n            break\n    if ascending:\n        return values[index]\n    if descending:\n        return values[size - 1 - index]\n\n    if size >= 8192 and (index < 32 or index >= size - 32):\n        sample = sorted(values[::size // 512])\n        low = index < 32\n        rank = index if low else size - 1 - index\n        bound = sample[rank if low else -1 - rank]\n        candidates = []\n        limit = size >> 3\n        for value in values:\n            if (value < bound if low else bound < value):\n                candidates.append(value)\n                if len(candidates) == limit:\n                    break\n        else:\n            size = len(candidates)\n            if size <= rank:\n                return bound\n            index = rank if low else size - 1 - rank\n            values = candidates\n            borrowed = False\n    if borrowed:\n        values = list(values)\n\n    left = 0\n    right = size - 1\n    depth_limit = 2 * size.bit_length()\n    while left < right:\n        if right - left <= 64 or depth_limit == 0:\n            remaining = values[left:right + 1]\n            remaining.sort()\n            return remaining[index - left]\n        depth_limit -= 1\n\n        middle = (left + right) >> 1\n        first = values[left]\n        center = values[middle]\n        last = values[right]\n        if first < center:\n            pivot = center if center < last else (last if first < last else first)\n        else:\n            pivot = first if first < last else (last if center < last else center)\n        lower = left\n        current = left\n        upper = right\n        while current <= upper:\n            if values[current] < pivot:\n                values[lower], values[current] = values[current], values[lower]\n                lower += 1\n                current += 1\n            elif values[current] > pivot:\n                values[current], values[upper] = values[upper], values[current]\n                upper -= 1\n            else:\n                current += 1\n        if index < lower:\n            right = lower - 1\n        elif index > upper:\n            left = upper + 1\n        else:\n            return pivot\n    return values[left]\n",
+      "standaloneCode": "\"\"\"Boundary binary search and order-statistic selection.\"\"\"\n\n\ndef binary_search_int(predicate, false_value, true_value):\n    \"\"\"Return the true-side integer boundary from known false/true endpoints.\"\"\"\n    while abs(true_value - false_value) > 1:\n        middle = (true_value + false_value) // 2\n        if predicate(middle):\n            true_value = middle\n        else:\n            false_value = middle\n    return true_value\n\n\ndef binary_search_float(predicate, false_value, true_value, iterations=80):\n    \"\"\"Approximate the true-side real boundary by fixed-count bisection.\"\"\"\n    for _ in range(iterations):\n        middle = (false_value + true_value) * 0.5\n        if predicate(middle):\n            true_value = middle\n        else:\n            false_value = middle\n    return true_value\n\n\ndef kth_element(values, index):\n    \"\"\"Return the 0-indexed k-th smallest value by introspective quickselect.\"\"\"\n    borrowed = type(values) in (list, tuple)\n    if not borrowed:\n        values = list(values)\n    size = len(values)\n    if not 0 <= index < size:\n        raise IndexError(\"index out of range\")\n    if index == 0:\n        return min(values)\n    if index == size - 1:\n        return max(values)\n\n    ascending = True\n    descending = True\n    for position in range(1, size):\n        previous = values[position - 1]\n        current = values[position]\n        if previous > current:\n            ascending = False\n        elif previous < current:\n            descending = False\n        if not ascending and not descending:\n            break\n    if ascending:\n        return values[index]\n    if descending:\n        return values[size - 1 - index]\n\n    if size >= 8192 and (index < 32 or index >= size - 32):\n        sample = sorted(values[::size // 512])\n        low = index < 32\n        rank = index if low else size - 1 - index\n        bound = sample[rank if low else -1 - rank]\n        candidates = []\n        limit = size >> 3\n        for value in values:\n            if (value < bound if low else bound < value):\n                candidates.append(value)\n                if len(candidates) == limit:\n                    break\n        else:\n            size = len(candidates)\n            if size <= rank:\n                return bound\n            index = rank if low else size - 1 - rank\n            values = candidates\n            borrowed = False\n    if borrowed:\n        values = list(values)\n\n    left = 0\n    right = size - 1\n    depth_limit = 2 * size.bit_length()\n    while left < right:\n        if right - left <= 64 or depth_limit == 0:\n            remaining = values[left:right + 1]\n            remaining.sort()\n            return remaining[index - left]\n        depth_limit -= 1\n\n        middle = (left + right) >> 1\n        first = values[left]\n        center = values[middle]\n        last = values[right]\n        if first < center:\n            pivot = center if center < last else (last if first < last else first)\n        else:\n            pivot = first if first < last else (last if center < last else center)\n        lower = left\n        current = left\n        upper = right\n        while current <= upper:\n            if values[current] < pivot:\n                values[lower], values[current] = values[current], values[lower]\n                lower += 1\n                current += 1\n            elif values[current] > pivot:\n                values[current], values[upper] = values[upper], values[current]\n                upper -= 1\n            else:\n                current += 1\n        if index < lower:\n            right = lower - 1\n        elif index > upper:\n            left = upper + 1\n        else:\n            return pivot\n    return values[left]\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 3,
@@ -2243,24 +2243,24 @@
             "binary search int",
             "binary_search_int(predicate, false_value, true_value)"
           ],
-          "arguments": "predicate: 判定callback · false_value: 処理対象の値 · true_value: 処理対象の値",
+          "arguments": "predicate: 両端の間で真偽が一度だけ切り替わる判定関数。 · false_value: 判定が偽になる整数。 · true_value: 判定が真になる整数。false_value より小さくてもよい。",
           "argumentDetails": [
             {
               "name": "predicate",
-              "description": "判定コールバック"
+              "description": "両端の間で真偽が一度だけ切り替わる判定関数。"
             },
             {
               "name": "false_value",
-              "description": "条件を満たさないことが分かっている境界値"
+              "description": "判定が偽になる整数。"
             },
             {
               "name": "true_value",
-              "description": "条件を満たすことが分かっている境界値"
+              "description": "判定が真になる整数。false_value より小さくてもよい。"
             }
           ],
-          "returns": "int — predicateがTrueになる側で、境界に最も近い整数。",
+          "returns": "int — 両端の間で判定が真になる整数のうち、false_value に最も近いもの。",
           "returnFormat": "int",
-          "returnDescription": "predicateがTrueになる側で、境界に最も近い整数。",
+          "returnDescription": "両端の間で判定が真になる整数のうち、false_value に最も近いもの。",
           "complexity": "判定 O(log(|true_value−false_value|+1)) 回",
           "sourceLine": 4
         },
@@ -2275,28 +2275,28 @@
             "binary search float",
             "binary_search_float(predicate, false_value, true_value, iterations=80)"
           ],
-          "arguments": "predicate: 判定callback · false_value: 処理対象の値 · true_value: 処理対象の値 · iterations: 反復回数。省略時: 80",
+          "arguments": "predicate: 両端の間で真偽が一度だけ切り替わる判定関数。 · false_value: 判定が偽になる実数。 · true_value: 判定が真になる実数。false_value より小さくてもよい。 · iterations: 二分する回数。0 なら初めの true_value を返す。",
           "argumentDetails": [
             {
               "name": "predicate",
-              "description": "判定コールバック"
+              "description": "両端の間で真偽が一度だけ切り替わる判定関数。"
             },
             {
               "name": "false_value",
-              "description": "条件を満たさないことが分かっている境界値"
+              "description": "判定が偽になる実数。"
             },
             {
               "name": "true_value",
-              "description": "条件を満たすことが分かっている境界値"
+              "description": "判定が真になる実数。false_value より小さくてもよい。"
             },
             {
               "name": "iterations",
-              "description": "反復回数。省略時は 80"
+              "description": "二分する回数。0 なら初めの true_value を返す。"
             }
           ],
-          "returns": "float — 指定回数だけ絞り込んだ、predicateがTrueになる側の境界近似値。",
+          "returns": "float — 指定回数だけ区間を絞った後の、判定が真になる側の端点。",
           "returnFormat": "float",
-          "returnDescription": "指定回数だけ絞り込んだ、predicateがTrueになる側の境界近似値。",
+          "returnDescription": "指定回数だけ区間を絞った後の、判定が真になる側の端点。",
           "complexity": "判定を iterations 回",
           "sourceLine": 15
         },
@@ -2304,28 +2304,28 @@
           "name": "kth_element",
           "kind": "function",
           "signature": "kth_element(values, index)",
-          "summary": "valuesを変更せず、0始まりでindex番目に小さい値をintroselect型のquickselectで返す。整列済み・逆順の入力は線形走査で検出し、分割が偏り続けた場合はsortへ切り替える。",
-          "description": "valuesを変更せず、0始まりでindex番目に小さい値をintroselect型のquickselectで返す。整列済み・逆順の入力は線形走査で検出し、分割が偏り続けた場合はsortへ切り替える。",
+          "summary": "入力を並べ替えず、重複を別々に数えて小さい順に一つ選ぶ。",
+          "description": "入力を並べ替えず、重複を別々に数えて小さい順に一つ選ぶ。",
           "searchTerms": [
             "kth_element",
             "kth element",
             "kth_element(values, index)"
           ],
-          "arguments": "values: 大小比較できる値のiterable。入力object自体は変更しない。 · index: 小さい順で取得する位置。0以上len(values)未満。",
+          "arguments": "values: 大小を比較できる要素の列。イテレータは最後まで読み取る。 · index: 昇順の位置。0 が最小、N−1 が最大。",
           "argumentDetails": [
             {
               "name": "values",
-              "description": "大小比較できる値のiterable。入力object自体は変更しない。"
+              "description": "大小を比較できる要素の列。イテレータは最後まで読み取る。"
             },
             {
               "name": "index",
-              "description": "小さい順で取得する位置。0以上len(values)未満。"
+              "description": "昇順の位置。0 が最小、N−1 が最大。"
             }
           ],
-          "returns": "object — valuesを昇順に並べたとき、0始まりでindex番目に置かれる値。",
+          "returns": "object — sorted(values)[index] と同じ値。空列や負の位置、要素数以上の位置は IndexError。",
           "returnFormat": "object",
-          "returnDescription": "valuesを昇順に並べたとき、0始まりでindex番目に置かれる値。",
-          "complexity": "昇順・降順なら O(N)、最悪 O(N log N)",
+          "returnDescription": "sorted(values)[index] と同じ値。空列や負の位置、要素数以上の位置は IndexError。",
+          "complexity": "最小・最大、昇順・降順は O(N)。最悪 O(N log N)",
           "sourceLine": 26
         }
       ],

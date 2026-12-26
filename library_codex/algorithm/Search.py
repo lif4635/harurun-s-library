@@ -25,10 +25,16 @@ def binary_search_float(predicate, false_value, true_value, iterations=80):
 
 def kth_element(values, index):
     """Return the 0-indexed k-th smallest value by introspective quickselect."""
-    values = list(values)
+    borrowed = type(values) in (list, tuple)
+    if not borrowed:
+        values = list(values)
     size = len(values)
     if not 0 <= index < size:
         raise IndexError("index out of range")
+    if index == 0:
+        return min(values)
+    if index == size - 1:
+        return max(values)
 
     ascending = True
     descending = True
@@ -45,6 +51,28 @@ def kth_element(values, index):
         return values[index]
     if descending:
         return values[size - 1 - index]
+
+    if size >= 8192 and (index < 32 or index >= size - 32):
+        sample = sorted(values[::size // 512])
+        low = index < 32
+        rank = index if low else size - 1 - index
+        bound = sample[rank if low else -1 - rank]
+        candidates = []
+        limit = size >> 3
+        for value in values:
+            if (value < bound if low else bound < value):
+                candidates.append(value)
+                if len(candidates) == limit:
+                    break
+        else:
+            size = len(candidates)
+            if size <= rank:
+                return bound
+            index = rank if low else size - 1 - rank
+            values = candidates
+            borrowed = False
+    if borrowed:
+        values = list(values)
 
     left = 0
     right = size - 1

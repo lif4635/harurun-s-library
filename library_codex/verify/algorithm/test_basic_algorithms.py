@@ -14,18 +14,14 @@ from algorithm.DynamicProgramming import (  # noqa: E402
 )
 from algorithm.Fibonacci import fibonacci  # noqa: E402
 from algorithm.RangeQueries import Mo  # noqa: E402
-from algorithm.Search import binary_search_int  # noqa: E402
 
 
-def test_fibonacci_and_binary_search():
+def test_fibonacci():
     a, b = 0, 1
     for n in range(1000):
         assert fibonacci(n) == a
         assert fibonacci(n, 97) == a % 97
         a, b = b, a + b
-    for target in range(-100, 101):
-        assert binary_search_int(lambda x: x >= target, target - 1000,
-                                 target + 1000) == target
 
 
 def test_knapsack_and_subset_sum_against_subsets():

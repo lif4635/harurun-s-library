@@ -9,6 +9,15 @@
 
 ## 分野別の比較
 
+### 列の端に近い順位の選択
+
+2026-12-26（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と 56d0e2a のファイル一覧を確認。列全体の一つの順位だけを求める専用項目は見当たらなかった。
+
+- [offline_range_kth_smallest.hpp](https://github.com/qandori/cp-library/blob/56d0e2a56528ce24a09712eba4d329761a0b413f/data_structure/offline_range_kth_smallest.hpp)・[仕様](https://github.com/qandori/cp-library/blob/56d0e2a56528ce24a09712eba4d329761a0b413f/docs/offline_range_kth_smallest.md)（[CC0-1.0](https://github.com/qandori/cp-library/blob/56d0e2a56528ce24a09712eba4d329761a0b413f/LICENSE)）は半開区間ごとに 0 始まりの順位を指定し、答えを入力順で返す。座標圧縮と左右端・順位の配列でまとめて処理する。64 bit 以下の整数で異なる値の数を $$D$$ とすると $$O((N+Q)\log(D+1))$$。一つの値しか要らない場合にはこの前処理を入れない。
+- [kemuniku/cplib の kth_element.nim](https://github.com/kemuniku/cplib/blob/fc8f17fc18e064f116055a2d4092d80d58a8bbd5/src/cplib/utils/kth_element.nim)（fc8f17f、[CC0-1.0](https://github.com/kemuniku/cplib/blob/fc8f17fc18e064f116055a2d4092d80d58a8bbd5/LICENSE)）の非破壊版はランダムな基準値と比較結果の配列を使う。元の列を並べ替えず、重複も数える点は共通。旧 `library` に同名の実装は見当たらない。[Search](articles/algorithm/Search.md) は乱数も比較結果の配列も追加せず、両端付近に限って等間隔の標本から候補の上限・下限を決める。分割回数による整列への切り替えは維持する。
+- [CPython 3.10.14 の heapq](https://github.com/python/cpython/blob/v3.10.14/Lib/heapq.py)（[PSF-2.0](https://github.com/python/cpython/blob/v3.10.14/LICENSE)）は 1 個なら最小・最大を直接取得し、少数ならヒープを使う。前者を採用。後者は PyPy の標準関数を使って比較し、ほぼ逆順の列で入れ替えが多く遅いため採用しなかった。[PyPy 比較と標本の偏り](KTH_ELEMENT_BENCHMARK.md)。
+- 次の候補は `string/AhoCorasick.py`。`count_by_pattern` は既に一致位置を列挙しない。長い辞書と短いテキストを繰り返し使う条件で、失敗リンクの逆順走査時の配列コピーと、遷移表の構築方法を比較する。
+
 ### 選ぶ個数を大きく変える上位・下位の和
 
 2026-12-26（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [super_multiset.hpp](https://github.com/qandori/cp-library/blob/56d0e2a56528ce24a09712eba4d329761a0b413f/data_structure/super_multiset.hpp)・[仕様](https://github.com/qandori/cp-library/blob/56d0e2a56528ce24a09712eba4d329761a0b413f/docs/super_multiset.md)（56d0e2a、[CC0-1.0](https://github.com/qandori/cp-library/blob/56d0e2a56528ce24a09712eba4d329761a0b413f/LICENSE)）を確認。12 月 18 日の版を調べたときと異なり、この版では上位・下位の和と任意の値の削除を同じ木が扱う。
@@ -16,7 +25,6 @@
 - qandori は AVL 木の各頂点に重複数、部分木の個数・和・高さを保持する。異なる値の数を $$D$$ とすると更新・順位・和は $$O(\log(D+2))$$。0 始まりの順位、選択数が要素数を超えたら全要素、個数指定の削除は存在する分まで、値の区間は半開とする点を採用した。独自比較・永続化や多数の同義の検索操作は追加していない。
 - [SumMultiset](articles/ordered_set/SumMultiset.md) は各配列を頂点番号で参照し、符号で左右を区別した経路をたどって反復で平衡を回復する。削除した領域は再利用する。順位と和は既存の TreapSet、WeightedWaveletMatrix に合わせて `kth`、`sum_k_smallest`、`sum_k_largest`。旧 `library` に同じ用途の公開クラスは見当たらなかった。
 - [ei1333 の PrioritySumStructure](https://github.com/ei1333/library/blob/5b877b0d84925a027fafa142d3550f3b74efc0ea/structure/others/priority-sum-structure.hpp)（5b877b0、[Unlicense](https://github.com/ei1333/library/blob/5b877b0d84925a027fafa142d3550f3b74efc0ea/LICENSE)）はヒープの間を移動して選ぶ個数を変更する。[既存の TopKSum](articles/ordered_set/TopKSum.md) は同様に和を定数時間で取得でき、個数の変化が小さい入力で木より速い場合がある。切り替え処理や新たな依存を入れず、用途別に選ぶ。[PyPy 比較](SUM_MULTISET_BENCHMARK.md)。
-- 次の候補は `algorithm/Search.py` の `kth_element`。最小・最大付近の順位や重複が多い入力で、直接の走査と現在の選択処理の差を確認する。
 
 ### 行き先が一つのグラフの移動・距離・合流
 

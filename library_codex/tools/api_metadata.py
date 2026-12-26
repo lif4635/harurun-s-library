@@ -1319,9 +1319,6 @@ API_DETAILS_BY_SYMBOL.update({
         "returnFormat": "int",
         "returnDescription": "HLD順の位置tin[v]。元の頂点番号ではない。辺の値は、その辺の子側の頂点の位置に置く。",
     },
-    ("algorithm/Search.py", None, "kth_element"): {
-        "description": "valuesを部分的に並べ替え、index番目に小さい値を返す。",
-    },
     ("ordered_set/OrderedMap.py", "OrderedMap", "kth_element"): {
         "description": "keyの昇順でindex番目にある(key, value)を返す。",
     },
@@ -2043,16 +2040,13 @@ API_DETAILS_BY_SYMBOL.update({
         ),
     },
     ("algorithm/Search.py", None, "kth_element"): {
-        "description": (
-            "valuesを変更せず、0始まりでindex番目に小さい値をintroselect型のquickselectで返す。"
-            "整列済み・逆順の入力は線形走査で検出し、分割が偏り続けた場合はsortへ切り替える。"
-        ),
+        "description": "入力を並べ替えず、重複を別々に数えて小さい順に一つ選ぶ。",
         "argumentDescriptions": {
-            "values": "大小比較できる値のiterable。入力object自体は変更しない。",
-            "index": "小さい順で取得する位置。0以上len(values)未満。",
+            "values": "大小を比較できる要素の列。イテレータは最後まで読み取る。",
+            "index": "昇順の位置。0 が最小、N−1 が最大。",
         },
         "returnFormat": "object",
-        "returnDescription": "valuesを昇順に並べたとき、0始まりでindex番目に置かれる値。",
+        "returnDescription": "sorted(values)[index] と同じ値。空列や負の位置、要素数以上の位置は IndexError。",
     },
     ("algorithm/SequenceAlgorithms.py", None, "merge_intervals"): {
         "description": (
@@ -2438,7 +2432,7 @@ COMPLEXITY_BY_MODULE = {
     "algorithm/Search.py": {
         "binary_search_int": "判定 O(log(|true_value−false_value|+1)) 回",
         "binary_search_float": "判定を iterations 回",
-        "kth_element": "昇順・降順なら O(N)、最悪 O(N log N)",
+        "kth_element": "最小・最大、昇順・降順は O(N)。最悪 O(N log N)",
     },
     "algorithm/PermutationGroup.py": {
         "simplify_permutation_subgroup": "O(K N^2 + N^6)時間の保守的上界、O(N^3)追加領域。N=n、Kは入力の置換数",
@@ -3620,12 +3614,23 @@ COMPLEXITY_BY_MODULE.update({
 # expressions alone.  Keep concrete container shape and sentinel meaning here.
 API_DETAILS_BY_SYMBOL.update({
     ("algorithm/Search.py", None, "binary_search_int"): {
+        "argumentDescriptions": {
+            "predicate": "両端の間で真偽が一度だけ切り替わる判定関数。",
+            "false_value": "判定が偽になる整数。",
+            "true_value": "判定が真になる整数。false_value より小さくてもよい。",
+        },
         "returnFormat": "int",
-        "returnDescription": "predicateがTrueになる側で、境界に最も近い整数。",
+        "returnDescription": "両端の間で判定が真になる整数のうち、false_value に最も近いもの。",
     },
     ("algorithm/Search.py", None, "binary_search_float"): {
+        "argumentDescriptions": {
+            "predicate": "両端の間で真偽が一度だけ切り替わる判定関数。",
+            "false_value": "判定が偽になる実数。",
+            "true_value": "判定が真になる実数。false_value より小さくてもよい。",
+            "iterations": "二分する回数。0 なら初めの true_value を返す。",
+        },
         "returnFormat": "float",
-        "returnDescription": "指定回数だけ絞り込んだ、predicateがTrueになる側の境界近似値。",
+        "returnDescription": "指定回数だけ区間を絞った後の、判定が真になる側の端点。",
     },
     ("graph/CycleDetection.py", None, "find_cycle"): {
         "returnFormat": "tuple[list[int], list[int]]",

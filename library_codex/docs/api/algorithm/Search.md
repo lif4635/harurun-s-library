@@ -11,7 +11,7 @@
 
 - `binary_search_int`: 判定条件が切り替わる整数境界を二分探索する。
 - `binary_search_float`: 判定条件が切り替わる実数境界を指定回数の二分探索で近似する。
-- `kth_element`: valuesを変更せず、0始まりでindex番目に小さい値をintroselect型のquickselectで返す。整列済み・逆順の入力は線形走査で検出し、分割が偏り続けた場合はsortへ切り替える。
+- `kth_element`: 入力を並べ替えず、重複を別々に数えて小さい順に一つ選ぶ。
 
 ## Import
 
@@ -23,6 +23,6 @@ from library_codex.algorithm.Search import binary_search_int, binary_search_floa
 
 | signature | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- |
-| [`binary_search_int(predicate, false_value, true_value)`](../../../algorithm/Search.py#L4) | 判定条件が切り替わる整数境界を二分探索する。 | `predicate`: 判定callback<br>`false_value`: 処理対象の値<br>`true_value`: 処理対象の値 | int — predicateがTrueになる側で、境界に最も近い整数。 | 判定 O(log(\|true_value−false_value\|+1)) 回 |
-| [`binary_search_float(predicate, false_value, true_value, iterations=80)`](../../../algorithm/Search.py#L15) | 判定条件が切り替わる実数境界を指定回数の二分探索で近似する。 | `predicate`: 判定callback<br>`false_value`: 処理対象の値<br>`true_value`: 処理対象の値<br>`iterations`: 反復回数。省略時: `80` | float — 指定回数だけ絞り込んだ、predicateがTrueになる側の境界近似値。 | 判定を iterations 回 |
-| [`kth_element(values, index)`](../../../algorithm/Search.py#L26) | valuesを変更せず、0始まりでindex番目に小さい値をintroselect型のquickselectで返す。整列済み・逆順の入力は線形走査で検出し、分割が偏り続けた場合はsortへ切り替える。 | `values`: 大小比較できる値のiterable。入力object自体は変更しない。<br>`index`: 小さい順で取得する位置。0以上len(values)未満。 | object — valuesを昇順に並べたとき、0始まりでindex番目に置かれる値。 | 昇順・降順なら O(N)、最悪 O(N log N) |
+| [`binary_search_int(predicate, false_value, true_value)`](../../../algorithm/Search.py#L4) | 判定条件が切り替わる整数境界を二分探索する。 | `predicate`: 両端の間で真偽が一度だけ切り替わる判定関数。<br>`false_value`: 判定が偽になる整数。<br>`true_value`: 判定が真になる整数。false_value より小さくてもよい。 | int — 両端の間で判定が真になる整数のうち、false_value に最も近いもの。 | 判定 O(log(\|true_value−false_value\|+1)) 回 |
+| [`binary_search_float(predicate, false_value, true_value, iterations=80)`](../../../algorithm/Search.py#L15) | 判定条件が切り替わる実数境界を指定回数の二分探索で近似する。 | `predicate`: 両端の間で真偽が一度だけ切り替わる判定関数。<br>`false_value`: 判定が偽になる実数。<br>`true_value`: 判定が真になる実数。false_value より小さくてもよい。<br>`iterations`: 二分する回数。0 なら初めの true_value を返す。省略時: `80` | float — 指定回数だけ区間を絞った後の、判定が真になる側の端点。 | 判定を iterations 回 |
+| [`kth_element(values, index)`](../../../algorithm/Search.py#L26) | 入力を並べ替えず、重複を別々に数えて小さい順に一つ選ぶ。 | `values`: 大小を比較できる要素の列。イテレータは最後まで読み取る。<br>`index`: 昇順の位置。0 が最小、N−1 が最大。 | object — sorted(values)[index] と同じ値。空列や負の位置、要素数以上の位置は IndexError。 | 最小・最大、昇順・降順は O(N)。最悪 O(N log N) |
