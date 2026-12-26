@@ -1,0 +1,178 @@
+{
+  "baseline": "ae8800eb8adb73809a88d37df9dd89a2cab25ba7",
+  "revision": "working",
+  "command": [
+    "/home/harurun/.pyenv/versions/pypy3.10-7.3.16/bin/pypy3",
+    "library_codex/benchmarks/compare_persistent_queue.py",
+    "--case",
+    "branch_pop",
+    "--repeat",
+    "5",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/persistent-queue-pop.json"
+  ],
+  "seed": 122703,
+  "python": "3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "scriptSha256": "765be1bb491d657838c6697ed2cd9d351fa3116ced510a192fc089d048560cd1",
+  "sources": {
+    "before": "\"\"\"過去versionを残したままappend・popleftできる永続queue。\"\"\"\n\nclass PersistentQueue:\n    __slots__ = (\"value\", \"parent\", \"up\", \"tail\", \"length\")\n\n    def __init__(self):\n        self.value = []\n        self.parent = []\n        self.up = []\n        self.tail = [-1]\n        self.length = [0]\n\n    def append(self, value, version=-1):\n        version %= len(self.tail)\n        parent = self.tail[version]\n        node = len(self.value)\n        self.value.append(value)\n        self.parent.append(parent)\n        ancestors = [parent]\n        level = 0\n        while ancestors[level] >= 0:\n            previous = ancestors[level]\n            row = self.up[previous]\n            if level >= len(row):\n                break\n            ancestors.append(row[level])\n            level += 1\n        self.up.append(ancestors)\n        self.tail.append(node)\n        self.length.append(self.length[version] + 1)\n        return len(self.tail) - 1\n\n    push = append\n\n    def popleft(self, version=-1):\n        version %= len(self.tail)\n        if self.length[version] == 0:\n            raise IndexError(\"pop from empty PersistentQueue\")\n        self.tail.append(self.tail[version])\n        self.length.append(self.length[version] - 1)\n        return len(self.tail) - 1\n\n    pop = popleft\n\n    def front(self, version=-1):\n        version %= len(self.tail)\n        length = self.length[version]\n        if length == 0:\n            raise IndexError(\"front from empty PersistentQueue\")\n        node = self.tail[version]\n        steps = length - 1\n        bit = 0\n        while steps:\n            if steps & 1:\n                node = self.up[node][bit]\n            steps >>= 1\n            bit += 1\n        return self.value[node]\n\n    def __len__(self):\n        return self.length[-1]\n",
+    "jump": "\"\"\"過去の版を残して末尾への追加と先頭の削除ができるキュー。\"\"\"\n\n\nfrom operator import index as _index\n\n\nclass PersistentQueue:\n    __slots__ = (\"value\", \"parent\", \"jump\", \"span\", \"tail\", \"length\")\n\n    def __init__(self):\n        self.value = []\n        self.parent = [0]\n        self.jump = [0]\n        self.span = [0]\n        self.tail = [0]\n        self.length = [0]\n\n    def append(self, value, version=-1):\n        parent = self.tail[version]\n        length = self.length[version] + 1\n        target = self.jump[parent]\n        span = self.span[parent]\n        if span == self.span[target]:\n            self.jump.append(self.jump[target])\n            self.span.append(2 * span + 1)\n        else:\n            self.jump.append(parent)\n            self.span.append(1)\n        self.value.append(value)\n        self.parent.append(parent)\n        self.tail.append(len(self.value))\n        self.length.append(length)\n        return len(self.tail) - 1\n\n    push = append\n\n    def popleft(self, version=-1):\n        length = self.length[version]\n        if not length:\n            raise IndexError(\"pop from empty PersistentQueue\")\n        self.tail.append(self.tail[version] if length > 1 else 0)\n        self.length.append(length - 1)\n        return len(self.tail) - 1\n\n    pop = popleft\n\n    def _ancestor(self, node, steps):\n        while steps:\n            span = self.span[node]\n            if span <= steps:\n                steps -= span\n                node = self.jump[node]\n            else:\n                steps -= 1\n                node = self.parent[node]\n        return node\n\n    def front(self, version=-1):\n        length = self.length[version]\n        if not length:\n            raise IndexError(\"front from empty PersistentQueue\")\n        node = self._ancestor(self.tail[version], length - 1)\n        return self.value[node - 1]\n\n    def back(self, version=-1):\n        node = self.tail[version]\n        if not node:\n            raise IndexError(\"back from empty PersistentQueue\")\n        return self.value[node - 1]\n\n    def get(self, index, version=-1):\n        length = self.length[version]\n        index = _index(index)\n        if not 0 <= index < length:\n            raise IndexError(\"index out of range\")\n        return self.value[self._ancestor(self.tail[version], length - 1 - index) - 1]\n\n    def size(self, version=-1):\n        return self.length[version]\n\n    def __len__(self):\n        return self.length[-1]\n\n    def tolist(self, version=-1):\n        node = self.tail[version]\n        values = []\n        for _ in range(self.length[version]):\n            values.append(self.value[node - 1])\n            node = self.parent[node]\n        values.reverse()\n        return values\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return f\"PersistentQueue({self.tolist()!r})\"\n",
+    "cached": "\"\"\"過去の版を残して末尾への追加と先頭の削除ができるキュー。\"\"\"\n\n\nfrom operator import index as _index\n\n\nclass PersistentQueue:\n    __slots__ = (\"value\", \"parent\", \"jump\", \"span\", \"head\", \"tail\", \"length\")\n\n    def __init__(self):\n        self.value = []\n        self.parent = [0]\n        self.jump = [0]\n        self.span = [0]\n        self.head = [0]\n        self.tail = [0]\n        self.length = [0]\n\n    def append(self, value, version=-1):\n        parent = self.tail[version]\n        length = self.length[version] + 1\n        target = self.jump[parent]\n        span = self.span[parent]\n        if span == self.span[target]:\n            self.jump.append(self.jump[target])\n            self.span.append(2 * span + 1)\n        else:\n            self.jump.append(parent)\n            self.span.append(1)\n        self.value.append(value)\n        self.parent.append(parent)\n        self.head.append(self.head[version] if parent else len(self.value))\n        self.tail.append(len(self.value))\n        self.length.append(length)\n        return len(self.tail) - 1\n\n    push = append\n\n    def popleft(self, version=-1):\n        length = self.length[version]\n        if not length:\n            raise IndexError(\"pop from empty PersistentQueue\")\n        self.tail.append(self.tail[version] if length > 1 else 0)\n        self.head.append(0)\n        self.length.append(length - 1)\n        return len(self.tail) - 1\n\n    pop = popleft\n\n    def _ancestor(self, node, steps):\n        while steps:\n            span = self.span[node]\n            if span <= steps:\n                steps -= span\n                node = self.jump[node]\n            else:\n                steps -= 1\n                node = self.parent[node]\n        return node\n\n    def front(self, version=-1):\n        node = self.head[version]\n        if not node:\n            length = self.length[version]\n            if not length:\n                raise IndexError(\"front from empty PersistentQueue\")\n            node = self._ancestor(self.tail[version], length - 1)\n            self.head[version] = node\n        return self.value[node - 1]\n\n    def back(self, version=-1):\n        node = self.tail[version]\n        if not node:\n            raise IndexError(\"back from empty PersistentQueue\")\n        return self.value[node - 1]\n\n    def get(self, index, version=-1):\n        length = self.length[version]\n        index = _index(index)\n        if not 0 <= index < length:\n            raise IndexError(\"index out of range\")\n        return self.value[self._ancestor(self.tail[version], length - 1 - index) - 1]\n\n    def size(self, version=-1):\n        return self.length[version]\n\n    def __len__(self):\n        return self.length[-1]\n\n    def tolist(self, version=-1):\n        node = self.tail[version]\n        values = []\n        for _ in range(self.length[version]):\n            values.append(self.value[node - 1])\n            node = self.parent[node]\n        values.reverse()\n        return values\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return f\"PersistentQueue({self.tolist()!r})\"\n"
+  },
+  "sha256": {
+    "before": "975cd5ec15c0911f596ee95d58ad8635cc786909332ea00d97b41fbb0a901d9d",
+    "jump": "ef5d575c643f79a60019ce96f2d4c7f7872676f5f009dd6b6bd2ba1a8126d256",
+    "cached": "84eaa1e533c2e8914b56cedf0f4f0c985bcacf81c7d7e8591c5372b3d549f63d"
+  },
+  "cases": {
+    "branch_pop": {
+      "size": 200000,
+      "order": [
+        "before",
+        "jump",
+        "cached",
+        "before",
+        "cached",
+        "jump",
+        "before",
+        "cached",
+        "jump",
+        "jump",
+        "before",
+        "cached",
+        "before",
+        "jump",
+        "cached"
+      ],
+      "runs": {
+        "before": [
+          {
+            "seconds": 0.8914825699757785,
+            "peakKiB": 246884,
+            "versions": 600000,
+            "inputSha256": "1871e962c0c14e385d0cf7297aec006a89aab763c8ead2636078de35086bd0de",
+            "outputSha256": "f59560fb7dd75a18b270cb1b10d4992ba75fd70c4508695585628d0ac751d61d"
+          },
+          {
+            "seconds": 0.8289007530547678,
+            "peakKiB": 246816,
+            "versions": 600000,
+            "inputSha256": "1871e962c0c14e385d0cf7297aec006a89aab763c8ead2636078de35086bd0de",
+            "outputSha256": "f59560fb7dd75a18b270cb1b10d4992ba75fd70c4508695585628d0ac751d61d"
+          },
+          {
+            "seconds": 0.8350613389629871,
+            "peakKiB": 246784,
+            "versions": 600000,
+            "inputSha256": "1871e962c0c14e385d0cf7297aec006a89aab763c8ead2636078de35086bd0de",
+            "outputSha256": "f59560fb7dd75a18b270cb1b10d4992ba75fd70c4508695585628d0ac751d61d"
+          },
+          {
+            "seconds": 0.8501899560214952,
+            "peakKiB": 246796,
+            "versions": 600000,
+            "inputSha256": "1871e962c0c14e385d0cf7297aec006a89aab763c8ead2636078de35086bd0de",
+            "outputSha256": "f59560fb7dd75a18b270cb1b10d4992ba75fd70c4508695585628d0ac751d61d"
+          },
+          {
+            "seconds": 0.8426996829221025,
+            "peakKiB": 246904,
+            "versions": 600000,
+            "inputSha256": "1871e962c0c14e385d0cf7297aec006a89aab763c8ead2636078de35086bd0de",
+            "outputSha256": "f59560fb7dd75a18b270cb1b10d4992ba75fd70c4508695585628d0ac751d61d"
+          }
+        ],
+        "jump": [
+          {
+            "seconds": 0.45145730196963996,
+            "peakKiB": 136180,
+            "versions": 600000,
+            "inputSha256": "1871e962c0c14e385d0cf7297aec006a89aab763c8ead2636078de35086bd0de",
+            "outputSha256": "f59560fb7dd75a18b270cb1b10d4992ba75fd70c4508695585628d0ac751d61d"
+          },
+          {
+            "seconds": 0.40149872202891856,
+            "peakKiB": 136368,
+            "versions": 600000,
+            "inputSha256": "1871e962c0c14e385d0cf7297aec006a89aab763c8ead2636078de35086bd0de",
+            "outputSha256": "f59560fb7dd75a18b270cb1b10d4992ba75fd70c4508695585628d0ac751d61d"
+          },
+          {
+            "seconds": 0.42087591602467,
+            "peakKiB": 136332,
+            "versions": 600000,
+            "inputSha256": "1871e962c0c14e385d0cf7297aec006a89aab763c8ead2636078de35086bd0de",
+            "outputSha256": "f59560fb7dd75a18b270cb1b10d4992ba75fd70c4508695585628d0ac751d61d"
+          },
+          {
+            "seconds": 0.38496540708001703,
+            "peakKiB": 136344,
+            "versions": 600000,
+            "inputSha256": "1871e962c0c14e385d0cf7297aec006a89aab763c8ead2636078de35086bd0de",
+            "outputSha256": "f59560fb7dd75a18b270cb1b10d4992ba75fd70c4508695585628d0ac751d61d"
+          },
+          {
+            "seconds": 0.392132100998424,
+            "peakKiB": 136272,
+            "versions": 600000,
+            "inputSha256": "1871e962c0c14e385d0cf7297aec006a89aab763c8ead2636078de35086bd0de",
+            "outputSha256": "f59560fb7dd75a18b270cb1b10d4992ba75fd70c4508695585628d0ac751d61d"
+          }
+        ],
+        "cached": [
+          {
+            "seconds": 0.3822373339207843,
+            "peakKiB": 148552,
+            "versions": 600000,
+            "inputSha256": "1871e962c0c14e385d0cf7297aec006a89aab763c8ead2636078de35086bd0de",
+            "outputSha256": "f59560fb7dd75a18b270cb1b10d4992ba75fd70c4508695585628d0ac751d61d"
+          },
+          {
+            "seconds": 0.45146405592095107,
+            "peakKiB": 148528,
+            "versions": 600000,
+            "inputSha256": "1871e962c0c14e385d0cf7297aec006a89aab763c8ead2636078de35086bd0de",
+            "outputSha256": "f59560fb7dd75a18b270cb1b10d4992ba75fd70c4508695585628d0ac751d61d"
+          },
+          {
+            "seconds": 0.40718946093693376,
+            "peakKiB": 148748,
+            "versions": 600000,
+            "inputSha256": "1871e962c0c14e385d0cf7297aec006a89aab763c8ead2636078de35086bd0de",
+            "outputSha256": "f59560fb7dd75a18b270cb1b10d4992ba75fd70c4508695585628d0ac751d61d"
+          },
+          {
+            "seconds": 0.41225421999115497,
+            "peakKiB": 148700,
+            "versions": 600000,
+            "inputSha256": "1871e962c0c14e385d0cf7297aec006a89aab763c8ead2636078de35086bd0de",
+            "outputSha256": "f59560fb7dd75a18b270cb1b10d4992ba75fd70c4508695585628d0ac751d61d"
+          },
+          {
+            "seconds": 0.45787662791553885,
+            "peakKiB": 148496,
+            "versions": 600000,
+            "inputSha256": "1871e962c0c14e385d0cf7297aec006a89aab763c8ead2636078de35086bd0de",
+            "outputSha256": "f59560fb7dd75a18b270cb1b10d4992ba75fd70c4508695585628d0ac751d61d"
+          }
+        ]
+      },
+      "medianMsKiB": {
+        "before": [
+          842.7,
+          246816
+        ],
+        "jump": [
+          401.499,
+          136332
+        ],
+        "cached": [
+          412.254,
+          148552
+        ]
+      }
+    }
+  }
+}

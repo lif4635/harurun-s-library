@@ -3745,9 +3745,6 @@ API_DETAILS_BY_SYMBOL.update({
     ("sequence_structure/PersistentArray.py", "PersistentArray", "set"): {
         "returnFormat": "int", "returnDescription": "更新後に追加されたversion番号。",
     },
-    ("sequence_structure/PersistentQueue.py", "PersistentQueue", "append"): {
-        "returnFormat": "int", "returnDescription": "末尾へ追加したqueueの新しいversion番号。",
-    },
     ("sequence_structure/SkewHeap.py", "SkewHeap", "push"): {
         "returnFormat": "int", "returnDescription": "新しいnodeをmeldした後のheap root番号。",
     },
@@ -4402,7 +4399,13 @@ COMPLEXITY_BY_MODULE.update({
         "__repr__": "期待O(H+N log(N+2)+S)時間・O(H+S)追加空間。Sは出力文字数、要素の文字列化が出力長に比例するとき",
     },
     "sequence_structure/PersistentQueue.py": {
-        "append": "O(1)", "popleft": "O(1)", "front": "O(1)",
+        "PersistentQueue": "O(1)",
+        "append": "償却 O(1)", "popleft": "償却 O(1)",
+        "front": "最悪 O(log(U+2))", "get": "最悪 O(log(U+2))",
+        "back": "O(1)", "size": "O(1)", "__len__": "O(1)",
+        "tolist": "O(N+1) 時間・空間",
+        "__str__": "O(N+1) と文字列化の時間",
+        "__repr__": "O(N+1) と文字列化の時間",
     },
     "sequence_structure/SWAGDeque.py": {
         "SWAGDeque": "O(1)時間・空間。保持中の領域はO(N)。要素・集約値をO(1)サイズとする",
@@ -10956,6 +10959,36 @@ for _method, _relation in (("__eq__", "等しい"), ("__lt__", "小さい"), ("_
         "description": "同じ本文の部分文字列を辞書順で比較する。",
         "argumentDescriptions": _sa_other,
         "returnFormat": "bool", "returnDescription": "左辺が右辺と" + _relation + "とき True。" if _method == "__eq__" else "左辺が右辺より" + _relation + "とき True。",
+    }
+
+
+_pq = "sequence_structure/PersistentQueue.py"
+SEARCH_TERMS_BY_MODULE[_pq] = ("永続キュー", "永続 FIFO", "完全永続キュー")
+CLASS_DETAILS_BY_SYMBOL[_pq, "PersistentQueue"] = {
+    "description": "過去の版から分岐できるキュー。追加と削除は元の版を変更しない。",
+    "constructorCreates": "空の版 0 を作る。更新のたびに新しい版番号を返し、どの版からでも次の版を作れる。",
+}
+_pq_version = {"version": "参照する版番号。0 は初期状態、−1 は最新版。負の番号は末尾から数え、範囲外は IndexError。"}
+_pq_update = "新しく作った版番号。元の版はそのまま使える。"
+for _name, _description, _format, _returns, _args in (
+    ("append", "末尾に要素を一つ追加した版を作る。", "int", _pq_update,
+     {"value": "追加する要素。オブジェクト自体は複製しない。", **_pq_version}),
+    ("popleft", "先頭の要素を一つ取り除いた版を作る。", "int",
+     "削除後の版番号。取り除いた値は返さない。空なら IndexError。", _pq_version),
+    ("front", "先頭の要素を読む。", "object", "この版で最も早く追加されて残っている要素。空なら IndexError。", _pq_version),
+    ("back", "末尾の要素を読む。", "object", "この版で最後に追加された要素。空なら IndexError。", _pq_version),
+    ("get", "先頭から指定した位置の要素を読む。", "object",
+     "指定版をリストにしたときの要素 index。負の添字と要素数以上の添字は IndexError。",
+     {"index": "先頭を 0 とする整数。", **_pq_version}),
+    ("size", "指定した版の要素数を調べる。", "int", "空なら 0。版の総数ではない。", _pq_version),
+    ("__len__", "最新版の要素数を調べる。", "int", "最後に作った版の要素数。", {}),
+    ("tolist", "指定した版の全要素を先頭から並べる。", "list[object]", "先頭から末尾の順に要素を入れた新しいリスト。空なら []。", _pq_version),
+    ("__str__", "最新版の内容を表示する。", "str", "最新版の要素を先頭から並べたリストの文字列表現。", {}),
+    ("__repr__", "型名と最新版の内容を表示する。", "str", "PersistentQueue([...]) の形式。", {}),
+):
+    API_DETAILS_BY_SYMBOL[_pq, "PersistentQueue", _name] = {
+        "description": _description, "returnFormat": _format,
+        "returnDescription": _returns, "argumentDescriptions": _args,
     }
 
 

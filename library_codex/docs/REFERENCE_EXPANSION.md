@@ -9,6 +9,15 @@
 
 ## 分野別の比較
 
+### 過去の版から分岐できるキュー
+
+2026-12-27（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [persistent_queue.hpp](https://github.com/qandori/cp-library/blob/fad639cff427b0df6eec2269289322b863ea08fd/data_structure/persistent_queue.hpp)・[persistent_stack.hpp](https://github.com/qandori/cp-library/blob/fad639cff427b0df6eec2269289322b863ea08fd/data_structure/persistent_stack.hpp)・[仕様](https://github.com/qandori/cp-library/blob/fad639cff427b0df6eec2269289322b863ea08fd/docs/persistent_queue.md)（fad639c、[CC0-1.0](https://github.com/qandori/cp-library/blob/fad639cff427b0df6eec2269289322b863ea08fd/LICENSE)）を確認。
+
+- qandori は末尾と長さを版ごとに残し、直前の要素とジャンプ先を各要素に一つずつ持つ。等しい長さのジャンプを二つまとめる方法、空になったら末尾をリセットする処理、末尾・任意位置の参照を採用。C++ のルート型は導入せず、既存の整数の版番号と引数順を維持する。全履歴から木を組み直す一括検索は追加していない。
+- [Nyaan の persistent-queue.hpp](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/data-structure/persistent-queue.hpp)（b3981ad、[CC0-1.0](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/LICENSE)）は各頂点に祖先表を持ち、先頭の削除で値と版番号の組を返す。旧 `library` に同名のクラスは見当たらない。`library_codex` の `popleft` は版番号を返すので、戻り値は変更せず値は `front` で読む。
+- [PersistentQueue](articles/sequence_structure/PersistentQueue.md) は各版の先頭番号も記録。更新は償却 $$O(1)$$、全履歴は更新数 $$Q$$ に対して $$O(Q+1)$$。版番号を剰余で丸めると存在しない版を読み書きできたため、Python のリストと同じ負の添字だけを許し、範囲外は IndexError にした。[PyPy 比較と不利な条件](PERSISTENT_QUEUE_BENCHMARK.md)。
+- 次の候補は `range_query/RangeMex.py`。問い合わせが少ない場合に右端ごとの空リストと不要な末尾の走査を減らせるか、密な場合と比較する。
+
 ### 複数の登録語の出現回数
 
 2026-12-26（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [aho_corasick.hpp](https://github.com/qandori/cp-library/blob/bedd29ef7926eda7335f1720d994a658d369c1fa/string/aho_corasick.hpp)・[仕様](https://github.com/qandori/cp-library/blob/bedd29ef7926eda7335f1720d994a658d369c1fa/docs/aho_corasick.md)（bedd29e、[CC0-1.0](https://github.com/qandori/cp-library/blob/bedd29ef7926eda7335f1720d994a658d369c1fa/LICENSE)）を確認。
@@ -16,7 +25,6 @@
 - qandori の固定文字集合版は遷移を補完し、`occurrences` は本文を読んでから全状態の訪問数を逆順に集約する。登録順、重複、空の語、終了位置を含まない一致区間は同じ。SIMD を使う補完処理や登録のやり直しは採用せず、既存の固定幅・辞書の両方を維持した。
 - [kemuniku/cplib](https://github.com/kemuniku/cplib/blob/fc8f17fc18e064f116055a2d4092d80d58a8bbd5/src/cplib/str/aho_corasick.nim)（fc8f17f、[CC0-1.0](https://github.com/kemuniku/cplib/blob/fc8f17fc18e064f116055a2d4092d80d58a8bbd5/LICENSE)）は固定幅の遷移表と状態ごとの終端数を持ち、出力リンクで終点を列挙する。[maspypy の一般の Trie 用](https://github.com/maspypy/library/blob/c32048359ddeba8050cfe734de9848f4f7c3f821/string/aho_corasick_for_general_trie.hpp)（c320483）は整数辺の木で失敗リンクを構築する別用途。版のファイル一覧でライセンスを確認できず、移植していない。
 - 旧 `library` に対応する公開クラスは見当たらない。[AhoCorasick](articles/string/AhoCorasick.md) の `count_by_pattern` は登録語の終点間だけを合算する方法と全状態をたどる方法を切り替える。登録数 $$P$$、本文長 $$T$$ に対して構築後は $$O(T+P+1)$$。[PyPy 比較](AHO_CORASICK_COUNTS_BENCHMARK.md)。
-- 次の候補は `sequence_structure/PersistentQueue.py`。追加ごとの祖先表を短いジャンプ情報で代替できるか、古い版からの分岐と先頭参照のコストも含めて比べる。
 
 ### 列の端に近い順位の選択
 

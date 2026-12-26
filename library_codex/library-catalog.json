@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-26T10:06:39+00:00",
+  "generatedAt": "2026-12-26T18:05:40+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "66df20114d8b26bc980adf7ace0e997d0e68462615ea736940c890a22351916e",
-  "inputStamp": "cb9ca0afd8168a418bed8da1b91057a354f4082b90830f5b3aab941d46ca6122",
+  "sourceFingerprint": "3789cdd882c7a2e4a016b4594ca9dfd426eabc7c6b4f2e1a9974de939066515f",
+  "inputStamp": "f30824e664c9b023057d08cab3d40f4c87e918affe8e291f8b8283ab6dc869a0",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 431,
-    "articles": 194,
+    "articles": 195,
     "functions": 573,
     "classes": 255,
-    "methods": 1687,
+    "methods": 1693,
     "tests": 1475
   },
   "categories": [
@@ -154,7 +154,7 @@
       "modules": 14,
       "functions": 4,
       "classes": 12,
-      "methods": 108
+      "methods": 114
     },
     {
       "slug": "range_query",
@@ -28311,37 +28311,44 @@
       "domainLabel": "Data Structures",
       "name": "PersistentQueue",
       "modulePath": "library_codex.sequence_structure.PersistentQueue",
-      "summary": "過去バージョンを残したままappend・popleftできる永続キュー。",
+      "summary": "過去の版を残して末尾への追加と先頭の削除ができるキュー。",
       "capabilities": [
-        "PersistentQueue: 過去バージョンを残したままappend・popleftできる永続キューを行うクラス。"
+        "PersistentQueue: 過去の版から分岐できるキュー。追加と削除は元の版を変更しない。"
       ],
-      "article": null,
+      "article": {
+        "title": "永続キュー",
+        "markdown": "## 主な機能\n\n- `append(x, v)` は版 `v` の末尾に `x` を追加した新しい版を返す。\n- `popleft(v)` は先頭を取り除いた新しい版を返す。取り除く値は先に `front(v)` で読める。\n- `get(i, v)` は版 `v` の先頭から添字 `i` の要素を返す。末尾だけなら `back(v)` でよい。\n\n更新は償却 $$O(1)$$。全体で $$Q$$ 回更新しても、保存する領域は $$O(Q+1)$$。\n\n## 使い方\n\n### 同じ版から 2 通りに分岐する\n\n```python\nfrom library_codex.sequence_structure.PersistentQueue import PersistentQueue\n\nq = PersistentQueue()\na = q.append(10)\nb = q.append(20, a)\nc = q.append(30, a)\nassert q.tolist(b) == [10, 20]\nassert q.tolist(c) == [10, 30]\n\nx = q.front(b)\nd = q.popleft(b)\nassert x == 10 and q.front(d) == 20\nassert q.get(1, c) == q.back(c) == 30\nassert q.size(b) == 2 and len(q) == 1\n```\n\n- 最初は版 `0` が空。版を省略すると、最後に作った版を使う。\n- `d` を作った後も `b` の先頭は `10` のまま。版番号は更新ごとに 1 ずつ増える。\n- `q.tolist(v)` は先頭から順に並べたリスト。デバッグで `print(q)` と書くと最新版が表示される。\n\n## 注意点\n\n- `version` は負の添字も使える。例えば `-2` はひとつ前の版。存在しない版は `IndexError`。\n- `get` の要素の添字は $$0 \\le i < N$$。ここで $$N$$ は指定版の要素数。負の添字は使えない。\n- 空の版での `front`、`back`、`popleft` は `IndexError`。\n- 過去の版と要素を共有する。追加したリストなどの中身を書き換えると、同じ要素を持つ別の版にも見える。\n\n## 先頭の探し方\n\n末尾から直前の要素をたどると、$$N-1$$ 個前が先頭になる。各要素には直前の要素に加えて、何個か前に飛ぶための行き先を一つ持たせる。キューが空になってから同じ分岐で追加した回数を $$U$$ とすると、`get` と `front` は最悪 $$O(\\log(U+2))$$。一度読んだ同じ版の先頭は $$O(1)$$ で再取得できる。",
+        "sourcePath": "library_codex/docs/articles/sequence_structure/PersistentQueue.md"
+      },
       "searchTerms": [
         "PersistentQueue",
         "Persistent Queue",
         "library_codex.sequence_structure.PersistentQueue",
         "library codex sequence structure Persistent Queue",
         "sequence_structure/PersistentQueue.py",
-        "列・queue・heap"
+        "列・queue・heap",
+        "永続キュー",
+        "永続 FIFO",
+        "完全永続キュー"
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/sequence_structure/PersistentQueue.py",
-      "inputFingerprint": "dc54dd59beac072f3e8306a4c619dcefa8b1d703bac0b8981640bb8e05b6c76e",
+      "inputFingerprint": "0d564a0ae23fd21ae7d556468f6939d01c598409a2441b9a9a970a4363fb7cb7",
       "importCode": "from library_codex.sequence_structure.PersistentQueue import PersistentQueue",
-      "sourceCode": "\"\"\"過去versionを残したままappend・popleftできる永続queue。\"\"\"\n\nclass PersistentQueue:\n    __slots__ = (\"value\", \"parent\", \"up\", \"tail\", \"length\")\n\n    def __init__(self):\n        self.value = []\n        self.parent = []\n        self.up = []\n        self.tail = [-1]\n        self.length = [0]\n\n    def append(self, value, version=-1):\n        version %= len(self.tail)\n        parent = self.tail[version]\n        node = len(self.value)\n        self.value.append(value)\n        self.parent.append(parent)\n        ancestors = [parent]\n        level = 0\n        while ancestors[level] >= 0:\n            previous = ancestors[level]\n            row = self.up[previous]\n            if level >= len(row):\n                break\n            ancestors.append(row[level])\n            level += 1\n        self.up.append(ancestors)\n        self.tail.append(node)\n        self.length.append(self.length[version] + 1)\n        return len(self.tail) - 1\n\n    push = append\n\n    def popleft(self, version=-1):\n        version %= len(self.tail)\n        if self.length[version] == 0:\n            raise IndexError(\"pop from empty PersistentQueue\")\n        self.tail.append(self.tail[version])\n        self.length.append(self.length[version] - 1)\n        return len(self.tail) - 1\n\n    pop = popleft\n\n    def front(self, version=-1):\n        version %= len(self.tail)\n        length = self.length[version]\n        if length == 0:\n            raise IndexError(\"front from empty PersistentQueue\")\n        node = self.tail[version]\n        steps = length - 1\n        bit = 0\n        while steps:\n            if steps & 1:\n                node = self.up[node][bit]\n            steps >>= 1\n            bit += 1\n        return self.value[node]\n\n    def __len__(self):\n        return self.length[-1]\n",
-      "standaloneCode": "\"\"\"過去versionを残したままappend・popleftできる永続queue。\"\"\"\n\nclass PersistentQueue:\n    __slots__ = (\"value\", \"parent\", \"up\", \"tail\", \"length\")\n\n    def __init__(self):\n        self.value = []\n        self.parent = []\n        self.up = []\n        self.tail = [-1]\n        self.length = [0]\n\n    def append(self, value, version=-1):\n        version %= len(self.tail)\n        parent = self.tail[version]\n        node = len(self.value)\n        self.value.append(value)\n        self.parent.append(parent)\n        ancestors = [parent]\n        level = 0\n        while ancestors[level] >= 0:\n            previous = ancestors[level]\n            row = self.up[previous]\n            if level >= len(row):\n                break\n            ancestors.append(row[level])\n            level += 1\n        self.up.append(ancestors)\n        self.tail.append(node)\n        self.length.append(self.length[version] + 1)\n        return len(self.tail) - 1\n\n    push = append\n\n    def popleft(self, version=-1):\n        version %= len(self.tail)\n        if self.length[version] == 0:\n            raise IndexError(\"pop from empty PersistentQueue\")\n        self.tail.append(self.tail[version])\n        self.length.append(self.length[version] - 1)\n        return len(self.tail) - 1\n\n    pop = popleft\n\n    def front(self, version=-1):\n        version %= len(self.tail)\n        length = self.length[version]\n        if length == 0:\n            raise IndexError(\"front from empty PersistentQueue\")\n        node = self.tail[version]\n        steps = length - 1\n        bit = 0\n        while steps:\n            if steps & 1:\n                node = self.up[node][bit]\n            steps >>= 1\n            bit += 1\n        return self.value[node]\n\n    def __len__(self):\n        return self.length[-1]\n",
+      "sourceCode": "\"\"\"過去の版を残して末尾への追加と先頭の削除ができるキュー。\"\"\"\n\n\nfrom operator import index as _index\n\n\nclass PersistentQueue:\n    __slots__ = (\"value\", \"parent\", \"jump\", \"span\", \"head\", \"tail\", \"length\")\n\n    def __init__(self):\n        self.value = []\n        self.parent = [0]\n        self.jump = [0]\n        self.span = [0]\n        self.head = [0]\n        self.tail = [0]\n        self.length = [0]\n\n    def append(self, value, version=-1):\n        parent = self.tail[version]\n        length = self.length[version] + 1\n        target = self.jump[parent]\n        span = self.span[parent]\n        if span == self.span[target]:\n            self.jump.append(self.jump[target])\n            self.span.append(2 * span + 1)\n        else:\n            self.jump.append(parent)\n            self.span.append(1)\n        self.value.append(value)\n        self.parent.append(parent)\n        self.head.append(self.head[version] if parent else len(self.value))\n        self.tail.append(len(self.value))\n        self.length.append(length)\n        return len(self.tail) - 1\n\n    push = append\n\n    def popleft(self, version=-1):\n        length = self.length[version]\n        if not length:\n            raise IndexError(\"pop from empty PersistentQueue\")\n        self.tail.append(self.tail[version] if length > 1 else 0)\n        self.head.append(0)\n        self.length.append(length - 1)\n        return len(self.tail) - 1\n\n    pop = popleft\n\n    def _ancestor(self, node, steps):\n        while steps:\n            span = self.span[node]\n            if span <= steps:\n                steps -= span\n                node = self.jump[node]\n            else:\n                steps -= 1\n                node = self.parent[node]\n        return node\n\n    def front(self, version=-1):\n        node = self.head[version]\n        if not node:\n            length = self.length[version]\n            if not length:\n                raise IndexError(\"front from empty PersistentQueue\")\n            node = self._ancestor(self.tail[version], length - 1)\n            self.head[version] = node\n        return self.value[node - 1]\n\n    def back(self, version=-1):\n        node = self.tail[version]\n        if not node:\n            raise IndexError(\"back from empty PersistentQueue\")\n        return self.value[node - 1]\n\n    def get(self, index, version=-1):\n        length = self.length[version]\n        index = _index(index)\n        if not 0 <= index < length:\n            raise IndexError(\"index out of range\")\n        return self.value[self._ancestor(self.tail[version], length - 1 - index) - 1]\n\n    def size(self, version=-1):\n        return self.length[version]\n\n    def __len__(self):\n        return self.length[-1]\n\n    def tolist(self, version=-1):\n        node = self.tail[version]\n        values = []\n        for _ in range(self.length[version]):\n            values.append(self.value[node - 1])\n            node = self.parent[node]\n        values.reverse()\n        return values\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return f\"PersistentQueue({self.tolist()!r})\"\n",
+      "standaloneCode": "\"\"\"過去の版を残して末尾への追加と先頭の削除ができるキュー。\"\"\"\n\n\nfrom operator import index as _index\n\n\nclass PersistentQueue:\n    __slots__ = (\"value\", \"parent\", \"jump\", \"span\", \"head\", \"tail\", \"length\")\n\n    def __init__(self):\n        self.value = []\n        self.parent = [0]\n        self.jump = [0]\n        self.span = [0]\n        self.head = [0]\n        self.tail = [0]\n        self.length = [0]\n\n    def append(self, value, version=-1):\n        parent = self.tail[version]\n        length = self.length[version] + 1\n        target = self.jump[parent]\n        span = self.span[parent]\n        if span == self.span[target]:\n            self.jump.append(self.jump[target])\n            self.span.append(2 * span + 1)\n        else:\n            self.jump.append(parent)\n            self.span.append(1)\n        self.value.append(value)\n        self.parent.append(parent)\n        self.head.append(self.head[version] if parent else len(self.value))\n        self.tail.append(len(self.value))\n        self.length.append(length)\n        return len(self.tail) - 1\n\n    push = append\n\n    def popleft(self, version=-1):\n        length = self.length[version]\n        if not length:\n            raise IndexError(\"pop from empty PersistentQueue\")\n        self.tail.append(self.tail[version] if length > 1 else 0)\n        self.head.append(0)\n        self.length.append(length - 1)\n        return len(self.tail) - 1\n\n    pop = popleft\n\n    def _ancestor(self, node, steps):\n        while steps:\n            span = self.span[node]\n            if span <= steps:\n                steps -= span\n                node = self.jump[node]\n            else:\n                steps -= 1\n                node = self.parent[node]\n        return node\n\n    def front(self, version=-1):\n        node = self.head[version]\n        if not node:\n            length = self.length[version]\n            if not length:\n                raise IndexError(\"front from empty PersistentQueue\")\n            node = self._ancestor(self.tail[version], length - 1)\n            self.head[version] = node\n        return self.value[node - 1]\n\n    def back(self, version=-1):\n        node = self.tail[version]\n        if not node:\n            raise IndexError(\"back from empty PersistentQueue\")\n        return self.value[node - 1]\n\n    def get(self, index, version=-1):\n        length = self.length[version]\n        index = _index(index)\n        if not 0 <= index < length:\n            raise IndexError(\"index out of range\")\n        return self.value[self._ancestor(self.tail[version], length - 1 - index) - 1]\n\n    def size(self, version=-1):\n        return self.length[version]\n\n    def __len__(self):\n        return self.length[-1]\n\n    def tolist(self, version=-1):\n        node = self.tail[version]\n        values = []\n        for _ in range(self.length[version]):\n            values.append(self.value[node - 1])\n            node = self.parent[node]\n        values.reverse()\n        return values\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return f\"PersistentQueue({self.tolist()!r})\"\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 0,
         "classes": 1,
-        "methods": 4
+        "methods": 10
       },
       "functions": [],
       "classes": [
         {
           "name": "PersistentQueue",
-          "summary": "過去バージョンを残したままappend・popleftできる永続キューを行うクラス。",
-          "description": "過去バージョンを残したままappend・popleftできる永続キューを行うクラス。",
+          "summary": "過去の版から分岐できるキュー。追加と削除は元の版を変更しない。",
+          "description": "過去の版から分岐できるキュー。追加と削除は元の版を変更しない。",
           "searchTerms": [
             "PersistentQueue",
             "Persistent Queue",
@@ -28352,90 +28359,163 @@
           "constructorArgumentDetails": [],
           "constructorReturns": "PersistentQueue instance",
           "constructorReturnFormat": "PersistentQueue",
-          "constructorReturnDescription": "過去バージョンを残したままappend・popleftできる永続キューを行うクラス。",
-          "constructorCreates": "過去バージョンを残したままappend・popleftできる永続キューを行うクラス。",
-          "constructorComplexity": "実装依存",
-          "constructorSourceLine": 6,
+          "constructorReturnDescription": "空の版 0 を作る。更新のたびに新しい版番号を返し、どの版からでも次の版を作れる。",
+          "constructorCreates": "空の版 0 を作る。更新のたびに新しい版番号を返し、どの版からでも次の版を作れる。",
+          "constructorComplexity": "O(1)",
+          "constructorSourceLine": 10,
           "methods": [
             {
               "name": "append",
               "kind": "method",
               "signature": "append(value, version=-1)",
-              "summary": "要素を追加する。",
-              "description": "要素を追加する。",
+              "summary": "末尾に要素を一つ追加した版を作る。",
+              "description": "末尾に要素を一つ追加した版を作る。",
               "searchTerms": [
                 "append",
                 "append(value, version=-1)"
               ],
-              "arguments": "value: 追加・設定・問い合わせる値 · version: 参照するversion番号。省略時: -1",
+              "arguments": "value: 追加する要素。オブジェクト自体は複製しない。 · version: 参照する版番号。0 は初期状態、−1 は最新版。負の番号は末尾から数え、範囲外は IndexError。",
               "argumentDetails": [
                 {
                   "name": "value",
-                  "description": "追加・設定・問い合わせる値"
+                  "description": "追加する要素。オブジェクト自体は複製しない。"
                 },
                 {
                   "name": "version",
-                  "description": "参照するバージョン番号。省略時は -1"
+                  "description": "参照する版番号。0 は初期状態、−1 は最新版。負の番号は末尾から数え、範囲外は IndexError。"
                 }
               ],
-              "returns": "int — 末尾へ追加したqueueの新しいversion番号。",
+              "returns": "int — 新しく作った版番号。元の版はそのまま使える。",
               "returnFormat": "int",
-              "returnDescription": "末尾へ追加したqueueの新しいversion番号。",
-              "complexity": "O(1)",
-              "sourceLine": 13
+              "returnDescription": "新しく作った版番号。元の版はそのまま使える。",
+              "complexity": "償却 O(1)",
+              "sourceLine": 19
             },
             {
               "name": "popleft",
               "kind": "method",
               "signature": "popleft(version=-1)",
-              "summary": "popleftを求める。",
-              "description": "popleftを求める。",
+              "summary": "先頭の要素を一つ取り除いた版を作る。",
+              "description": "先頭の要素を一つ取り除いた版を作る。",
               "searchTerms": [
                 "popleft",
                 "popleft(version=-1)"
               ],
-              "arguments": "version: 参照するversion番号。省略時: -1",
+              "arguments": "version: 参照する版番号。0 は初期状態、−1 は最新版。負の番号は末尾から数え、範囲外は IndexError。",
               "argumentDetails": [
                 {
                   "name": "version",
-                  "description": "参照するバージョン番号。省略時は -1"
+                  "description": "参照する版番号。0 は初期状態、−1 は最新版。負の番号は末尾から数え、範囲外は IndexError。"
                 }
               ],
-              "returns": "入力要素と同じ型 — 求めたpopleft。",
-              "returnFormat": "入力要素と同じ型",
-              "returnDescription": "求めたpopleft。",
-              "complexity": "O(1)",
-              "sourceLine": 35
+              "returns": "int — 削除後の版番号。取り除いた値は返さない。空なら IndexError。",
+              "returnFormat": "int",
+              "returnDescription": "削除後の版番号。取り除いた値は返さない。空なら IndexError。",
+              "complexity": "償却 O(1)",
+              "sourceLine": 39
             },
             {
               "name": "front",
               "kind": "method",
               "signature": "front(version=-1)",
-              "summary": "frontを求める。",
-              "description": "frontを求める。",
+              "summary": "先頭の要素を読む。",
+              "description": "先頭の要素を読む。",
               "searchTerms": [
                 "front",
                 "front(version=-1)"
               ],
-              "arguments": "version: 参照するversion番号。省略時: -1",
+              "arguments": "version: 参照する版番号。0 は初期状態、−1 は最新版。負の番号は末尾から数え、範囲外は IndexError。",
               "argumentDetails": [
                 {
                   "name": "version",
-                  "description": "参照するバージョン番号。省略時は -1"
+                  "description": "参照する版番号。0 は初期状態、−1 は最新版。負の番号は末尾から数え、範囲外は IndexError。"
                 }
               ],
-              "returns": "格納値と同じ型 — 求めたfront。",
-              "returnFormat": "格納値と同じ型",
-              "returnDescription": "求めたfront。",
+              "returns": "object — この版で最も早く追加されて残っている要素。空なら IndexError。",
+              "returnFormat": "object",
+              "returnDescription": "この版で最も早く追加されて残っている要素。空なら IndexError。",
+              "complexity": "最悪 O(log(U+2))",
+              "sourceLine": 61
+            },
+            {
+              "name": "back",
+              "kind": "method",
+              "signature": "back(version=-1)",
+              "summary": "末尾の要素を読む。",
+              "description": "末尾の要素を読む。",
+              "searchTerms": [
+                "back",
+                "back(version=-1)"
+              ],
+              "arguments": "version: 参照する版番号。0 は初期状態、−1 は最新版。負の番号は末尾から数え、範囲外は IndexError。",
+              "argumentDetails": [
+                {
+                  "name": "version",
+                  "description": "参照する版番号。0 は初期状態、−1 は最新版。負の番号は末尾から数え、範囲外は IndexError。"
+                }
+              ],
+              "returns": "object — この版で最後に追加された要素。空なら IndexError。",
+              "returnFormat": "object",
+              "returnDescription": "この版で最後に追加された要素。空なら IndexError。",
               "complexity": "O(1)",
-              "sourceLine": 45
+              "sourceLine": 71
+            },
+            {
+              "name": "get",
+              "kind": "method",
+              "signature": "get(index, version=-1)",
+              "summary": "先頭から指定した位置の要素を読む。",
+              "description": "先頭から指定した位置の要素を読む。",
+              "searchTerms": [
+                "get",
+                "get(index, version=-1)"
+              ],
+              "arguments": "index: 先頭を 0 とする整数。 · version: 参照する版番号。0 は初期状態、−1 は最新版。負の番号は末尾から数え、範囲外は IndexError。",
+              "argumentDetails": [
+                {
+                  "name": "index",
+                  "description": "先頭を 0 とする整数。"
+                },
+                {
+                  "name": "version",
+                  "description": "参照する版番号。0 は初期状態、−1 は最新版。負の番号は末尾から数え、範囲外は IndexError。"
+                }
+              ],
+              "returns": "object — 指定版をリストにしたときの要素 index。負の添字と要素数以上の添字は IndexError。",
+              "returnFormat": "object",
+              "returnDescription": "指定版をリストにしたときの要素 index。負の添字と要素数以上の添字は IndexError。",
+              "complexity": "最悪 O(log(U+2))",
+              "sourceLine": 77
+            },
+            {
+              "name": "size",
+              "kind": "method",
+              "signature": "size(version=-1)",
+              "summary": "指定した版の要素数を調べる。",
+              "description": "指定した版の要素数を調べる。",
+              "searchTerms": [
+                "size",
+                "size(version=-1)"
+              ],
+              "arguments": "version: 参照する版番号。0 は初期状態、−1 は最新版。負の番号は末尾から数え、範囲外は IndexError。",
+              "argumentDetails": [
+                {
+                  "name": "version",
+                  "description": "参照する版番号。0 は初期状態、−1 は最新版。負の番号は末尾から数え、範囲外は IndexError。"
+                }
+              ],
+              "returns": "int — 空なら 0。版の総数ではない。",
+              "returnFormat": "int",
+              "returnDescription": "空なら 0。版の総数ではない。",
+              "complexity": "O(1)",
+              "sourceLine": 84
             },
             {
               "name": "__len__",
               "kind": "method",
               "signature": "__len__()",
-              "summary": "要素数を返す。",
-              "description": "要素数を返す。",
+              "summary": "最新版の要素数を調べる。",
+              "description": "最新版の要素数を調べる。",
               "searchTerms": [
                 "__len__",
                 "len",
@@ -28443,11 +28523,72 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "int — 要素数。",
+              "returns": "int — 最後に作った版の要素数。",
               "returnFormat": "int",
-              "returnDescription": "要素数。",
+              "returnDescription": "最後に作った版の要素数。",
               "complexity": "O(1)",
-              "sourceLine": 60
+              "sourceLine": 87
+            },
+            {
+              "name": "tolist",
+              "kind": "method",
+              "signature": "tolist(version=-1)",
+              "summary": "指定した版の全要素を先頭から並べる。",
+              "description": "指定した版の全要素を先頭から並べる。",
+              "searchTerms": [
+                "tolist",
+                "tolist(version=-1)"
+              ],
+              "arguments": "version: 参照する版番号。0 は初期状態、−1 は最新版。負の番号は末尾から数え、範囲外は IndexError。",
+              "argumentDetails": [
+                {
+                  "name": "version",
+                  "description": "参照する版番号。0 は初期状態、−1 は最新版。負の番号は末尾から数え、範囲外は IndexError。"
+                }
+              ],
+              "returns": "list[object] — 先頭から末尾の順に要素を入れた新しいリスト。空なら []。",
+              "returnFormat": "list[object]",
+              "returnDescription": "先頭から末尾の順に要素を入れた新しいリスト。空なら []。",
+              "complexity": "O(N+1) 時間・空間",
+              "sourceLine": 90
+            },
+            {
+              "name": "__str__",
+              "kind": "method",
+              "signature": "__str__()",
+              "summary": "最新版の内容を表示する。",
+              "description": "最新版の内容を表示する。",
+              "searchTerms": [
+                "__str__",
+                "str",
+                "__str__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — 最新版の要素を先頭から並べたリストの文字列表現。",
+              "returnFormat": "str",
+              "returnDescription": "最新版の要素を先頭から並べたリストの文字列表現。",
+              "complexity": "O(N+1) と文字列化の時間",
+              "sourceLine": 99
+            },
+            {
+              "name": "__repr__",
+              "kind": "method",
+              "signature": "__repr__()",
+              "summary": "型名と最新版の内容を表示する。",
+              "description": "型名と最新版の内容を表示する。",
+              "searchTerms": [
+                "__repr__",
+                "repr",
+                "__repr__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — PersistentQueue([...]) の形式。",
+              "returnFormat": "str",
+              "returnDescription": "PersistentQueue([...]) の形式。",
+              "complexity": "O(N+1) と文字列化の時間",
+              "sourceLine": 102
             }
           ]
         }
