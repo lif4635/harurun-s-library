@@ -5,6 +5,7 @@
 以下は測定時点の記録。比較には各文書の入力、実行環境、source revisionを使い、現在の実装の速度と混同しない。
 
 - [差分検査の対象選択](CHECK_PLANNING_BENCHMARK.md)
+- [Aho-Corasick の登録語別の出現回数](AHO_CORASICK_COUNTS_BENCHMARK.md)
 - [kth_element の端に近い順位と重複値](KTH_ELEMENT_BENCHMARK.md)
 - [ダブリングの前計算と移動回数のビット走査](DOUBLING_BENCHMARK.md)
 - [FunctionalGraph の移動・距離・合流と祖先表のメモリ](FUNCTIONAL_GRAPH_BENCHMARK.md)

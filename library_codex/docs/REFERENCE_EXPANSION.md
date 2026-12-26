@@ -9,6 +9,15 @@
 
 ## 分野別の比較
 
+### 複数の登録語の出現回数
+
+2026-12-26（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [aho_corasick.hpp](https://github.com/qandori/cp-library/blob/bedd29ef7926eda7335f1720d994a658d369c1fa/string/aho_corasick.hpp)・[仕様](https://github.com/qandori/cp-library/blob/bedd29ef7926eda7335f1720d994a658d369c1fa/docs/aho_corasick.md)（bedd29e、[CC0-1.0](https://github.com/qandori/cp-library/blob/bedd29ef7926eda7335f1720d994a658d369c1fa/LICENSE)）を確認。
+
+- qandori の固定文字集合版は遷移を補完し、`occurrences` は本文を読んでから全状態の訪問数を逆順に集約する。登録順、重複、空の語、終了位置を含まない一致区間は同じ。SIMD を使う補完処理や登録のやり直しは採用せず、既存の固定幅・辞書の両方を維持した。
+- [kemuniku/cplib](https://github.com/kemuniku/cplib/blob/fc8f17fc18e064f116055a2d4092d80d58a8bbd5/src/cplib/str/aho_corasick.nim)（fc8f17f、[CC0-1.0](https://github.com/kemuniku/cplib/blob/fc8f17fc18e064f116055a2d4092d80d58a8bbd5/LICENSE)）は固定幅の遷移表と状態ごとの終端数を持ち、出力リンクで終点を列挙する。[maspypy の一般の Trie 用](https://github.com/maspypy/library/blob/c32048359ddeba8050cfe734de9848f4f7c3f821/string/aho_corasick_for_general_trie.hpp)（c320483）は整数辺の木で失敗リンクを構築する別用途。版のファイル一覧でライセンスを確認できず、移植していない。
+- 旧 `library` に対応する公開クラスは見当たらない。[AhoCorasick](articles/string/AhoCorasick.md) の `count_by_pattern` は登録語の終点間だけを合算する方法と全状態をたどる方法を切り替える。登録数 $$P$$、本文長 $$T$$ に対して構築後は $$O(T+P+1)$$。[PyPy 比較](AHO_CORASICK_COUNTS_BENCHMARK.md)。
+- 次の候補は `sequence_structure/PersistentQueue.py`。追加ごとの祖先表を短いジャンプ情報で代替できるか、古い版からの分岐と先頭参照のコストも含めて比べる。
+
 ### 列の端に近い順位の選択
 
 2026-12-26（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と 56d0e2a のファイル一覧を確認。列全体の一つの順位だけを求める専用項目は見当たらなかった。
@@ -16,7 +25,6 @@
 - [offline_range_kth_smallest.hpp](https://github.com/qandori/cp-library/blob/56d0e2a56528ce24a09712eba4d329761a0b413f/data_structure/offline_range_kth_smallest.hpp)・[仕様](https://github.com/qandori/cp-library/blob/56d0e2a56528ce24a09712eba4d329761a0b413f/docs/offline_range_kth_smallest.md)（[CC0-1.0](https://github.com/qandori/cp-library/blob/56d0e2a56528ce24a09712eba4d329761a0b413f/LICENSE)）は半開区間ごとに 0 始まりの順位を指定し、答えを入力順で返す。座標圧縮と左右端・順位の配列でまとめて処理する。64 bit 以下の整数で異なる値の数を $$D$$ とすると $$O((N+Q)\log(D+1))$$。一つの値しか要らない場合にはこの前処理を入れない。
 - [kemuniku/cplib の kth_element.nim](https://github.com/kemuniku/cplib/blob/fc8f17fc18e064f116055a2d4092d80d58a8bbd5/src/cplib/utils/kth_element.nim)（fc8f17f、[CC0-1.0](https://github.com/kemuniku/cplib/blob/fc8f17fc18e064f116055a2d4092d80d58a8bbd5/LICENSE)）の非破壊版はランダムな基準値と比較結果の配列を使う。元の列を並べ替えず、重複も数える点は共通。旧 `library` に同名の実装は見当たらない。[Search](articles/algorithm/Search.md) は乱数も比較結果の配列も追加せず、両端付近に限って等間隔の標本から候補の上限・下限を決める。分割回数による整列への切り替えは維持する。
 - [CPython 3.10.14 の heapq](https://github.com/python/cpython/blob/v3.10.14/Lib/heapq.py)（[PSF-2.0](https://github.com/python/cpython/blob/v3.10.14/LICENSE)）は 1 個なら最小・最大を直接取得し、少数ならヒープを使う。前者を採用。後者は PyPy の標準関数を使って比較し、ほぼ逆順の列で入れ替えが多く遅いため採用しなかった。[PyPy 比較と標本の偏り](KTH_ELEMENT_BENCHMARK.md)。
-- 次の候補は `string/AhoCorasick.py`。`count_by_pattern` は既に一致位置を列挙しない。長い辞書と短いテキストを繰り返し使う条件で、失敗リンクの逆順走査時の配列コピーと、遷移表の構築方法を比較する。
 
 ### 選ぶ個数を大きく変える上位・下位の和
 

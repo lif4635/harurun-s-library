@@ -5,7 +5,7 @@
 
 | module | 概要 | functions | classes | methods |
 | --- | --- | ---: | ---: | ---: |
-| [`AhoCorasick`](AhoCorasick.md) | dict/固定alphabet対応Aho--Corasick（軽量・pattern別集計） | 0 | 1 | 11 |
+| [`AhoCorasick`](AhoCorasick.md) | 複数の語の出現回数・一致位置 | 0 | 1 | 11 |
 | [`CompressedTrie`](CompressedTrie.md) | 辺ラベルを元の語の区間で持つ圧縮Trie | 0 | 1 | 9 |
 | [`DequePalindromicTree`](DequePalindromicTree.md) | 両端を更新しながら回文の種類数・総出現回数と最長回文接頭辞・接尾辞の長さを保つ。 | 0 | 1 | 13 |
 | [`DynamicRollingHash`](DynamicRollingHash.md) | 点更新・反転hash対応segment tree | 0 | 1 | 9 |

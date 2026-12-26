@@ -1,15 +1,15 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-26T02:13:21+00:00",
+  "generatedAt": "2026-12-26T10:06:39+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "b8f15af6d863a34066691d8c1bd244db2150556adfdabbff48f70dbc5a0cf521",
-  "inputStamp": "fbcb3f3719ef25e75ca1b0c8e0c352a246fe0e05d59e7f177aa53843dda36f2f",
+  "sourceFingerprint": "66df20114d8b26bc980adf7ace0e997d0e68462615ea736940c890a22351916e",
+  "inputStamp": "cb9ca0afd8168a418bed8da1b91057a354f4082b90830f5b3aab941d46ca6122",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 431,
-    "articles": 193,
+    "articles": 194,
     "functions": 573,
     "classes": 255,
     "methods": 1687,
@@ -67514,25 +67514,34 @@
       "domainLabel": "String",
       "name": "AhoCorasick",
       "modulePath": "library_codex.string.AhoCorasick",
-      "summary": "辞書/固定文字集合対応Aho--Corasick（軽量・パターン別集計）。",
+      "summary": "複数の語の出現回数・一致位置。",
       "capabilities": [
-        "AhoCorasick: 辞書/固定文字集合対応Aho--Corasick（軽量・パターン別集計）を行うクラス。"
+        "AhoCorasick: 登録した語を一つの辞書にまとめ、本文中の重なる一致も数える。"
       ],
-      "article": null,
+      "article": {
+        "title": "複数の語の出現回数と一致位置",
+        "markdown": "## 主な機能\n\n- `count_matches(text)` はすべての語の出現回数を合計する。$$O(T+1)$$。\n- `count_by_pattern(text)` は登録順、`count_by_id(text)` は指定した ID ごとに回数を返す。$$O(T+P+1)$$。\n- `finditer(text)` は一致を終わった順に列挙する。$$O(T+Z+1)$$。\n\n本文の長さを $$T$$、登録数を $$P$$、重複を含む一致数を $$Z$$ とする。いずれも構築後の計算量。\n\n## 使い方\n\n### 重なる一致を数える\n\n`\"ababa\"` には `\"aba\"` が位置 0 と 2 に、`\"ba\"` が位置 1 と 3 にある。この 2 語に同じ ID を付けると、合わせて 4 回と数えられる。\n\n```python\nfrom library_codex.string.AhoCorasick import AhoCorasick\n\nac = AhoCorasick(\"ab\")\nassert ac.add(\"aba\", \"x\") == 0\nassert ac.add(\"ba\", \"x\") == 1\nassert ac.add(\"bb\", \"y\") == 2\nac.build()\n\nassert ac.count_matches(\"ababa\") == 4\nassert ac.count_by_pattern(\"ababa\") == [2, 2, 0]\nassert ac.count_by_id(\"ababa\") == {\"x\": 4, \"y\": 0}\nassert ac.count_by_pattern(\"abba\") == [0, 1, 1]\n```\n\n### 開始位置と終了位置\n\n```python\nassert ac.match_positions(\"ababa\") == [[0, 2], [1, 3], []]\nassert list(ac.finditer(\"ababa\", internal=True)) == [(3, 0), (3, 1), (5, 0), (5, 1)]\n```\n\n- `match_positions` の各リストは登録順。中身は開始位置。\n- `finditer` の最初の組 `(3, 0)` は、登録番号 0 の語が半開区間 $$[0,3)$$ で一致したことを表す。右端の 3 は含まない。\n- `internal=True` を外すと、登録番号の代わりに指定した ID が入る。\n\n## 辞書の作り方\n\n- 使う文字が少ないときは `AhoCorasick(\"abc\")` のように指定する。状態数を $$V$$、文字の種類を $$\\sigma$$ とすると、遷移表は $$V\\sigma$$ 個の整数を持つ。既定では表を埋めて 1 文字ずつ定数時間で進む。\n- 種類が多い場合は `AhoCorasick()` とし、実際にある辺だけを辞書で持つ。辞書の操作は平均定数時間としている。\n- 検索を始めると自動で構築され、それ以降は登録できない。空の語は本文の先頭と各文字の直後、計 $$T+1$$ 回一致する。\n- API 表では登録語の長さの合計を $$L$$、最大長を $$H$$ とする。",
+        "sourcePath": "library_codex/docs/articles/string/AhoCorasick.md"
+      },
       "searchTerms": [
         "AhoCorasick",
         "Aho Corasick",
         "library_codex.string.AhoCorasick",
         "library codex string Aho Corasick",
         "string/AhoCorasick.py",
-        "文字列"
+        "文字列",
+        "アホコラシック",
+        "複数パターン検索",
+        "多パターン照合",
+        "AC オートマトン",
+        "失敗リンク"
       ],
-      "complexity": "固定alphabet構築 O(Vσ)、集計 O(T)、列挙 O(T+M)",
+      "complexity": "構築後、合計 O(T+1)、語別 O(T+P+1)、一致の列挙 O(T+Z+1)",
       "sourcePath": "library_codex/string/AhoCorasick.py",
-      "inputFingerprint": "4884b523ff97cfd160c8ea3ee0df9c5658fe110fa2820f5284ee6583cff31f1b",
+      "inputFingerprint": "324669844494790592f43d3724b6117def7811f4ad0c328d7468bd35774a2c0d",
       "importCode": "from library_codex.string.AhoCorasick import AhoCorasick",
-      "sourceCode": "from library_codex.string.Trie import Trie\n\n\nclass AhoCorasick(Trie):\n    __slots__ = (\n        \"failure\", \"output_link\", \"output_count\", \"bfs_order\",\n        \"pattern_nodes\", \"pattern_lengths\", \"pattern_ids\", \"_built\",\n    )\n\n    def __init__(self, alphabet=None):\n        super().__init__(alphabet)\n        self.failure = []\n        self.output_link = []\n        self.output_count = []\n        self.bfs_order = []\n        self.pattern_nodes = []\n        self.pattern_lengths = []\n        self.pattern_ids = []\n        self._built = False\n\n    def add(self, pattern, pattern_id=None):\n        assert not self._built\n        internal_id = len(self.pattern_nodes)\n        if pattern_id is None:\n            pattern_id = internal_id\n        node = super().add(pattern, internal_id)\n        self.pattern_nodes.append(node)\n        self.pattern_lengths.append(len(pattern))\n        self.pattern_ids.append(pattern_id)\n        return internal_id\n\n    insert = add\n\n    @property\n    def pattern_count(self):\n        return len(self.pattern_nodes)\n\n    def build(self, complete_transitions=True):\n        if self._built:\n            return self\n        self._built = True\n        n = len(self)\n        failure = [0] * n\n        output_link = [-1] * n\n        output_count = [\n            0 if ids is None else len(ids) for ids in self.terminal_ids\n        ]\n        order = [0]\n        queue = []\n\n        if self.dense:\n            sigma = self.sigma\n            transitions = self.transitions\n            for symbol in range(sigma):\n                child = transitions[symbol]\n                if child == -1:\n                    if complete_transitions:\n                        transitions[symbol] = 0\n                else:\n                    failure[child] = 0\n                    output_count[child] += output_count[0]\n                    if self.terminal_ids[0] is not None:\n                        output_link[child] = 0\n                    queue.append(child)\n            for node in queue:\n                order.append(node)\n                fail = failure[node]\n                offset = node * sigma\n                fail_offset = fail * sigma\n                for symbol in range(sigma):\n                    position = offset + symbol\n                    child = transitions[position]\n                    if child == -1:\n                        if complete_transitions:\n                            transitions[position] = transitions[fail_offset + symbol]\n                        continue\n                    next_fail = fail\n                    while (\n                        next_fail\n                        and transitions[next_fail * sigma + symbol] == -1\n                    ):\n                        next_fail = failure[next_fail]\n                    next_fail = transitions[next_fail * sigma + symbol]\n                    if next_fail == -1:\n                        next_fail = 0\n                    failure[child] = next_fail\n                    output_count[child] += output_count[next_fail]\n                    output_link[child] = (\n                        next_fail\n                        if self.terminal_ids[next_fail] is not None\n                        else output_link[next_fail]\n                    )\n                    queue.append(child)\n        else:\n            transitions = self.transitions\n            for child in transitions[0].values():\n                failure[child] = 0\n                output_count[child] += output_count[0]\n                if self.terminal_ids[0] is not None:\n                    output_link[child] = 0\n                queue.append(child)\n            for node in queue:\n                order.append(node)\n                for symbol, child in transitions[node].items():\n                    fail = failure[node]\n                    while fail and symbol not in transitions[fail]:\n                        fail = failure[fail]\n                    next_fail = transitions[fail].get(symbol, 0)\n                    failure[child] = next_fail\n                    output_count[child] += output_count[next_fail]\n                    output_link[child] = (\n                        next_fail\n                        if self.terminal_ids[next_fail] is not None\n                        else output_link[next_fail]\n                    )\n                    queue.append(child)\n\n        self.failure = failure\n        self.output_link = output_link\n        self.output_count = output_count\n        self.bfs_order = order\n        return self\n\n    make_failure = build\n\n    def step(self, state, symbol):\n        self.build()\n        if self.dense:\n            index = self.symbol_index.get(symbol)\n            if index is None:\n                return 0\n            next_state = self.transitions[state * self.sigma + index]\n            if next_state != -1:\n                return next_state\n            while state and next_state == -1:\n                state = self.failure[state]\n                next_state = self.transitions[state * self.sigma + index]\n            return 0 if next_state == -1 else next_state\n        transitions = self.transitions\n        while state and symbol not in transitions[state]:\n            state = self.failure[state]\n        return transitions[state].get(symbol, 0)\n\n    move = step\n\n    def count_matches(self, text):\n        self.build()\n        state = 0\n        result = self.output_count[0]\n        for symbol in text:\n            state = self.step(state, symbol)\n            result += self.output_count[state]\n        return result\n\n    def count_by_pattern(self, text):\n        self.build()\n        visits = [0] * len(self)\n        visits[0] = 1\n        state = 0\n        for symbol in text:\n            state = self.step(state, symbol)\n            visits[state] += 1\n        failure = self.failure\n        for node in reversed(self.bfs_order[1:]):\n            visits[failure[node]] += visits[node]\n        return [visits[node] for node in self.pattern_nodes]\n\n    def count_by_id(self, text):\n        counts = self.count_by_pattern(text)\n        result = {}\n        for pattern_id, count in zip(self.pattern_ids, counts):\n            result[pattern_id] = result.get(pattern_id, 0) + count\n        return result\n\n    def match(self, text, heavy=False):\n        return self.count_by_id(text) if heavy else self.count_matches(text)\n\n    def finditer(self, text, internal=False):\n        self.build()\n        ids = self.terminal_ids[0]\n        if ids is not None:\n            for pattern in ids:\n                yield 0, pattern if internal else self.pattern_ids[pattern]\n        state = 0\n        for end, symbol in enumerate(text, 1):\n            state = self.step(state, symbol)\n            node = state\n            while node != -1:\n                ids = self.terminal_ids[node]\n                if ids is not None:\n                    for pattern in ids:\n                        yield (\n                            end,\n                            pattern if internal else self.pattern_ids[pattern],\n                        )\n                node = self.output_link[node]\n\n    def match_positions(self, text):\n        result = [[] for _ in range(self.pattern_count)]\n        for end, pattern in self.finditer(text, True):\n            result[pattern].append(end - self.pattern_lengths[pattern])\n        return result\n\n    def failure_tree(self):\n        self.build()\n        tree = [[] for _ in range(len(self))]\n        for node in range(1, len(self)):\n            tree[self.failure[node]].append(node)\n        return tree\n\n\nDenseAhoCorasick = AhoCorasick\n",
-      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: string/Trie.py\nfrom array import array\n\nclass Trie:\n    __slots__ = ('alphabet', 'symbol_index', 'sigma', 'dense', 'transitions', 'terminal_count', 'subtree_count', 'terminal_ids', 'parent', 'parent_symbol', 'word_count')\n\n    def __init__(self, alphabet=None):\n        self.alphabet = alphabet\n        if alphabet is None:\n            self.symbol_index = None\n            self.sigma = 0\n            self.dense = False\n            self.transitions = [{}]\n        else:\n            alphabet = tuple(alphabet)\n            if len(set(alphabet)) != len(alphabet):\n                raise ValueError('alphabet symbols must be unique')\n            self.alphabet = alphabet\n            self.symbol_index = {symbol: i for i, symbol in enumerate(alphabet)}\n            self.sigma = len(alphabet)\n            self.dense = True\n            self.transitions = array('i', [-1]) * self.sigma\n        self.terminal_count = [0]\n        self.subtree_count = [0]\n        self.terminal_ids = [None]\n        self.parent = [-1]\n        self.parent_symbol = [None]\n        self.word_count = 0\n\n    def __len__(self):\n        return len(self.terminal_count)\n\n    @property\n    def node_count(self):\n        return len(self.terminal_count)\n\n    def _new_node(self, parent, symbol):\n        node = len(self.terminal_count)\n        if self.dense:\n            self.transitions.extend([-1] * self.sigma)\n        else:\n            self.transitions.append({})\n        self.terminal_count.append(0)\n        self.subtree_count.append(0)\n        self.terminal_ids.append(None)\n        self.parent.append(parent)\n        self.parent_symbol.append(symbol)\n        return node\n\n    def _symbol(self, symbol):\n        index = self.symbol_index.get(symbol)\n        if index is None:\n            raise ValueError('symbol is outside the fixed alphabet')\n        return index\n\n    def move(self, node, symbol):\n        if node < 0:\n            return -1\n        if self.dense:\n            index = self.symbol_index.get(symbol)\n            if index is None:\n                return -1\n            return self.transitions[node * self.sigma + index]\n        return self.transitions[node].get(symbol, -1)\n\n    def add(self, word, word_id=None, count=1):\n        assert count > 0\n        node = 0\n        path = [0]\n        if self.dense:\n            sigma = self.sigma\n            transitions = self.transitions\n            for symbol in word:\n                index = self._symbol(symbol)\n                position = node * sigma + index\n                next_node = transitions[position]\n                if next_node == -1:\n                    next_node = self._new_node(node, symbol)\n                    transitions[position] = next_node\n                node = next_node\n                path.append(node)\n        else:\n            transitions = self.transitions\n            for symbol in word:\n                next_node = transitions[node].get(symbol)\n                if next_node is None:\n                    next_node = self._new_node(node, symbol)\n                    transitions[node][symbol] = next_node\n                node = next_node\n                path.append(node)\n        self.terminal_count[node] += count\n        self.word_count += count\n        for vertex in path:\n            self.subtree_count[vertex] += count\n        if word_id is not None:\n            ids = self.terminal_ids[node]\n            if ids is None:\n                self.terminal_ids[node] = [word_id]\n            else:\n                ids.append(word_id)\n        return node\n    insert = add\n\n    def find(self, word):\n        node = 0\n        for symbol in word:\n            node = self.move(node, symbol)\n            if node == -1:\n                return -1\n        return node\n\n    def count(self, word):\n        node = self.find(word)\n        return 0 if node == -1 else self.terminal_count[node]\n\n    def contains(self, word):\n        return self.count(word) > 0\n    __contains__ = contains\n\n    def prefix_count(self, prefix):\n        node = self.find(prefix)\n        return 0 if node == -1 else self.subtree_count[node]\n    count_prefix = prefix_count\n\n    def ids(self, node):\n        if node < 0:\n            return []\n        ids = self.terminal_ids[node]\n        return [] if ids is None else ids\n\n    def iter_prefixes(self, sequence):\n        node = 0\n        if self.terminal_count[0]:\n            yield (0, 0)\n        for end, symbol in enumerate(sequence, 1):\n            node = self.move(node, symbol)\n            if node == -1:\n                return\n            if self.terminal_count[node]:\n                yield (end, node)\n\n    def longest_prefix(self, sequence):\n        result = (0, 0) if self.terminal_count[0] else (-1, -1)\n        for end, node in self.iter_prefixes(sequence):\n            result = (end, node)\n        return result\n\n    def erase(self, word, count=1):\n        assert count > 0\n        node = 0\n        path = [0]\n        for symbol in word:\n            node = self.move(node, symbol)\n            if node == -1:\n                return False\n            path.append(node)\n        if self.terminal_count[node] < count:\n            return False\n        self.terminal_count[node] -= count\n        self.word_count -= count\n        for vertex in path:\n            self.subtree_count[vertex] -= count\n        return True\n    remove = erase\n\n    def words(self):\n        result = []\n        stack = [(0, ())]\n        while stack:\n            node, prefix = stack.pop()\n            count = self.terminal_count[node]\n            if count:\n                result.append((prefix, count))\n            if self.dense:\n                offset = node * self.sigma\n                for index in range(self.sigma - 1, -1, -1):\n                    child = self.transitions[offset + index]\n                    if child != -1:\n                        stack.append((child, prefix + (self.alphabet[index],)))\n            else:\n                for symbol, child in self.transitions[node].items():\n                    stack.append((child, prefix + (symbol,)))\n        return result\nDenseTrie = Trie\n\n# 本体\nclass AhoCorasick(Trie):\n    __slots__ = ('failure', 'output_link', 'output_count', 'bfs_order', 'pattern_nodes', 'pattern_lengths', 'pattern_ids', '_built')\n\n    def __init__(self, alphabet=None):\n        super().__init__(alphabet)\n        self.failure = []\n        self.output_link = []\n        self.output_count = []\n        self.bfs_order = []\n        self.pattern_nodes = []\n        self.pattern_lengths = []\n        self.pattern_ids = []\n        self._built = False\n\n    def add(self, pattern, pattern_id=None):\n        assert not self._built\n        internal_id = len(self.pattern_nodes)\n        if pattern_id is None:\n            pattern_id = internal_id\n        node = super().add(pattern, internal_id)\n        self.pattern_nodes.append(node)\n        self.pattern_lengths.append(len(pattern))\n        self.pattern_ids.append(pattern_id)\n        return internal_id\n    insert = add\n\n    @property\n    def pattern_count(self):\n        return len(self.pattern_nodes)\n\n    def build(self, complete_transitions=True):\n        if self._built:\n            return self\n        self._built = True\n        n = len(self)\n        failure = [0] * n\n        output_link = [-1] * n\n        output_count = [0 if ids is None else len(ids) for ids in self.terminal_ids]\n        order = [0]\n        queue = []\n        if self.dense:\n            sigma = self.sigma\n            transitions = self.transitions\n            for symbol in range(sigma):\n                child = transitions[symbol]\n                if child == -1:\n                    if complete_transitions:\n                        transitions[symbol] = 0\n                else:\n                    failure[child] = 0\n                    output_count[child] += output_count[0]\n                    if self.terminal_ids[0] is not None:\n                        output_link[child] = 0\n                    queue.append(child)\n            for node in queue:\n                order.append(node)\n                fail = failure[node]\n                offset = node * sigma\n                fail_offset = fail * sigma\n                for symbol in range(sigma):\n                    position = offset + symbol\n                    child = transitions[position]\n                    if child == -1:\n                        if complete_transitions:\n                            transitions[position] = transitions[fail_offset + symbol]\n                        continue\n                    next_fail = fail\n                    while next_fail and transitions[next_fail * sigma + symbol] == -1:\n                        next_fail = failure[next_fail]\n                    next_fail = transitions[next_fail * sigma + symbol]\n                    if next_fail == -1:\n                        next_fail = 0\n                    failure[child] = next_fail\n                    output_count[child] += output_count[next_fail]\n                    output_link[child] = next_fail if self.terminal_ids[next_fail] is not None else output_link[next_fail]\n                    queue.append(child)\n        else:\n            transitions = self.transitions\n            for child in transitions[0].values():\n                failure[child] = 0\n                output_count[child] += output_count[0]\n                if self.terminal_ids[0] is not None:\n                    output_link[child] = 0\n                queue.append(child)\n            for node in queue:\n                order.append(node)\n                for symbol, child in transitions[node].items():\n                    fail = failure[node]\n                    while fail and symbol not in transitions[fail]:\n                        fail = failure[fail]\n                    next_fail = transitions[fail].get(symbol, 0)\n                    failure[child] = next_fail\n                    output_count[child] += output_count[next_fail]\n                    output_link[child] = next_fail if self.terminal_ids[next_fail] is not None else output_link[next_fail]\n                    queue.append(child)\n        self.failure = failure\n        self.output_link = output_link\n        self.output_count = output_count\n        self.bfs_order = order\n        return self\n    make_failure = build\n\n    def step(self, state, symbol):\n        self.build()\n        if self.dense:\n            index = self.symbol_index.get(symbol)\n            if index is None:\n                return 0\n            next_state = self.transitions[state * self.sigma + index]\n            if next_state != -1:\n                return next_state\n            while state and next_state == -1:\n                state = self.failure[state]\n                next_state = self.transitions[state * self.sigma + index]\n            return 0 if next_state == -1 else next_state\n        transitions = self.transitions\n        while state and symbol not in transitions[state]:\n            state = self.failure[state]\n        return transitions[state].get(symbol, 0)\n    move = step\n\n    def count_matches(self, text):\n        self.build()\n        state = 0\n        result = self.output_count[0]\n        for symbol in text:\n            state = self.step(state, symbol)\n            result += self.output_count[state]\n        return result\n\n    def count_by_pattern(self, text):\n        self.build()\n        visits = [0] * len(self)\n        visits[0] = 1\n        state = 0\n        for symbol in text:\n            state = self.step(state, symbol)\n            visits[state] += 1\n        failure = self.failure\n        for node in reversed(self.bfs_order[1:]):\n            visits[failure[node]] += visits[node]\n        return [visits[node] for node in self.pattern_nodes]\n\n    def count_by_id(self, text):\n        counts = self.count_by_pattern(text)\n        result = {}\n        for pattern_id, count in zip(self.pattern_ids, counts):\n            result[pattern_id] = result.get(pattern_id, 0) + count\n        return result\n\n    def match(self, text, heavy=False):\n        return self.count_by_id(text) if heavy else self.count_matches(text)\n\n    def finditer(self, text, internal=False):\n        self.build()\n        ids = self.terminal_ids[0]\n        if ids is not None:\n            for pattern in ids:\n                yield (0, pattern if internal else self.pattern_ids[pattern])\n        state = 0\n        for end, symbol in enumerate(text, 1):\n            state = self.step(state, symbol)\n            node = state\n            while node != -1:\n                ids = self.terminal_ids[node]\n                if ids is not None:\n                    for pattern in ids:\n                        yield (end, pattern if internal else self.pattern_ids[pattern])\n                node = self.output_link[node]\n\n    def match_positions(self, text):\n        result = [[] for _ in range(self.pattern_count)]\n        for end, pattern in self.finditer(text, True):\n            result[pattern].append(end - self.pattern_lengths[pattern])\n        return result\n\n    def failure_tree(self):\n        self.build()\n        tree = [[] for _ in range(len(self))]\n        for node in range(1, len(self)):\n            tree[self.failure[node]].append(node)\n        return tree\nDenseAhoCorasick = AhoCorasick\n",
+      "sourceCode": "from library_codex.string.Trie import Trie\n\n\nclass AhoCorasick(Trie):\n    __slots__ = (\n        \"failure\", \"output_link\", \"output_count\", \"bfs_order\",\n        \"pattern_nodes\", \"pattern_lengths\", \"pattern_ids\", \"_built\", \"_merge\",\n    )\n\n    def __init__(self, alphabet=None):\n        super().__init__(alphabet)\n        self.failure = []\n        self.output_link = []\n        self.output_count = []\n        self.bfs_order = []\n        self.pattern_nodes = []\n        self.pattern_lengths = []\n        self.pattern_ids = []\n        self._built = False\n\n    def add(self, pattern, pattern_id=None):\n        assert not self._built\n        internal_id = len(self.pattern_nodes)\n        if pattern_id is None:\n            pattern_id = internal_id\n        node = super().add(pattern, internal_id)\n        self.pattern_nodes.append(node)\n        self.pattern_lengths.append(len(pattern))\n        self.pattern_ids.append(pattern_id)\n        return internal_id\n\n    insert = add\n\n    @property\n    def pattern_count(self):\n        return len(self.pattern_nodes)\n\n    def build(self, complete_transitions=True):\n        if self._built:\n            return self\n        self._built = True\n        n = len(self)\n        failure = [0] * n\n        output_link = [-1] * n\n        output_count = [\n            0 if ids is None else len(ids) for ids in self.terminal_ids\n        ]\n        queue = []\n\n        if self.dense:\n            sigma = self.sigma\n            transitions = self.transitions\n            for symbol in range(sigma):\n                child = transitions[symbol]\n                if child == -1:\n                    if complete_transitions:\n                        transitions[symbol] = 0\n                else:\n                    failure[child] = 0\n                    output_count[child] += output_count[0]\n                    if self.terminal_ids[0] is not None:\n                        output_link[child] = 0\n                    queue.append(child)\n            for node in queue:\n                fail = failure[node]\n                offset = node * sigma\n                fail_offset = fail * sigma\n                for symbol in range(sigma):\n                    position = offset + symbol\n                    child = transitions[position]\n                    if child == -1:\n                        if complete_transitions:\n                            transitions[position] = transitions[fail_offset + symbol]\n                        continue\n                    next_fail = fail\n                    while (\n                        next_fail\n                        and transitions[next_fail * sigma + symbol] == -1\n                    ):\n                        next_fail = failure[next_fail]\n                    next_fail = transitions[next_fail * sigma + symbol]\n                    if next_fail == -1:\n                        next_fail = 0\n                    failure[child] = next_fail\n                    output_count[child] += output_count[next_fail]\n                    output_link[child] = (\n                        next_fail\n                        if self.terminal_ids[next_fail] is not None\n                        else output_link[next_fail]\n                    )\n                    queue.append(child)\n        else:\n            transitions = self.transitions\n            for child in transitions[0].values():\n                failure[child] = 0\n                output_count[child] += output_count[0]\n                if self.terminal_ids[0] is not None:\n                    output_link[child] = 0\n                queue.append(child)\n            for node in queue:\n                for symbol, child in transitions[node].items():\n                    fail = failure[node]\n                    while fail and symbol not in transitions[fail]:\n                        fail = failure[fail]\n                    next_fail = transitions[fail].get(symbol, 0)\n                    failure[child] = next_fail\n                    output_count[child] += output_count[next_fail]\n                    output_link[child] = (\n                        next_fail\n                        if self.terminal_ids[next_fail] is not None\n                        else output_link[next_fail]\n                    )\n                    queue.append(child)\n\n        self.failure = failure\n        self.output_link = output_link\n        self.output_count = output_count\n        queue.insert(0, 0)\n        self.bfs_order = queue\n        ids = self.terminal_ids\n        self._merge = [\n            v for v in reversed(queue)\n            if ids[v] is not None and (output_link[v] != -1 or len(ids[v]) > 1)\n        ]\n        return self\n\n    make_failure = build\n\n    def step(self, state, symbol):\n        if not self._built:\n            self.build()\n        if self.dense:\n            index = self.symbol_index.get(symbol)\n            if index is None:\n                return 0\n            next_state = self.transitions[state * self.sigma + index]\n            if next_state != -1:\n                return next_state\n            while state and next_state == -1:\n                state = self.failure[state]\n                next_state = self.transitions[state * self.sigma + index]\n            return 0 if next_state == -1 else next_state\n        transitions = self.transitions\n        while True:\n            target = transitions[state].get(symbol)\n            if target is not None:\n                return target\n            if not state:\n                return 0\n            state = self.failure[state]\n\n    move = step\n\n    def count_matches(self, text):\n        self.build()\n        state = 0\n        result = self.output_count[0]\n        for symbol in text:\n            state = self.step(state, symbol)\n            result += self.output_count[state]\n        return result\n\n    def count_by_pattern(self, text):\n        self.build()\n        n = len(self)\n        if len(self.pattern_nodes) >= n or (isinstance(text, (str, bytes, list, tuple)) and len(text) >= n):\n            visits = [0] * n\n            visits[0] = 1\n            state = 0\n            for symbol in text:\n                state = self.step(state, symbol)\n                visits[state] += 1\n            order = self.bfs_order\n            failure = self.failure\n            for i in range(n - 1, 0, -1):\n                node = order[i]\n                visits[failure[node]] += visits[node]\n            return [visits[node] for node in self.pattern_nodes]\n        counts = [0] * len(self.pattern_nodes)\n        ids = self.terminal_ids\n        links = self.output_link\n        if ids[0] is not None:\n            counts[ids[0][0]] = 1\n        state = 0\n        for symbol in text:\n            state = self.step(state, symbol)\n            node = state if ids[state] is not None else links[state]\n            if node != -1:\n                counts[ids[node][0]] += 1\n        for node in self._merge:\n            patterns = ids[node]\n            count = counts[patterns[0]]\n            if count:\n                parent = links[node]\n                if parent != -1:\n                    counts[ids[parent][0]] += count\n                for i in range(1, len(patterns)):\n                    counts[patterns[i]] = count\n        return counts\n\n    def count_by_id(self, text):\n        counts = self.count_by_pattern(text)\n        result = {}\n        for pattern_id, count in zip(self.pattern_ids, counts):\n            result[pattern_id] = result.get(pattern_id, 0) + count\n        return result\n\n    def match(self, text, heavy=False):\n        return self.count_by_id(text) if heavy else self.count_matches(text)\n\n    def finditer(self, text, internal=False):\n        self.build()\n        ids = self.terminal_ids[0]\n        if ids is not None:\n            for pattern in ids:\n                yield 0, pattern if internal else self.pattern_ids[pattern]\n        state = 0\n        for end, symbol in enumerate(text, 1):\n            state = self.step(state, symbol)\n            node = state\n            while node != -1:\n                ids = self.terminal_ids[node]\n                if ids is not None:\n                    for pattern in ids:\n                        yield (\n                            end,\n                            pattern if internal else self.pattern_ids[pattern],\n                        )\n                node = self.output_link[node]\n\n    def match_positions(self, text):\n        result = [[] for _ in range(self.pattern_count)]\n        for end, pattern in self.finditer(text, True):\n            result[pattern].append(end - self.pattern_lengths[pattern])\n        return result\n\n    def failure_tree(self):\n        self.build()\n        tree = [[] for _ in range(len(self))]\n        for node in range(1, len(self)):\n            tree[self.failure[node]].append(node)\n        return tree\n\n\nDenseAhoCorasick = AhoCorasick\n",
+      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: string/Trie.py\nfrom array import array\n\nclass Trie:\n    __slots__ = ('alphabet', 'symbol_index', 'sigma', 'dense', 'transitions', 'terminal_count', 'subtree_count', 'terminal_ids', 'parent', 'parent_symbol', 'word_count')\n\n    def __init__(self, alphabet=None):\n        self.alphabet = alphabet\n        if alphabet is None:\n            self.symbol_index = None\n            self.sigma = 0\n            self.dense = False\n            self.transitions = [{}]\n        else:\n            alphabet = tuple(alphabet)\n            if len(set(alphabet)) != len(alphabet):\n                raise ValueError('alphabet symbols must be unique')\n            self.alphabet = alphabet\n            self.symbol_index = {symbol: i for i, symbol in enumerate(alphabet)}\n            self.sigma = len(alphabet)\n            self.dense = True\n            self.transitions = array('i', [-1]) * self.sigma\n        self.terminal_count = [0]\n        self.subtree_count = [0]\n        self.terminal_ids = [None]\n        self.parent = [-1]\n        self.parent_symbol = [None]\n        self.word_count = 0\n\n    def __len__(self):\n        return len(self.terminal_count)\n\n    @property\n    def node_count(self):\n        return len(self.terminal_count)\n\n    def _new_node(self, parent, symbol):\n        node = len(self.terminal_count)\n        if self.dense:\n            self.transitions.extend([-1] * self.sigma)\n        else:\n            self.transitions.append({})\n        self.terminal_count.append(0)\n        self.subtree_count.append(0)\n        self.terminal_ids.append(None)\n        self.parent.append(parent)\n        self.parent_symbol.append(symbol)\n        return node\n\n    def _symbol(self, symbol):\n        index = self.symbol_index.get(symbol)\n        if index is None:\n            raise ValueError('symbol is outside the fixed alphabet')\n        return index\n\n    def move(self, node, symbol):\n        if node < 0:\n            return -1\n        if self.dense:\n            index = self.symbol_index.get(symbol)\n            if index is None:\n                return -1\n            return self.transitions[node * self.sigma + index]\n        return self.transitions[node].get(symbol, -1)\n\n    def add(self, word, word_id=None, count=1):\n        assert count > 0\n        node = 0\n        path = [0]\n        if self.dense:\n            sigma = self.sigma\n            transitions = self.transitions\n            for symbol in word:\n                index = self._symbol(symbol)\n                position = node * sigma + index\n                next_node = transitions[position]\n                if next_node == -1:\n                    next_node = self._new_node(node, symbol)\n                    transitions[position] = next_node\n                node = next_node\n                path.append(node)\n        else:\n            transitions = self.transitions\n            for symbol in word:\n                next_node = transitions[node].get(symbol)\n                if next_node is None:\n                    next_node = self._new_node(node, symbol)\n                    transitions[node][symbol] = next_node\n                node = next_node\n                path.append(node)\n        self.terminal_count[node] += count\n        self.word_count += count\n        for vertex in path:\n            self.subtree_count[vertex] += count\n        if word_id is not None:\n            ids = self.terminal_ids[node]\n            if ids is None:\n                self.terminal_ids[node] = [word_id]\n            else:\n                ids.append(word_id)\n        return node\n    insert = add\n\n    def find(self, word):\n        node = 0\n        for symbol in word:\n            node = self.move(node, symbol)\n            if node == -1:\n                return -1\n        return node\n\n    def count(self, word):\n        node = self.find(word)\n        return 0 if node == -1 else self.terminal_count[node]\n\n    def contains(self, word):\n        return self.count(word) > 0\n    __contains__ = contains\n\n    def prefix_count(self, prefix):\n        node = self.find(prefix)\n        return 0 if node == -1 else self.subtree_count[node]\n    count_prefix = prefix_count\n\n    def ids(self, node):\n        if node < 0:\n            return []\n        ids = self.terminal_ids[node]\n        return [] if ids is None else ids\n\n    def iter_prefixes(self, sequence):\n        node = 0\n        if self.terminal_count[0]:\n            yield (0, 0)\n        for end, symbol in enumerate(sequence, 1):\n            node = self.move(node, symbol)\n            if node == -1:\n                return\n            if self.terminal_count[node]:\n                yield (end, node)\n\n    def longest_prefix(self, sequence):\n        result = (0, 0) if self.terminal_count[0] else (-1, -1)\n        for end, node in self.iter_prefixes(sequence):\n            result = (end, node)\n        return result\n\n    def erase(self, word, count=1):\n        assert count > 0\n        node = 0\n        path = [0]\n        for symbol in word:\n            node = self.move(node, symbol)\n            if node == -1:\n                return False\n            path.append(node)\n        if self.terminal_count[node] < count:\n            return False\n        self.terminal_count[node] -= count\n        self.word_count -= count\n        for vertex in path:\n            self.subtree_count[vertex] -= count\n        return True\n    remove = erase\n\n    def words(self):\n        result = []\n        stack = [(0, ())]\n        while stack:\n            node, prefix = stack.pop()\n            count = self.terminal_count[node]\n            if count:\n                result.append((prefix, count))\n            if self.dense:\n                offset = node * self.sigma\n                for index in range(self.sigma - 1, -1, -1):\n                    child = self.transitions[offset + index]\n                    if child != -1:\n                        stack.append((child, prefix + (self.alphabet[index],)))\n            else:\n                for symbol, child in self.transitions[node].items():\n                    stack.append((child, prefix + (symbol,)))\n        return result\nDenseTrie = Trie\n\n# 本体\nclass AhoCorasick(Trie):\n    __slots__ = ('failure', 'output_link', 'output_count', 'bfs_order', 'pattern_nodes', 'pattern_lengths', 'pattern_ids', '_built', '_merge')\n\n    def __init__(self, alphabet=None):\n        super().__init__(alphabet)\n        self.failure = []\n        self.output_link = []\n        self.output_count = []\n        self.bfs_order = []\n        self.pattern_nodes = []\n        self.pattern_lengths = []\n        self.pattern_ids = []\n        self._built = False\n\n    def add(self, pattern, pattern_id=None):\n        assert not self._built\n        internal_id = len(self.pattern_nodes)\n        if pattern_id is None:\n            pattern_id = internal_id\n        node = super().add(pattern, internal_id)\n        self.pattern_nodes.append(node)\n        self.pattern_lengths.append(len(pattern))\n        self.pattern_ids.append(pattern_id)\n        return internal_id\n    insert = add\n\n    @property\n    def pattern_count(self):\n        return len(self.pattern_nodes)\n\n    def build(self, complete_transitions=True):\n        if self._built:\n            return self\n        self._built = True\n        n = len(self)\n        failure = [0] * n\n        output_link = [-1] * n\n        output_count = [0 if ids is None else len(ids) for ids in self.terminal_ids]\n        queue = []\n        if self.dense:\n            sigma = self.sigma\n            transitions = self.transitions\n            for symbol in range(sigma):\n                child = transitions[symbol]\n                if child == -1:\n                    if complete_transitions:\n                        transitions[symbol] = 0\n                else:\n                    failure[child] = 0\n                    output_count[child] += output_count[0]\n                    if self.terminal_ids[0] is not None:\n                        output_link[child] = 0\n                    queue.append(child)\n            for node in queue:\n                fail = failure[node]\n                offset = node * sigma\n                fail_offset = fail * sigma\n                for symbol in range(sigma):\n                    position = offset + symbol\n                    child = transitions[position]\n                    if child == -1:\n                        if complete_transitions:\n                            transitions[position] = transitions[fail_offset + symbol]\n                        continue\n                    next_fail = fail\n                    while next_fail and transitions[next_fail * sigma + symbol] == -1:\n                        next_fail = failure[next_fail]\n                    next_fail = transitions[next_fail * sigma + symbol]\n                    if next_fail == -1:\n                        next_fail = 0\n                    failure[child] = next_fail\n                    output_count[child] += output_count[next_fail]\n                    output_link[child] = next_fail if self.terminal_ids[next_fail] is not None else output_link[next_fail]\n                    queue.append(child)\n        else:\n            transitions = self.transitions\n            for child in transitions[0].values():\n                failure[child] = 0\n                output_count[child] += output_count[0]\n                if self.terminal_ids[0] is not None:\n                    output_link[child] = 0\n                queue.append(child)\n            for node in queue:\n                for symbol, child in transitions[node].items():\n                    fail = failure[node]\n                    while fail and symbol not in transitions[fail]:\n                        fail = failure[fail]\n                    next_fail = transitions[fail].get(symbol, 0)\n                    failure[child] = next_fail\n                    output_count[child] += output_count[next_fail]\n                    output_link[child] = next_fail if self.terminal_ids[next_fail] is not None else output_link[next_fail]\n                    queue.append(child)\n        self.failure = failure\n        self.output_link = output_link\n        self.output_count = output_count\n        queue.insert(0, 0)\n        self.bfs_order = queue\n        ids = self.terminal_ids\n        self._merge = [v for v in reversed(queue) if ids[v] is not None and (output_link[v] != -1 or len(ids[v]) > 1)]\n        return self\n    make_failure = build\n\n    def step(self, state, symbol):\n        if not self._built:\n            self.build()\n        if self.dense:\n            index = self.symbol_index.get(symbol)\n            if index is None:\n                return 0\n            next_state = self.transitions[state * self.sigma + index]\n            if next_state != -1:\n                return next_state\n            while state and next_state == -1:\n                state = self.failure[state]\n                next_state = self.transitions[state * self.sigma + index]\n            return 0 if next_state == -1 else next_state\n        transitions = self.transitions\n        while True:\n            target = transitions[state].get(symbol)\n            if target is not None:\n                return target\n            if not state:\n                return 0\n            state = self.failure[state]\n    move = step\n\n    def count_matches(self, text):\n        self.build()\n        state = 0\n        result = self.output_count[0]\n        for symbol in text:\n            state = self.step(state, symbol)\n            result += self.output_count[state]\n        return result\n\n    def count_by_pattern(self, text):\n        self.build()\n        n = len(self)\n        if len(self.pattern_nodes) >= n or (isinstance(text, (str, bytes, list, tuple)) and len(text) >= n):\n            visits = [0] * n\n            visits[0] = 1\n            state = 0\n            for symbol in text:\n                state = self.step(state, symbol)\n                visits[state] += 1\n            order = self.bfs_order\n            failure = self.failure\n            for i in range(n - 1, 0, -1):\n                node = order[i]\n                visits[failure[node]] += visits[node]\n            return [visits[node] for node in self.pattern_nodes]\n        counts = [0] * len(self.pattern_nodes)\n        ids = self.terminal_ids\n        links = self.output_link\n        if ids[0] is not None:\n            counts[ids[0][0]] = 1\n        state = 0\n        for symbol in text:\n            state = self.step(state, symbol)\n            node = state if ids[state] is not None else links[state]\n            if node != -1:\n                counts[ids[node][0]] += 1\n        for node in self._merge:\n            patterns = ids[node]\n            count = counts[patterns[0]]\n            if count:\n                parent = links[node]\n                if parent != -1:\n                    counts[ids[parent][0]] += count\n                for i in range(1, len(patterns)):\n                    counts[patterns[i]] = count\n        return counts\n\n    def count_by_id(self, text):\n        counts = self.count_by_pattern(text)\n        result = {}\n        for pattern_id, count in zip(self.pattern_ids, counts):\n            result[pattern_id] = result.get(pattern_id, 0) + count\n        return result\n\n    def match(self, text, heavy=False):\n        return self.count_by_id(text) if heavy else self.count_matches(text)\n\n    def finditer(self, text, internal=False):\n        self.build()\n        ids = self.terminal_ids[0]\n        if ids is not None:\n            for pattern in ids:\n                yield (0, pattern if internal else self.pattern_ids[pattern])\n        state = 0\n        for end, symbol in enumerate(text, 1):\n            state = self.step(state, symbol)\n            node = state\n            while node != -1:\n                ids = self.terminal_ids[node]\n                if ids is not None:\n                    for pattern in ids:\n                        yield (end, pattern if internal else self.pattern_ids[pattern])\n                node = self.output_link[node]\n\n    def match_positions(self, text):\n        result = [[] for _ in range(self.pattern_count)]\n        for end, pattern in self.finditer(text, True):\n            result[pattern].append(end - self.pattern_lengths[pattern])\n        return result\n\n    def failure_tree(self):\n        self.build()\n        tree = [[] for _ in range(len(self))]\n        for node in range(1, len(self)):\n            tree[self.failure[node]].append(node)\n        return tree\nDenseAhoCorasick = AhoCorasick\n",
       "bundledDependencies": [
         "library_codex.string.Trie"
       ],
@@ -67545,279 +67554,279 @@
       "classes": [
         {
           "name": "AhoCorasick",
-          "summary": "辞書/固定文字集合対応Aho--Corasick（軽量・パターン別集計）を行うクラス。",
-          "description": "辞書/固定文字集合対応Aho--Corasick（軽量・パターン別集計）を行うクラス。",
+          "summary": "登録した語を一つの辞書にまとめ、本文中の重なる一致も数える。",
+          "description": "登録した語を一つの辞書にまとめ、本文中の重なる一致も数える。",
           "searchTerms": [
             "AhoCorasick",
             "Aho Corasick",
             "AhoCorasick(alphabet=None)"
           ],
           "constructor": "AhoCorasick(alphabet=None)",
-          "constructorArguments": "alphabet: 生成文字の候補を並べた空でない文字列または列。省略時: None",
+          "constructorArguments": "alphabet: 登録語で使う記号を重複なく並べた列。指定すると固定幅の遷移表、省略すると辞書を使う。省略時: None",
           "constructorArgumentDetails": [
             {
               "name": "alphabet",
-              "description": "生成文字の候補を並べた空でない文字列または列。省略時は None"
+              "description": "登録語で使う記号を重複なく並べた列。指定すると固定幅の遷移表、省略すると辞書を使う。省略時は None"
             }
           ],
           "constructorReturns": "AhoCorasick instance",
           "constructorReturnFormat": "AhoCorasick",
-          "constructorReturnDescription": "辞書/固定文字集合対応Aho--Corasick（軽量・パターン別集計）を行うクラス。",
-          "constructorCreates": "辞書/固定文字集合対応Aho--Corasick（軽量・パターン別集計）を行うクラス。",
-          "constructorComplexity": "O(Vσ)",
+          "constructorReturnDescription": "空の辞書。add ですべての語を登録してから、同じ辞書で複数の本文を検索できる。",
+          "constructorCreates": "空の辞書。add ですべての語を登録してから、同じ辞書で複数の本文を検索できる。",
+          "constructorComplexity": "固定幅 O(σ+1)、辞書 O(1)",
           "constructorSourceLine": 10,
           "methods": [
             {
               "name": "add",
               "kind": "method",
               "signature": "add(pattern, pattern_id=None)",
-              "summary": "引数で指定した要素・辺・区間へ値を追加する。",
-              "description": "引数で指定した要素・辺・区間へ値を追加する。",
+              "summary": "検索したい語を構築前に登録する。",
+              "description": "検索したい語を構築前に登録する。",
               "searchTerms": [
                 "add",
                 "add(pattern, pattern_id=None)"
               ],
-              "arguments": "pattern: 検索patternの文字列・列 · pattern_id: pattern のID。省略時: None",
+              "arguments": "pattern: 長さ m の語。空の語も可。K は新たに作る状態数。 · pattern_id: 集計用の ID。省略時は登録番号。複数の語で同じ ID を共有できる。",
               "argumentDetails": [
                 {
                   "name": "pattern",
-                  "description": "検索パターンの文字列・列"
+                  "description": "長さ m の語。空の語も可。K は新たに作る状態数。"
                 },
                 {
                   "name": "pattern_id",
-                  "description": "パターン のID。省略時は None"
+                  "description": "集計用の ID。省略時は登録番号。複数の語で同じ ID を共有できる。"
                 }
               ],
-              "returns": "int — internal_id",
+              "returns": "int — 0 から始まる登録番号。同じ語を再登録しても新しい番号を返す。",
               "returnFormat": "int",
-              "returnDescription": "internal_id",
-              "complexity": "O(Vσ) / O(T) / O(T+M)",
+              "returnDescription": "0 から始まる登録番号。同じ語を再登録しても新しい番号を返す。",
+              "complexity": "辞書 O(m+1)、固定幅 O(m+Kσ+1)",
               "sourceLine": 21
             },
             {
               "name": "pattern_count",
               "kind": "property",
               "signature": "pattern_count",
-              "summary": "パターン countを求める。",
-              "description": "パターン countを求める。",
+              "summary": "重複も含めて登録数を調べる。",
+              "description": "重複も含めて登録数を調べる。",
               "searchTerms": [
                 "pattern_count",
                 "pattern count"
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "int — 求めたパターン count。",
+              "returns": "int — add を呼んで登録した語の総数。",
               "returnFormat": "int",
-              "returnDescription": "求めたパターン count。",
-              "complexity": "O(Vσ) / O(T) / O(T+M)",
+              "returnDescription": "add を呼んで登録した語の総数。",
+              "complexity": "O(1)",
               "sourceLine": 35
             },
             {
               "name": "build",
               "kind": "method",
               "signature": "build(complete_transitions=True)",
-              "summary": "内部構造を構築する。",
-              "description": "内部構造を構築する。",
+              "summary": "失敗リンクと一致数を計算し、登録を締め切る。",
+              "description": "失敗リンクと一致数を計算し、登録を締め切る。",
               "searchTerms": [
                 "build",
                 "build(complete_transitions=True)"
               ],
-              "arguments": "complete_transitions: complete transitionsとして使う入力。省略時: True",
+              "arguments": "complete_transitions: 固定幅で True なら欠けた遷移も埋める。False なら検索時に失敗リンクをたどる。辞書では無効。",
               "argumentDetails": [
                 {
                   "name": "complete_transitions",
-                  "description": "complete transitionsとして使う入力。省略時は True"
+                  "description": "固定幅で True なら欠けた遷移も埋める。False なら検索時に失敗リンクをたどる。辞書では無効。"
                 }
               ],
-              "returns": "AhoCorasick — self",
+              "returns": "AhoCorasick — 構築済みの自分自身。2 回目以降は設定を変えず O(1) で返す。",
               "returnFormat": "AhoCorasick",
-              "returnDescription": "self",
-              "complexity": "O(Vσ) / O(T) / O(T+M)",
+              "returnDescription": "構築済みの自分自身。2 回目以降は設定を変えず O(1) で返す。",
+              "complexity": "補完あり O(V(σ+1))、補完なし O(V(σ+1)+L)、辞書 O(V+L)",
               "sourceLine": 38
             },
             {
               "name": "step",
               "kind": "method",
               "signature": "step(state, symbol)",
-              "summary": "stepを求める。",
-              "description": "stepを求める。",
+              "summary": "現在の状態から 1 文字読み進める。",
+              "description": "現在の状態から 1 文字読み進める。",
               "searchTerms": [
                 "step",
                 "step(state, symbol)"
               ],
-              "arguments": "state: rollback状態番号・状態object · symbol: 文字・alphabet上の記号",
+              "arguments": "state: 前回の戻り値。初めは 0。 · symbol: 次に読む記号一つ。",
               "argumentDetails": [
                 {
                   "name": "state",
-                  "description": "ロールバック状態番号・状態オブジェクト"
+                  "description": "前回の戻り値。初めは 0。"
                 },
                 {
                   "name": "symbol",
-                  "description": "文字・文字集合上の記号"
+                  "description": "次に読む記号一つ。"
                 }
               ],
-              "returns": "int — 求めたstep。",
+              "returns": "int — 読み終えた位置の状態番号。辞書のどの接頭辞にもつながらない記号なら根の 0。",
               "returnFormat": "int",
-              "returnDescription": "求めたstep。",
-              "complexity": "O(Vσ) / O(T) / O(T+M)",
-              "sourceLine": 126
+              "returnDescription": "読み終えた位置の状態番号。辞書のどの接頭辞にもつながらない記号なら根の 0。",
+              "complexity": "補完あり O(1)、それ以外は最悪 O(H+1)",
+              "sourceLine": 129
             },
             {
               "name": "count_matches",
               "kind": "method",
               "signature": "count_matches(text)",
-              "summary": "matchesの個数を求める。",
-              "description": "matchesの個数を求める。",
+              "summary": "すべての登録語の出現回数を合計する。",
+              "description": "すべての登録語の出現回数を合計する。",
               "searchTerms": [
                 "count_matches",
                 "count matches",
                 "count_matches(text)"
               ],
-              "arguments": "text: 検索対象の文字列・列",
+              "arguments": "text: 検索する本文。文字列のほか、登録語と同じ種類の記号を順に読める列も使える。",
               "argumentDetails": [
                 {
                   "name": "text",
-                  "description": "検索対象の文字列・列"
+                  "description": "検索する本文。文字列のほか、登録語と同じ種類の記号を順に読める列も使える。"
                 }
               ],
-              "returns": "計算結果（入力型に依存） — 求めたmatchesの個数。",
-              "returnFormat": "計算結果（入力型に依存）",
-              "returnDescription": "求めたmatchesの個数。",
-              "complexity": "O(Vσ) / O(T) / O(T+M)",
-              "sourceLine": 146
+              "returns": "int — 重なる一致も、同じ語の複数登録も別々に数えた合計。空の語は 1 登録につき T+1 回。",
+              "returnFormat": "int",
+              "returnDescription": "重なる一致も、同じ語の複数登録も別々に数えた合計。空の語は 1 登録につき T+1 回。",
+              "complexity": "O(T+1)",
+              "sourceLine": 154
             },
             {
               "name": "count_by_pattern",
               "kind": "method",
               "signature": "count_by_pattern(text)",
-              "summary": "by パターンの個数を求める。",
-              "description": "by パターンの個数を求める。",
+              "summary": "登録した語ごとに出現回数を数える。",
+              "description": "登録した語ごとに出現回数を数える。",
               "searchTerms": [
                 "count_by_pattern",
                 "count by pattern",
                 "count_by_pattern(text)"
               ],
-              "arguments": "text: 検索対象の文字列・列",
+              "arguments": "text: 検索する本文。文字列のほか、登録語と同じ種類の記号を順に読める列も使える。",
               "argumentDetails": [
                 {
                   "name": "text",
-                  "description": "検索対象の文字列・列"
+                  "description": "検索する本文。文字列のほか、登録語と同じ種類の記号を順に読める列も使える。"
                 }
               ],
-              "returns": "list[object] — 用途欄に示した結果を1要素ずつ並べた列",
-              "returnFormat": "list[object]",
-              "returnDescription": "用途欄に示した結果を1要素ずつ並べた列",
-              "complexity": "O(Vσ) / O(T) / O(T+M)",
-              "sourceLine": 155
+              "returns": "list[int] — 長さ P のリスト。要素 i は登録番号 i の出現回数。未出現は 0。同じ語を複数登録したときはそれぞれに同じ回数が入る。",
+              "returnFormat": "list[int]",
+              "returnDescription": "長さ P のリスト。要素 i は登録番号 i の出現回数。未出現は 0。同じ語を複数登録したときはそれぞれに同じ回数が入る。",
+              "complexity": "O(T+P+1)",
+              "sourceLine": 163
             },
             {
               "name": "count_by_id",
               "kind": "method",
               "signature": "count_by_id(text)",
-              "summary": "by idの個数を求める。",
-              "description": "by idの個数を求める。",
+              "summary": "同じ ID に属する語の出現回数をまとめる。",
+              "description": "同じ ID に属する語の出現回数をまとめる。",
               "searchTerms": [
                 "count_by_id",
                 "count by id",
                 "count_by_id(text)"
               ],
-              "arguments": "text: 検索対象の文字列・列",
+              "arguments": "text: 検索する本文。文字列のほか、登録語と同じ種類の記号を順に読める列も使える。",
               "argumentDetails": [
                 {
                   "name": "text",
-                  "description": "検索対象の文字列・列"
+                  "description": "検索する本文。文字列のほか、登録語と同じ種類の記号を順に読める列も使える。"
                 }
               ],
-              "returns": "dict[object, int] — keyは対象値、valueはその個数または指数",
+              "returns": "dict[object, int] — キーは add で指定した ID、値はその ID の出現回数の合計。一度も出なかった ID も 0 で含む。ID はハッシュ可能な値を使う。",
               "returnFormat": "dict[object, int]",
-              "returnDescription": "keyは対象値、valueはその個数または指数",
-              "complexity": "O(Vσ) / O(T) / O(T+M)",
-              "sourceLine": 168
+              "returnDescription": "キーは add で指定した ID、値はその ID の出現回数の合計。一度も出なかった ID も 0 で含む。ID はハッシュ可能な値を使う。",
+              "complexity": "O(T+P+1)",
+              "sourceLine": 201
             },
             {
               "name": "match",
               "kind": "method",
               "signature": "match(text, heavy=False)",
-              "summary": "matchを求める。",
-              "description": "matchを求める。",
+              "summary": "出現回数の合計か ID 別の集計を選ぶ。",
+              "description": "出現回数の合計か ID 別の集計を選ぶ。",
               "searchTerms": [
                 "match",
                 "match(text, heavy=False)"
               ],
-              "arguments": "text: 検索対象の文字列・列 · heavy: heavyとして使う入力。省略時: False",
+              "arguments": "text: 検索する本文。文字列のほか、登録語と同じ種類の記号を順に読める列も使える。 · heavy: ID ごとに集計するなら True。",
               "argumentDetails": [
                 {
                   "name": "text",
-                  "description": "検索対象の文字列・列"
+                  "description": "検索する本文。文字列のほか、登録語と同じ種類の記号を順に読める列も使える。"
                 },
                 {
                   "name": "heavy",
-                  "description": "heavyとして使う入力。省略時は False"
+                  "description": "ID ごとに集計するなら True。"
                 }
               ],
-              "returns": "計算結果（入力型に依存） — 求めたmatch。",
-              "returnFormat": "計算結果（入力型に依存）",
-              "returnDescription": "求めたmatch。",
-              "complexity": "O(Vσ) / O(T) / O(T+M)",
-              "sourceLine": 175
+              "returns": "int | dict[object, int] — 通常は全登録語の出現回数の合計。heavy=True なら ID をキー、合計回数を値とする辞書。",
+              "returnFormat": "int | dict[object, int]",
+              "returnDescription": "通常は全登録語の出現回数の合計。heavy=True なら ID をキー、合計回数を値とする辞書。",
+              "complexity": "通常 O(T+1)、heavy=True で O(T+P+1)",
+              "sourceLine": 208
             },
             {
               "name": "finditer",
               "kind": "method",
               "signature": "finditer(text, internal=False)",
-              "summary": "finditerを求める。",
-              "description": "finditerを求める。",
+              "summary": "一致が終わった位置の順に、一致を一つずつ列挙する。",
+              "description": "一致が終わった位置の順に、一致を一つずつ列挙する。",
               "searchTerms": [
                 "finditer",
                 "finditer(text, internal=False)"
               ],
-              "arguments": "text: 検索対象の文字列・列 · internal: internalとして使う入力。省略時: False",
+              "arguments": "text: 検索する本文。文字列のほか、登録語と同じ種類の記号を順に読める列も使える。 · internal: True なら指定した ID の代わりに登録番号を返す。",
               "argumentDetails": [
                 {
                   "name": "text",
-                  "description": "検索対象の文字列・列"
+                  "description": "検索する本文。文字列のほか、登録語と同じ種類の記号を順に読める列も使える。"
                 },
                 {
                   "name": "internal",
-                  "description": "internalとして使う入力。省略時は False"
+                  "description": "True なら指定した ID の代わりに登録番号を返す。"
                 }
               ],
-              "returns": "iterator[object] — 用途欄に示した要素を1つずつyieldする",
-              "returnFormat": "iterator[object]",
-              "returnDescription": "用途欄に示した要素を1つずつyieldする",
-              "complexity": "O(Vσ) / O(T) / O(T+M)",
-              "sourceLine": 178
+              "returns": "iterator[tuple[int, object]] — 各要素は (end, ID)。長さ m の語の一致区間は半開区間 [end−m, end)。同じ end では長い語から、同じ語なら登録順に返す。",
+              "returnFormat": "iterator[tuple[int, object]]",
+              "returnDescription": "各要素は (end, ID)。長さ m の語の一致区間は半開区間 [end−m, end)。同じ end では長い語から、同じ語なら登録順に返す。",
+              "complexity": "全件で O(T+Z+1)",
+              "sourceLine": 211
             },
             {
               "name": "match_positions",
               "kind": "method",
               "signature": "match_positions(text)",
-              "summary": "match positionsを求める。",
-              "description": "match positionsを求める。",
+              "summary": "一致の開始位置を登録語ごとに並べる。",
+              "description": "一致の開始位置を登録語ごとに並べる。",
               "searchTerms": [
                 "match_positions",
                 "match positions",
                 "match_positions(text)"
               ],
-              "arguments": "text: 検索対象の文字列・列",
+              "arguments": "text: 検索する本文。文字列のほか、登録語と同じ種類の記号を順に読める列も使える。",
               "argumentDetails": [
                 {
                   "name": "text",
-                  "description": "検索対象の文字列・列"
+                  "description": "検索する本文。文字列のほか、登録語と同じ種類の記号を順に読める列も使える。"
                 }
               ],
-              "returns": "list[object] — 計算結果",
-              "returnFormat": "list[object]",
-              "returnDescription": "計算結果",
-              "complexity": "O(Vσ) / O(T) / O(T+M)",
-              "sourceLine": 198
+              "returns": "list[list[int]] — 要素 i は登録番号 i の開始位置を昇順に並べたリスト。未出現なら空、空の語なら 0 から T までの全位置。",
+              "returnFormat": "list[list[int]]",
+              "returnDescription": "要素 i は登録番号 i の開始位置を昇順に並べたリスト。未出現なら空、空の語なら 0 から T までの全位置。",
+              "complexity": "O(T+P+Z+1)",
+              "sourceLine": 231
             },
             {
               "name": "failure_tree",
               "kind": "method",
               "signature": "failure_tree()",
-              "summary": "failure treeを求める。",
-              "description": "failure treeを求める。",
+              "summary": "各状態を失敗リンクの行き先の子とする木を作る。",
+              "description": "各状態を失敗リンクの行き先の子とする木を作る。",
               "searchTerms": [
                 "failure_tree",
                 "failure tree",
@@ -67825,11 +67834,11 @@
               ],
               "arguments": "なし",
               "argumentDetails": [],
-              "returns": "list[object] — 用途欄に示した結果を1要素ずつ並べた列",
-              "returnFormat": "list[object]",
-              "returnDescription": "用途欄に示した結果を1要素ずつ並べた列",
-              "complexity": "O(Vσ) / O(T) / O(T+M)",
-              "sourceLine": 204
+              "returns": "list[list[int]] — 根は 0。要素 v は失敗リンクが v を指す根以外の状態番号を昇順に並べたリスト。",
+              "returnFormat": "list[list[int]]",
+              "returnDescription": "根は 0。要素 v は失敗リンクが v を指す根以外の状態番号を昇順に並べたリスト。",
+              "complexity": "O(V)",
+              "sourceLine": 237
             }
           ]
         }

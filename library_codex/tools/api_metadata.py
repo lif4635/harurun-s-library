@@ -8150,7 +8150,7 @@ MODULE_OVERVIEWS = {
     "shortest_path/DijkstraRadixHeap.py": ("非負整数重み用Radix Heap Dijkstra・経路復元", "$O((V+E)\\log C)$"),
     "shortest_path/KShortestPaths.py": ("有向/無向k-shortest loopless path（辺ID・平行辺対応）", "Yen法 $O(KN(E+V)\\log V)$"),
     "spatial_structure/LiChaoTree.py": ("固定座標のLi Chao Tree（線分・min/max対応）", "直線追加・取得 $O(\\log X)$、線分追加 $O(\\log^2 X)$"),
-    "string/AhoCorasick.py": ("dict/固定alphabet対応Aho--Corasick（軽量・pattern別集計）", "固定alphabet構築 $O(V\\sigma)$、集計 $O(T)$、列挙 $O(T+M)$"),
+    "string/AhoCorasick.py": ("複数の語の出現回数・一致位置", "構築後、合計 O(T+1)、語別 O(T+P+1)、一致の列挙 O(T+Z+1)"),
     "string/CompressedTrie.py": ("辺ラベルを元の語の区間で持つ圧縮Trie", "追加・検索 $O(L)$、ノード数 $O(U)$"),
     "string/DynamicRollingHash.py": ("点更新・反転hash対応segment tree", "更新・取得 $O(\\log N)$"),
     "string/LongestCommonSubsequence.py": ("bit-parallel LCS長・反復Hirschberg復元", "長さ $O(N\\lceil M/w\\rceil)$ word演算"),
@@ -10956,4 +10956,50 @@ for _method, _relation in (("__eq__", "等しい"), ("__lt__", "小さい"), ("_
         "description": "同じ本文の部分文字列を辞書順で比較する。",
         "argumentDescriptions": _sa_other,
         "returnFormat": "bool", "returnDescription": "左辺が右辺と" + _relation + "とき True。" if _method == "__eq__" else "左辺が右辺より" + _relation + "とき True。",
+    }
+
+
+_aho = "string/AhoCorasick.py"
+SEARCH_TERMS_BY_MODULE[_aho] = ("アホコラシック", "複数パターン検索", "多パターン照合", "AC オートマトン", "失敗リンク")
+CLASS_DETAILS_BY_SYMBOL[_aho, "AhoCorasick"] = {
+    "description": "登録した語を一つの辞書にまとめ、本文中の重なる一致も数える。",
+    "argumentDescriptions": {
+        "alphabet": "登録語で使う記号を重複なく並べた列。指定すると固定幅の遷移表、省略すると辞書を使う。",
+    },
+    "constructorCreates": "空の辞書。add ですべての語を登録してから、同じ辞書で複数の本文を検索できる。",
+}
+COMPLEXITY_BY_MODULE[_aho] = {"AhoCorasick": "固定幅 O(σ+1)、辞書 O(1)"}
+_aho_text = {"text": "検索する本文。文字列のほか、登録語と同じ種類の記号を順に読める列も使える。"}
+for _name, _time, _description, _format, _returns, _args in (
+    ("add", "辞書 O(m+1)、固定幅 O(m+Kσ+1)", "検索したい語を構築前に登録する。", "int",
+     "0 から始まる登録番号。同じ語を再登録しても新しい番号を返す。",
+     {"pattern": "長さ m の語。空の語も可。K は新たに作る状態数。", "pattern_id": "集計用の ID。省略時は登録番号。複数の語で同じ ID を共有できる。"}),
+    ("pattern_count", "O(1)", "重複も含めて登録数を調べる。", "int", "add を呼んで登録した語の総数。", {}),
+    ("build", "補完あり O(V(σ+1))、補完なし O(V(σ+1)+L)、辞書 O(V+L)", "失敗リンクと一致数を計算し、登録を締め切る。", "AhoCorasick",
+     "構築済みの自分自身。2 回目以降は設定を変えず O(1) で返す。",
+     {"complete_transitions": "固定幅で True なら欠けた遷移も埋める。False なら検索時に失敗リンクをたどる。辞書では無効。"}),
+    ("step", "補完あり O(1)、それ以外は最悪 O(H+1)", "現在の状態から 1 文字読み進める。", "int",
+     "読み終えた位置の状態番号。辞書のどの接頭辞にもつながらない記号なら根の 0。",
+     {"state": "前回の戻り値。初めは 0。", "symbol": "次に読む記号一つ。"}),
+    ("count_matches", "O(T+1)", "すべての登録語の出現回数を合計する。", "int",
+     "重なる一致も、同じ語の複数登録も別々に数えた合計。空の語は 1 登録につき T+1 回。", _aho_text),
+    ("count_by_pattern", "O(T+P+1)", "登録した語ごとに出現回数を数える。", "list[int]",
+     "長さ P のリスト。要素 i は登録番号 i の出現回数。未出現は 0。同じ語を複数登録したときはそれぞれに同じ回数が入る。", _aho_text),
+    ("count_by_id", "O(T+P+1)", "同じ ID に属する語の出現回数をまとめる。", "dict[object, int]",
+     "キーは add で指定した ID、値はその ID の出現回数の合計。一度も出なかった ID も 0 で含む。ID はハッシュ可能な値を使う。", _aho_text),
+    ("match", "通常 O(T+1)、heavy=True で O(T+P+1)", "出現回数の合計か ID 別の集計を選ぶ。", "int | dict[object, int]",
+     "通常は全登録語の出現回数の合計。heavy=True なら ID をキー、合計回数を値とする辞書。",
+     {**_aho_text, "heavy": "ID ごとに集計するなら True。"}),
+    ("finditer", "全件で O(T+Z+1)", "一致が終わった位置の順に、一致を一つずつ列挙する。", "iterator[tuple[int, object]]",
+     "各要素は (end, ID)。長さ m の語の一致区間は半開区間 [end−m, end)。同じ end では長い語から、同じ語なら登録順に返す。",
+     {**_aho_text, "internal": "True なら指定した ID の代わりに登録番号を返す。"}),
+    ("match_positions", "O(T+P+Z+1)", "一致の開始位置を登録語ごとに並べる。", "list[list[int]]",
+     "要素 i は登録番号 i の開始位置を昇順に並べたリスト。未出現なら空、空の語なら 0 から T までの全位置。", _aho_text),
+    ("failure_tree", "O(V)", "各状態を失敗リンクの行き先の子とする木を作る。", "list[list[int]]",
+     "根は 0。要素 v は失敗リンクが v を指す根以外の状態番号を昇順に並べたリスト。", {}),
+):
+    COMPLEXITY_BY_MODULE[_aho][_name] = _time
+    API_DETAILS_BY_SYMBOL[_aho, "AhoCorasick", _name] = {
+        "description": _description, "returnFormat": _format,
+        "returnDescription": _returns, "argumentDescriptions": _args,
     }

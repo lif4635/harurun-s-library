@@ -4,7 +4,7 @@ from library_codex.string.Trie import Trie
 class AhoCorasick(Trie):
     __slots__ = (
         "failure", "output_link", "output_count", "bfs_order",
-        "pattern_nodes", "pattern_lengths", "pattern_ids", "_built",
+        "pattern_nodes", "pattern_lengths", "pattern_ids", "_built", "_merge",
     )
 
     def __init__(self, alphabet=None):
@@ -45,7 +45,6 @@ class AhoCorasick(Trie):
         output_count = [
             0 if ids is None else len(ids) for ids in self.terminal_ids
         ]
-        order = [0]
         queue = []
 
         if self.dense:
@@ -63,7 +62,6 @@ class AhoCorasick(Trie):
                         output_link[child] = 0
                     queue.append(child)
             for node in queue:
-                order.append(node)
                 fail = failure[node]
                 offset = node * sigma
                 fail_offset = fail * sigma
@@ -100,7 +98,6 @@ class AhoCorasick(Trie):
                     output_link[child] = 0
                 queue.append(child)
             for node in queue:
-                order.append(node)
                 for symbol, child in transitions[node].items():
                     fail = failure[node]
                     while fail and symbol not in transitions[fail]:
@@ -118,13 +115,20 @@ class AhoCorasick(Trie):
         self.failure = failure
         self.output_link = output_link
         self.output_count = output_count
-        self.bfs_order = order
+        queue.insert(0, 0)
+        self.bfs_order = queue
+        ids = self.terminal_ids
+        self._merge = [
+            v for v in reversed(queue)
+            if ids[v] is not None and (output_link[v] != -1 or len(ids[v]) > 1)
+        ]
         return self
 
     make_failure = build
 
     def step(self, state, symbol):
-        self.build()
+        if not self._built:
+            self.build()
         if self.dense:
             index = self.symbol_index.get(symbol)
             if index is None:
@@ -137,9 +141,13 @@ class AhoCorasick(Trie):
                 next_state = self.transitions[state * self.sigma + index]
             return 0 if next_state == -1 else next_state
         transitions = self.transitions
-        while state and symbol not in transitions[state]:
+        while True:
+            target = transitions[state].get(symbol)
+            if target is not None:
+                return target
+            if not state:
+                return 0
             state = self.failure[state]
-        return transitions[state].get(symbol, 0)
 
     move = step
 
@@ -154,16 +162,41 @@ class AhoCorasick(Trie):
 
     def count_by_pattern(self, text):
         self.build()
-        visits = [0] * len(self)
-        visits[0] = 1
+        n = len(self)
+        if len(self.pattern_nodes) >= n or (isinstance(text, (str, bytes, list, tuple)) and len(text) >= n):
+            visits = [0] * n
+            visits[0] = 1
+            state = 0
+            for symbol in text:
+                state = self.step(state, symbol)
+                visits[state] += 1
+            order = self.bfs_order
+            failure = self.failure
+            for i in range(n - 1, 0, -1):
+                node = order[i]
+                visits[failure[node]] += visits[node]
+            return [visits[node] for node in self.pattern_nodes]
+        counts = [0] * len(self.pattern_nodes)
+        ids = self.terminal_ids
+        links = self.output_link
+        if ids[0] is not None:
+            counts[ids[0][0]] = 1
         state = 0
         for symbol in text:
             state = self.step(state, symbol)
-            visits[state] += 1
-        failure = self.failure
-        for node in reversed(self.bfs_order[1:]):
-            visits[failure[node]] += visits[node]
-        return [visits[node] for node in self.pattern_nodes]
+            node = state if ids[state] is not None else links[state]
+            if node != -1:
+                counts[ids[node][0]] += 1
+        for node in self._merge:
+            patterns = ids[node]
+            count = counts[patterns[0]]
+            if count:
+                parent = links[node]
+                if parent != -1:
+                    counts[ids[parent][0]] += count
+                for i in range(1, len(patterns)):
+                    counts[patterns[i]] = count
+        return counts
 
     def count_by_id(self, text):
         counts = self.count_by_pattern(text)

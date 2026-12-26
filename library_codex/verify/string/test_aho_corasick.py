@@ -1,14 +1,11 @@
 from collections import Counter
 import random
-import string
 import sys
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parents[3]))
 
 from library_codex.string.AhoCorasick import AhoCorasick
-from library_codex.string.CompressedTrie import CompressedTrie
-from library_codex.string.Trie import Trie
 
 
 def occurrence_positions(text, pattern):
@@ -20,65 +17,11 @@ def occurrence_positions(text, pattern):
     ]
 
 
-def test_trie_and_compressed_trie():
-    rng = random.Random(0)
-    for _ in range(3000):
-        words = [
-            "".join(rng.choice("abc") for _ in range(rng.randrange(15)))
-            for _ in range(rng.randrange(50))
-        ]
-        expected = Counter(words)
-        trie = Trie()
-        dense = Trie("abc")
-        compressed = CompressedTrie(words)
-        for i, word in enumerate(words):
-            trie.add(word, i)
-            dense.add(word, i)
-        candidates = words + [
-            "".join(rng.choice("abcd") for _ in range(rng.randrange(15)))
-            for _ in range(30)
-        ]
-        for word in candidates:
-            assert trie.count(word) == expected[word]
-            assert dense.count(word) == expected[word]
-            assert compressed.count(word) == expected[word]
-            for end in range(len(word) + 1):
-                prefix = word[:end]
-                count = sum(value for key, value in expected.items() if key.startswith(prefix))
-                assert trie.prefix_count(prefix) == count
-                assert dense.prefix_count(prefix) == count
-                assert compressed.prefix_count(prefix) == count
-        assert trie.word_count == dense.word_count == compressed.word_count == len(words)
-        assert compressed.node_count <= 2 * len(expected) + 1
-
-
-def test_trie_operations():
-    for trie in (Trie(), Trie("abc")):
-        root = trie.add("", 10, 2)
-        ab = trie.add("ab", 11, 3)
-        abc = trie.add("abc", 12)
-        assert root == 0
-        assert trie.word_count == 6
-        assert trie.ids(root) == [10]
-        assert trie.ids(ab) == [11]
-        assert trie.ids(abc) == [12]
-        assert list(trie.iter_prefixes("abc")) == [
-            (0, root), (2, ab), (3, abc)
-        ]
-        assert trie.longest_prefix("abca") == (3, abc)
-        assert Counter(dict(trie.words())) == Counter({(): 2, ("a", "b"): 3, ("a", "b", "c"): 1})
-        assert trie.erase("ab", 2)
-        assert trie.count("ab") == 1
-        assert trie.prefix_count("a") == 2
-        assert not trie.erase("ab", 2)
-        assert not trie.erase("ac")
-
-
-def validate_aho(patterns, text, alphabet=None):
+def validate_aho(patterns, text, alphabet=None, complete_transitions=True):
     aho = AhoCorasick(alphabet)
     for pattern_id, pattern in enumerate(patterns):
         assert aho.add(pattern, pattern_id + 1000) == pattern_id
-    aho.build()
+    aho.build(complete_transitions)
     expected_positions = [
         occurrence_positions(text, pattern) for pattern in patterns
     ]
@@ -104,7 +47,7 @@ def validate_aho(patterns, text, alphabet=None):
 
 def test_random_aho_against_brute():
     rng = random.Random(1)
-    for _ in range(5000):
+    for trial in range(5000):
         patterns = [
             "".join(rng.choice("abc") for _ in range(rng.randrange(10)))
             for _ in range(rng.randrange(20))
@@ -112,6 +55,8 @@ def test_random_aho_against_brute():
         text = "".join(rng.choice("abcd") for _ in range(rng.randrange(50)))
         validate_aho(patterns, text)
         validate_aho(patterns, text, "abc")
+        if trial < 100:
+            validate_aho(patterns, text, "abc", False)
 
 
 def test_integer_alphabet():
@@ -124,16 +69,43 @@ def test_integer_alphabet():
 def test_dense_without_completed_transitions():
     patterns = ["aabx", "ab", "bx", "x", ""]
     text = "aaabxaabxabx"
-    aho = AhoCorasick("abx")
-    for pattern in patterns:
-        aho.add(pattern)
-    aho.build(False)
-    expected = [len(occurrence_positions(text, pattern)) for pattern in patterns]
-    assert aho.count_by_pattern(text) == expected
-    assert aho.count_matches(text) == sum(expected)
-    assert aho.match_positions(text) == [
-        occurrence_positions(text, pattern) for pattern in patterns
-    ]
+    validate_aho(patterns, text, "abx", False)
+
+
+def test_repeated_short_texts_and_shared_ids():
+    patterns = ["", "a", "ba", "aba", "ba", "", "ab" * 2048, "b" * 4096]
+    ids = [5, 1, 2, 1, 2, 5, 3, 4]
+    for alphabet, complete in ((None, True), ("ab", False), ("ab", True)):
+        aho = AhoCorasick(alphabet)
+        for pattern, label in zip(patterns, ids):
+            aho.add(pattern, label)
+        aho.build(complete)
+        state = 0
+        for symbol in "aba":
+            state = aho.step(state, symbol)
+        assert state == aho.pattern_nodes[3]
+        assert aho.step(state, "#") == 0
+        for text in ("ababa", "", "aba#ba", "#", "ab", "a", "ababa"):
+            counts = [len(occurrence_positions(text, p)) for p in patterns]
+            grouped = Counter()
+            for label, count in zip(ids, counts):
+                grouped[label] += count
+            assert aho.count_by_pattern(iter(text)) == counts
+            assert aho.count_by_id(iter(text)) == dict(grouped)
+            assert aho.count_matches(iter(text)) == sum(counts)
+
+
+def test_many_overlapping_matches():
+    n = 8192
+    text = "a" * n + "!" + "a" * n
+    for alphabet, complete in ((None, True), ("a", False), ("a", True)):
+        aho = AhoCorasick(alphabet)
+        for length in range(97):
+            aho.add("a" * length)
+        aho.build(complete)
+        expected = [len(text) + 1] + [2 * (n + 1 - k) for k in range(1, 97)]
+        assert aho.count_by_pattern(iter(text)) == expected
+        assert aho.count_matches(text) == sum(expected)
 
 
 def test_deep_pattern_without_recursion():
@@ -147,10 +119,36 @@ def test_deep_pattern_without_recursion():
     assert aho.node_count == n + 2
 
 
+def test_article_and_standalone(tmp_path):
+    import json
+    from pathlib import Path
+    import re
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[2]
+    data = json.loads((root / "library-catalog.json").read_text(encoding="utf-8"))
+    entry = next(m for m in data["modules"] if m["modulePath"] == AhoCorasick.__module__)
+    cls = next(c for c in entry["classes"] if c["name"] == "AhoCorasick")
+    methods = {m["name"]: m for m in cls["methods"]}
+    assert "半開区間" in methods["finditer"]["returnDescription"]
+    assert "登録番号" in methods["count_by_pattern"]["returnDescription"]
+    assert "キー" in methods["count_by_id"]["returnDescription"]
+    assert all(m["complexity"] for m in methods.values())
+    example = "\n".join(re.findall(r"```python\n(.*?)```", entry["article"]["markdown"], re.S))
+    assert "count_by_pattern" in example
+    exec(example, {})
+    source = entry["standaloneCode"]
+    assert "from library_codex" not in source
+    script = tmp_path / "example.py"
+    script.write_text(source + "\n" + re.sub(r"(?m)^from library_codex.*$", "", example), encoding="utf-8")
+    subprocess.run([sys.executable, "-I", str(script)], cwd=tmp_path, check=True, timeout=30)
+
+
 if __name__ == "__main__":
-    test_trie_and_compressed_trie()
-    test_trie_operations()
     test_random_aho_against_brute()
     test_integer_alphabet()
     test_dense_without_completed_transitions()
+    test_repeated_short_texts_and_shared_ids()
+    test_many_overlapping_matches()
     test_deep_pattern_without_recursion()

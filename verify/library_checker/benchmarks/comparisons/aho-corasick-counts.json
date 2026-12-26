@@ -1,0 +1,2690 @@
+{
+  "baseline": "ca6510f03854b5715e98f0be4bb84f315387e6e0",
+  "revision": "working",
+  "command": [
+    "/home/harurun/.pyenv/versions/pypy3.10-7.3.16/bin/pypy3",
+    "library_codex/benchmarks/compare_aho_corasick.py",
+    "--repeat",
+    "5",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/aho-corasick-counts.json"
+  ],
+  "seed": 122602,
+  "python": "3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "trieSha256": "cff80c68969928a61b632cf0f98f2aa0556bf776c65261c0bc12ef3ee9dee977",
+  "scriptSha256": "25a763dfa03d44253402425c7e42d93625f97424f802c62132c5854fb2f7299d",
+  "sources": {
+    "before": "from library_codex.string.Trie import Trie\n\n\nclass AhoCorasick(Trie):\n    __slots__ = (\n        \"failure\", \"output_link\", \"output_count\", \"bfs_order\",\n        \"pattern_nodes\", \"pattern_lengths\", \"pattern_ids\", \"_built\",\n    )\n\n    def __init__(self, alphabet=None):\n        super().__init__(alphabet)\n        self.failure = []\n        self.output_link = []\n        self.output_count = []\n        self.bfs_order = []\n        self.pattern_nodes = []\n        self.pattern_lengths = []\n        self.pattern_ids = []\n        self._built = False\n\n    def add(self, pattern, pattern_id=None):\n        assert not self._built\n        internal_id = len(self.pattern_nodes)\n        if pattern_id is None:\n            pattern_id = internal_id\n        node = super().add(pattern, internal_id)\n        self.pattern_nodes.append(node)\n        self.pattern_lengths.append(len(pattern))\n        self.pattern_ids.append(pattern_id)\n        return internal_id\n\n    insert = add\n\n    @property\n    def pattern_count(self):\n        return len(self.pattern_nodes)\n\n    def build(self, complete_transitions=True):\n        if self._built:\n            return self\n        self._built = True\n        n = len(self)\n        failure = [0] * n\n        output_link = [-1] * n\n        output_count = [\n            0 if ids is None else len(ids) for ids in self.terminal_ids\n        ]\n        order = [0]\n        queue = []\n\n        if self.dense:\n            sigma = self.sigma\n            transitions = self.transitions\n            for symbol in range(sigma):\n                child = transitions[symbol]\n                if child == -1:\n                    if complete_transitions:\n                        transitions[symbol] = 0\n                else:\n                    failure[child] = 0\n                    output_count[child] += output_count[0]\n                    if self.terminal_ids[0] is not None:\n                        output_link[child] = 0\n                    queue.append(child)\n            for node in queue:\n                order.append(node)\n                fail = failure[node]\n                offset = node * sigma\n                fail_offset = fail * sigma\n                for symbol in range(sigma):\n                    position = offset + symbol\n                    child = transitions[position]\n                    if child == -1:\n                        if complete_transitions:\n                            transitions[position] = transitions[fail_offset + symbol]\n                        continue\n                    next_fail = fail\n                    while (\n                        next_fail\n                        and transitions[next_fail * sigma + symbol] == -1\n                    ):\n                        next_fail = failure[next_fail]\n                    next_fail = transitions[next_fail * sigma + symbol]\n                    if next_fail == -1:\n                        next_fail = 0\n                    failure[child] = next_fail\n                    output_count[child] += output_count[next_fail]\n                    output_link[child] = (\n                        next_fail\n                        if self.terminal_ids[next_fail] is not None\n                        else output_link[next_fail]\n                    )\n                    queue.append(child)\n        else:\n            transitions = self.transitions\n            for child in transitions[0].values():\n                failure[child] = 0\n                output_count[child] += output_count[0]\n                if self.terminal_ids[0] is not None:\n                    output_link[child] = 0\n                queue.append(child)\n            for node in queue:\n                order.append(node)\n                for symbol, child in transitions[node].items():\n                    fail = failure[node]\n                    while fail and symbol not in transitions[fail]:\n                        fail = failure[fail]\n                    next_fail = transitions[fail].get(symbol, 0)\n                    failure[child] = next_fail\n                    output_count[child] += output_count[next_fail]\n                    output_link[child] = (\n                        next_fail\n                        if self.terminal_ids[next_fail] is not None\n                        else output_link[next_fail]\n                    )\n                    queue.append(child)\n\n        self.failure = failure\n        self.output_link = output_link\n        self.output_count = output_count\n        self.bfs_order = order\n        return self\n\n    make_failure = build\n\n    def step(self, state, symbol):\n        self.build()\n        if self.dense:\n            index = self.symbol_index.get(symbol)\n            if index is None:\n                return 0\n            next_state = self.transitions[state * self.sigma + index]\n            if next_state != -1:\n                return next_state\n            while state and next_state == -1:\n                state = self.failure[state]\n                next_state = self.transitions[state * self.sigma + index]\n            return 0 if next_state == -1 else next_state\n        transitions = self.transitions\n        while state and symbol not in transitions[state]:\n            state = self.failure[state]\n        return transitions[state].get(symbol, 0)\n\n    move = step\n\n    def count_matches(self, text):\n        self.build()\n        state = 0\n        result = self.output_count[0]\n        for symbol in text:\n            state = self.step(state, symbol)\n            result += self.output_count[state]\n        return result\n\n    def count_by_pattern(self, text):\n        self.build()\n        visits = [0] * len(self)\n        visits[0] = 1\n        state = 0\n        for symbol in text:\n            state = self.step(state, symbol)\n            visits[state] += 1\n        failure = self.failure\n        for node in reversed(self.bfs_order[1:]):\n            visits[failure[node]] += visits[node]\n        return [visits[node] for node in self.pattern_nodes]\n\n    def count_by_id(self, text):\n        counts = self.count_by_pattern(text)\n        result = {}\n        for pattern_id, count in zip(self.pattern_ids, counts):\n            result[pattern_id] = result.get(pattern_id, 0) + count\n        return result\n\n    def match(self, text, heavy=False):\n        return self.count_by_id(text) if heavy else self.count_matches(text)\n\n    def finditer(self, text, internal=False):\n        self.build()\n        ids = self.terminal_ids[0]\n        if ids is not None:\n            for pattern in ids:\n                yield 0, pattern if internal else self.pattern_ids[pattern]\n        state = 0\n        for end, symbol in enumerate(text, 1):\n            state = self.step(state, symbol)\n            node = state\n            while node != -1:\n                ids = self.terminal_ids[node]\n                if ids is not None:\n                    for pattern in ids:\n                        yield (\n                            end,\n                            pattern if internal else self.pattern_ids[pattern],\n                        )\n                node = self.output_link[node]\n\n    def match_positions(self, text):\n        result = [[] for _ in range(self.pattern_count)]\n        for end, pattern in self.finditer(text, True):\n            result[pattern].append(end - self.pattern_lengths[pattern])\n        return result\n\n    def failure_tree(self):\n        self.build()\n        tree = [[] for _ in range(len(self))]\n        for node in range(1, len(self)):\n            tree[self.failure[node]].append(node)\n        return tree\n\n\nDenseAhoCorasick = AhoCorasick\n",
+    "no_copy": "from library_codex.string.Trie import Trie\n\n\nclass AhoCorasick(Trie):\n    __slots__ = (\n        \"failure\", \"output_link\", \"output_count\", \"bfs_order\",\n        \"pattern_nodes\", \"pattern_lengths\", \"pattern_ids\", \"_built\",\n    )\n\n    def __init__(self, alphabet=None):\n        super().__init__(alphabet)\n        self.failure = []\n        self.output_link = []\n        self.output_count = []\n        self.bfs_order = []\n        self.pattern_nodes = []\n        self.pattern_lengths = []\n        self.pattern_ids = []\n        self._built = False\n\n    def add(self, pattern, pattern_id=None):\n        assert not self._built\n        internal_id = len(self.pattern_nodes)\n        if pattern_id is None:\n            pattern_id = internal_id\n        node = super().add(pattern, internal_id)\n        self.pattern_nodes.append(node)\n        self.pattern_lengths.append(len(pattern))\n        self.pattern_ids.append(pattern_id)\n        return internal_id\n\n    insert = add\n\n    @property\n    def pattern_count(self):\n        return len(self.pattern_nodes)\n\n    def build(self, complete_transitions=True):\n        if self._built:\n            return self\n        self._built = True\n        n = len(self)\n        failure = [0] * n\n        output_link = [-1] * n\n        output_count = [\n            0 if ids is None else len(ids) for ids in self.terminal_ids\n        ]\n        order = [0]\n        queue = []\n\n        if self.dense:\n            sigma = self.sigma\n            transitions = self.transitions\n            for symbol in range(sigma):\n                child = transitions[symbol]\n                if child == -1:\n                    if complete_transitions:\n                        transitions[symbol] = 0\n                else:\n                    failure[child] = 0\n                    output_count[child] += output_count[0]\n                    if self.terminal_ids[0] is not None:\n                        output_link[child] = 0\n                    queue.append(child)\n            for node in queue:\n                order.append(node)\n                fail = failure[node]\n                offset = node * sigma\n                fail_offset = fail * sigma\n                for symbol in range(sigma):\n                    position = offset + symbol\n                    child = transitions[position]\n                    if child == -1:\n                        if complete_transitions:\n                            transitions[position] = transitions[fail_offset + symbol]\n                        continue\n                    next_fail = fail\n                    while (\n                        next_fail\n                        and transitions[next_fail * sigma + symbol] == -1\n                    ):\n                        next_fail = failure[next_fail]\n                    next_fail = transitions[next_fail * sigma + symbol]\n                    if next_fail == -1:\n                        next_fail = 0\n                    failure[child] = next_fail\n                    output_count[child] += output_count[next_fail]\n                    output_link[child] = (\n                        next_fail\n                        if self.terminal_ids[next_fail] is not None\n                        else output_link[next_fail]\n                    )\n                    queue.append(child)\n        else:\n            transitions = self.transitions\n            for child in transitions[0].values():\n                failure[child] = 0\n                output_count[child] += output_count[0]\n                if self.terminal_ids[0] is not None:\n                    output_link[child] = 0\n                queue.append(child)\n            for node in queue:\n                order.append(node)\n                for symbol, child in transitions[node].items():\n                    fail = failure[node]\n                    while fail and symbol not in transitions[fail]:\n                        fail = failure[fail]\n                    next_fail = transitions[fail].get(symbol, 0)\n                    failure[child] = next_fail\n                    output_count[child] += output_count[next_fail]\n                    output_link[child] = (\n                        next_fail\n                        if self.terminal_ids[next_fail] is not None\n                        else output_link[next_fail]\n                    )\n                    queue.append(child)\n\n        self.failure = failure\n        self.output_link = output_link\n        self.output_count = output_count\n        self.bfs_order = order\n        return self\n\n    make_failure = build\n\n    def step(self, state, symbol):\n        self.build()\n        if self.dense:\n            index = self.symbol_index.get(symbol)\n            if index is None:\n                return 0\n            next_state = self.transitions[state * self.sigma + index]\n            if next_state != -1:\n                return next_state\n            while state and next_state == -1:\n                state = self.failure[state]\n                next_state = self.transitions[state * self.sigma + index]\n            return 0 if next_state == -1 else next_state\n        transitions = self.transitions\n        while state and symbol not in transitions[state]:\n            state = self.failure[state]\n        return transitions[state].get(symbol, 0)\n\n    move = step\n\n    def count_matches(self, text):\n        self.build()\n        state = 0\n        result = self.output_count[0]\n        for symbol in text:\n            state = self.step(state, symbol)\n            result += self.output_count[state]\n        return result\n\n    def count_by_pattern(self, text):\n        self.build()\n        visits = [0] * len(self)\n        visits[0] = 1\n        state = 0\n        for symbol in text:\n            state = self.step(state, symbol)\n            visits[state] += 1\n        failure = self.failure\n        order = self.bfs_order\n        for i in range(len(order)-1, 0, -1):\n            node = order[i]\n            visits[failure[node]] += visits[node]\n        return [visits[node] for node in self.pattern_nodes]\n\n    def count_by_id(self, text):\n        counts = self.count_by_pattern(text)\n        result = {}\n        for pattern_id, count in zip(self.pattern_ids, counts):\n            result[pattern_id] = result.get(pattern_id, 0) + count\n        return result\n\n    def match(self, text, heavy=False):\n        return self.count_by_id(text) if heavy else self.count_matches(text)\n\n    def finditer(self, text, internal=False):\n        self.build()\n        ids = self.terminal_ids[0]\n        if ids is not None:\n            for pattern in ids:\n                yield 0, pattern if internal else self.pattern_ids[pattern]\n        state = 0\n        for end, symbol in enumerate(text, 1):\n            state = self.step(state, symbol)\n            node = state\n            while node != -1:\n                ids = self.terminal_ids[node]\n                if ids is not None:\n                    for pattern in ids:\n                        yield (\n                            end,\n                            pattern if internal else self.pattern_ids[pattern],\n                        )\n                node = self.output_link[node]\n\n    def match_positions(self, text):\n        result = [[] for _ in range(self.pattern_count)]\n        for end, pattern in self.finditer(text, True):\n            result[pattern].append(end - self.pattern_lengths[pattern])\n        return result\n\n    def failure_tree(self):\n        self.build()\n        tree = [[] for _ in range(len(self))]\n        for node in range(1, len(self)):\n            tree[self.failure[node]].append(node)\n        return tree\n\n\nDenseAhoCorasick = AhoCorasick\n",
+    "terminals": "from library_codex.string.Trie import Trie\n\n\nclass AhoCorasick(Trie):\n    __slots__ = (\n        \"failure\", \"output_link\", \"output_count\", \"bfs_order\",\n        \"pattern_nodes\", \"pattern_lengths\", \"pattern_ids\", \"_built\", \"_merge\",\n    )\n\n    def __init__(self, alphabet=None):\n        super().__init__(alphabet)\n        self.failure = []\n        self.output_link = []\n        self.output_count = []\n        self.bfs_order = []\n        self.pattern_nodes = []\n        self.pattern_lengths = []\n        self.pattern_ids = []\n        self._built = False\n\n    def add(self, pattern, pattern_id=None):\n        assert not self._built\n        internal_id = len(self.pattern_nodes)\n        if pattern_id is None:\n            pattern_id = internal_id\n        node = super().add(pattern, internal_id)\n        self.pattern_nodes.append(node)\n        self.pattern_lengths.append(len(pattern))\n        self.pattern_ids.append(pattern_id)\n        return internal_id\n\n    insert = add\n\n    @property\n    def pattern_count(self):\n        return len(self.pattern_nodes)\n\n    def build(self, complete_transitions=True):\n        if self._built:\n            return self\n        self._built = True\n        n = len(self)\n        failure = [0] * n\n        output_link = [-1] * n\n        output_count = [\n            0 if ids is None else len(ids) for ids in self.terminal_ids\n        ]\n        queue = []\n\n        if self.dense:\n            sigma = self.sigma\n            transitions = self.transitions\n            for symbol in range(sigma):\n                child = transitions[symbol]\n                if child == -1:\n                    if complete_transitions:\n                        transitions[symbol] = 0\n                else:\n                    failure[child] = 0\n                    output_count[child] += output_count[0]\n                    if self.terminal_ids[0] is not None:\n                        output_link[child] = 0\n                    queue.append(child)\n            for node in queue:\n                fail = failure[node]\n                offset = node * sigma\n                fail_offset = fail * sigma\n                for symbol in range(sigma):\n                    position = offset + symbol\n                    child = transitions[position]\n                    if child == -1:\n                        if complete_transitions:\n                            transitions[position] = transitions[fail_offset + symbol]\n                        continue\n                    next_fail = fail\n                    while (\n                        next_fail\n                        and transitions[next_fail * sigma + symbol] == -1\n                    ):\n                        next_fail = failure[next_fail]\n                    next_fail = transitions[next_fail * sigma + symbol]\n                    if next_fail == -1:\n                        next_fail = 0\n                    failure[child] = next_fail\n                    output_count[child] += output_count[next_fail]\n                    output_link[child] = (\n                        next_fail\n                        if self.terminal_ids[next_fail] is not None\n                        else output_link[next_fail]\n                    )\n                    queue.append(child)\n        else:\n            transitions = self.transitions\n            for child in transitions[0].values():\n                failure[child] = 0\n                output_count[child] += output_count[0]\n                if self.terminal_ids[0] is not None:\n                    output_link[child] = 0\n                queue.append(child)\n            for node in queue:\n                for symbol, child in transitions[node].items():\n                    fail = failure[node]\n                    while fail and symbol not in transitions[fail]:\n                        fail = failure[fail]\n                    next_fail = transitions[fail].get(symbol, 0)\n                    failure[child] = next_fail\n                    output_count[child] += output_count[next_fail]\n                    output_link[child] = (\n                        next_fail\n                        if self.terminal_ids[next_fail] is not None\n                        else output_link[next_fail]\n                    )\n                    queue.append(child)\n\n        self.failure = failure\n        self.output_link = output_link\n        self.output_count = output_count\n        queue.insert(0, 0)\n        self.bfs_order = queue\n        ids = self.terminal_ids\n        self._merge = [\n            v for v in reversed(queue)\n            if ids[v] is not None and (output_link[v] != -1 or len(ids[v]) > 1)\n        ]\n        return self\n\n    make_failure = build\n\n    def step(self, state, symbol):\n        if not self._built:\n            self.build()\n        if self.dense:\n            index = self.symbol_index.get(symbol)\n            if index is None:\n                return 0\n            next_state = self.transitions[state * self.sigma + index]\n            if next_state != -1:\n                return next_state\n            while state and next_state == -1:\n                state = self.failure[state]\n                next_state = self.transitions[state * self.sigma + index]\n            return 0 if next_state == -1 else next_state\n        transitions = self.transitions\n        while True:\n            target = transitions[state].get(symbol)\n            if target is not None:\n                return target\n            if not state:\n                return 0\n            state = self.failure[state]\n\n    move = step\n\n    def count_matches(self, text):\n        self.build()\n        state = 0\n        result = self.output_count[0]\n        for symbol in text:\n            state = self.step(state, symbol)\n            result += self.output_count[state]\n        return result\n\n    def count_by_pattern(self, text):\n        self.build()\n        counts = [0] * len(self.pattern_nodes)\n        ids = self.terminal_ids\n        links = self.output_link\n        if ids[0] is not None:\n            counts[ids[0][0]] = 1\n        state = 0\n        for symbol in text:\n            state = self.step(state, symbol)\n            node = state if ids[state] is not None else links[state]\n            if node != -1:\n                counts[ids[node][0]] += 1\n        for node in self._merge:\n            patterns = ids[node]\n            count = counts[patterns[0]]\n            if count:\n                parent = links[node]\n                if parent != -1:\n                    counts[ids[parent][0]] += count\n                for i in range(1, len(patterns)):\n                    counts[patterns[i]] = count\n        return counts\n\n    def count_by_id(self, text):\n        counts = self.count_by_pattern(text)\n        result = {}\n        for pattern_id, count in zip(self.pattern_ids, counts):\n            result[pattern_id] = result.get(pattern_id, 0) + count\n        return result\n\n    def match(self, text, heavy=False):\n        return self.count_by_id(text) if heavy else self.count_matches(text)\n\n    def finditer(self, text, internal=False):\n        self.build()\n        ids = self.terminal_ids[0]\n        if ids is not None:\n            for pattern in ids:\n                yield 0, pattern if internal else self.pattern_ids[pattern]\n        state = 0\n        for end, symbol in enumerate(text, 1):\n            state = self.step(state, symbol)\n            node = state\n            while node != -1:\n                ids = self.terminal_ids[node]\n                if ids is not None:\n                    for pattern in ids:\n                        yield (\n                            end,\n                            pattern if internal else self.pattern_ids[pattern],\n                        )\n                node = self.output_link[node]\n\n    def match_positions(self, text):\n        result = [[] for _ in range(self.pattern_count)]\n        for end, pattern in self.finditer(text, True):\n            result[pattern].append(end - self.pattern_lengths[pattern])\n        return result\n\n    def failure_tree(self):\n        self.build()\n        tree = [[] for _ in range(len(self))]\n        for node in range(1, len(self)):\n            tree[self.failure[node]].append(node)\n        return tree\n\n\nDenseAhoCorasick = AhoCorasick\n",
+    "after": "from library_codex.string.Trie import Trie\n\n\nclass AhoCorasick(Trie):\n    __slots__ = (\n        \"failure\", \"output_link\", \"output_count\", \"bfs_order\",\n        \"pattern_nodes\", \"pattern_lengths\", \"pattern_ids\", \"_built\", \"_merge\",\n    )\n\n    def __init__(self, alphabet=None):\n        super().__init__(alphabet)\n        self.failure = []\n        self.output_link = []\n        self.output_count = []\n        self.bfs_order = []\n        self.pattern_nodes = []\n        self.pattern_lengths = []\n        self.pattern_ids = []\n        self._built = False\n\n    def add(self, pattern, pattern_id=None):\n        assert not self._built\n        internal_id = len(self.pattern_nodes)\n        if pattern_id is None:\n            pattern_id = internal_id\n        node = super().add(pattern, internal_id)\n        self.pattern_nodes.append(node)\n        self.pattern_lengths.append(len(pattern))\n        self.pattern_ids.append(pattern_id)\n        return internal_id\n\n    insert = add\n\n    @property\n    def pattern_count(self):\n        return len(self.pattern_nodes)\n\n    def build(self, complete_transitions=True):\n        if self._built:\n            return self\n        self._built = True\n        n = len(self)\n        failure = [0] * n\n        output_link = [-1] * n\n        output_count = [\n            0 if ids is None else len(ids) for ids in self.terminal_ids\n        ]\n        queue = []\n\n        if self.dense:\n            sigma = self.sigma\n            transitions = self.transitions\n            for symbol in range(sigma):\n                child = transitions[symbol]\n                if child == -1:\n                    if complete_transitions:\n                        transitions[symbol] = 0\n                else:\n                    failure[child] = 0\n                    output_count[child] += output_count[0]\n                    if self.terminal_ids[0] is not None:\n                        output_link[child] = 0\n                    queue.append(child)\n            for node in queue:\n                fail = failure[node]\n                offset = node * sigma\n                fail_offset = fail * sigma\n                for symbol in range(sigma):\n                    position = offset + symbol\n                    child = transitions[position]\n                    if child == -1:\n                        if complete_transitions:\n                            transitions[position] = transitions[fail_offset + symbol]\n                        continue\n                    next_fail = fail\n                    while (\n                        next_fail\n                        and transitions[next_fail * sigma + symbol] == -1\n                    ):\n                        next_fail = failure[next_fail]\n                    next_fail = transitions[next_fail * sigma + symbol]\n                    if next_fail == -1:\n                        next_fail = 0\n                    failure[child] = next_fail\n                    output_count[child] += output_count[next_fail]\n                    output_link[child] = (\n                        next_fail\n                        if self.terminal_ids[next_fail] is not None\n                        else output_link[next_fail]\n                    )\n                    queue.append(child)\n        else:\n            transitions = self.transitions\n            for child in transitions[0].values():\n                failure[child] = 0\n                output_count[child] += output_count[0]\n                if self.terminal_ids[0] is not None:\n                    output_link[child] = 0\n                queue.append(child)\n            for node in queue:\n                for symbol, child in transitions[node].items():\n                    fail = failure[node]\n                    while fail and symbol not in transitions[fail]:\n                        fail = failure[fail]\n                    next_fail = transitions[fail].get(symbol, 0)\n                    failure[child] = next_fail\n                    output_count[child] += output_count[next_fail]\n                    output_link[child] = (\n                        next_fail\n                        if self.terminal_ids[next_fail] is not None\n                        else output_link[next_fail]\n                    )\n                    queue.append(child)\n\n        self.failure = failure\n        self.output_link = output_link\n        self.output_count = output_count\n        queue.insert(0, 0)\n        self.bfs_order = queue\n        ids = self.terminal_ids\n        self._merge = [\n            v for v in reversed(queue)\n            if ids[v] is not None and (output_link[v] != -1 or len(ids[v]) > 1)\n        ]\n        return self\n\n    make_failure = build\n\n    def step(self, state, symbol):\n        if not self._built:\n            self.build()\n        if self.dense:\n            index = self.symbol_index.get(symbol)\n            if index is None:\n                return 0\n            next_state = self.transitions[state * self.sigma + index]\n            if next_state != -1:\n                return next_state\n            while state and next_state == -1:\n                state = self.failure[state]\n                next_state = self.transitions[state * self.sigma + index]\n            return 0 if next_state == -1 else next_state\n        transitions = self.transitions\n        while True:\n            target = transitions[state].get(symbol)\n            if target is not None:\n                return target\n            if not state:\n                return 0\n            state = self.failure[state]\n\n    move = step\n\n    def count_matches(self, text):\n        self.build()\n        state = 0\n        result = self.output_count[0]\n        for symbol in text:\n            state = self.step(state, symbol)\n            result += self.output_count[state]\n        return result\n\n    def count_by_pattern(self, text):\n        self.build()\n        n = len(self)\n        if len(self.pattern_nodes) >= n or (isinstance(text, (str, bytes, list, tuple)) and len(text) >= n):\n            visits = [0] * n\n            visits[0] = 1\n            state = 0\n            for symbol in text:\n                state = self.step(state, symbol)\n                visits[state] += 1\n            order = self.bfs_order\n            failure = self.failure\n            for i in range(n - 1, 0, -1):\n                node = order[i]\n                visits[failure[node]] += visits[node]\n            return [visits[node] for node in self.pattern_nodes]\n        counts = [0] * len(self.pattern_nodes)\n        ids = self.terminal_ids\n        links = self.output_link\n        if ids[0] is not None:\n            counts[ids[0][0]] = 1\n        state = 0\n        for symbol in text:\n            state = self.step(state, symbol)\n            node = state if ids[state] is not None else links[state]\n            if node != -1:\n                counts[ids[node][0]] += 1\n        for node in self._merge:\n            patterns = ids[node]\n            count = counts[patterns[0]]\n            if count:\n                parent = links[node]\n                if parent != -1:\n                    counts[ids[parent][0]] += count\n                for i in range(1, len(patterns)):\n                    counts[patterns[i]] = count\n        return counts\n\n    def count_by_id(self, text):\n        counts = self.count_by_pattern(text)\n        result = {}\n        for pattern_id, count in zip(self.pattern_ids, counts):\n            result[pattern_id] = result.get(pattern_id, 0) + count\n        return result\n\n    def match(self, text, heavy=False):\n        return self.count_by_id(text) if heavy else self.count_matches(text)\n\n    def finditer(self, text, internal=False):\n        self.build()\n        ids = self.terminal_ids[0]\n        if ids is not None:\n            for pattern in ids:\n                yield 0, pattern if internal else self.pattern_ids[pattern]\n        state = 0\n        for end, symbol in enumerate(text, 1):\n            state = self.step(state, symbol)\n            node = state\n            while node != -1:\n                ids = self.terminal_ids[node]\n                if ids is not None:\n                    for pattern in ids:\n                        yield (\n                            end,\n                            pattern if internal else self.pattern_ids[pattern],\n                        )\n                node = self.output_link[node]\n\n    def match_positions(self, text):\n        result = [[] for _ in range(self.pattern_count)]\n        for end, pattern in self.finditer(text, True):\n            result[pattern].append(end - self.pattern_lengths[pattern])\n        return result\n\n    def failure_tree(self):\n        self.build()\n        tree = [[] for _ in range(len(self))]\n        for node in range(1, len(self)):\n            tree[self.failure[node]].append(node)\n        return tree\n\n\nDenseAhoCorasick = AhoCorasick\n"
+  },
+  "sha256": {
+    "before": "4f51f43180b1490b8a71054229567c7ea49bcaa5be0d4c721cbf44f14c67ae1e",
+    "no_copy": "5ee0d586fcdbc2ec451ff2e9597f362c122fd4cc9622243842d33002274fcc56",
+    "terminals": "547ac51be769c5d23349ba861b2d570557bb28babfff8f05b9eca806727a1763",
+    "after": "87a1f88e365dd75a184e7589980933cccba50ebc3cc0ad10e6f539a16c567161"
+  },
+  "cases": {
+    "short_sparse": {
+      "alphabet": null,
+      "complete": false,
+      "length": 48,
+      "queries": 120,
+      "order": [
+        "no_copy",
+        "after",
+        "before",
+        "no_copy",
+        "after",
+        "before",
+        "before",
+        "after",
+        "no_copy",
+        "no_copy",
+        "after",
+        "before",
+        "no_copy",
+        "after",
+        "before"
+      ],
+      "runs": {
+        "before": [
+          {
+            "addMs": 133.34184302948415,
+            "buildMs": 148.66748300846666,
+            "countMs": 118.770512053743,
+            "totalMs": 11.557411984540522,
+            "buildKiB": 149164,
+            "peakKiB": 186244,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "2da32281b830e9453469161ad4069cfcbfb478096ad51419294b336a979a517f"
+          },
+          {
+            "addMs": 146.10895793884993,
+            "buildMs": 173.64401603117585,
+            "countMs": 153.22465810459107,
+            "totalMs": 15.34831989556551,
+            "buildKiB": 149356,
+            "peakKiB": 186436,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "2da32281b830e9453469161ad4069cfcbfb478096ad51419294b336a979a517f"
+          },
+          {
+            "addMs": 127.16973992064595,
+            "buildMs": 160.4092330671847,
+            "countMs": 112.00311395805329,
+            "totalMs": 11.873760027810931,
+            "buildKiB": 149212,
+            "peakKiB": 186288,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "2da32281b830e9453469161ad4069cfcbfb478096ad51419294b336a979a517f"
+          },
+          {
+            "addMs": 135.05546702072024,
+            "buildMs": 157.3890559375286,
+            "countMs": 142.01059902552515,
+            "totalMs": 11.164237977936864,
+            "buildKiB": 149012,
+            "peakKiB": 186180,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "2da32281b830e9453469161ad4069cfcbfb478096ad51419294b336a979a517f"
+          },
+          {
+            "addMs": 143.78753607161343,
+            "buildMs": 185.09035289753228,
+            "countMs": 156.75903297960758,
+            "totalMs": 13.183432980440557,
+            "buildKiB": 149336,
+            "peakKiB": 186456,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "2da32281b830e9453469161ad4069cfcbfb478096ad51419294b336a979a517f"
+          }
+        ],
+        "no_copy": [
+          {
+            "addMs": 142.38792296964675,
+            "buildMs": 153.9402330527082,
+            "countMs": 134.5802720170468,
+            "totalMs": 12.077989988029003,
+            "buildKiB": 149016,
+            "peakKiB": 187344,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "2da32281b830e9453469161ad4069cfcbfb478096ad51419294b336a979a517f"
+          },
+          {
+            "addMs": 132.89370795246214,
+            "buildMs": 156.75238508265465,
+            "countMs": 143.4461739845574,
+            "totalMs": 10.312346974387765,
+            "buildKiB": 148576,
+            "peakKiB": 187304,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "2da32281b830e9453469161ad4069cfcbfb478096ad51419294b336a979a517f"
+          },
+          {
+            "addMs": 164.9282060097903,
+            "buildMs": 145.73346602264792,
+            "countMs": 151.52627904899418,
+            "totalMs": 11.185109033249319,
+            "buildKiB": 148752,
+            "peakKiB": 187612,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "2da32281b830e9453469161ad4069cfcbfb478096ad51419294b336a979a517f"
+          },
+          {
+            "addMs": 146.14231302402914,
+            "buildMs": 170.47746293246746,
+            "countMs": 144.88288504071534,
+            "totalMs": 11.241436935961246,
+            "buildKiB": 148980,
+            "peakKiB": 187300,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "2da32281b830e9453469161ad4069cfcbfb478096ad51419294b336a979a517f"
+          },
+          {
+            "addMs": 173.18940302357078,
+            "buildMs": 184.832397964783,
+            "countMs": 164.59362395107746,
+            "totalMs": 11.047587031498551,
+            "buildKiB": 149268,
+            "peakKiB": 187496,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "2da32281b830e9453469161ad4069cfcbfb478096ad51419294b336a979a517f"
+          }
+        ],
+        "after": [
+          {
+            "addMs": 146.9430000288412,
+            "buildMs": 155.01935803331435,
+            "countMs": 20.61470504850149,
+            "totalMs": 12.243435950949788,
+            "buildKiB": 146260,
+            "peakKiB": 146260,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "2da32281b830e9453469161ad4069cfcbfb478096ad51419294b336a979a517f"
+          },
+          {
+            "addMs": 138.52363696787506,
+            "buildMs": 146.19702997151762,
+            "countMs": 20.496070967055857,
+            "totalMs": 10.848261998035014,
+            "buildKiB": 145672,
+            "peakKiB": 145672,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "2da32281b830e9453469161ad4069cfcbfb478096ad51419294b336a979a517f"
+          },
+          {
+            "addMs": 136.36342296376824,
+            "buildMs": 147.28943002410233,
+            "countMs": 18.989976961165667,
+            "totalMs": 11.85780600644648,
+            "buildKiB": 145496,
+            "peakKiB": 145496,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "2da32281b830e9453469161ad4069cfcbfb478096ad51419294b336a979a517f"
+          },
+          {
+            "addMs": 151.12406597472727,
+            "buildMs": 149.22625408507884,
+            "countMs": 18.712311051785946,
+            "totalMs": 11.347303981892765,
+            "buildKiB": 146208,
+            "peakKiB": 146208,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "2da32281b830e9453469161ad4069cfcbfb478096ad51419294b336a979a517f"
+          },
+          {
+            "addMs": 137.110946001485,
+            "buildMs": 173.94846200477332,
+            "countMs": 22.177614038810134,
+            "totalMs": 12.867133016698062,
+            "buildKiB": 146144,
+            "peakKiB": 146144,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "2da32281b830e9453469161ad4069cfcbfb478096ad51419294b336a979a517f"
+          }
+        ]
+      },
+      "medians": {
+        "before": {
+          "addMs": 135.055,
+          "buildMs": 160.409,
+          "countMs": 142.011,
+          "totalMs": 11.874,
+          "buildKiB": 149212,
+          "peakKiB": 186288
+        },
+        "no_copy": {
+          "addMs": 146.142,
+          "buildMs": 156.752,
+          "countMs": 144.883,
+          "totalMs": 11.185,
+          "buildKiB": 148980,
+          "peakKiB": 187344
+        },
+        "after": {
+          "addMs": 138.524,
+          "buildMs": 149.226,
+          "countMs": 20.496,
+          "totalMs": 11.858,
+          "buildKiB": 146144,
+          "peakKiB": 146144
+        }
+      }
+    },
+    "short_dense": {
+      "alphabet": 4,
+      "complete": true,
+      "length": 48,
+      "queries": 120,
+      "order": [
+        "no_copy",
+        "before",
+        "after",
+        "after",
+        "no_copy",
+        "before",
+        "after",
+        "before",
+        "no_copy",
+        "after",
+        "before",
+        "no_copy",
+        "after",
+        "before",
+        "no_copy"
+      ],
+      "runs": {
+        "before": [
+          {
+            "addMs": 74.56396298948675,
+            "buildMs": 29.875835054554045,
+            "countMs": 107.92509792372584,
+            "totalMs": 4.608629969879985,
+            "buildKiB": 117436,
+            "peakKiB": 131132,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "9913b77bd1c7f97b7def672a33618c4c97941eee6b68d046e2ca3d19fa6904e9"
+          },
+          {
+            "addMs": 70.21754002198577,
+            "buildMs": 28.96312007214874,
+            "countMs": 115.55117997340858,
+            "totalMs": 4.27992595359683,
+            "buildKiB": 117944,
+            "peakKiB": 132152,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "9913b77bd1c7f97b7def672a33618c4c97941eee6b68d046e2ca3d19fa6904e9"
+          },
+          {
+            "addMs": 72.57619802840054,
+            "buildMs": 35.622643888927996,
+            "countMs": 117.06560105085373,
+            "totalMs": 4.008913994766772,
+            "buildKiB": 118220,
+            "peakKiB": 131532,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "9913b77bd1c7f97b7def672a33618c4c97941eee6b68d046e2ca3d19fa6904e9"
+          },
+          {
+            "addMs": 66.7927210452035,
+            "buildMs": 26.097978930920362,
+            "countMs": 98.70485495775938,
+            "totalMs": 3.731242031790316,
+            "buildKiB": 117480,
+            "peakKiB": 131688,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "9913b77bd1c7f97b7def672a33618c4c97941eee6b68d046e2ca3d19fa6904e9"
+          },
+          {
+            "addMs": 63.68082098197192,
+            "buildMs": 27.57088595535606,
+            "countMs": 100.37589096464217,
+            "totalMs": 3.674117033369839,
+            "buildKiB": 117576,
+            "peakKiB": 131272,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "9913b77bd1c7f97b7def672a33618c4c97941eee6b68d046e2ca3d19fa6904e9"
+          }
+        ],
+        "no_copy": [
+          {
+            "addMs": 72.87902303505689,
+            "buildMs": 30.562683008611202,
+            "countMs": 124.93130005896091,
+            "totalMs": 4.541918984614313,
+            "buildKiB": 118160,
+            "peakKiB": 122000,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "9913b77bd1c7f97b7def672a33618c4c97941eee6b68d046e2ca3d19fa6904e9"
+          },
+          {
+            "addMs": 65.77500188723207,
+            "buildMs": 27.231516083702445,
+            "countMs": 93.19751500152051,
+            "totalMs": 3.827680950053036,
+            "buildKiB": 118616,
+            "peakKiB": 120664,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "9913b77bd1c7f97b7def672a33618c4c97941eee6b68d046e2ca3d19fa6904e9"
+          },
+          {
+            "addMs": 66.36244594119489,
+            "buildMs": 25.837567052803934,
+            "countMs": 95.73578892741352,
+            "totalMs": 4.045311012305319,
+            "buildKiB": 117676,
+            "peakKiB": 119724,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "9913b77bd1c7f97b7def672a33618c4c97941eee6b68d046e2ca3d19fa6904e9"
+          },
+          {
+            "addMs": 70.44585200492293,
+            "buildMs": 34.000774030573666,
+            "countMs": 94.30672391317785,
+            "totalMs": 3.7832340458408,
+            "buildKiB": 117992,
+            "peakKiB": 120936,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "9913b77bd1c7f97b7def672a33618c4c97941eee6b68d046e2ca3d19fa6904e9"
+          },
+          {
+            "addMs": 71.00925606209785,
+            "buildMs": 32.99975302070379,
+            "countMs": 102.66866395249963,
+            "totalMs": 4.125187988393009,
+            "buildKiB": 118316,
+            "peakKiB": 121260,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "9913b77bd1c7f97b7def672a33618c4c97941eee6b68d046e2ca3d19fa6904e9"
+          }
+        ],
+        "after": [
+          {
+            "addMs": 71.327782003209,
+            "buildMs": 28.53758097626269,
+            "countMs": 10.590550024062395,
+            "totalMs": 3.2460649963468313,
+            "buildKiB": 111892,
+            "peakKiB": 111892,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "9913b77bd1c7f97b7def672a33618c4c97941eee6b68d046e2ca3d19fa6904e9"
+          },
+          {
+            "addMs": 77.67883501946926,
+            "buildMs": 27.52388594672084,
+            "countMs": 12.040517991408706,
+            "totalMs": 3.534312010742724,
+            "buildKiB": 111328,
+            "peakKiB": 111328,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "9913b77bd1c7f97b7def672a33618c4c97941eee6b68d046e2ca3d19fa6904e9"
+          },
+          {
+            "addMs": 79.75165091920644,
+            "buildMs": 28.542112093418837,
+            "countMs": 10.63062297180295,
+            "totalMs": 3.144336980767548,
+            "buildKiB": 111868,
+            "peakKiB": 111868,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "9913b77bd1c7f97b7def672a33618c4c97941eee6b68d046e2ca3d19fa6904e9"
+          },
+          {
+            "addMs": 75.74948901310563,
+            "buildMs": 28.464531060308218,
+            "countMs": 10.345606948249042,
+            "totalMs": 2.9648070922121406,
+            "buildKiB": 112000,
+            "peakKiB": 112000,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "9913b77bd1c7f97b7def672a33618c4c97941eee6b68d046e2ca3d19fa6904e9"
+          },
+          {
+            "addMs": 69.03814396355301,
+            "buildMs": 30.997101101092994,
+            "countMs": 9.727163007482886,
+            "totalMs": 3.4790129866451025,
+            "buildKiB": 111624,
+            "peakKiB": 111624,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "78fa58bbd1a7385d7e63c5fe7d68b1d139bcc755cd4458637f52a5fcef2cd09c",
+            "outputSha256": "9913b77bd1c7f97b7def672a33618c4c97941eee6b68d046e2ca3d19fa6904e9"
+          }
+        ]
+      },
+      "medians": {
+        "before": {
+          "addMs": 70.218,
+          "buildMs": 28.963,
+          "countMs": 107.925,
+          "totalMs": 4.009,
+          "buildKiB": 117576,
+          "peakKiB": 131532
+        },
+        "no_copy": {
+          "addMs": 70.446,
+          "buildMs": 30.563,
+          "countMs": 95.736,
+          "totalMs": 4.045,
+          "buildKiB": 118160,
+          "peakKiB": 120936
+        },
+        "after": {
+          "addMs": 75.749,
+          "buildMs": 28.538,
+          "countMs": 10.591,
+          "totalMs": 3.246,
+          "buildKiB": 111868,
+          "peakKiB": 111868
+        }
+      }
+    },
+    "long_sparse": {
+      "alphabet": null,
+      "complete": false,
+      "length": 600000,
+      "queries": 1,
+      "order": [
+        "terminals",
+        "after",
+        "no_copy",
+        "before",
+        "after",
+        "terminals",
+        "no_copy",
+        "before",
+        "after",
+        "before",
+        "terminals",
+        "no_copy",
+        "after",
+        "before",
+        "terminals",
+        "no_copy",
+        "before",
+        "after",
+        "no_copy",
+        "terminals"
+      ],
+      "runs": {
+        "before": [
+          {
+            "addMs": 121.41810602042824,
+            "buildMs": 157.0286969654262,
+            "countMs": 279.86959100235254,
+            "totalMs": 322.7592899929732,
+            "buildKiB": 151956,
+            "peakKiB": 152084,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          },
+          {
+            "addMs": 122.99188994802535,
+            "buildMs": 145.33182396553457,
+            "countMs": 270.2190720010549,
+            "totalMs": 315.7034870237112,
+            "buildKiB": 151576,
+            "peakKiB": 151704,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          },
+          {
+            "addMs": 119.57126995548606,
+            "buildMs": 151.09383303206414,
+            "countMs": 277.1728760562837,
+            "totalMs": 244.62878692429513,
+            "buildKiB": 151832,
+            "peakKiB": 151832,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          },
+          {
+            "addMs": 129.59935201797634,
+            "buildMs": 157.79640898108482,
+            "countMs": 308.5864670574665,
+            "totalMs": 289.4616100238636,
+            "buildKiB": 152716,
+            "peakKiB": 152716,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          },
+          {
+            "addMs": 125.54831604938954,
+            "buildMs": 149.293411988765,
+            "countMs": 259.8584509687498,
+            "totalMs": 244.69160300213844,
+            "buildKiB": 151776,
+            "peakKiB": 151904,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          }
+        ],
+        "no_copy": [
+          {
+            "addMs": 117.4292170908302,
+            "buildMs": 137.83502392470837,
+            "countMs": 232.48938098549843,
+            "totalMs": 221.87859495170414,
+            "buildKiB": 151580,
+            "peakKiB": 151708,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          },
+          {
+            "addMs": 119.53956203069538,
+            "buildMs": 146.4665859239176,
+            "countMs": 236.1330590210855,
+            "totalMs": 242.68282297998667,
+            "buildKiB": 151680,
+            "peakKiB": 151808,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          },
+          {
+            "addMs": 126.18975201621652,
+            "buildMs": 147.47705205809325,
+            "countMs": 341.68596798554063,
+            "totalMs": 325.2181760035455,
+            "buildKiB": 152756,
+            "peakKiB": 152756,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          },
+          {
+            "addMs": 144.59619799163193,
+            "buildMs": 185.39282295387238,
+            "countMs": 337.75006397627294,
+            "totalMs": 296.22462403494865,
+            "buildKiB": 152304,
+            "peakKiB": 152304,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          },
+          {
+            "addMs": 125.83534000441432,
+            "buildMs": 136.40725705772638,
+            "countMs": 241.39769992325455,
+            "totalMs": 248.7524860771373,
+            "buildKiB": 151956,
+            "peakKiB": 152084,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          }
+        ],
+        "terminals": [
+          {
+            "addMs": 118.6616369523108,
+            "buildMs": 155.03664407879114,
+            "countMs": 280.61130992136896,
+            "totalMs": 252.78452807106078,
+            "buildKiB": 149924,
+            "peakKiB": 149924,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          },
+          {
+            "addMs": 129.35506296344101,
+            "buildMs": 139.46725998539478,
+            "countMs": 279.65221204794943,
+            "totalMs": 250.17786293756217,
+            "buildKiB": 149640,
+            "peakKiB": 149768,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          },
+          {
+            "addMs": 125.13939605560154,
+            "buildMs": 148.51494401227683,
+            "countMs": 263.8309649191797,
+            "totalMs": 214.21791601460427,
+            "buildKiB": 149516,
+            "peakKiB": 149644,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          },
+          {
+            "addMs": 138.28948407899588,
+            "buildMs": 174.81764499098063,
+            "countMs": 351.49263101629913,
+            "totalMs": 315.2964389882982,
+            "buildKiB": 149824,
+            "peakKiB": 149952,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          },
+          {
+            "addMs": 152.33510499820113,
+            "buildMs": 183.35907207801938,
+            "countMs": 289.4484279677272,
+            "totalMs": 263.5964429937303,
+            "buildKiB": 149820,
+            "peakKiB": 149948,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          }
+        ],
+        "after": [
+          {
+            "addMs": 137.56908802315593,
+            "buildMs": 158.1798349507153,
+            "countMs": 249.4094680296257,
+            "totalMs": 209.0373740065843,
+            "buildKiB": 149572,
+            "peakKiB": 149572,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          },
+          {
+            "addMs": 128.4382800804451,
+            "buildMs": 148.20047898683697,
+            "countMs": 263.98503698874265,
+            "totalMs": 272.9335550684482,
+            "buildKiB": 149532,
+            "peakKiB": 149532,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          },
+          {
+            "addMs": 131.0285869985819,
+            "buildMs": 138.96681100595742,
+            "countMs": 253.6907100584358,
+            "totalMs": 260.10110694915056,
+            "buildKiB": 149496,
+            "peakKiB": 149496,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          },
+          {
+            "addMs": 142.34962803311646,
+            "buildMs": 186.26152200158685,
+            "countMs": 299.9291099840775,
+            "totalMs": 308.81350801791996,
+            "buildKiB": 149548,
+            "peakKiB": 149676,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          },
+          {
+            "addMs": 126.25431292690337,
+            "buildMs": 162.50127798411995,
+            "countMs": 233.34984597750008,
+            "totalMs": 233.12482598703355,
+            "buildKiB": 150008,
+            "peakKiB": 150008,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "7e008ab6b8e3b7714dff3db5f8eecdbc2a65782a3f53c4af200f542266764576"
+          }
+        ]
+      },
+      "medians": {
+        "before": {
+          "addMs": 122.992,
+          "buildMs": 151.094,
+          "countMs": 277.173,
+          "totalMs": 289.462,
+          "buildKiB": 151832,
+          "peakKiB": 151904
+        },
+        "no_copy": {
+          "addMs": 125.835,
+          "buildMs": 146.467,
+          "countMs": 241.398,
+          "totalMs": 248.752,
+          "buildKiB": 151956,
+          "peakKiB": 152084
+        },
+        "terminals": {
+          "addMs": 129.355,
+          "buildMs": 155.037,
+          "countMs": 280.611,
+          "totalMs": 252.785,
+          "buildKiB": 149820,
+          "peakKiB": 149924
+        },
+        "after": {
+          "addMs": 131.029,
+          "buildMs": 158.18,
+          "countMs": 253.691,
+          "totalMs": 260.101,
+          "buildKiB": 149548,
+          "peakKiB": 149572
+        }
+      }
+    },
+    "long_dense": {
+      "alphabet": 4,
+      "complete": true,
+      "length": 600000,
+      "queries": 1,
+      "order": [
+        "before",
+        "after",
+        "terminals",
+        "no_copy",
+        "terminals",
+        "after",
+        "before",
+        "no_copy",
+        "no_copy",
+        "after",
+        "terminals",
+        "before",
+        "before",
+        "terminals",
+        "no_copy",
+        "after",
+        "no_copy",
+        "after",
+        "before",
+        "terminals"
+      ],
+      "runs": {
+        "before": [
+          {
+            "addMs": 68.9412240171805,
+            "buildMs": 41.97979194577783,
+            "countMs": 28.09212205465883,
+            "totalMs": 23.840038920752704,
+            "buildKiB": 121732,
+            "peakKiB": 121732,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 64.28870791569352,
+            "buildMs": 35.48343700822443,
+            "countMs": 24.936022935435176,
+            "totalMs": 25.19560302607715,
+            "buildKiB": 121984,
+            "peakKiB": 121984,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 63.09309997595847,
+            "buildMs": 36.97408200241625,
+            "countMs": 31.541320960968733,
+            "totalMs": 27.666505076922476,
+            "buildKiB": 121932,
+            "peakKiB": 121932,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 62.947054975666106,
+            "buildMs": 37.20753500238061,
+            "countMs": 24.602042976766825,
+            "totalMs": 26.689055957831442,
+            "buildKiB": 121908,
+            "peakKiB": 121908,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 59.15163189638406,
+            "buildMs": 36.13383800256997,
+            "countMs": 23.87234289199114,
+            "totalMs": 23.032853030599654,
+            "buildKiB": 121876,
+            "peakKiB": 121876,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          }
+        ],
+        "no_copy": [
+          {
+            "addMs": 77.7593309758231,
+            "buildMs": 41.914341039955616,
+            "countMs": 26.565289008431137,
+            "totalMs": 23.327138042077422,
+            "buildKiB": 121452,
+            "peakKiB": 121452,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 66.96425203699619,
+            "buildMs": 44.06715102959424,
+            "countMs": 30.057882890105247,
+            "totalMs": 24.970291065983474,
+            "buildKiB": 121840,
+            "peakKiB": 121840,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 64.64522995520383,
+            "buildMs": 43.542735977098346,
+            "countMs": 27.555575943551958,
+            "totalMs": 24.012740002945065,
+            "buildKiB": 121776,
+            "peakKiB": 121776,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 71.12687500193715,
+            "buildMs": 71.59225002396852,
+            "countMs": 30.86009598337114,
+            "totalMs": 23.685616091825068,
+            "buildKiB": 121852,
+            "peakKiB": 121852,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 68.30379797611386,
+            "buildMs": 48.575073946267366,
+            "countMs": 28.48684007767588,
+            "totalMs": 25.026554008945823,
+            "buildKiB": 121836,
+            "peakKiB": 121836,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          }
+        ],
+        "terminals": [
+          {
+            "addMs": 79.91606707219034,
+            "buildMs": 39.177594939246774,
+            "countMs": 42.31156699825078,
+            "totalMs": 28.280560043640435,
+            "buildKiB": 116688,
+            "peakKiB": 116816,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 62.57469090633094,
+            "buildMs": 28.9264660095796,
+            "countMs": 35.81487503834069,
+            "totalMs": 21.042900974862278,
+            "buildKiB": 116920,
+            "peakKiB": 117048,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 60.13103004079312,
+            "buildMs": 31.57816792372614,
+            "countMs": 34.2596749542281,
+            "totalMs": 22.470321971923113,
+            "buildKiB": 116796,
+            "peakKiB": 116796,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 61.896424973383546,
+            "buildMs": 26.645145029760897,
+            "countMs": 31.724389991723,
+            "totalMs": 21.238876041024923,
+            "buildKiB": 116988,
+            "peakKiB": 116988,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 61.11157999839634,
+            "buildMs": 26.914933929219842,
+            "countMs": 34.622848965227604,
+            "totalMs": 21.16898400709033,
+            "buildKiB": 116776,
+            "peakKiB": 116776,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          }
+        ],
+        "after": [
+          {
+            "addMs": 66.38257100712508,
+            "buildMs": 33.24240795336664,
+            "countMs": 29.902698937803507,
+            "totalMs": 26.38304408174008,
+            "buildKiB": 116592,
+            "peakKiB": 116592,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 65.742974053137,
+            "buildMs": 32.00519795063883,
+            "countMs": 28.50418898742646,
+            "totalMs": 21.725394995883107,
+            "buildKiB": 116680,
+            "peakKiB": 116680,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 63.52447799872607,
+            "buildMs": 30.064158025197685,
+            "countMs": 27.48410904314369,
+            "totalMs": 26.07359690591693,
+            "buildKiB": 116928,
+            "peakKiB": 116928,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 63.55665496084839,
+            "buildMs": 28.700074995867908,
+            "countMs": 24.549377034418285,
+            "totalMs": 20.38129500579089,
+            "buildKiB": 116840,
+            "peakKiB": 116840,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 63.243633951060474,
+            "buildMs": 29.341086046770215,
+            "countMs": 25.136795942671597,
+            "totalMs": 21.76552207674831,
+            "buildKiB": 116792,
+            "peakKiB": 116792,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          }
+        ]
+      },
+      "medians": {
+        "before": {
+          "addMs": 63.093,
+          "buildMs": 36.974,
+          "countMs": 24.936,
+          "totalMs": 25.196,
+          "buildKiB": 121908,
+          "peakKiB": 121908
+        },
+        "no_copy": {
+          "addMs": 68.304,
+          "buildMs": 44.067,
+          "countMs": 28.487,
+          "totalMs": 24.013,
+          "buildKiB": 121836,
+          "peakKiB": 121836
+        },
+        "terminals": {
+          "addMs": 61.896,
+          "buildMs": 28.926,
+          "countMs": 34.623,
+          "totalMs": 21.239,
+          "buildKiB": 116796,
+          "peakKiB": 116816
+        },
+        "after": {
+          "addMs": 63.557,
+          "buildMs": 30.064,
+          "countMs": 27.484,
+          "totalMs": 21.766,
+          "buildKiB": 116792,
+          "peakKiB": 116792
+        }
+      }
+    },
+    "long_partial": {
+      "alphabet": 4,
+      "complete": false,
+      "length": 600000,
+      "queries": 1,
+      "order": [
+        "after",
+        "terminals",
+        "before",
+        "no_copy",
+        "after",
+        "terminals",
+        "before",
+        "no_copy",
+        "after",
+        "before",
+        "terminals",
+        "no_copy",
+        "before",
+        "no_copy",
+        "after",
+        "terminals",
+        "before",
+        "terminals",
+        "no_copy",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "addMs": 60.228253016248345,
+            "buildMs": 48.69175795465708,
+            "countMs": 58.74850298278034,
+            "totalMs": 59.056338970549405,
+            "buildKiB": 121932,
+            "peakKiB": 121932,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 62.605270999483764,
+            "buildMs": 54.4922110857442,
+            "countMs": 59.2921240022406,
+            "totalMs": 61.44801096525043,
+            "buildKiB": 122324,
+            "peakKiB": 122452,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 66.54310203157365,
+            "buildMs": 54.0253339568153,
+            "countMs": 63.41252999845892,
+            "totalMs": 67.54343293141574,
+            "buildKiB": 122064,
+            "peakKiB": 122064,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 69.96482401154935,
+            "buildMs": 53.7366159260273,
+            "countMs": 64.7769650677219,
+            "totalMs": 66.36424700263888,
+            "buildKiB": 121892,
+            "peakKiB": 121892,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 59.707618900574744,
+            "buildMs": 48.53610403370112,
+            "countMs": 54.560538032092154,
+            "totalMs": 54.67825604137033,
+            "buildKiB": 121800,
+            "peakKiB": 121928,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          }
+        ],
+        "no_copy": [
+          {
+            "addMs": 61.58251501619816,
+            "buildMs": 50.34138401970267,
+            "countMs": 56.070543942041695,
+            "totalMs": 59.150503017008305,
+            "buildKiB": 122220,
+            "peakKiB": 122220,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 61.719394056126475,
+            "buildMs": 47.423476935364306,
+            "countMs": 60.07465103175491,
+            "totalMs": 59.8042169585824,
+            "buildKiB": 122060,
+            "peakKiB": 122188,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 61.92290096078068,
+            "buildMs": 48.53747203014791,
+            "countMs": 56.22019502334297,
+            "totalMs": 53.38762898463756,
+            "buildKiB": 121984,
+            "peakKiB": 122112,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 60.26501895394176,
+            "buildMs": 46.025305055081844,
+            "countMs": 51.54457699973136,
+            "totalMs": 51.296129007823765,
+            "buildKiB": 122200,
+            "peakKiB": 122200,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 60.64422696363181,
+            "buildMs": 50.29953899793327,
+            "countMs": 60.22049894090742,
+            "totalMs": 57.60455003473908,
+            "buildKiB": 122220,
+            "peakKiB": 122220,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          }
+        ],
+        "terminals": [
+          {
+            "addMs": 67.42287403903902,
+            "buildMs": 41.17509303614497,
+            "countMs": 76.48738799616694,
+            "totalMs": 61.31768808700144,
+            "buildKiB": 116860,
+            "peakKiB": 116860,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 65.21347002126276,
+            "buildMs": 45.30565603636205,
+            "countMs": 62.153719016350806,
+            "totalMs": 46.26017401460558,
+            "buildKiB": 116608,
+            "peakKiB": 116608,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 62.33684497419745,
+            "buildMs": 44.31727703195065,
+            "countMs": 70.53798495326191,
+            "totalMs": 58.1922740675509,
+            "buildKiB": 116624,
+            "peakKiB": 116624,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 60.32979302108288,
+            "buildMs": 35.57512606494129,
+            "countMs": 64.00531099643558,
+            "totalMs": 50.88721995707601,
+            "buildKiB": 116704,
+            "peakKiB": 116704,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 70.05403900984675,
+            "buildMs": 45.70711404085159,
+            "countMs": 68.8665749039501,
+            "totalMs": 51.74529703799635,
+            "buildKiB": 116740,
+            "peakKiB": 116868,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          }
+        ],
+        "after": [
+          {
+            "addMs": 63.228526967577636,
+            "buildMs": 35.72171099949628,
+            "countMs": 61.681935912929475,
+            "totalMs": 59.6518610836938,
+            "buildKiB": 116608,
+            "peakKiB": 116608,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 64.12689411081374,
+            "buildMs": 37.89233695715666,
+            "countMs": 54.10588695667684,
+            "totalMs": 64.30555903352797,
+            "buildKiB": 116688,
+            "peakKiB": 116688,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 60.50592102110386,
+            "buildMs": 38.34951599128544,
+            "countMs": 59.851645957678556,
+            "totalMs": 52.236161078326404,
+            "buildKiB": 116880,
+            "peakKiB": 116880,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 58.30296198837459,
+            "buildMs": 36.97627899236977,
+            "countMs": 61.17631203960627,
+            "totalMs": 53.61557600554079,
+            "buildKiB": 116640,
+            "peakKiB": 116640,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          },
+          {
+            "addMs": 61.104365973733366,
+            "buildMs": 40.368627989664674,
+            "countMs": 56.07399996370077,
+            "totalMs": 62.24983301945031,
+            "buildKiB": 116984,
+            "peakKiB": 116984,
+            "states": 120337,
+            "patterns": 4504,
+            "inputSha256": "65319f502129d4cd6a3c2da7a889d3cad36beaee6f00769c0858c5de86f79952",
+            "outputSha256": "919dbfb01a2d6a8fa83873da143f5a098c3786b469c09b9d037a1c3a5dfd6b8a"
+          }
+        ]
+      },
+      "medians": {
+        "before": {
+          "addMs": 62.605,
+          "buildMs": 53.737,
+          "countMs": 59.292,
+          "totalMs": 61.448,
+          "buildKiB": 121932,
+          "peakKiB": 121932
+        },
+        "no_copy": {
+          "addMs": 61.583,
+          "buildMs": 48.537,
+          "countMs": 56.22,
+          "totalMs": 57.605,
+          "buildKiB": 122200,
+          "peakKiB": 122200
+        },
+        "terminals": {
+          "addMs": 65.213,
+          "buildMs": 44.317,
+          "countMs": 68.867,
+          "totalMs": 51.745,
+          "buildKiB": 116704,
+          "peakKiB": 116704
+        },
+        "after": {
+          "addMs": 61.104,
+          "buildMs": 37.892,
+          "countMs": 59.852,
+          "totalMs": 59.652,
+          "buildKiB": 116688,
+          "peakKiB": 116688
+        }
+      }
+    },
+    "alphabet26": {
+      "alphabet": 26,
+      "complete": true,
+      "length": 600000,
+      "queries": 1,
+      "order": [
+        "before",
+        "no_copy",
+        "after",
+        "terminals",
+        "before",
+        "no_copy",
+        "terminals",
+        "after",
+        "after",
+        "no_copy",
+        "terminals",
+        "before",
+        "before",
+        "after",
+        "no_copy",
+        "terminals",
+        "before",
+        "no_copy",
+        "terminals",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "addMs": 137.269739061594,
+            "buildMs": 93.16609497182071,
+            "countMs": 36.68281598947942,
+            "totalMs": 31.58092498779297,
+            "buildKiB": 137208,
+            "peakKiB": 137208,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          },
+          {
+            "addMs": 133.77018296159804,
+            "buildMs": 85.96348308492452,
+            "countMs": 34.04247900471091,
+            "totalMs": 30.45955894049257,
+            "buildKiB": 137452,
+            "peakKiB": 137580,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          },
+          {
+            "addMs": 135.535622946918,
+            "buildMs": 101.60661395639181,
+            "countMs": 38.511033984832466,
+            "totalMs": 33.22643297724426,
+            "buildKiB": 137152,
+            "peakKiB": 137152,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          },
+          {
+            "addMs": 145.82676498685032,
+            "buildMs": 99.22353201545775,
+            "countMs": 47.69879602827132,
+            "totalMs": 40.43746006209403,
+            "buildKiB": 137432,
+            "peakKiB": 137432,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          },
+          {
+            "addMs": 134.63828701060265,
+            "buildMs": 88.68790697306395,
+            "countMs": 33.918241038918495,
+            "totalMs": 28.801560983993113,
+            "buildKiB": 137444,
+            "peakKiB": 137444,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          }
+        ],
+        "no_copy": [
+          {
+            "addMs": 134.41497110761702,
+            "buildMs": 78.77290400210768,
+            "countMs": 30.99056996870786,
+            "totalMs": 27.837133035063744,
+            "buildKiB": 137156,
+            "peakKiB": 137284,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          },
+          {
+            "addMs": 127.8692230116576,
+            "buildMs": 87.80769107397646,
+            "countMs": 37.640266004018486,
+            "totalMs": 34.5007989089936,
+            "buildKiB": 137196,
+            "peakKiB": 137324,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          },
+          {
+            "addMs": 124.82149200513959,
+            "buildMs": 80.79300401732326,
+            "countMs": 34.63784302584827,
+            "totalMs": 30.294675030745566,
+            "buildKiB": 137568,
+            "peakKiB": 137696,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          },
+          {
+            "addMs": 150.14793805312365,
+            "buildMs": 92.26713795214891,
+            "countMs": 33.76623697113246,
+            "totalMs": 32.691888976842165,
+            "buildKiB": 137472,
+            "peakKiB": 137600,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          },
+          {
+            "addMs": 138.16387206315994,
+            "buildMs": 88.86849600821733,
+            "countMs": 35.80310195684433,
+            "totalMs": 33.05392595939338,
+            "buildKiB": 137500,
+            "peakKiB": 137500,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          }
+        ],
+        "terminals": [
+          {
+            "addMs": 132.57537095341831,
+            "buildMs": 83.67011602967978,
+            "countMs": 46.45407106727362,
+            "totalMs": 27.282736962661147,
+            "buildKiB": 137380,
+            "peakKiB": 137380,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          },
+          {
+            "addMs": 135.45390800572932,
+            "buildMs": 67.60897301137447,
+            "countMs": 42.19924099743366,
+            "totalMs": 27.805885998532176,
+            "buildKiB": 136580,
+            "peakKiB": 136580,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          },
+          {
+            "addMs": 129.33639995753765,
+            "buildMs": 86.28662605769932,
+            "countMs": 45.9906670730561,
+            "totalMs": 28.824316919781268,
+            "buildKiB": 137460,
+            "peakKiB": 137460,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          },
+          {
+            "addMs": 142.64865894801915,
+            "buildMs": 79.95673106051981,
+            "countMs": 46.31428397260606,
+            "totalMs": 37.53797197714448,
+            "buildKiB": 137288,
+            "peakKiB": 137288,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          },
+          {
+            "addMs": 130.244747037068,
+            "buildMs": 65.53473800886422,
+            "countMs": 41.48804605938494,
+            "totalMs": 28.898827964439988,
+            "buildKiB": 136352,
+            "peakKiB": 136352,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          }
+        ],
+        "after": [
+          {
+            "addMs": 132.18048703856766,
+            "buildMs": 78.4060099394992,
+            "countMs": 38.46015001181513,
+            "totalMs": 33.71523797977716,
+            "buildKiB": 137240,
+            "peakKiB": 137240,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          },
+          {
+            "addMs": 126.5782960690558,
+            "buildMs": 65.89549093041569,
+            "countMs": 31.879840069450438,
+            "totalMs": 28.504565940238535,
+            "buildKiB": 136640,
+            "peakKiB": 136640,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          },
+          {
+            "addMs": 148.0089609976858,
+            "buildMs": 86.21039695572108,
+            "countMs": 37.070484017021954,
+            "totalMs": 33.69980794377625,
+            "buildKiB": 137468,
+            "peakKiB": 137468,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          },
+          {
+            "addMs": 139.50891501735896,
+            "buildMs": 106.68834601528943,
+            "countMs": 46.053252066485584,
+            "totalMs": 43.38203591760248,
+            "buildKiB": 136692,
+            "peakKiB": 136692,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          },
+          {
+            "addMs": 130.31191704794765,
+            "buildMs": 65.18134393263608,
+            "countMs": 33.476282958872616,
+            "totalMs": 27.496844995766878,
+            "buildKiB": 137356,
+            "peakKiB": 137356,
+            "states": 135134,
+            "patterns": 4504,
+            "inputSha256": "c8ab507dbde5d30324b05565aba251f30acfec724917bcb400a30abbb90afb8e",
+            "outputSha256": "7681c91a4d1cced665dab1278e7654a82f6d2d6c173f5a7e8b1aa7bab866e676"
+          }
+        ]
+      },
+      "medians": {
+        "before": {
+          "addMs": 135.536,
+          "buildMs": 93.166,
+          "countMs": 36.683,
+          "totalMs": 31.581,
+          "buildKiB": 137432,
+          "peakKiB": 137432
+        },
+        "no_copy": {
+          "addMs": 134.415,
+          "buildMs": 87.808,
+          "countMs": 34.638,
+          "totalMs": 32.692,
+          "buildKiB": 137472,
+          "peakKiB": 137500
+        },
+        "terminals": {
+          "addMs": 132.575,
+          "buildMs": 79.957,
+          "countMs": 45.991,
+          "totalMs": 28.824,
+          "buildKiB": 137288,
+          "peakKiB": 137288
+        },
+        "after": {
+          "addMs": 132.18,
+          "buildMs": 78.406,
+          "countMs": 37.07,
+          "totalMs": 33.7,
+          "buildKiB": 137240,
+          "peakKiB": 137240
+        }
+      }
+    },
+    "overlap": {
+      "alphabet": 2,
+      "complete": true,
+      "length": 400000,
+      "queries": 1,
+      "order": [
+        "before",
+        "after",
+        "terminals",
+        "no_copy",
+        "after",
+        "terminals",
+        "no_copy",
+        "before",
+        "no_copy",
+        "after",
+        "before",
+        "terminals",
+        "after",
+        "no_copy",
+        "before",
+        "terminals",
+        "after",
+        "terminals",
+        "no_copy",
+        "before"
+      ],
+      "runs": {
+        "before": [
+          {
+            "addMs": 16.64256607182324,
+            "buildMs": 1.393356011249125,
+            "countMs": 13.361474964767694,
+            "totalMs": 11.555426986888051,
+            "buildKiB": 75412,
+            "peakKiB": 75412,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          },
+          {
+            "addMs": 13.71786801610142,
+            "buildMs": 1.1576940305531025,
+            "countMs": 10.764778009615839,
+            "totalMs": 10.532679967582226,
+            "buildKiB": 75336,
+            "peakKiB": 75336,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          },
+          {
+            "addMs": 14.009012025780976,
+            "buildMs": 1.077583059668541,
+            "countMs": 11.984957032836974,
+            "totalMs": 12.669292045757174,
+            "buildKiB": 75400,
+            "peakKiB": 75400,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          },
+          {
+            "addMs": 15.067787026055157,
+            "buildMs": 0.9871110087260604,
+            "countMs": 11.402726988308132,
+            "totalMs": 11.225951951928437,
+            "buildKiB": 75396,
+            "peakKiB": 75524,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          },
+          {
+            "addMs": 16.397621016949415,
+            "buildMs": 1.2072559911757708,
+            "countMs": 11.34299102704972,
+            "totalMs": 11.381453019566834,
+            "buildKiB": 75416,
+            "peakKiB": 75544,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          }
+        ],
+        "no_copy": [
+          {
+            "addMs": 17.07717007957399,
+            "buildMs": 1.3494089944288135,
+            "countMs": 12.631143908947706,
+            "totalMs": 10.684095090255141,
+            "buildKiB": 75412,
+            "peakKiB": 75412,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          },
+          {
+            "addMs": 13.982560019940138,
+            "buildMs": 1.0472680442035198,
+            "countMs": 10.908761993050575,
+            "totalMs": 12.989873997867107,
+            "buildKiB": 75348,
+            "peakKiB": 75476,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          },
+          {
+            "addMs": 13.376761926338077,
+            "buildMs": 0.989407068118453,
+            "countMs": 10.26532903779298,
+            "totalMs": 10.876729036681354,
+            "buildKiB": 75476,
+            "peakKiB": 75604,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          },
+          {
+            "addMs": 13.323322054930031,
+            "buildMs": 0.966939958743751,
+            "countMs": 10.358290048316121,
+            "totalMs": 10.932495002634823,
+            "buildKiB": 75384,
+            "peakKiB": 75384,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          },
+          {
+            "addMs": 13.090032967738807,
+            "buildMs": 1.0031020501628518,
+            "countMs": 12.09783204831183,
+            "totalMs": 11.48540701251477,
+            "buildKiB": 75364,
+            "peakKiB": 75492,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          }
+        ],
+        "terminals": [
+          {
+            "addMs": 17.111251945607364,
+            "buildMs": 1.0786280035972595,
+            "countMs": 12.913097976706922,
+            "totalMs": 11.76421099808067,
+            "buildKiB": 75272,
+            "peakKiB": 75272,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          },
+          {
+            "addMs": 13.903592946007848,
+            "buildMs": 1.0275229578837752,
+            "countMs": 13.969089020974934,
+            "totalMs": 13.68567394092679,
+            "buildKiB": 75412,
+            "peakKiB": 75540,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          },
+          {
+            "addMs": 13.169437064789236,
+            "buildMs": 1.0357470018789172,
+            "countMs": 12.63552496675402,
+            "totalMs": 10.494438000023365,
+            "buildKiB": 75336,
+            "peakKiB": 75336,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          },
+          {
+            "addMs": 14.6184959448874,
+            "buildMs": 1.0138460202142596,
+            "countMs": 12.88729498628527,
+            "totalMs": 10.910627082921565,
+            "buildKiB": 75540,
+            "peakKiB": 75540,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          },
+          {
+            "addMs": 12.972422991879284,
+            "buildMs": 1.081666094250977,
+            "countMs": 12.539039948023856,
+            "totalMs": 11.37188309803605,
+            "buildKiB": 75316,
+            "peakKiB": 75316,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          }
+        ],
+        "after": [
+          {
+            "addMs": 14.413826982490718,
+            "buildMs": 1.0828119702637196,
+            "countMs": 11.62564696278423,
+            "totalMs": 14.53084300737828,
+            "buildKiB": 75384,
+            "peakKiB": 75384,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          },
+          {
+            "addMs": 16.25871006399393,
+            "buildMs": 1.0430949041619897,
+            "countMs": 12.637938023544848,
+            "totalMs": 11.063474928960204,
+            "buildKiB": 75336,
+            "peakKiB": 75464,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          },
+          {
+            "addMs": 14.088490977883339,
+            "buildMs": 1.036999048665166,
+            "countMs": 10.741033009253442,
+            "totalMs": 10.648429044522345,
+            "buildKiB": 75568,
+            "peakKiB": 75568,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          },
+          {
+            "addMs": 13.926908024586737,
+            "buildMs": 1.0189700406044722,
+            "countMs": 11.20665401685983,
+            "totalMs": 10.954043013043702,
+            "buildKiB": 75456,
+            "peakKiB": 75456,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          },
+          {
+            "addMs": 13.182288035750389,
+            "buildMs": 1.0599460219964385,
+            "countMs": 10.431366041302681,
+            "totalMs": 10.690355906262994,
+            "buildKiB": 75336,
+            "peakKiB": 75336,
+            "states": 513,
+            "patterns": 513,
+            "inputSha256": "44d807cdcc38dc5c1ab8e67ee44b46017100c0bdb01ad3b36c34d3403ced9085",
+            "outputSha256": "16abd8cf38f5edcf1a78ee2e20e4ff75b9089e6d97d62721602fae208590d443"
+          }
+        ]
+      },
+      "medians": {
+        "before": {
+          "addMs": 15.068,
+          "buildMs": 1.158,
+          "countMs": 11.403,
+          "totalMs": 11.381,
+          "buildKiB": 75400,
+          "peakKiB": 75412
+        },
+        "no_copy": {
+          "addMs": 13.377,
+          "buildMs": 1.003,
+          "countMs": 10.909,
+          "totalMs": 10.932,
+          "buildKiB": 75384,
+          "peakKiB": 75476
+        },
+        "terminals": {
+          "addMs": 13.904,
+          "buildMs": 1.036,
+          "countMs": 12.887,
+          "totalMs": 11.372,
+          "buildKiB": 75336,
+          "peakKiB": 75336
+        },
+        "after": {
+          "addMs": 14.088,
+          "buildMs": 1.043,
+          "countMs": 11.207,
+          "totalMs": 10.954,
+          "buildKiB": 75384,
+          "peakKiB": 75456
+        }
+      }
+    },
+    "all_terminal": {
+      "alphabet": 4,
+      "complete": true,
+      "length": 250000,
+      "queries": 1,
+      "order": [
+        "terminals",
+        "no_copy",
+        "after",
+        "before",
+        "before",
+        "terminals",
+        "after",
+        "no_copy",
+        "terminals",
+        "after",
+        "no_copy",
+        "before",
+        "after",
+        "terminals",
+        "before",
+        "no_copy",
+        "before",
+        "no_copy",
+        "terminals",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "addMs": 31.01234103087336,
+            "buildMs": 9.227492962963879,
+            "countMs": 11.330588022246957,
+            "totalMs": 10.38064295426011,
+            "buildKiB": 90404,
+            "peakKiB": 90404,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          },
+          {
+            "addMs": 30.687640071846545,
+            "buildMs": 9.921420947648585,
+            "countMs": 11.623659986071289,
+            "totalMs": 10.653365054167807,
+            "buildKiB": 90460,
+            "peakKiB": 90460,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          },
+          {
+            "addMs": 32.021026010625064,
+            "buildMs": 9.773887926712632,
+            "countMs": 13.632952002808452,
+            "totalMs": 15.228615025989711,
+            "buildKiB": 90424,
+            "peakKiB": 90424,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          },
+          {
+            "addMs": 31.35576902423054,
+            "buildMs": 9.515790967270732,
+            "countMs": 12.313183979131281,
+            "totalMs": 11.081623029895127,
+            "buildKiB": 90336,
+            "peakKiB": 90336,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          },
+          {
+            "addMs": 32.496554078534245,
+            "buildMs": 9.21277899760753,
+            "countMs": 13.026457978412509,
+            "totalMs": 15.358144068159163,
+            "buildKiB": 90444,
+            "peakKiB": 90444,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          }
+        ],
+        "no_copy": [
+          {
+            "addMs": 31.1799559276551,
+            "buildMs": 10.718473000451922,
+            "countMs": 11.885398998856544,
+            "totalMs": 12.85897905472666,
+            "buildKiB": 90392,
+            "peakKiB": 90392,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          },
+          {
+            "addMs": 36.274279933422804,
+            "buildMs": 10.901091969572008,
+            "countMs": 12.487886007875204,
+            "totalMs": 12.371798977255821,
+            "buildKiB": 90544,
+            "peakKiB": 90544,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          },
+          {
+            "addMs": 28.738877037540078,
+            "buildMs": 9.187075891532004,
+            "countMs": 11.042130994610488,
+            "totalMs": 11.215514969080687,
+            "buildKiB": 90560,
+            "peakKiB": 90560,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          },
+          {
+            "addMs": 31.8673379952088,
+            "buildMs": 9.326194995082915,
+            "countMs": 11.823585955426097,
+            "totalMs": 12.843498960137367,
+            "buildKiB": 90328,
+            "peakKiB": 90328,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          },
+          {
+            "addMs": 32.9743439797312,
+            "buildMs": 9.477371932007372,
+            "countMs": 12.340446934103966,
+            "totalMs": 11.194929014891386,
+            "buildKiB": 90372,
+            "peakKiB": 90372,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          }
+        ],
+        "terminals": [
+          {
+            "addMs": 46.53393407352269,
+            "buildMs": 11.80917490273714,
+            "countMs": 25.84978297818452,
+            "totalMs": 9.858314995653927,
+            "buildKiB": 90292,
+            "peakKiB": 90420,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          },
+          {
+            "addMs": 32.88216004148126,
+            "buildMs": 10.031371959485114,
+            "countMs": 22.631810978055,
+            "totalMs": 9.764089016243815,
+            "buildKiB": 90288,
+            "peakKiB": 90416,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          },
+          {
+            "addMs": 36.5393030224368,
+            "buildMs": 13.346257037483156,
+            "countMs": 20.658919005654752,
+            "totalMs": 9.918889962136745,
+            "buildKiB": 90152,
+            "peakKiB": 90280,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          },
+          {
+            "addMs": 32.116072019562125,
+            "buildMs": 9.834300959482789,
+            "countMs": 20.49671404529363,
+            "totalMs": 10.164053994230926,
+            "buildKiB": 90200,
+            "peakKiB": 90200,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          },
+          {
+            "addMs": 30.49815201666206,
+            "buildMs": 10.050454991869628,
+            "countMs": 22.279117023572326,
+            "totalMs": 9.52884298749268,
+            "buildKiB": 90220,
+            "peakKiB": 90348,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          }
+        ],
+        "after": [
+          {
+            "addMs": 32.625628053210676,
+            "buildMs": 10.361036052927375,
+            "countMs": 11.490917997434735,
+            "totalMs": 9.843236999586225,
+            "buildKiB": 90108,
+            "peakKiB": 90236,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          },
+          {
+            "addMs": 31.18389507289976,
+            "buildMs": 9.777836967259645,
+            "countMs": 11.60563004668802,
+            "totalMs": 9.924617013894022,
+            "buildKiB": 90284,
+            "peakKiB": 90412,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          },
+          {
+            "addMs": 30.139371985569596,
+            "buildMs": 9.846918983384967,
+            "countMs": 10.847821948118508,
+            "totalMs": 9.260022081434727,
+            "buildKiB": 90276,
+            "peakKiB": 90404,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          },
+          {
+            "addMs": 32.16868592426181,
+            "buildMs": 10.819178074598312,
+            "countMs": 12.284503085538745,
+            "totalMs": 9.917170973494649,
+            "buildKiB": 90156,
+            "peakKiB": 90284,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          },
+          {
+            "addMs": 30.576884048059583,
+            "buildMs": 10.79523900989443,
+            "countMs": 11.55292394105345,
+            "totalMs": 10.045644012279809,
+            "buildKiB": 90080,
+            "peakKiB": 90208,
+            "states": 21845,
+            "patterns": 21845,
+            "inputSha256": "f69c27e3a4f8633bcc80acea7f97e49e6d5ead839871cb3a0dce63688ee511ee",
+            "outputSha256": "cef24934fa6d457be0dec0e62ceeb67a9fdaadb36d6c7ec8c061be58b2fecaec"
+          }
+        ]
+      },
+      "medians": {
+        "before": {
+          "addMs": 31.356,
+          "buildMs": 9.516,
+          "countMs": 12.313,
+          "totalMs": 11.082,
+          "buildKiB": 90424,
+          "peakKiB": 90424
+        },
+        "no_copy": {
+          "addMs": 31.867,
+          "buildMs": 9.477,
+          "countMs": 11.885,
+          "totalMs": 12.372,
+          "buildKiB": 90392,
+          "peakKiB": 90392
+        },
+        "terminals": {
+          "addMs": 32.882,
+          "buildMs": 10.05,
+          "countMs": 22.279,
+          "totalMs": 9.858,
+          "buildKiB": 90220,
+          "peakKiB": 90348
+        },
+        "after": {
+          "addMs": 31.184,
+          "buildMs": 10.361,
+          "countMs": 11.553,
+          "totalMs": 9.917,
+          "buildKiB": 90156,
+          "peakKiB": 90284
+        }
+      }
+    },
+    "duplicates": {
+      "alphabet": 4,
+      "complete": true,
+      "length": 32,
+      "queries": 120,
+      "order": [
+        "no_copy",
+        "after",
+        "before",
+        "terminals",
+        "after",
+        "no_copy",
+        "before",
+        "terminals",
+        "no_copy",
+        "before",
+        "after",
+        "terminals",
+        "after",
+        "terminals",
+        "before",
+        "no_copy",
+        "no_copy",
+        "terminals",
+        "after",
+        "before"
+      ],
+      "runs": {
+        "before": [
+          {
+            "addMs": 20.883901976048946,
+            "buildMs": 0.061605009250342846,
+            "countMs": 5.727440002374351,
+            "totalMs": 4.472053027711809,
+            "buildKiB": 75280,
+            "peakKiB": 80144,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          },
+          {
+            "addMs": 20.76195296831429,
+            "buildMs": 0.08094601798802614,
+            "countMs": 6.164254969917238,
+            "totalMs": 4.61904495023191,
+            "buildKiB": 75244,
+            "peakKiB": 80108,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          },
+          {
+            "addMs": 25.698759010992944,
+            "buildMs": 0.06903603207319975,
+            "countMs": 6.4366499427706,
+            "totalMs": 7.749457028694451,
+            "buildKiB": 75280,
+            "peakKiB": 80144,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          },
+          {
+            "addMs": 19.465454039163888,
+            "buildMs": 0.04782702308148146,
+            "countMs": 5.936073954217136,
+            "totalMs": 4.368977970443666,
+            "buildKiB": 74992,
+            "peakKiB": 79728,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          },
+          {
+            "addMs": 21.53414802160114,
+            "buildMs": 0.08547096513211727,
+            "countMs": 6.609507952816784,
+            "totalMs": 5.020758020691574,
+            "buildKiB": 75116,
+            "peakKiB": 79980,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          }
+        ],
+        "no_copy": [
+          {
+            "addMs": 21.829260978847742,
+            "buildMs": 0.05680299364030361,
+            "countMs": 5.955912987701595,
+            "totalMs": 5.330436979420483,
+            "buildKiB": 75340,
+            "peakKiB": 80076,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          },
+          {
+            "addMs": 21.004284033551812,
+            "buildMs": 0.07676193490624428,
+            "countMs": 6.2951050931587815,
+            "totalMs": 4.558398970402777,
+            "buildKiB": 75232,
+            "peakKiB": 79968,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          },
+          {
+            "addMs": 21.925976034253836,
+            "buildMs": 0.09269197471439838,
+            "countMs": 6.40698301140219,
+            "totalMs": 4.693094990216196,
+            "buildKiB": 75208,
+            "peakKiB": 80072,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          },
+          {
+            "addMs": 20.201837993226945,
+            "buildMs": 0.06573495920747519,
+            "countMs": 6.056284997612238,
+            "totalMs": 5.198722006753087,
+            "buildKiB": 75344,
+            "peakKiB": 80080,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          },
+          {
+            "addMs": 20.50987898837775,
+            "buildMs": 0.05382404197007418,
+            "countMs": 6.992768030613661,
+            "totalMs": 4.787084995768964,
+            "buildKiB": 75224,
+            "peakKiB": 79960,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          }
+        ],
+        "terminals": [
+          {
+            "addMs": 19.765981007367373,
+            "buildMs": 0.060749007388949394,
+            "countMs": 8.139827055856586,
+            "totalMs": 3.2274279510602355,
+            "buildKiB": 75096,
+            "peakKiB": 79576,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          },
+          {
+            "addMs": 23.61947507597506,
+            "buildMs": 0.09840400889515877,
+            "countMs": 9.427477954886854,
+            "totalMs": 3.485333058051765,
+            "buildKiB": 75112,
+            "peakKiB": 79592,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          },
+          {
+            "addMs": 19.9631720315665,
+            "buildMs": 0.07925392128527164,
+            "countMs": 9.682870004326105,
+            "totalMs": 3.554153023287654,
+            "buildKiB": 75088,
+            "peakKiB": 79568,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          },
+          {
+            "addMs": 19.747779006138444,
+            "buildMs": 0.07214501965790987,
+            "countMs": 8.880957029759884,
+            "totalMs": 2.6467929128557444,
+            "buildKiB": 75344,
+            "peakKiB": 79824,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          },
+          {
+            "addMs": 20.652548992075026,
+            "buildMs": 0.07591594476252794,
+            "countMs": 8.224360994063318,
+            "totalMs": 3.030286985449493,
+            "buildKiB": 75216,
+            "peakKiB": 79696,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          }
+        ],
+        "after": [
+          {
+            "addMs": 22.70395797677338,
+            "buildMs": 0.08883792906999588,
+            "countMs": 6.268654018640518,
+            "totalMs": 4.397443030029535,
+            "buildKiB": 75076,
+            "peakKiB": 79684,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          },
+          {
+            "addMs": 21.577700972557068,
+            "buildMs": 0.14199898578226566,
+            "countMs": 5.934501998126507,
+            "totalMs": 4.481662064790726,
+            "buildKiB": 75236,
+            "peakKiB": 79844,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          },
+          {
+            "addMs": 22.57191902026534,
+            "buildMs": 0.09332690387964249,
+            "countMs": 6.285905954428017,
+            "totalMs": 4.58397704642266,
+            "buildKiB": 75212,
+            "peakKiB": 79948,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          },
+          {
+            "addMs": 21.651813993230462,
+            "buildMs": 0.08589494973421097,
+            "countMs": 6.009176024235785,
+            "totalMs": 4.259904962964356,
+            "buildKiB": 74980,
+            "peakKiB": 79716,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          },
+          {
+            "addMs": 23.699695011600852,
+            "buildMs": 0.10894890874624252,
+            "countMs": 6.139880046248436,
+            "totalMs": 4.714416922070086,
+            "buildKiB": 75208,
+            "peakKiB": 79944,
+            "states": 5,
+            "patterns": 5000,
+            "inputSha256": "8dcec6a4b2e6dfa5867a289a3d5192c2006652141e2f447c24f65ffe5e54abad",
+            "outputSha256": "91b9bf7bf2f6d12b10c846b6836f03641e96d850977f375f345bf6d2e3184f28"
+          }
+        ]
+      },
+      "medians": {
+        "before": {
+          "addMs": 20.884,
+          "buildMs": 0.069,
+          "countMs": 6.164,
+          "totalMs": 4.619,
+          "buildKiB": 75244,
+          "peakKiB": 80108
+        },
+        "no_copy": {
+          "addMs": 21.004,
+          "buildMs": 0.066,
+          "countMs": 6.295,
+          "totalMs": 4.787,
+          "buildKiB": 75232,
+          "peakKiB": 80072
+        },
+        "terminals": {
+          "addMs": 19.963,
+          "buildMs": 0.076,
+          "countMs": 8.881,
+          "totalMs": 3.227,
+          "buildKiB": 75112,
+          "peakKiB": 79592
+        },
+        "after": {
+          "addMs": 22.572,
+          "buildMs": 0.093,
+          "countMs": 6.14,
+          "totalMs": 4.482,
+          "buildKiB": 75208,
+          "peakKiB": 79844
+        }
+      }
+    }
+  }
+}

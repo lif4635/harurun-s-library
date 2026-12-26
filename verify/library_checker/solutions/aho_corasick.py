@@ -15,7 +15,7 @@ class Trie:
             if len(set(alphabet)) != len(alphabet):
                 raise ValueError('alphabet symbols must be unique')
             self.alphabet = alphabet
-            self.symbol_index = {symbol: i for (i, symbol) in enumerate(alphabet)}
+            self.symbol_index = {symbol: i for i, symbol in enumerate(alphabet)}
             self.sigma = len(alphabet)
             self.dense = True
             self.transitions = array('i', [-1]) * self.sigma
@@ -131,7 +131,7 @@ class Trie:
         node = 0
         if self.terminal_count[0]:
             yield (0, 0)
-        for (end, symbol) in enumerate(sequence, 1):
+        for end, symbol in enumerate(sequence, 1):
             node = self.move(node, symbol)
             if node == -1:
                 return
@@ -140,7 +140,7 @@ class Trie:
 
     def longest_prefix(self, sequence):
         result = (0, 0) if self.terminal_count[0] else (-1, -1)
-        for (end, node) in self.iter_prefixes(sequence):
+        for end, node in self.iter_prefixes(sequence):
             result = (end, node)
         return result
 
@@ -166,7 +166,7 @@ class Trie:
         result = []
         stack = [(0, ())]
         while stack:
-            (node, prefix) = stack.pop()
+            node, prefix = stack.pop()
             count = self.terminal_count[node]
             if count:
                 result.append((prefix, count))
@@ -177,13 +177,13 @@ class Trie:
                     if child != -1:
                         stack.append((child, prefix + (self.alphabet[index],)))
             else:
-                for (symbol, child) in self.transitions[node].items():
+                for symbol, child in self.transitions[node].items():
                     stack.append((child, prefix + (symbol,)))
         return result
 DenseTrie = Trie
 
 class AhoCorasick(Trie):
-    __slots__ = ('failure', 'output_link', 'output_count', 'bfs_order', 'pattern_nodes', 'pattern_lengths', 'pattern_ids', '_built')
+    __slots__ = ('failure', 'output_link', 'output_count', 'bfs_order', 'pattern_nodes', 'pattern_lengths', 'pattern_ids', '_built', '_merge')
 
     def __init__(self, alphabet=None):
         super().__init__(alphabet)
@@ -220,7 +220,6 @@ class AhoCorasick(Trie):
         failure = [0] * n
         output_link = [-1] * n
         output_count = [0 if ids is None else len(ids) for ids in self.terminal_ids]
-        order = [0]
         queue = []
         if self.dense:
             sigma = self.sigma
@@ -237,7 +236,6 @@ class AhoCorasick(Trie):
                         output_link[child] = 0
                     queue.append(child)
             for node in queue:
-                order.append(node)
                 fail = failure[node]
                 offset = node * sigma
                 fail_offset = fail * sigma
@@ -267,8 +265,7 @@ class AhoCorasick(Trie):
                     output_link[child] = 0
                 queue.append(child)
             for node in queue:
-                order.append(node)
-                for (symbol, child) in transitions[node].items():
+                for symbol, child in transitions[node].items():
                     fail = failure[node]
                     while fail and symbol not in transitions[fail]:
                         fail = failure[fail]
@@ -280,12 +277,16 @@ class AhoCorasick(Trie):
         self.failure = failure
         self.output_link = output_link
         self.output_count = output_count
-        self.bfs_order = order
+        queue.insert(0, 0)
+        self.bfs_order = queue
+        ids = self.terminal_ids
+        self._merge = [v for v in reversed(queue) if ids[v] is not None and (output_link[v] != -1 or len(ids[v]) > 1)]
         return self
     make_failure = build
 
     def step(self, state, symbol):
-        self.build()
+        if not self._built:
+            self.build()
         if self.dense:
             index = self.symbol_index.get(symbol)
             if index is None:
@@ -298,9 +299,13 @@ class AhoCorasick(Trie):
                 next_state = self.transitions[state * self.sigma + index]
             return 0 if next_state == -1 else next_state
         transitions = self.transitions
-        while state and symbol not in transitions[state]:
+        while True:
+            target = transitions[state].get(symbol)
+            if target is not None:
+                return target
+            if not state:
+                return 0
             state = self.failure[state]
-        return transitions[state].get(symbol, 0)
     move = step
 
     def count_matches(self, text):
@@ -314,21 +319,46 @@ class AhoCorasick(Trie):
 
     def count_by_pattern(self, text):
         self.build()
-        visits = [0] * len(self)
-        visits[0] = 1
+        n = len(self)
+        if len(self.pattern_nodes) >= n or (isinstance(text, (str, bytes, list, tuple)) and len(text) >= n):
+            visits = [0] * n
+            visits[0] = 1
+            state = 0
+            for symbol in text:
+                state = self.step(state, symbol)
+                visits[state] += 1
+            order = self.bfs_order
+            failure = self.failure
+            for i in range(n - 1, 0, -1):
+                node = order[i]
+                visits[failure[node]] += visits[node]
+            return [visits[node] for node in self.pattern_nodes]
+        counts = [0] * len(self.pattern_nodes)
+        ids = self.terminal_ids
+        links = self.output_link
+        if ids[0] is not None:
+            counts[ids[0][0]] = 1
         state = 0
         for symbol in text:
             state = self.step(state, symbol)
-            visits[state] += 1
-        failure = self.failure
-        for node in reversed(self.bfs_order[1:]):
-            visits[failure[node]] += visits[node]
-        return [visits[node] for node in self.pattern_nodes]
+            node = state if ids[state] is not None else links[state]
+            if node != -1:
+                counts[ids[node][0]] += 1
+        for node in self._merge:
+            patterns = ids[node]
+            count = counts[patterns[0]]
+            if count:
+                parent = links[node]
+                if parent != -1:
+                    counts[ids[parent][0]] += count
+                for i in range(1, len(patterns)):
+                    counts[patterns[i]] = count
+        return counts
 
     def count_by_id(self, text):
         counts = self.count_by_pattern(text)
         result = {}
-        for (pattern_id, count) in zip(self.pattern_ids, counts):
+        for pattern_id, count in zip(self.pattern_ids, counts):
             result[pattern_id] = result.get(pattern_id, 0) + count
         return result
 
@@ -342,7 +372,7 @@ class AhoCorasick(Trie):
             for pattern in ids:
                 yield (0, pattern if internal else self.pattern_ids[pattern])
         state = 0
-        for (end, symbol) in enumerate(text, 1):
+        for end, symbol in enumerate(text, 1):
             state = self.step(state, symbol)
             node = state
             while node != -1:
@@ -354,7 +384,7 @@ class AhoCorasick(Trie):
 
     def match_positions(self, text):
         result = [[] for _ in range(self.pattern_count)]
-        for (end, pattern) in self.finditer(text, True):
+        for end, pattern in self.finditer(text, True):
             result[pattern].append(end - self.pattern_lengths[pattern])
         return result
 
