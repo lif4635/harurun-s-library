@@ -10,7 +10,7 @@
 | [`OfflineRangeInversions`](OfflineRangeInversions.md) | 複数の半開区間をまとめて受け取り、それぞれの転倒数を求める。 | 1 | 0 | 0 |
 | [`OfflineRangeKth`](OfflineRangeKth.md) | 静的配列の区間k番目を一括処理し、Wavelet Matrixの全段を保持せずに答える。 | 1 | 0 | 0 |
 | [`RangeMajority`](RangeMajority.md) | 区間の過半数を占める値と出現回数。点更新にも対応する。 | 0 | 1 | 7 |
-| [`RangeMex`](RangeMex.md) | 静的な列の複数の半開区間についてmexをまとめて求める。 | 1 | 0 | 0 |
+| [`RangeMex`](RangeMex.md) | 各区間に現れない最小の非負整数（mex）をまとめて求める。 | 1 | 0 | 0 |
 | [`RangeXorBasis`](RangeXorBasis.md) | 静的整数列の複数の半開区間について、XOR線形基底を一括計算する。 | 2 | 0 | 0 |
 | [`StaticRMQ`](StaticRMQ.md) | 静的range minimum・最左argmin | 0 | 1 | 3 |
 | [`StaticRangeDistinct`](StaticRangeDistinct.md) | 変更されない列の半開区間に含まれる異なる値の個数を求める。 | 0 | 1 | 1 |

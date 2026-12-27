@@ -9,6 +9,16 @@
 
 ## 分野別の比較
 
+### 静的な列の区間 mex
+
+2026-12-27（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/)と eb97e3d のソース（[CC0-1.0](https://github.com/qandori/cp-library/blob/eb97e3dee8e801b0410a8ebff12796d5c2b6317d/LICENSE)）を確認。配列の区間ごとに mex を求める実装は見当たらなかった。
+
+- [IntervalSet](https://github.com/qandori/cp-library/blob/eb97e3dee8e801b0410a8ebff12796d5c2b6317d/docs/interval_set.md) の `mex(x)` は集合全体で $$x$$ 以上の最小の欠番を返す。区間数に対して対数時間だが、指定した添字区間の出現状況は持たない。
+- [OfflineRangeCountDistinct](https://github.com/qandori/cp-library/blob/eb97e3dee8e801b0410a8ebff12796d5c2b6317d/data_structure/offline_range_count_distinct.hpp) は半開区間を右端ごとにまとめ、異なる値の個数を登録順に返す。左端の種類数を $$L$$ とすると[仕様](https://github.com/qandori/cp-library/blob/eb97e3dee8e801b0410a8ebff12796d5c2b6317d/docs/offline_range_count_distinct.md)は期待 $$O((N+Q)\log(L+1))$$。端点の平坦な配列と走査範囲の限定を参考にした。個数用の Fenwick 木は使わず、最終出現位置の最小値で欠番を探す。
+- [maspypy の Range_Mex](https://github.com/maspypy/library/blob/ede5df59c235e19937893bff5fc59c6f94aa06d4/ds/range_mex.hpp) は右端を伸ばす際に mex が変わる左端の範囲と新旧の値を通知する。返り値の契約が異なり、この版のルートにライセンス表記も見当たらないため、仕様の照合のみ。旧 `library` に対応する関数は見当たらず、既存の `range_mex(values, queries)` を維持した。[使用例](articles/range_query/RangeMex.md)・[比較結果](RANGE_MEX_BENCHMARK.md)。
+- 未検証候補：`StaticRangeDistinct` は逐次の問い合わせに永続木を使い、構築時に $$O(N\log(N+2))$$ 領域を取る。問い合わせが最初から分かる場合に限って線形領域で済ませる一括処理を、既存の逐次版・別の一括 API の有無と照合する。
+- 次の確認候補：今回変更していない CSR の Dijkstra。PyPy 7.3.16 の quick で 0.961 倍と基準 1.05 倍を下回った。単独で `benchmark_csr_graph.py --algorithm dijkstra --vertices 20000 --edges 100000 --seed 8200` に `--backend list` と `--backend csr` を付けて順序を交替し、各 7 回の中央値は 77.343 ms と 70.002 ms（1.105 倍）。全回 checksum は 47604463。計測の揺れと構築・探索別の時間を切り分ける。基準は変更していない。
+
 ### 過去の版から分岐できるキュー
 
 2026-12-27（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [persistent_queue.hpp](https://github.com/qandori/cp-library/blob/fad639cff427b0df6eec2269289322b863ea08fd/data_structure/persistent_queue.hpp)・[persistent_stack.hpp](https://github.com/qandori/cp-library/blob/fad639cff427b0df6eec2269289322b863ea08fd/data_structure/persistent_stack.hpp)・[仕様](https://github.com/qandori/cp-library/blob/fad639cff427b0df6eec2269289322b863ea08fd/docs/persistent_queue.md)（fad639c、[CC0-1.0](https://github.com/qandori/cp-library/blob/fad639cff427b0df6eec2269289322b863ea08fd/LICENSE)）を確認。
@@ -16,7 +26,6 @@
 - qandori は末尾と長さを版ごとに残し、直前の要素とジャンプ先を各要素に一つずつ持つ。等しい長さのジャンプを二つまとめる方法、空になったら末尾をリセットする処理、末尾・任意位置の参照を採用。C++ のルート型は導入せず、既存の整数の版番号と引数順を維持する。全履歴から木を組み直す一括検索は追加していない。
 - [Nyaan の persistent-queue.hpp](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/data-structure/persistent-queue.hpp)（b3981ad、[CC0-1.0](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/LICENSE)）は各頂点に祖先表を持ち、先頭の削除で値と版番号の組を返す。旧 `library` に同名のクラスは見当たらない。`library_codex` の `popleft` は版番号を返すので、戻り値は変更せず値は `front` で読む。
 - [PersistentQueue](articles/sequence_structure/PersistentQueue.md) は各版の先頭番号も記録。更新は償却 $$O(1)$$、全履歴は更新数 $$Q$$ に対して $$O(Q+1)$$。版番号を剰余で丸めると存在しない版を読み書きできたため、Python のリストと同じ負の添字だけを許し、範囲外は IndexError にした。[PyPy 比較と不利な条件](PERSISTENT_QUEUE_BENCHMARK.md)。
-- 次の候補は `range_query/RangeMex.py`。問い合わせが少ない場合に右端ごとの空リストと不要な末尾の走査を減らせるか、密な場合と比較する。
 
 ### 複数の登録語の出現回数
 

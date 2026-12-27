@@ -1,15 +1,15 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-26T18:05:40+00:00",
+  "generatedAt": "2026-12-27T02:08:29+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "3789cdd882c7a2e4a016b4594ca9dfd426eabc7c6b4f2e1a9974de939066515f",
-  "inputStamp": "f30824e664c9b023057d08cab3d40f4c87e918affe8e291f8b8283ab6dc869a0",
+  "sourceFingerprint": "e06d47f47a5eae72531947a7fa0755075521ecc289619d329585f0c1bdbe6214",
+  "inputStamp": "91cbe9db963cb6897b7b74d27f25943e049bbd354e433f05716aefc8243b3d0e",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 431,
-    "articles": 195,
+    "articles": 196,
     "functions": 573,
     "classes": 255,
     "methods": 1693,
@@ -31705,12 +31705,16 @@
       "domainLabel": "Data Structures",
       "name": "RangeMex",
       "modulePath": "library_codex.range_query.RangeMex",
-      "summary": "静的な列の複数の半開区間についてmexをまとめて求める。",
+      "summary": "各区間に現れない最小の非負整数（mex）をまとめて求める。",
       "capabilities": [
-        "静的な整数列に対する複数の半開区間mexを、クエリの入力順で一括計算できる。",
-        "負数とlen(values)より大きい値はmexへ影響しないため、内部表へ保存しない。"
+        "区間ごとに 0、1、2、… のうち最初に欠ける値を調べる。",
+        "区間が重なっていても、指定した順に答えが並ぶ。"
       ],
-      "article": null,
+      "article": {
+        "title": "区間ごとの mex",
+        "markdown": "## 主な機能\n\n整数列 `a` と半開区間の列を与える。各区間 $$[l,r)$$ に対し、`a[l:r]` に現れない最小の非負整数を求める。長さ $$N$$ の列と $$Q$$ 個の区間をまとめて $$O((N+Q)\\log(N+2))$$ 時間で処理する。\n\n## 使い方\n\n```python\nfrom library_codex.range_query.RangeMex import range_mex\n\na = [0, 2, 0, 1, -1]\nqueries = [(0, 3), (1, 5), (3, 5), (2, 2)]\nans = range_mex(a, queries)\nassert ans == [1, 3, 0, 0]\n```\n\n- `a[0:3] = [0, 2, 0]`：0 が何度出ても、最初に欠けるのは 1。\n- `a[1:5] = [2, 0, 1, -1]`：0、1、2 がそろうので 3。負数は無視する。\n- `a[3:5] = [1, -1]` と空区間 `a[2:2]`：どちらも 0 がないので 0。\n\n## 仕組み\n\n短い区間は出現した値にクエリ番号を記録して直接調べる。残りは右端の小さい順に処理する。右端が $$r$$ のとき、各値の最後の出現位置を `a[:r]` で調べ、未出現なら −1 とする。最後の位置が $$l$$ 未満の値は区間内にない。そのうち最小の値をセグ木で探す。",
+        "sourcePath": "library_codex/docs/articles/range_query/RangeMex.md"
+      },
       "searchTerms": [
         "RangeMex",
         "Range Mex",
@@ -31722,10 +31726,10 @@
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/range_query/RangeMex.py",
-      "inputFingerprint": "aa1ce1b1170bb0445fd25f7b30bf631d45602ee00dc3bdb02cc9e55c6e548b59",
+      "inputFingerprint": "3a9b5b4f5ca18db72df28b615ca374d95147f8b79576b04df5f93dda2ab5069f",
       "importCode": "from library_codex.range_query.RangeMex import range_mex",
-      "sourceCode": "\"\"\"静的な列の複数の半開区間についてmexをまとめて求める。\"\"\"\n\n\ndef range_mex(values, queries):\n    \"\"\"各query ``[left, right)`` に含まれない最小の非負整数を返す。\"\"\"\n    values = list(values)\n    queries = list(queries)\n    length = len(values)\n    grouped = [[] for _ in range(length + 1)]\n    for index, query in enumerate(queries):\n        if len(query) != 2:\n            raise ValueError(\"each query must contain left and right\")\n        left, right = query\n        if not 0 <= left <= right <= length:\n            raise ValueError(\"query must satisfy 0 <= left <= right <= len(values)\")\n        grouped[right].append((left, index))\n\n    size = 1\n    while size <= length:\n        size <<= 1\n    minimum_last = [-1] * (size << 1)\n    answer = [0] * len(queries)\n\n    for right in range(length + 1):\n        if right:\n            value = values[right - 1]\n            if 0 <= value <= length:\n                node = size + value\n                minimum_last[node] = right - 1\n                node >>= 1\n                while node:\n                    left_value = minimum_last[node << 1]\n                    right_value = minimum_last[node << 1 | 1]\n                    minimum_last[node] = (\n                        left_value if left_value < right_value else right_value\n                    )\n                    node >>= 1\n\n        for left, query_index in grouped[right]:\n            node = 1\n            while node < size:\n                child = node << 1\n                if minimum_last[child] < left:\n                    node = child\n                else:\n                    node = child | 1\n            answer[query_index] = node - size\n    return answer\n",
-      "standaloneCode": "\"\"\"静的な列の複数の半開区間についてmexをまとめて求める。\"\"\"\n\n\ndef range_mex(values, queries):\n    \"\"\"各query ``[left, right)`` に含まれない最小の非負整数を返す。\"\"\"\n    values = list(values)\n    queries = list(queries)\n    length = len(values)\n    grouped = [[] for _ in range(length + 1)]\n    for index, query in enumerate(queries):\n        if len(query) != 2:\n            raise ValueError(\"each query must contain left and right\")\n        left, right = query\n        if not 0 <= left <= right <= length:\n            raise ValueError(\"query must satisfy 0 <= left <= right <= len(values)\")\n        grouped[right].append((left, index))\n\n    size = 1\n    while size <= length:\n        size <<= 1\n    minimum_last = [-1] * (size << 1)\n    answer = [0] * len(queries)\n\n    for right in range(length + 1):\n        if right:\n            value = values[right - 1]\n            if 0 <= value <= length:\n                node = size + value\n                minimum_last[node] = right - 1\n                node >>= 1\n                while node:\n                    left_value = minimum_last[node << 1]\n                    right_value = minimum_last[node << 1 | 1]\n                    minimum_last[node] = (\n                        left_value if left_value < right_value else right_value\n                    )\n                    node >>= 1\n\n        for left, query_index in grouped[right]:\n            node = 1\n            while node < size:\n                child = node << 1\n                if minimum_last[child] < left:\n                    node = child\n                else:\n                    node = child | 1\n            answer[query_index] = node - size\n    return answer\n",
+      "sourceCode": "\"\"\"各区間に現れない最小の非負整数（mex）をまとめて求める。\"\"\"\n\n\ndef range_mex(values, queries):\n    \"\"\"半開区間 [left, right) ごとの mex を入力順に返す。\"\"\"\n    if not isinstance(values, (list, tuple)):\n        values = list(values)\n    n = len(values)\n    lefts = []\n    rights = []\n    start = n\n    shortest = n + 1\n    end = width = total = 0\n    for left, right in queries:\n        if not 0 <= left <= right <= n:\n            raise ValueError(\"query must satisfy 0 <= left <= right <= len(values)\")\n        lefts.append(left)\n        rights.append(right)\n        if left < right:\n            start = min(start, left)\n            shortest = min(shortest, right - left)\n            end = max(end, right)\n            width = max(width, right - left)\n            total += right - left\n\n    q = len(lefts)\n    answer = [0] * q\n    if not width:\n        return answer\n    budget = 8 * (end - start + q)\n    cutoff = width if total <= budget else budget // q\n    if shortest <= cutoff:\n        seen = [-1] * (cutoff + 1)\n        start = n\n        end = 0\n        for i in range(q):\n            left, right = lefts[i], rights[i]\n            if right - left > cutoff:\n                start = min(start, left)\n                end = max(end, right)\n                continue\n            for j in range(left, right):\n                value = values[j]\n                if 0 <= value < right - left:\n                    seen[value] = i\n            mex = 0\n            while seen[mex] == i:\n                mex += 1\n            answer[i] = mex\n            rights[i] = left\n        if not end:\n            return answer\n\n    present = bytearray(width + 1)\n    for pos in range(start, end):\n        value = values[pos]\n        if 0 <= value < width:\n            present[value] = 1\n    limit = present.index(0)\n    if not limit:\n        return answer\n\n    head = [-1] * (end - start)\n    first = end\n    for i in range(q):\n        if lefts[i] < rights[i]:\n            first = min(first, rights[i])\n            pos = rights[i] - start - 1\n            rights[i] = head[pos]\n            head[pos] = i\n\n    size = 1 << limit.bit_length()\n    last = [-1] * (size << 1)\n    sweep = start\n    if (first - start) * 4 >= size:\n        sweep = first - 1\n        for pos in range(start, sweep):\n            value = values[pos]\n            if 0 <= value < limit:\n                last[size + value] = pos\n        for node in range(size - 1, 0, -1):\n            last[node] = min(last[node << 1], last[node << 1 | 1])\n\n    for pos in range(sweep, end):\n        value = values[pos]\n        if 0 <= value < limit:\n            node = size + value\n            last[node] = pos\n            node >>= 1\n            while node:\n                a = last[node << 1]\n                b = last[node << 1 | 1]\n                new = a if a < b else b\n                if last[node] == new:\n                    break\n                last[node] = new\n                node >>= 1\n\n        i = head[pos - start]\n        while i != -1:\n            left = lefts[i]\n            node = size if last[size] < left else 1\n            while node < size:\n                node <<= 1\n                if last[node] >= left:\n                    node += 1\n            answer[i] = node - size\n            i = rights[i]\n    return answer\n",
+      "standaloneCode": "\"\"\"各区間に現れない最小の非負整数（mex）をまとめて求める。\"\"\"\n\n\ndef range_mex(values, queries):\n    \"\"\"半開区間 [left, right) ごとの mex を入力順に返す。\"\"\"\n    if not isinstance(values, (list, tuple)):\n        values = list(values)\n    n = len(values)\n    lefts = []\n    rights = []\n    start = n\n    shortest = n + 1\n    end = width = total = 0\n    for left, right in queries:\n        if not 0 <= left <= right <= n:\n            raise ValueError(\"query must satisfy 0 <= left <= right <= len(values)\")\n        lefts.append(left)\n        rights.append(right)\n        if left < right:\n            start = min(start, left)\n            shortest = min(shortest, right - left)\n            end = max(end, right)\n            width = max(width, right - left)\n            total += right - left\n\n    q = len(lefts)\n    answer = [0] * q\n    if not width:\n        return answer\n    budget = 8 * (end - start + q)\n    cutoff = width if total <= budget else budget // q\n    if shortest <= cutoff:\n        seen = [-1] * (cutoff + 1)\n        start = n\n        end = 0\n        for i in range(q):\n            left, right = lefts[i], rights[i]\n            if right - left > cutoff:\n                start = min(start, left)\n                end = max(end, right)\n                continue\n            for j in range(left, right):\n                value = values[j]\n                if 0 <= value < right - left:\n                    seen[value] = i\n            mex = 0\n            while seen[mex] == i:\n                mex += 1\n            answer[i] = mex\n            rights[i] = left\n        if not end:\n            return answer\n\n    present = bytearray(width + 1)\n    for pos in range(start, end):\n        value = values[pos]\n        if 0 <= value < width:\n            present[value] = 1\n    limit = present.index(0)\n    if not limit:\n        return answer\n\n    head = [-1] * (end - start)\n    first = end\n    for i in range(q):\n        if lefts[i] < rights[i]:\n            first = min(first, rights[i])\n            pos = rights[i] - start - 1\n            rights[i] = head[pos]\n            head[pos] = i\n\n    size = 1 << limit.bit_length()\n    last = [-1] * (size << 1)\n    sweep = start\n    if (first - start) * 4 >= size:\n        sweep = first - 1\n        for pos in range(start, sweep):\n            value = values[pos]\n            if 0 <= value < limit:\n                last[size + value] = pos\n        for node in range(size - 1, 0, -1):\n            last[node] = min(last[node << 1], last[node << 1 | 1])\n\n    for pos in range(sweep, end):\n        value = values[pos]\n        if 0 <= value < limit:\n            node = size + value\n            last[node] = pos\n            node >>= 1\n            while node:\n                a = last[node << 1]\n                b = last[node << 1 | 1]\n                new = a if a < b else b\n                if last[node] == new:\n                    break\n                last[node] = new\n                node >>= 1\n\n        i = head[pos - start]\n        while i != -1:\n            left = lefts[i]\n            node = size if last[size] < left else 1\n            while node < size:\n                node <<= 1\n                if last[node] >= left:\n                    node += 1\n            answer[i] = node - size\n            i = rights[i]\n    return answer\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 1,
@@ -31737,28 +31741,28 @@
           "name": "range_mex",
           "kind": "function",
           "signature": "range_mex(values, queries)",
-          "summary": "整数列の複数の半開区間について、区間内に現れない最小の非負整数を求める。",
-          "description": "整数列の複数の半開区間について、区間内に現れない最小の非負整数を求める。",
+          "summary": "各区間に現れない最小の非負整数を求める。元の列は変更しない。",
+          "description": "各区間に現れない最小の非負整数を求める。元の列は変更しない。",
           "searchTerms": [
             "range_mex",
             "range mex",
             "range_mex(values, queries)"
           ],
-          "arguments": "values: mexを調べる整数列。 · queries: 半開区間 $[\\mathrm{left},\\mathrm{right})$ を表す2要素列の並び。",
+          "arguments": "values: 長さ N の整数列。負数や重複を含んでよい。 · queries: 半開区間 $$[l,r)$$ を表す整数の組を Q 個渡す。$$0 \\le l \\le r \\le N$$ を満たさないときは ValueError。",
           "argumentDetails": [
             {
               "name": "values",
-              "description": "mexを調べる整数列。"
+              "description": "長さ N の整数列。負数や重複を含んでよい。"
             },
             {
               "name": "queries",
-              "description": "半開区間 $[\\mathrm{left},\\mathrm{right})$ を表す2要素列の並び。"
+              "description": "半開区間 $$[l,r)$$ を表す整数の組を Q 個渡す。$$0 \\le l \\le r \\le N$$ を満たさないときは ValueError。"
             }
           ],
-          "returns": "list[int] — queriesと同じ長さの列result。result[i]はqueries[i]が表す半開区間のmex。",
+          "returns": "list[int] — 長さ Q のリスト。queries[i] = (l, r) なら ans[i] は values[l:r] の mex。空区間では 0。",
           "returnFormat": "list[int]",
-          "returnDescription": "queriesと同じ長さの列result。result[i]はqueries[i]が表す半開区間のmex。",
-          "complexity": "O((N+Q) log N) time、O(N+Q) memory",
+          "returnDescription": "長さ Q のリスト。queries[i] = (l, r) なら ans[i] は values[l:r] の mex。空区間では 0。",
+          "complexity": "時間 O((N+Q) log(N+2))、追加領域 O(N+Q)",
           "sourceLine": 4
         }
       ],

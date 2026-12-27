@@ -4690,8 +4690,8 @@ MODULE_CAPABILITIES.update({
         "行列全体を保存せず、callbackで必要な要素だけを評価する。",
     ),
     "range_query/RangeMex.py": (
-        "静的な整数列に対する複数の半開区間mexを、queryの入力順で一括計算できる。",
-        "負数とlen(values)より大きい値はmexへ影響しないため、内部表へ保存しない。",
+        "区間ごとに 0、1、2、… のうち最初に欠ける値を調べる。",
+        "区間が重なっていても、指定した順に答えが並ぶ。",
     ),
     "algorithm/ParallelBinarySearch.py": (
         "同じ更新列を共有する複数の単調判定について、true側とfalse側の境界をまとめて二分探索できる。",
@@ -4730,13 +4730,13 @@ API_DETAILS_BY_SYMBOL.update({
         "returnDescription": "値は返さない。次のget_argminがrow 0を処理するように内部位置を戻す。",
     },
     ("range_query/RangeMex.py", None, "range_mex"): {
-        "description": "整数列の複数の半開区間について、区間内に現れない最小の非負整数を求める。",
+        "description": "各区間に現れない最小の非負整数を求める。元の列は変更しない。",
         "argumentDescriptions": {
-            "values": "mexを調べる整数列。",
-            "queries": r"半開区間 $[\mathrm{left},\mathrm{right})$ を表す2要素列の並び。",
+            "values": "長さ N の整数列。負数や重複を含んでよい。",
+            "queries": r"半開区間 $$[l,r)$$ を表す整数の組を Q 個渡す。$$0 \le l \le r \le N$$ を満たさないときは `ValueError`。",
         },
         "returnFormat": "list[int]",
-        "returnDescription": r"queriesと同じ長さの列result。result[i]はqueries[i]が表す半開区間のmex。",
+        "returnDescription": "長さ Q のリスト。`queries[i] = (l, r)` なら `ans[i]` は `values[l:r]` の mex。空区間では 0。",
     },
     ("algorithm/ParallelBinarySearch.py", None, "parallel_binary_search"): {
         "description": "同じ時系列更新に対する複数の単調な判定をまとめて二分探索し、各queryのtrue側境界を求める。",
@@ -4802,7 +4802,7 @@ COMPLEXITY_BY_MODULE.update({
         "reset": "O(log N)",
     },
     "range_query/RangeMex.py": {
-        "range_mex": "O((N+Q) log N) time、O(N+Q) memory",
+        "range_mex": "時間 O((N+Q) log(N+2))、追加領域 O(N+Q)",
     },
     "algorithm/ParallelBinarySearch.py": {
         "parallel_binary_search": "最大 ⌈log₂|ok−ng|⌉ ラウンド（同値なら 0）。各回 reset 1 回、update は最大 max(ok,ng) 回、check は最大 query_count 回",
