@@ -8,8 +8,8 @@
 
 ## できること
 
-- 変更されない列の任意の半開区間について、異なる値の個数をオンラインで取得できる。
-- 各prefixで値の最終出現位置だけを1にしたPersistent Segment Treeを共有する。
+- 区間を一つずつ指定し、その中に何種類の値があるかを数える。
+- 直前の答えを使って次の区間を決められる。
 
 ## Import
 
@@ -19,14 +19,14 @@ from library_codex.range_query.StaticRangeDistinct import StaticRangeDistinct
 
 ## Class `StaticRangeDistinct`
 
-各prefixの最終出現位置集合をPersistent Segment Treeで保持する静的range distinct query。
+区間を指定するたびに、その中に現れる値の種類数を求める。
 
 - constructor: [`StaticRangeDistinct(values)`](../../../range_query/StaticRangeDistinct.py#L9)
-- 引数: `values`: 検索対象の不変な列。要素はhashableである必要がある。
+- 引数: `values`: 要素を辞書のキーにできる列。整数、文字列、タプルなどを使える。
 - 返り値: `StaticRangeDistinct` instance
-- 計算量: 構築 O(N log N) time・O(N log N) memory
-- 作成後: valuesを変更しない前提で、任意の半開区間に含まれる異なる値の個数をcountで求められる状態を作る。
+- 計算量: 期待 O(N log(N+2)) 時間・O(N log(N+2)) 空間
+- 作成後: 構築時の列について `count(left, right)` を何度でも呼べる。列は更新できない。
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
-| [`count(left, right)`](../../../range_query/StaticRangeDistinct.py#L64) | method | 半開区間 $[\mathrm{left},\mathrm{right})$ に一度以上現れる異なる値の個数を返す。 | `left`: 含める左端index。<br>`right`: 含めない右端index。 | int — set(values[left:right])の要素数。空区間では0。 | O(log N) |
+| [`count(left, right)`](../../../range_query/StaticRangeDistinct.py#L64) | method | 半開区間 [left, right) に含まれる値の種類数を数える。範囲外なら IndexError。 | `left`: 区間に含める左端。<br>`right`: 区間に含めない右端。列の長さまで指定できる。 | int — set(values[left:right])の要素数。空区間では0。 | O(log(N+2)) |

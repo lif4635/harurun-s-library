@@ -5654,6 +5654,9 @@ SEARCH_TERMS_BY_MODULE.update({
     "range_query/StaticRangeDistinct.py": (
         "区間distinct", "range distinct", "異なる値の個数",
     ),
+    "range_query/OfflineRangeDistinct.py": (
+        "区間distinct", "区間の種類数", "static range count distinct", "異なる値の個数",
+    ),
     "range_query/WeightedWaveletMatrix.py": (
         "重み付きWavelet Matrix", "range kth sum", "区間値域和",
     ),
@@ -5673,8 +5676,12 @@ SEARCH_TERMS_BY_SYMBOL.update({
 
 MODULE_CAPABILITIES.update({
     "range_query/StaticRangeDistinct.py": (
-        "変更されない列の任意の半開区間について、異なる値の個数をオンラインで取得できる。",
-        "各prefixで値の最終出現位置だけを1にしたPersistent Segment Treeを共有する。",
+        "区間を一つずつ指定し、その中に何種類の値があるかを数える。",
+        "直前の答えを使って次の区間を決められる。",
+    ),
+    "range_query/OfflineRangeDistinct.py": (
+        "すべての区間を先に渡し、それぞれに現れる値の種類数を入力順に受け取る。",
+        "同じ値が何度出ても1種類と数える。空区間の答えは0。",
     ),
     "range_query/WeightedWaveletMatrix.py": (
         "位置の半開区間と値の半開区間を同時に指定し、該当要素へ付けた重みの総和を求められる。",
@@ -5696,9 +5703,9 @@ MODULE_CAPABILITIES["graph_connectivity/DominatorTree.py"] += (
 
 CLASS_DETAILS_BY_SYMBOL.update({
     ("range_query/StaticRangeDistinct.py", "StaticRangeDistinct"): {
-        "description": "各prefixの最終出現位置集合をPersistent Segment Treeで保持する静的range distinct query。",
-        "constructorCreates": "valuesを変更しない前提で、任意の半開区間に含まれる異なる値の個数をcountで求められる状態を作る。",
-        "argumentDescriptions": {"values": "検索対象の不変な列。要素はhashableである必要がある。"},
+        "description": "区間を指定するたびに、その中に現れる値の種類数を求める。",
+        "constructorCreates": "構築時の列について `count(left, right)` を何度でも呼べる。列は更新できない。",
+        "argumentDescriptions": {"values": "要素を辞書のキーにできる列。整数、文字列、タプルなどを使える。"},
     },
     ("range_query/WeightedWaveletMatrix.py", "WeightedWaveletMatrix"): {
         "description": "値で安定分割する各levelに重みprefix sumを持つ静的Wavelet Matrix。",
@@ -5727,9 +5734,18 @@ CLASS_DETAILS_BY_SYMBOL.update({
 })
 
 API_DETAILS_BY_SYMBOL.update({
+    ("range_query/OfflineRangeDistinct.py", None, "range_distinct"): {
+        "description": "各区間に何種類の値があるかを一括で数える。同じ値の出現回数は問わない。",
+        "argumentDescriptions": {
+            "values": "長さ N の列。要素を辞書のキーにできれば、大小比較は不要。",
+            "queries": "半開区間 [left, right) を表す端点の組を Q 個並べたもの。0 ≤ left ≤ right ≤ N を満たさない場合は ValueError。",
+        },
+        "returnFormat": "list[int]",
+        "returnDescription": "長さ Q のリスト。result[i] は i 番目の区間に現れる値の種類数。空区間は 0、問い合わせがなければ空リスト。",
+    },
     ("range_query/StaticRangeDistinct.py", "StaticRangeDistinct", "count"): {
-        "description": r"半開区間 $[\mathrm{left},\mathrm{right})$ に一度以上現れる異なる値の個数を返す。",
-        "argumentDescriptions": {"left": "含める左端index。", "right": "含めない右端index。"},
+        "description": "半開区間 [left, right) に含まれる値の種類数を数える。範囲外なら IndexError。",
+        "argumentDescriptions": {"left": "区間に含める左端。", "right": "区間に含めない右端。列の長さまで指定できる。"},
         "returnFormat": "int",
         "returnDescription": "set(values[left:right])の要素数。空区間では0。",
     },
@@ -5831,7 +5847,8 @@ API_DETAILS_BY_SYMBOL.update({
 })
 
 COMPLEXITY_BY_MODULE.update({
-    "range_query/StaticRangeDistinct.py": {"StaticRangeDistinct": "構築 O(N log N) time・O(N log N) memory", "count": "O(log N)"},
+    "range_query/StaticRangeDistinct.py": {"StaticRangeDistinct": "期待 O(N log(N+2)) 時間・O(N log(N+2)) 空間", "count": "O(log(N+2))"},
+    "range_query/OfflineRangeDistinct.py": {"range_distinct": "期待 O((N+Q) log(L+2)) 時間・O(N+Q) 空間。L は空でない区間の左端の種類数。"},
     "range_query/WeightedWaveletMatrix.py": {"WeightedWaveletMatrix": "構築 O(N log S) time・O(N log S) memory", "total": "O(1)", "sum_lt": "O(log S)", "count_sum_lt": "O(log S)。Sは異なる値の種類数。", "range_sum": "O(log S)", "sum_k_smallest": "O(log S)", "sum_k_largest": "O(log S)"},
     "graph_connectivity/BridgeForest.py": {"BridgeForest": "構築 O((V+E) log V) time・O(V log V+E) memory", "bridge_distance": "O(log V)", "bridge_path": "O(log V+K)", "kth_bridge": "O(log V)", "is_bridge_separator": "O(1)"},
     "graph_flow/MaxFlow.py": {**COMPLEXITY_BY_MODULE.get("graph_flow/MaxFlow.py", {}), "flow_value": "O(E)", "flow_paths": "O(E(V+E)) worst、返すpath数はO(E)"},

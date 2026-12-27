@@ -1,92 +1,64 @@
-"""変更されない列の半開区間に含まれる異なる値の個数を求める。"""
+"""指定した各区間に何種類の値が現れるか、まとめて求める。"""
 
-class StaticRangeDistinct:
-    """Persistent Segment Treeで静的なrange distinct queryを処理する。"""
-    __slots__ = ('size', 'roots', 'left', 'right', 'total')
-
-    def __init__(self, values):
+def range_distinct(values, queries):
+    """半開区間 [left, right) ごとの異なる値の個数を入力順に返す。"""
+    if not isinstance(values, (list, tuple, str, bytes)):
         values = list(values)
-        size = len(values)
-        left = [0]
-        right = [0]
-        total = [0]
-        roots = [0] * (size + 1)
-        last = {}
-
-        def update(root, index, delta):
-            new_root = len(total)
-            left.append(left[root])
-            right.append(right[root])
-            total.append(total[root] + delta)
-            node = new_root
-            lower = 0
-            upper = size
-            while upper - lower > 1:
-                middle = lower + upper >> 1
-                if index < middle:
-                    child = left[node]
-                    new_child = len(total)
-                    left.append(left[child])
-                    right.append(right[child])
-                    total.append(total[child] + delta)
-                    left[node] = new_child
-                    node = new_child
-                    upper = middle
-                else:
-                    child = right[node]
-                    new_child = len(total)
-                    left.append(left[child])
-                    right.append(right[child])
-                    total.append(total[child] + delta)
-                    right[node] = new_child
-                    node = new_child
-                    lower = middle
-            return new_root
-        root = 0
-        if size:
-            for (index, value) in enumerate(values):
-                previous = last.get(value)
-                if previous is not None:
-                    root = update(root, previous, -1)
-                root = update(root, index, 1)
-                roots[index + 1] = root
-                last[value] = index
-        self.size = size
-        self.roots = roots
-        self.left = left
-        self.right = right
-        self.total = total
-
-    def count(self, left, right):
-        """半開区間 ``[left, right)`` に現れる異なる値の個数を返す。"""
-        if not 0 <= left <= right <= self.size:
-            raise IndexError('range is outside the sequence')
-        if left == right:
-            return 0
-        node = self.roots[right]
-        lower = 0
-        upper = self.size
-        result = 0
-        tree_left = self.left
-        tree_right = self.right
-        total = self.total
-        query_left = left
-        while node and lower < upper:
-            if query_left <= lower:
-                result += total[node]
-                break
-            middle = lower + upper >> 1
-            if query_left < middle:
-                result += total[tree_right[node]]
-                node = tree_left[node]
-                upper = middle
-            else:
-                node = tree_right[node]
-                lower = middle
-        return result
+    n = len(values)
+    lefts = []
+    rights = []
+    start = n
+    end = total = 0
+    for (left, right) in queries:
+        if not 0 <= left <= right <= n:
+            raise ValueError('query must satisfy 0 <= left <= right <= len(values)')
+        lefts.append(left)
+        rights.append(right)
+        if left < right:
+            start = min(start, left)
+            end = max(end, right)
+            total += right - left
+    q = len(lefts)
+    if not total:
+        return [0] * q
+    span = end - start
+    if total <= span + 2 * q:
+        return [r - l if r - l < 2 else len(set(values[l:r])) for (l, r) in zip(lefts, rights)]
+    head = [-1] * span
+    rank = [0] * span
+    answer = [0] * q
+    for i in range(q):
+        if lefts[i] != rights[i]:
+            rank[lefts[i] - start] = 1
+            pos = rights[i] - start - 1
+            rights[i] = head[pos]
+            head[pos] = i
+    bit = [0] * (sum(rank) + 1)
+    last = {}
+    group = 0
+    for pos in range(span):
+        group += rank[pos]
+        rank[pos] = group
+        value = values[start + pos]
+        k = last.get(value, 0)
+        last[value] = group
+        while k:
+            bit[k] += 1
+            k &= k - 1
+        i = head[pos]
+        while i != -1:
+            left = lefts[i] - start
+            count = pos + 1 - left
+            k = rank[left]
+            while k <= group:
+                count -= bit[k]
+                k += k & -k
+            answer[i] = count
+            i = rights[i]
+    return answer
 import sys
 read = sys.stdin.buffer.readline
 (n, q) = map(int, read().split())
-table = StaticRangeDistinct(map(int, read().split()))
-answers = [str(table.count(*map(int, read().split()))) for _ in range(q)]
-sys.stdout.write('\n'.join(answers) + '\n')
+values = list(map(int, read().split()))
+queries = (map(int, read().split()) for _ in range(q))
+sys.stdout.write('\n'.join(map(str, range_distinct(values, queries))) + '\n')

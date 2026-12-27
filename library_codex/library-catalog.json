@@ -1,16 +1,16 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-27T10:09:44+00:00",
+  "generatedAt": "2026-12-27T18:10:45+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "132e1769a90d5cd50561dc0295db1972f4827c2bf20339dc34981fad1a3edc7f",
-  "inputStamp": "0c32e90a236fd41f6f552f404457dfdaa304530dccbb3cf82e92306f9403b1e3",
+  "sourceFingerprint": "fad1e406ea777fa5efbfcae16a9c149a0e4d024471370866d96030c99b15f28a",
+  "inputStamp": "05c2779db598250437513ccdbe0ba8ac1f2e1de47a859fa066dd78768dd41a54",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
-    "modules": 431,
-    "articles": 196,
-    "functions": 573,
+    "modules": 432,
+    "articles": 197,
+    "functions": 574,
     "classes": 255,
     "methods": 1693,
     "tests": 1475
@@ -161,8 +161,8 @@
       "label": "静的区間クエリ",
       "domain": "data_structure",
       "domainLabel": "Data Structures",
-      "modules": 16,
-      "functions": 6,
+      "modules": 17,
+      "functions": 7,
       "classes": 14,
       "methods": 89
     },
@@ -411,7 +411,7 @@
     {
       "slug": "data_structure",
       "label": "Data Structures",
-      "modules": 93
+      "modules": 94
     },
     {
       "slug": "graph",
@@ -31306,6 +31306,79 @@
       "categoryLabel": "静的区間クエリ",
       "domain": "data_structure",
       "domainLabel": "Data Structures",
+      "name": "OfflineRangeDistinct",
+      "modulePath": "library_codex.range_query.OfflineRangeDistinct",
+      "summary": "指定した各区間に何種類の値が現れるか、まとめて求める。",
+      "capabilities": [
+        "すべての区間を先に渡し、それぞれに現れる値の種類数を入力順に受け取る。",
+        "同じ値が何度出ても1種類と数える。空区間の答えは0。"
+      ],
+      "article": {
+        "title": "各区間に現れる値の種類数をまとめて数える",
+        "markdown": "## 主な機能\n\n配列と半開区間の列を渡すと、各区間に何種類の値があるかを入力順に返す。例えば `[4, 1, 4, 2]` では 4 が重複するので、答えは 3。\n\n## 使い方\n\n```python\nfrom library_codex.range_query.OfflineRangeDistinct import range_distinct\n\na = [4, 1, 4, 2, 1, 3]\nqueries = [(1, 5), (0, 3), (3, 3), (0, 6)]\nassert range_distinct(a, queries) == [3, 2, 0, 4]\n```\n\n- `[1, 5)` の要素は `[1, 4, 2, 1]`。1、4、2 の 3 種類。\n- `[0, 3)` の要素は `[4, 1, 4]`。右端の添字 3 にある 2 は含めない。\n- 空区間 `[3, 3)` は 0。列全体の `[0, 6)` は 4。\n\nすべての区間が分かっていれば、配列長を $$N$$、区間数を $$Q$$ として追加領域は $$O(N+Q)$$。前の答えを使って次の区間を決めるなら `StaticRangeDistinct.count` を使う。\n\n## 仕組み\n\n右端を伸ばし、同じ値が再び現れるたびに一つ前の出現位置に印を付ける。区間内で印がないのは、各値の最後の出現位置だけ。区間の長さから印の数を引けばよい。\n\n印を数える境目は問い合わせの左端だけでよい。空でない区間の左端が $$L$$ 種類なら、Fenwick 木を使って全体で期待 $$O((N+Q)\\log(L+2))$$ 時間。区間の長さの合計が小さければ、直接 `set` で数える。",
+        "sourcePath": "library_codex/docs/articles/range_query/OfflineRangeDistinct.md"
+      },
+      "searchTerms": [
+        "OfflineRangeDistinct",
+        "Offline Range Distinct",
+        "library_codex.range_query.OfflineRangeDistinct",
+        "library codex range query Offline Range Distinct",
+        "range_query/OfflineRangeDistinct.py",
+        "静的区間クエリ",
+        "区間distinct",
+        "区間の種類数",
+        "static range count distinct",
+        "異なる値の個数"
+      ],
+      "complexity": "実装依存",
+      "sourcePath": "library_codex/range_query/OfflineRangeDistinct.py",
+      "inputFingerprint": "9251708909bf8cc8acadb60da2c46fb9eb3c6ee58e96b641042f39cea478a38d",
+      "importCode": "from library_codex.range_query.OfflineRangeDistinct import range_distinct",
+      "sourceCode": "\"\"\"指定した各区間に何種類の値が現れるか、まとめて求める。\"\"\"\n\n\ndef range_distinct(values, queries):\n    \"\"\"半開区間 [left, right) ごとの異なる値の個数を入力順に返す。\"\"\"\n    if not isinstance(values, (list, tuple, str, bytes)):\n        values = list(values)\n    n = len(values)\n    lefts = []\n    rights = []\n    start = n\n    end = total = 0\n    for left, right in queries:\n        if not 0 <= left <= right <= n:\n            raise ValueError(\"query must satisfy 0 <= left <= right <= len(values)\")\n        lefts.append(left)\n        rights.append(right)\n        if left < right:\n            start = min(start, left)\n            end = max(end, right)\n            total += right - left\n\n    q = len(lefts)\n    if not total:\n        return [0] * q\n    span = end - start\n    if total <= span + 2 * q:\n        return [r - l if r - l < 2 else len(set(values[l:r])) for l, r in zip(lefts, rights)]\n\n    head = [-1] * span\n    rank = [0] * span\n    answer = [0] * q\n    for i in range(q):\n        if lefts[i] != rights[i]:\n            rank[lefts[i] - start] = 1\n            pos = rights[i] - start - 1\n            rights[i] = head[pos]\n            head[pos] = i\n\n    bit = [0] * (sum(rank) + 1)\n    last = {}\n    group = 0\n    for pos in range(span):\n        group += rank[pos]\n        rank[pos] = group\n        value = values[start + pos]\n        k = last.get(value, 0)\n        last[value] = group\n        while k:\n            bit[k] += 1\n            k &= k - 1\n        i = head[pos]\n        while i != -1:\n            left = lefts[i] - start\n            count = pos + 1 - left\n            k = rank[left]\n            while k <= group:\n                count -= bit[k]\n                k += k & -k\n            answer[i] = count\n            i = rights[i]\n    return answer\n",
+      "standaloneCode": "\"\"\"指定した各区間に何種類の値が現れるか、まとめて求める。\"\"\"\n\n\ndef range_distinct(values, queries):\n    \"\"\"半開区間 [left, right) ごとの異なる値の個数を入力順に返す。\"\"\"\n    if not isinstance(values, (list, tuple, str, bytes)):\n        values = list(values)\n    n = len(values)\n    lefts = []\n    rights = []\n    start = n\n    end = total = 0\n    for left, right in queries:\n        if not 0 <= left <= right <= n:\n            raise ValueError(\"query must satisfy 0 <= left <= right <= len(values)\")\n        lefts.append(left)\n        rights.append(right)\n        if left < right:\n            start = min(start, left)\n            end = max(end, right)\n            total += right - left\n\n    q = len(lefts)\n    if not total:\n        return [0] * q\n    span = end - start\n    if total <= span + 2 * q:\n        return [r - l if r - l < 2 else len(set(values[l:r])) for l, r in zip(lefts, rights)]\n\n    head = [-1] * span\n    rank = [0] * span\n    answer = [0] * q\n    for i in range(q):\n        if lefts[i] != rights[i]:\n            rank[lefts[i] - start] = 1\n            pos = rights[i] - start - 1\n            rights[i] = head[pos]\n            head[pos] = i\n\n    bit = [0] * (sum(rank) + 1)\n    last = {}\n    group = 0\n    for pos in range(span):\n        group += rank[pos]\n        rank[pos] = group\n        value = values[start + pos]\n        k = last.get(value, 0)\n        last[value] = group\n        while k:\n            bit[k] += 1\n            k &= k - 1\n        i = head[pos]\n        while i != -1:\n            left = lefts[i] - start\n            count = pos + 1 - left\n            k = rank[left]\n            while k <= group:\n                count -= bit[k]\n                k += k & -k\n            answer[i] = count\n            i = rights[i]\n    return answer\n",
+      "bundledDependencies": [],
+      "counts": {
+        "functions": 1,
+        "classes": 0,
+        "methods": 0
+      },
+      "functions": [
+        {
+          "name": "range_distinct",
+          "kind": "function",
+          "signature": "range_distinct(values, queries)",
+          "summary": "各区間に何種類の値があるかを一括で数える。同じ値の出現回数は問わない。",
+          "description": "各区間に何種類の値があるかを一括で数える。同じ値の出現回数は問わない。",
+          "searchTerms": [
+            "range_distinct",
+            "range distinct",
+            "range_distinct(values, queries)"
+          ],
+          "arguments": "values: 長さ N の列。要素を辞書のキーにできれば、大小比較は不要。 · queries: 半開区間 [left, right) を表す端点の組を Q 個並べたもの。0 ≤ left ≤ right ≤ N を満たさない場合は ValueError。",
+          "argumentDetails": [
+            {
+              "name": "values",
+              "description": "長さ N の列。要素を辞書のキーにできれば、大小比較は不要。"
+            },
+            {
+              "name": "queries",
+              "description": "半開区間 [left, right) を表す端点の組を Q 個並べたもの。0 ≤ left ≤ right ≤ N を満たさない場合は ValueError。"
+            }
+          ],
+          "returns": "list[int] — 長さ Q のリスト。result[i] は i 番目の区間に現れる値の種類数。空区間は 0、問い合わせがなければ空リスト。",
+          "returnFormat": "list[int]",
+          "returnDescription": "長さ Q のリスト。result[i] は i 番目の区間に現れる値の種類数。空区間は 0、問い合わせがなければ空リスト。",
+          "complexity": "期待 O((N+Q) log(L+2)) 時間・O(N+Q) 空間。L は空でない区間の左端の種類数。",
+          "sourceLine": 4
+        }
+      ],
+      "classes": []
+    },
+    {
+      "category": "range_query",
+      "categoryLabel": "静的区間クエリ",
+      "domain": "data_structure",
+      "domainLabel": "Data Structures",
       "name": "OfflineRangeInversions",
       "modulePath": "library_codex.range_query.OfflineRangeInversions",
       "summary": "複数の半開区間をまとめて受け取り、それぞれの転倒数を求める。",
@@ -32011,12 +32084,12 @@
       "modulePath": "library_codex.range_query.StaticRangeDistinct",
       "summary": "変更されない列の半開区間に含まれる異なる値の個数を求める。",
       "capabilities": [
-        "変更されない列の任意の半開区間について、異なる値の個数をオンラインで取得できる。",
-        "各接頭で値の最終出現位置だけを1にしたPersistent セグメント木を共有する。"
+        "区間を一つずつ指定し、その中に何種類の値があるかを数える。",
+        "直前の答えを使って次の区間を決められる。"
       ],
       "article": {
-        "title": "区間に現れる異なる値の個数",
-        "markdown": "## 主な機能\n\n変更されない列に対して、半開区間 $[l,r)$ に一度以上現れる値が何種類あるかを求めます。queryごとに`set(values[l:r])`を作る必要はありません。\n\n各prefixについて「その値が最後に現れた位置」だけを1として持つPersistent Segment Treeを共有します。構築は $O(N\\log N)$ time・memory、`count(l, r)`は $O(\\log N)$ です。\n\n## 使い方\n\n```python\nfrom library_codex.range_query.StaticRangeDistinct import StaticRangeDistinct\n\nquery = StaticRangeDistinct([4, 1, 4, 2, 1, 3])\n\nassert query.count(0, 6) == 4\nassert query.count(1, 5) == 3\nassert query.count(3, 3) == 0\n```\n\n要素はhashableであれば、整数以外の文字列やtupleでも使えます。\n\n## 注意点\n\n- 構築後の列は更新できません。\n- 更新を混ぜる場合に、見かけだけ同じmethodを持つ遅い実装へ自動で切り替えることはありません。",
+        "title": "区間を一つずつ指定して値の種類数を数える",
+        "markdown": "## 主な機能\n\n`count(l, r)` は `values[l:r]` に何種類の値が含まれるかを返す。前の答えを見てから次の区間を指定できる。\n\n## 使い方\n\n```python\nfrom library_codex.range_query.StaticRangeDistinct import StaticRangeDistinct\n\nquery = StaticRangeDistinct([4, 1, 4, 2, 1, 3])\n\nk = query.count(0, 3)\nassert k == 2\nassert query.count(k, 6) == 4\nassert query.count(3, 3) == 0\n```\n\n- 最初の半開区間 `[0, 3)` は `[4, 1, 4]` なので 2 種類。\n- 左端にその答えを使うと、次の区間 `[2, 6)` は `[4, 2, 1, 3]` なので 4 種類。\n\n## 使い分け\n\n- `StaticRangeDistinct` は各値の最終出現位置を右端ごとに永続セグ木に保存する。構築は期待 $$O(N\\log(N+2))$$ 時間、同じオーダーの領域を使い、各問い合わせは $$O(\\log(N+2))$$ 時間。\n- 区間がすべて分かっているなら、`OfflineRangeDistinct` の `range_distinct(values, queries)` でまとめて数えると、追加領域は $$O(N+Q)$$ で済む。\n- どちらも途中で列の要素は変更できない。",
         "sourcePath": "library_codex/docs/articles/range_query/StaticRangeDistinct.md"
       },
       "searchTerms": [
@@ -32032,7 +32105,7 @@
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/range_query/StaticRangeDistinct.py",
-      "inputFingerprint": "ad4669339e34d172e04455f302bae18d5ee8d6770b8dd3dd938bdbf7ef524917",
+      "inputFingerprint": "b09b004a39016d4225f7277191abc0ccd8a5ab71ccda09e62ba068a19cfe7f10",
       "importCode": "from library_codex.range_query.StaticRangeDistinct import StaticRangeDistinct",
       "sourceCode": "\"\"\"変更されない列の半開区間に含まれる異なる値の個数を求める。\"\"\"\n\n\nclass StaticRangeDistinct:\n    \"\"\"Persistent Segment Treeで静的なrange distinct queryを処理する。\"\"\"\n\n    __slots__ = (\"size\", \"roots\", \"left\", \"right\", \"total\")\n\n    def __init__(self, values):\n        values = list(values)\n        size = len(values)\n        left = [0]\n        right = [0]\n        total = [0]\n        roots = [0] * (size + 1)\n        last = {}\n\n        def update(root, index, delta):\n            new_root = len(total)\n            left.append(left[root])\n            right.append(right[root])\n            total.append(total[root] + delta)\n            node = new_root\n            lower = 0\n            upper = size\n            while upper - lower > 1:\n                middle = (lower + upper) >> 1\n                if index < middle:\n                    child = left[node]\n                    new_child = len(total)\n                    left.append(left[child])\n                    right.append(right[child])\n                    total.append(total[child] + delta)\n                    left[node] = new_child\n                    node = new_child\n                    upper = middle\n                else:\n                    child = right[node]\n                    new_child = len(total)\n                    left.append(left[child])\n                    right.append(right[child])\n                    total.append(total[child] + delta)\n                    right[node] = new_child\n                    node = new_child\n                    lower = middle\n            return new_root\n\n        root = 0\n        if size:\n            for index, value in enumerate(values):\n                previous = last.get(value)\n                if previous is not None:\n                    root = update(root, previous, -1)\n                root = update(root, index, 1)\n                roots[index + 1] = root\n                last[value] = index\n\n        self.size = size\n        self.roots = roots\n        self.left = left\n        self.right = right\n        self.total = total\n\n    def count(self, left, right):\n        \"\"\"半開区間 ``[left, right)`` に現れる異なる値の個数を返す。\"\"\"\n        if not 0 <= left <= right <= self.size:\n            raise IndexError(\"range is outside the sequence\")\n        if left == right:\n            return 0\n        node = self.roots[right]\n        lower = 0\n        upper = self.size\n        result = 0\n        tree_left = self.left\n        tree_right = self.right\n        total = self.total\n        query_left = left\n        while node and lower < upper:\n            if query_left <= lower:\n                result += total[node]\n                break\n            middle = (lower + upper) >> 1\n            if query_left < middle:\n                result += total[tree_right[node]]\n                node = tree_left[node]\n                upper = middle\n            else:\n                node = tree_right[node]\n                lower = middle\n        return result\n",
       "standaloneCode": "\"\"\"変更されない列の半開区間に含まれる異なる値の個数を求める。\"\"\"\n\n\nclass StaticRangeDistinct:\n    \"\"\"Persistent Segment Treeで静的なrange distinct queryを処理する。\"\"\"\n\n    __slots__ = (\"size\", \"roots\", \"left\", \"right\", \"total\")\n\n    def __init__(self, values):\n        values = list(values)\n        size = len(values)\n        left = [0]\n        right = [0]\n        total = [0]\n        roots = [0] * (size + 1)\n        last = {}\n\n        def update(root, index, delta):\n            new_root = len(total)\n            left.append(left[root])\n            right.append(right[root])\n            total.append(total[root] + delta)\n            node = new_root\n            lower = 0\n            upper = size\n            while upper - lower > 1:\n                middle = (lower + upper) >> 1\n                if index < middle:\n                    child = left[node]\n                    new_child = len(total)\n                    left.append(left[child])\n                    right.append(right[child])\n                    total.append(total[child] + delta)\n                    left[node] = new_child\n                    node = new_child\n                    upper = middle\n                else:\n                    child = right[node]\n                    new_child = len(total)\n                    left.append(left[child])\n                    right.append(right[child])\n                    total.append(total[child] + delta)\n                    right[node] = new_child\n                    node = new_child\n                    lower = middle\n            return new_root\n\n        root = 0\n        if size:\n            for index, value in enumerate(values):\n                previous = last.get(value)\n                if previous is not None:\n                    root = update(root, previous, -1)\n                root = update(root, index, 1)\n                roots[index + 1] = root\n                last[value] = index\n\n        self.size = size\n        self.roots = roots\n        self.left = left\n        self.right = right\n        self.total = total\n\n    def count(self, left, right):\n        \"\"\"半開区間 ``[left, right)`` に現れる異なる値の個数を返す。\"\"\"\n        if not 0 <= left <= right <= self.size:\n            raise IndexError(\"range is outside the sequence\")\n        if left == right:\n            return 0\n        node = self.roots[right]\n        lower = 0\n        upper = self.size\n        result = 0\n        tree_left = self.left\n        tree_right = self.right\n        total = self.total\n        query_left = left\n        while node and lower < upper:\n            if query_left <= lower:\n                result += total[node]\n                break\n            middle = (lower + upper) >> 1\n            if query_left < middle:\n                result += total[tree_right[node]]\n                node = tree_left[node]\n                upper = middle\n            else:\n                node = tree_right[node]\n                lower = middle\n        return result\n",
@@ -32046,53 +32119,53 @@
       "classes": [
         {
           "name": "StaticRangeDistinct",
-          "summary": "各prefixの最終出現位置集合をPersistent Segment Treeで保持する静的range distinct query。",
-          "description": "各prefixの最終出現位置集合をPersistent Segment Treeで保持する静的range distinct query。",
+          "summary": "区間を指定するたびに、その中に現れる値の種類数を求める。",
+          "description": "区間を指定するたびに、その中に現れる値の種類数を求める。",
           "searchTerms": [
             "StaticRangeDistinct",
             "Static Range Distinct",
             "StaticRangeDistinct(values)"
           ],
           "constructor": "StaticRangeDistinct(values)",
-          "constructorArguments": "values: 検索対象の不変な列。要素はhashableである必要がある。",
+          "constructorArguments": "values: 要素を辞書のキーにできる列。整数、文字列、タプルなどを使える。",
           "constructorArgumentDetails": [
             {
               "name": "values",
-              "description": "検索対象の不変な列。要素はhashableである必要がある"
+              "description": "要素を辞書のキーにできる列。整数、文字列、タプルなどを使える"
             }
           ],
           "constructorReturns": "StaticRangeDistinct instance",
           "constructorReturnFormat": "StaticRangeDistinct",
-          "constructorReturnDescription": "valuesを変更しない前提で、任意の半開区間に含まれる異なる値の個数をcountで求められる状態を作る。",
-          "constructorCreates": "valuesを変更しない前提で、任意の半開区間に含まれる異なる値の個数をcountで求められる状態を作る。",
-          "constructorComplexity": "構築 O(N log N) time・O(N log N) memory",
+          "constructorReturnDescription": "構築時の列について count(left, right) を何度でも呼べる。列は更新できない。",
+          "constructorCreates": "構築時の列について count(left, right) を何度でも呼べる。列は更新できない。",
+          "constructorComplexity": "期待 O(N log(N+2)) 時間・O(N log(N+2)) 空間",
           "constructorSourceLine": 9,
           "methods": [
             {
               "name": "count",
               "kind": "method",
               "signature": "count(left, right)",
-              "summary": "半開区間 $[\\mathrm{left},\\mathrm{right})$ に一度以上現れる異なる値の個数を返す。",
-              "description": "半開区間 $[\\mathrm{left},\\mathrm{right})$ に一度以上現れる異なる値の個数を返す。",
+              "summary": "半開区間 [left, right) に含まれる値の種類数を数える。範囲外なら IndexError。",
+              "description": "半開区間 [left, right) に含まれる値の種類数を数える。範囲外なら IndexError。",
               "searchTerms": [
                 "count",
                 "count(left, right)"
               ],
-              "arguments": "left: 含める左端index。 · right: 含めない右端index。",
+              "arguments": "left: 区間に含める左端。 · right: 区間に含めない右端。列の長さまで指定できる。",
               "argumentDetails": [
                 {
                   "name": "left",
-                  "description": "含める左端index。"
+                  "description": "区間に含める左端。"
                 },
                 {
                   "name": "right",
-                  "description": "含めない右端index。"
+                  "description": "区間に含めない右端。列の長さまで指定できる。"
                 }
               ],
               "returns": "int — set(values[left:right])の要素数。空区間では0。",
               "returnFormat": "int",
               "returnDescription": "set(values[left:right])の要素数。空区間では0。",
-              "complexity": "O(log N)",
+              "complexity": "O(log(N+2))",
               "sourceLine": 64
             }
           ]

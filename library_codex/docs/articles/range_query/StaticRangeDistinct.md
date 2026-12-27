@@ -1,10 +1,8 @@
-# 区間に現れる異なる値の個数
+# 区間を一つずつ指定して値の種類数を数える
 
 ## 主な機能
 
-変更されない列に対して、半開区間 $[l,r)$ に一度以上現れる値が何種類あるかを求めます。queryごとに`set(values[l:r])`を作る必要はありません。
-
-各prefixについて「その値が最後に現れた位置」だけを1として持つPersistent Segment Treeを共有します。構築は $O(N\log N)$ time・memory、`count(l, r)`は $O(\log N)$ です。
+`count(l, r)` は `values[l:r]` に何種類の値が含まれるかを返す。前の答えを見てから次の区間を指定できる。
 
 ## 使い方
 
@@ -13,14 +11,17 @@ from library_codex.range_query.StaticRangeDistinct import StaticRangeDistinct
 
 query = StaticRangeDistinct([4, 1, 4, 2, 1, 3])
 
-assert query.count(0, 6) == 4
-assert query.count(1, 5) == 3
+k = query.count(0, 3)
+assert k == 2
+assert query.count(k, 6) == 4
 assert query.count(3, 3) == 0
 ```
 
-要素はhashableであれば、整数以外の文字列やtupleでも使えます。
+- 最初の半開区間 `[0, 3)` は `[4, 1, 4]` なので 2 種類。
+- 左端にその答えを使うと、次の区間 `[2, 6)` は `[4, 2, 1, 3]` なので 4 種類。
 
-## 注意点
+## 使い分け
 
-- 構築後の列は更新できません。
-- 更新を混ぜる場合に、見かけだけ同じmethodを持つ遅い実装へ自動で切り替えることはありません。
+- `StaticRangeDistinct` は各値の最終出現位置を右端ごとに永続セグ木に保存する。構築は期待 $$O(N\log(N+2))$$ 時間、同じオーダーの領域を使い、各問い合わせは $$O(\log(N+2))$$ 時間。
+- 区間がすべて分かっているなら、`OfflineRangeDistinct` の `range_distinct(values, queries)` でまとめて数えると、追加領域は $$O(N+Q)$$ で済む。
+- どちらも途中で列の要素は変更できない。

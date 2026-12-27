@@ -5,6 +5,7 @@
 以下は測定時点の記録。比較には各文書の入力、実行環境、source revisionを使い、現在の実装の速度と混同しない。
 
 - [差分検査の対象選択](CHECK_PLANNING_BENCHMARK.md)
+- [区間に現れる値の種類数：永続木と一括処理](RANGE_DISTINCT_BENCHMARK.md)
 - [CSR 版 Dijkstra の構築・探索・ヒープの処理](CSR_DIJKSTRA_BENCHMARK.md)
 - [区間 mex の直接走査とセグ木の一括構築](RANGE_MEX_BENCHMARK.md)
 - [永続キューの祖先表と先頭の再利用](PERSISTENT_QUEUE_BENCHMARK.md)

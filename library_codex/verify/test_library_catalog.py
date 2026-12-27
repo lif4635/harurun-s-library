@@ -54,6 +54,8 @@ def test_algorithm_examples_and_bundles(tmp_path):
     "ordered_set.IntervalMap",
     "spatial_structure.PrioritySearchTree",
     "range_query.OfflineRangeKth",
+    "range_query.OfflineRangeDistinct",
+    "range_query.StaticRangeDistinct",
     "sequence_structure.PersistentDeque",
     "tree.PersistentLinkCutTree",
     "ordered_set.RetroactivePriorityQueue",
