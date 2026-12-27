@@ -40,14 +40,14 @@ from library_codex.graph.CSRGraph import (
 
 | signature | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- |
-| [`dijkstra_csr(graph, start=0, goal=None, check_nonnegative=True)`](../../../graph/CSRGraph.py#L174) | 非負の重みの総和を最小にする経路を調べる。 | `graph`: CSRGraph、または各頂点の隣接辺を並べた隣接list<br>`start`: 始点・開始位置。省略時: `0`<br>`goal`: 距離を確定したら打ち切る頂点。ほかの頂点の答えは保証しない。None なら全頂点を調べる。省略時: `None`<br>`check_nonnegative`: False なら非負の検査を省く。負の辺は使えない。省略時: `True` | tuple[list[number], list[int]] — distance[v] は v までの距離。未発見なら inf。previous[v] は経路上で v の直前の頂点。始点と未発見の頂点では -1。 | O(V+E log(E+2)) |
-| [`zero_one_bfs_csr(graph, start=0, check_weights=True)`](../../../graph/CSRGraph.py#L210) | 重みが 0 か 1 のグラフで、始点からの最短距離を求める。 | `graph`: CSRGraph、または各頂点の隣接辺を並べた隣接list<br>`start`: 始点・開始位置。省略時: `0`<br>`check_weights`: False なら重みの検査を省く。重みは 0 または 1 に限る。省略時: `True` | tuple[list[number], list[int]] — distance[v] は v までの距離。未発見なら inf。previous[v] は経路上で v の直前の頂点。始点と未発見の頂点では -1。 | O(V+E) |
-| [`bfs_csr(graph, start=0, goal=None)`](../../../graph/CSRGraph.py#L242) | 辺の重みを無視し、始点からの最小辺数を求める。 | `graph`: CSRGraph、または各頂点の隣接辺を並べた隣接list<br>`start`: 始点・開始位置。省略時: `0`<br>`goal`: 距離を確定したら打ち切る頂点。ほかの頂点の答えは保証しない。None なら全頂点を調べる。省略時: `None` | tuple[list[int], list[int]] — distance[v] は v までの距離。未発見なら -1。previous[v] は経路上で v の直前の頂点。始点と未発見の頂点では -1。 | O(V+E) |
-| [`topological_sort_csr(graph, lexicographical=False, *, check_unique=False, in_deg=None)`](../../../graph/CSRGraph.py#L270) | すべての辺の始点が終点より先に来るように頂点を並べる。 | `graph`: 有向の CSRGraph または隣接リスト。重みは使わない。<br>`lexicographical`: True なら辞書順最小。False なら入次数が 0 になった順に選ぶ。省略時: `False`<br>`check_unique`: True なら並べ方がちょうど 1 通りかどうかも返す。省略時: `False`<br>`in_deg`: 各頂点の入次数の列。多重辺もすべて数える。渡した列は変更せず、辺との一致は検査しない。None なら辺から計算。省略時: `None` | list[int] \| None \| tuple[list[int] \| None, bool] — 通常は頂点の順序。閉路があれば None。check_unique=True なら (order, unique) で、閉路は (None, False)、空グラフは ([], True)。 | 通常 O(V+E)、辞書順最小 O(E+V log(V+1)) |
-| [`connected_components_csr(graph)`](../../../graph/CSRGraph.py#L306) | 無向グラフを連結成分に分ける。 | `graph`: CSRGraph、または各頂点の隣接辺を並べた隣接list | tuple[list[int], list[list[int]]] — (component, groups)。component[v] は頂点 v の成分番号、groups[i] は成分 i の頂点列。各成分の最小頂点が小さい順に番号を付ける。 | O(V+E)、隣接リストの場合は期待 O(V+E) |
-| [`bipartite_coloring_csr(graph)`](../../../graph/CSRGraph.py#L335) | 無向グラフを隣接頂点が異なる色になるように塗る。 | `graph`: CSRGraph、または各頂点の隣接辺を並べた隣接list | list[int] \| None — 各頂点の色 0 または 1 を頂点番号順に並べた列。奇閉路があれば None。 | O(V+E)、隣接リストの場合は期待 O(V+E) |
-| [`scc_ids_csr(graph)`](../../../graph/CSRGraph.py#L362) | 有向グラフの強連結成分にトポロジカル順で番号を付ける。 | `graph`: CSRGraph、または各頂点の隣接辺を並べた隣接list | tuple[int, list[int]] — (強連結成分の個数, 頂点番号順の成分番号)。成分をまたぐ辺では始点の番号の方が小さい。 | O(V+E) |
-| [`scc_csr(graph)`](../../../graph/CSRGraph.py#L452) | 有向グラフを強連結成分に分ける。 | `graph`: CSRGraph、または各頂点の隣接辺を並べた隣接list | tuple[list[int], list[list[int]]] — (component, groups)。component[v] は頂点 v の成分番号、groups[i] は成分 i の頂点列。成分間の辺は番号の小さい成分から大きい成分に向かう。 | O(V+E) |
+| [`dijkstra_csr(graph, start=0, goal=None, check_nonnegative=True)`](../../../graph/CSRGraph.py#L174) | 重みがすべて非負のグラフで、始点からの最短距離と直前の頂点を求める。 | `graph`: CSRGraph、または各頂点の隣接辺を並べた隣接list<br>`start`: 始点・開始位置。省略時: `0`<br>`goal`: 距離を確定したら打ち切る頂点。ほかの頂点の答えは保証しない。None なら全頂点を調べる。省略時: `None`<br>`check_nonnegative`: True なら探索前に全辺を調べ、負の辺があれば ValueError。False は全辺が非負と分かっている場合に限る。省略時: `True` | tuple[list[number], list[int]] — distance[v] は v までの距離。未発見なら inf。previous[v] は経路上で v の直前の頂点。始点と未発見の頂点では -1。 | O(V+E log(E+2)) |
+| [`zero_one_bfs_csr(graph, start=0, check_weights=True)`](../../../graph/CSRGraph.py#L232) | 重みが 0 か 1 のグラフで、始点からの最短距離を求める。 | `graph`: CSRGraph、または各頂点の隣接辺を並べた隣接list<br>`start`: 始点・開始位置。省略時: `0`<br>`check_weights`: False なら重みの検査を省く。重みは 0 または 1 に限る。省略時: `True` | tuple[list[number], list[int]] — distance[v] は v までの距離。未発見なら inf。previous[v] は経路上で v の直前の頂点。始点と未発見の頂点では -1。 | O(V+E) |
+| [`bfs_csr(graph, start=0, goal=None)`](../../../graph/CSRGraph.py#L264) | 辺の重みを無視し、始点からの最小辺数を求める。 | `graph`: CSRGraph、または各頂点の隣接辺を並べた隣接list<br>`start`: 始点・開始位置。省略時: `0`<br>`goal`: 距離を確定したら打ち切る頂点。ほかの頂点の答えは保証しない。None なら全頂点を調べる。省略時: `None` | tuple[list[int], list[int]] — distance[v] は v までの距離。未発見なら -1。previous[v] は経路上で v の直前の頂点。始点と未発見の頂点では -1。 | O(V+E) |
+| [`topological_sort_csr(graph, lexicographical=False, *, check_unique=False, in_deg=None)`](../../../graph/CSRGraph.py#L292) | すべての辺の始点が終点より先に来るように頂点を並べる。 | `graph`: 有向の CSRGraph または隣接リスト。重みは使わない。<br>`lexicographical`: True なら辞書順最小。False なら入次数が 0 になった順に選ぶ。省略時: `False`<br>`check_unique`: True なら並べ方がちょうど 1 通りかどうかも返す。省略時: `False`<br>`in_deg`: 各頂点の入次数の列。多重辺もすべて数える。渡した列は変更せず、辺との一致は検査しない。None なら辺から計算。省略時: `None` | list[int] \| None \| tuple[list[int] \| None, bool] — 通常は頂点の順序。閉路があれば None。check_unique=True なら (order, unique) で、閉路は (None, False)、空グラフは ([], True)。 | 通常 O(V+E)、辞書順最小 O(E+V log(V+1)) |
+| [`connected_components_csr(graph)`](../../../graph/CSRGraph.py#L328) | 無向グラフを連結成分に分ける。 | `graph`: CSRGraph、または各頂点の隣接辺を並べた隣接list | tuple[list[int], list[list[int]]] — (component, groups)。component[v] は頂点 v の成分番号、groups[i] は成分 i の頂点列。各成分の最小頂点が小さい順に番号を付ける。 | O(V+E)、隣接リストの場合は期待 O(V+E) |
+| [`bipartite_coloring_csr(graph)`](../../../graph/CSRGraph.py#L357) | 無向グラフを隣接頂点が異なる色になるように塗る。 | `graph`: CSRGraph、または各頂点の隣接辺を並べた隣接list | list[int] \| None — 各頂点の色 0 または 1 を頂点番号順に並べた列。奇閉路があれば None。 | O(V+E)、隣接リストの場合は期待 O(V+E) |
+| [`scc_ids_csr(graph)`](../../../graph/CSRGraph.py#L384) | 有向グラフの強連結成分にトポロジカル順で番号を付ける。 | `graph`: CSRGraph、または各頂点の隣接辺を並べた隣接list | tuple[int, list[int]] — (強連結成分の個数, 頂点番号順の成分番号)。成分をまたぐ辺では始点の番号の方が小さい。 | O(V+E) |
+| [`scc_csr(graph)`](../../../graph/CSRGraph.py#L474) | 有向グラフを強連結成分に分ける。 | `graph`: CSRGraph、または各頂点の隣接辺を並べた隣接list | tuple[list[int], list[list[int]]] — (component, groups)。component[v] は頂点 v の成分番号、groups[i] は成分 i の頂点列。成分間の辺は番号の小さい成分から大きい成分に向かう。 | O(V+E) |
 
 ## Class `CSRGraph`
 
@@ -70,7 +70,7 @@ from library_codex.graph.CSRGraph import (
 
 有向グラフの互いに行き来できる頂点を強連結成分にまとめる。
 
-- constructor: [`CSRSCC(graph, build_dag=True)`](../../../graph/CSRGraph.py#L419)
+- constructor: [`CSRSCC(graph, build_dag=True)`](../../../graph/CSRGraph.py#L441)
 - 引数: `graph`: CSRGraph、または各頂点の隣接辺を並べた隣接list<br>`build_dag`: False なら縮約グラフを作らず、dag は None。省略時: `True`
 - 返り値: `CSRSCC` instance
 - 計算量: 期待 O(V+E)、build_dag=False なら O(V+E)
@@ -78,14 +78,14 @@ from library_codex.graph.CSRGraph import (
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
-| [`same(first, second)`](../../../graph/CSRGraph.py#L445) | method | 2 頂点が互いに到達できるか調べる。 | `first`: 一方の頂点。<br>`second`: もう一方の頂点。 | bool — 同じ強連結成分に属するとき True。 | O(1) |
-| [`__getitem__(vertex)`](../../../graph/CSRGraph.py#L448) | method | vertexが属する強連結成分のIDを返す。 | `vertex`: 頂点番号 | int — component[vertex]と同じ成分ID。このIDの頂点列はgroups[ID]。 | O(1) |
+| [`same(first, second)`](../../../graph/CSRGraph.py#L467) | method | 2 頂点が互いに到達できるか調べる。 | `first`: 一方の頂点。<br>`second`: もう一方の頂点。 | bool — 同じ強連結成分に属するとき True。 | O(1) |
+| [`__getitem__(vertex)`](../../../graph/CSRGraph.py#L470) | method | vertexが属する強連結成分のIDを返す。 | `vertex`: 頂点番号 | int — component[vertex]と同じ成分ID。このIDの頂点列はgroups[ID]。 | O(1) |
 
 ## Class `CSRLowLink`
 
 無向グラフの関節点と橋を求める。
 
-- constructor: [`CSRLowLink(graph, edges=None)`](../../../graph/CSRGraph.py#L466)
+- constructor: [`CSRLowLink(graph, edges=None)`](../../../graph/CSRGraph.py#L488)
 - 引数: `graph`: 頂点数、無向の CSRGraph、または両方向の辺を持つ隣接リスト。<br>`edges`: 頂点数を渡す場合だけ指定する無向辺の列。1 本につき (u, v) を 1 回書く。省略時: `None`
 - 返り値: `CSRLowLink` instance
 - 計算量: O(V+E)、隣接リストの場合は期待 O(V+E)
@@ -93,4 +93,4 @@ from library_codex.graph.CSRGraph import (
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
-| [`get_edge(edge_id)`](../../../graph/CSRGraph.py#L569) | method | 辺番号から無向辺の両端を取り出す。 | `edge_id`: edge のID | tuple[int, int] — 頂点数と辺列で構築した場合は入力の順。グラフで構築した場合は小さい頂点が先。 | O(1) |
+| [`get_edge(edge_id)`](../../../graph/CSRGraph.py#L591) | method | 辺番号から無向辺の両端を取り出す。 | `edge_id`: edge のID | tuple[int, int] — 頂点数と辺列で構築した場合は入力の順。グラフで構築した場合は小さい頂点が先。 | O(1) |

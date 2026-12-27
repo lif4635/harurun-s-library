@@ -123,6 +123,53 @@ def test_csr_shortest_paths_with_partial_search_and_unreachable_vertices():
     assert zero_one_bfs_csr(binary) == ([0, 0, 1, inf], [-1, 0, 1, -1])
 
 
+@pytest.mark.parametrize("w", [3, (1 << 110) + 1, 0.5])
+def test_csr_dijkstra_ties_and_sink_goal(w):
+    graph = CSRGraph(8, [
+        (0, 3, w), (0, 2, w + 1), (0, 2, w), (0, 1, w),
+        (3, 4, 0), (1, 4, 0), (3, 7, w), (7, 5, 1),
+    ])
+    inf = float("inf")
+    partial = [0, w, w, w, w, inf, inf, inf], [-1, 0, 0, 0, 1, -1, -1, -1]
+    full = [0, w, w, w, w, 2 * w + 1, inf, 2 * w], [-1, 0, 0, 0, 1, 7, -1, 3]
+    for check in (True, False):
+        assert dijkstra_csr(graph, goal=2, check_nonnegative=check) == partial
+        assert dijkstra_csr(graph, goal=6, check_nonnegative=check) == full
+
+
+def test_csr_dijkstra_checks_unreachable_negative_edges_before_stopping():
+    graph = CSRGraph(3, [(0, 1, 1), (2, 2, -1)])
+    with pytest.raises(ValueError):
+        dijkstra_csr(graph, goal=0)
+    assert dijkstra_csr(graph, check_nonnegative=False)[0] == [0, 1, float("inf")]
+
+
+def test_csr_dijkstra_mixed_queue_keeps_pending_vertices():
+    edges = [
+        (0, 1, 1), (0, 2, 7), (0, 3, 4), (0, 4, 10),
+        (1, 2, 0.5), (2, 5, 2.5), (3, 5, 0), (4, 5, 1), (5, 6, 1),
+    ]
+    graph = CSRGraph(7, edges)
+    assert dijkstra_csr(graph) == ([0, 1, 1.5, 4, 10, 4, 5], [-1, 0, 1, 0, 0, 2, 5])
+    assert dijkstra_csr(graph, goal=3)[0][-1] == float("inf")
+
+
+def test_csr_dijkstra_mixed_weights_against_relaxation():
+    rng = random.Random(8205)
+    for n in range(2, 20):
+        edges = [(0, 1, 2)] + [
+            (rng.randrange(n), rng.randrange(n), rng.choice([0, 1, 0.25, 3.5]))
+            for _ in range(4 * n)
+        ]
+        expected = [0] + [float("inf")] * (n - 1)
+        for _ in range(n - 1):
+            for u, v, w in edges:
+                expected[v] = min(expected[v], expected[u] + w)
+        graph = CSRGraph(n, edges)
+        assert dijkstra_csr(graph)[0] == expected
+        assert dijkstra_csr(graph, check_nonnegative=False)[0] == expected
+
+
 def test_csr_shortest_paths_random_against_existing():
     rng = random.Random(8201)
     for n in range(1, 100):
@@ -133,7 +180,9 @@ def test_csr_shortest_paths_random_against_existing():
         plain = adjacency(n, edges)
         graph = CSRGraph(n, edges)
         for start in rng.sample(range(n), min(n, 4)):
-            assert dijkstra_csr(graph, start)[0] == dijkstra(plain, start)[0]
+            assert dijkstra_csr(graph, start) == dijkstra(plain, start)
+            goal = (start + n // 2) % n
+            assert dijkstra_csr(graph, start, goal, False) == dijkstra(plain, start, goal)
 
         binary_edges = [(u, v, w & 1) for u, v, w in edges]
         binary_plain = adjacency(n, binary_edges)

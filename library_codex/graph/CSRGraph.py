@@ -39,7 +39,7 @@ class CSRGraph:
         for vertex in range(n):
             start[vertex + 1] += start[vertex]
 
-        cursor = start[:-1].copy()
+        cursor = start[:-1]
         to = [0] * arc_count
         weight = [0] * arc_count
         edge_id = [0] * arc_count
@@ -128,7 +128,7 @@ class CSRGraph:
             start[target + 1] += 1
         for vertex in range(n):
             start[vertex + 1] += start[vertex]
-        cursor = start[:-1].copy()
+        cursor = start[:-1]
         reverse_to = [0] * self.arc_count
         reverse_weight = [0] * self.arc_count
         reverse_edge_id = [0] * self.arc_count
@@ -180,30 +180,52 @@ def dijkstra_csr(graph, start=0, goal=None, check_nonnegative=True):
     if goal is not None and not 0 <= goal < n:
         raise IndexError("goal vertex out of range")
     weight = graph.weight
-    if check_nonnegative and any(value < 0 for value in weight):
-        raise ValueError("Dijkstra requires nonnegative weights")
+    if check_nonnegative:
+        for value in weight:
+            if value < 0:
+                raise ValueError("Dijkstra requires nonnegative weights")
 
     distance = [INF] * n
     previous = [-1] * n
     distance[start] = 0
-    heap = [(0, start)]
+    shift = (n - 1).bit_length()
+    mask = (1 << shift) - 1
+    packed = True
+    heap = [start]
+    pending = 1
     push = heapq.heappush
     pop = heapq.heappop
     offsets = graph.start
     to = graph.to
-    while heap:
-        current, vertex = pop(heap)
+    while pending:
+        if packed:
+            key = pop(heap)
+            current, vertex = key >> shift, key & mask
+        else:
+            current, vertex = pop(heap)
         if current != distance[vertex]:
             continue
         if vertex == goal:
             break
+        pending -= 1
         for index in range(offsets[vertex], offsets[vertex + 1]):
             other = to[index]
             next_distance = current + weight[index]
-            if next_distance < distance[other]:
+            old = distance[other]
+            if next_distance < old:
                 distance[other] = next_distance
                 previous[other] = vertex
-                push(heap, (next_distance, other))
+                if offsets[other] == offsets[other + 1] and other != goal:
+                    continue
+                if old == INF:
+                    pending += 1
+                if packed and type(next_distance) is not int:
+                    heap = [(key >> shift, key & mask) for key in heap]
+                    packed = False
+                if packed:
+                    push(heap, (next_distance << shift) | other)
+                else:
+                    push(heap, (next_distance, other))
     return distance, previous
 
 

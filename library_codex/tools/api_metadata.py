@@ -9677,8 +9677,8 @@ CLASS_DETAILS_BY_SYMBOL[_csr_module, "CSRLowLink"] = {
 }
 
 for _name, _description, _missing, _args in (
-    ("dijkstra_csr", "非負の重みの総和を最小にする経路を調べる。", "inf",
-     {"check_nonnegative": "False なら非負の検査を省く。負の辺は使えない。"}),
+    ("dijkstra_csr", "重みがすべて非負のグラフで、始点からの最短距離と直前の頂点を求める。", "inf",
+     {"check_nonnegative": "True なら探索前に全辺を調べ、負の辺があれば ValueError。False は全辺が非負と分かっている場合に限る。"}),
     ("bfs_csr", "辺の重みを無視し、始点からの最小辺数を求める。", "-1", {}),
     ("zero_one_bfs_csr", "重みが 0 か 1 のグラフで、始点からの最短距離を求める。", "inf",
      {"check_weights": "False なら重みの検査を省く。重みは 0 または 1 に限る。"}),

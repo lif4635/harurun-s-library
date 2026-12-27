@@ -27,6 +27,22 @@ assert prev == [-1, 0, 1]
 - `dist[v]`：頂点 `v` までの最短距離。例では 0 から 2 へ直接進むより、1 を経由すると短い。
 - `prev[v]`：最短経路上で `v` の直前にある頂点。始点と未発見の頂点では -1。
 
+## 目的地で探索を打ち切る
+
+```python
+from library_codex.graph.CSRGraph import CSRGraph, dijkstra_csr
+
+g = CSRGraph(4, [(0, 1, 1), (0, 2, 9), (1, 2, 1), (2, 3, 1)])
+dist, prev = dijkstra_csr(g, goal=1)
+assert dist == [0, 1, 9, float("inf")]
+assert prev == [-1, 0, 0, -1]
+assert dijkstra_csr(g)[0] == [0, 1, 2, 3]
+```
+
+- `goal=1` では頂点 1 の距離が確定したところで止まる。頂点 2 の 9 は暫定値で、頂点 3 はまだ見つかっていない。
+- 全頂点の最短距離が必要なら `goal` を省く。到達できない頂点の距離は `inf`。
+- 既定では探索前にすべての辺を検査する。同じグラフで非負と確認済みなら、`check_nonnegative=False` でこの検査を省ける。
+
 ## 隣接リストと無向辺
 
 ```python

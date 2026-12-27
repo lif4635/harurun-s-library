@@ -9,6 +9,15 @@
 
 ## 分野別の比較
 
+### CSR での単一始点最短路
+
+2026-12-27（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/)と 4b89890 の [Dijkstra](https://github.com/qandori/cp-library/blob/4b89890a160b564818f726ee236fc9d5fd99600c/graph/dijkstra.hpp)・[キュー](https://github.com/qandori/cp-library/blob/4b89890a160b564818f726ee236fc9d5fd99600c/components/dijkstra_queue.hpp)・[仕様](https://github.com/qandori/cp-library/blob/4b89890a160b564818f726ee236fc9d5fd99600c/docs/dijkstra.md)（[CC0-1.0](https://github.com/qandori/cp-library/blob/4b89890a160b564818f726ee236fc9d5fd99600c/LICENSE)）を確認。
+
+- qandori は距離の列と目的地への経路を別の関数で返す。固定幅整数では radix heap を使い、狭い範囲での距離と頂点を 1 整数にまとめる。出辺のない頂点をキューから省く方法と、整数にまとめる方法を参考にした。目的地で打ち切る場合は、ほかの頂点の暫定値まで従来と揃えるため、出辺のない目的地もキューへ入れる。
+- [Nyaan の dijkstra-fast.hpp](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/shortest-path/dijkstra-fast.hpp)（b3981ad、[CC0-1.0](https://github.com/NyaanNyaan/library/blob/b3981adc80a800b2584980b01821324ea6c77183/LICENSE)）も静的グラフと radix heap を使う。未到達は −1。整数向けの方式は既存の `DijkstraRadixHeap` と重複する。浮動小数と同距離の頂点順を維持するため CSR は二分ヒープのまま。時間は $$O(V+E\log(E+2))$$。
+- 旧 `library/graph/dijkstra.py` は目標指定時に距離だけを返す。既存の `dijkstra_csr` は目標を指定しても距離列と直前頂点列を返し、未発見はそれぞれ inf と −1。[使用例](articles/graph/CSRGraph.md)・[構築と探索の比較](CSR_DIJKSTRA_BENCHMARK.md)。
+- 次回は未検証の `StaticRangeDistinct` 一括処理を候補にする。逐次版や既存の Library Checker 解答と比較してから採否を決める。
+
 ### 静的な列の区間 mex
 
 2026-12-27（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/)と eb97e3d のソース（[CC0-1.0](https://github.com/qandori/cp-library/blob/eb97e3dee8e801b0410a8ebff12796d5c2b6317d/LICENSE)）を確認。配列の区間ごとに mex を求める実装は見当たらなかった。
@@ -17,7 +26,7 @@
 - [OfflineRangeCountDistinct](https://github.com/qandori/cp-library/blob/eb97e3dee8e801b0410a8ebff12796d5c2b6317d/data_structure/offline_range_count_distinct.hpp) は半開区間を右端ごとにまとめ、異なる値の個数を登録順に返す。左端の種類数を $$L$$ とすると[仕様](https://github.com/qandori/cp-library/blob/eb97e3dee8e801b0410a8ebff12796d5c2b6317d/docs/offline_range_count_distinct.md)は期待 $$O((N+Q)\log(L+1))$$。端点の平坦な配列と走査範囲の限定を参考にした。個数用の Fenwick 木は使わず、最終出現位置の最小値で欠番を探す。
 - [maspypy の Range_Mex](https://github.com/maspypy/library/blob/ede5df59c235e19937893bff5fc59c6f94aa06d4/ds/range_mex.hpp) は右端を伸ばす際に mex が変わる左端の範囲と新旧の値を通知する。返り値の契約が異なり、この版のルートにライセンス表記も見当たらないため、仕様の照合のみ。旧 `library` に対応する関数は見当たらず、既存の `range_mex(values, queries)` を維持した。[使用例](articles/range_query/RangeMex.md)・[比較結果](RANGE_MEX_BENCHMARK.md)。
 - 未検証候補：`StaticRangeDistinct` は逐次の問い合わせに永続木を使い、構築時に $$O(N\log(N+2))$$ 領域を取る。問い合わせが最初から分かる場合に限って線形領域で済ませる一括処理を、既存の逐次版・別の一括 API の有無と照合する。
-- 次の確認候補：今回変更していない CSR の Dijkstra。PyPy 7.3.16 の quick で 0.961 倍と基準 1.05 倍を下回った。単独で `benchmark_csr_graph.py --algorithm dijkstra --vertices 20000 --edges 100000 --seed 8200` に `--backend list` と `--backend csr` を付けて順序を交替し、各 7 回の中央値は 77.343 ms と 70.002 ms（1.105 倍）。全回 checksum は 47604463。計測の揺れと構築・探索別の時間を切り分ける。基準は変更していない。
+- このときの CSR Dijkstra は quick で 0.961 倍と基準 1.05 倍を下回り、単独各 7 回では 1.105 倍だった。実装変更後の[切り分けと比較](CSR_DIJKSTRA_BENCHMARK.md)に両方を記録した。
 
 ### 過去の版から分岐できるキュー
 
