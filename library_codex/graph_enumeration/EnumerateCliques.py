@@ -1,58 +1,89 @@
-"""小規模無向グラフのcliqueを列挙する。"""
+"""無向グラフで、どの2頂点の間にも辺がある頂点集合をすべて列挙する。"""
 
-def _adjacency_masks(graph):
-    n = len(graph)
-    adj = [0] * n
-    for v in range(n):
-        a = 0
-        for u in graph[v]:
-            if u != v:
-                a |= 1 << u
-        adj[v] = a
-    return adj
-
-def _mask_vertices(mask):
-    vertices = []
-    while mask:
-        bit = mask & -mask
-        vertices.append(bit.bit_length() - 1)
-        mask ^= bit
-    return vertices
 
 def enumerate_cliques(graph, callback=None, include_empty=False):
-    """Enumerate every clique once without recursion.
-
-    Cliques are returned as vertex lists.  Supplying a callback avoids storing
-    the potentially exponential output; in that mode the number of cliques is
-    returned.
-    """
-    n = len(graph)
-    adj = _adjacency_masks(graph)
-    result = [] if callback is None else None
-    count = 0
+    """各クリークの頂点を昇順で返す。callback 指定時は一つずつ渡し、件数を返す。"""
+    result = []
+    emit = result.append if callback is None else callback
     if include_empty:
-        if callback is None:
-            result.append([])
-        else:
-            callback([])
-        count = 1
-    universe = (1 << n) - 1
-    for first in range(n):
-        bit = 1 << first
-        stack = [(bit, adj[first] & (universe ^ ((bit << 1) - 1)))]
-        while stack:
-            clique, candidates = stack.pop()
-            vertices = _mask_vertices(clique)
-            if callback is None:
-                result.append(vertices)
-            else:
-                callback(vertices)
+        emit([])
+    if len(graph) <= 63:
+        count = _small_cliques(graph, emit)
+    else:
+        count = _sparse_cliques(graph, emit)
+    return result if callback is None else count + bool(include_empty)
+
+
+def _small_cliques(graph, emit):
+    forward = []
+    for v, row in enumerate(graph):
+        mask = 0
+        for u in row:
+            if u > v:
+                mask |= 1 << u
+        forward.append(mask)
+    count = 0
+    path = []
+    stack = []
+    for v, candidates in enumerate(forward):
+        emit([v])
+        count += 1
+        if not candidates:
+            continue
+        path.append(v)
+        pending = candidates
+        while True:
+            u = pending.bit_length() - 1
+            pending ^= 1 << u
+            emit(path + [u])
             count += 1
-            rest = candidates
-            while rest:
-                nxt_bit = rest & -rest
-                nxt = nxt_bit.bit_length() - 1
-                rest ^= nxt_bit
-                stack.append((clique | nxt_bit, rest & adj[nxt]))
-    return result if callback is None else count
+            common = candidates & forward[u]
+            if common:
+                stack.append((candidates, pending))
+                path.append(u)
+                candidates = pending = common
+            while not pending and stack:
+                path.pop()
+                candidates, pending = stack.pop()
+            if not pending:
+                break
+        path.pop()
+    return count
+
+
+def _sparse_cliques(graph, emit):
+    empty = set()
+    forward = [{u for u in row if u > v} or empty for v, row in enumerate(graph)]
+    count = 0
+    stack = []
+    for v, neighbors in enumerate(forward):
+        emit([v])
+        count += 1
+        if not neighbors:
+            continue
+        for u in sorted(neighbors, reverse=True):
+            emit([v, u])
+            count += 1
+            if not forward[u] or len(neighbors) == 1:
+                continue
+            common = neighbors & forward[u]
+            if not common:
+                continue
+            path = [v, u]
+            stack.append((common, sorted(common)))
+            while stack:
+                candidates, pending = stack[-1]
+                if not pending:
+                    stack.pop()
+                    path.pop()
+                    continue
+                w = pending.pop()
+                emit(path + [w])
+                count += 1
+                if forward[w] and len(candidates) > 1:
+                    common = candidates & forward[w]
+                    if common:
+                        path.append(w)
+                        stack.append((common, sorted(common)))
+    return count
 

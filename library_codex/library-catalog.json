@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-28T10:10:55+00:00",
+  "generatedAt": "2026-12-28T18:13:05+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "b84f67dfb7a2ecd968f746e19a376f39107461df8df9f5fde062fb336a84c941",
-  "inputStamp": "ae5570a10aedbd3e10f93805355cdf149536bebd23a1b76b69aed5175c0fcca5",
+  "sourceFingerprint": "9dd77bcb7d5c739ea6253418dc614ae38935fff9b01ec5ab88ac51399affd6f4",
+  "inputStamp": "7bfe6b9cddd87c7e2ef53108855ed330fe95e7c104f00f5243493b03ad8bece7",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
@@ -48666,14 +48666,14 @@
       "domainLabel": "Graph",
       "name": "EnumerateCliques",
       "modulePath": "library_codex.graph_enumeration.EnumerateCliques",
-      "summary": "小規模無向グラフのcliqueを列挙する。",
+      "summary": "無向グラフで、どの2頂点の間にも辺がある頂点集合をすべて列挙する。",
       "capabilities": [
-        "どの2頂点間にも辺がある頂点集合を、極大なものに限らずすべて列挙する。",
-        "コールバックを渡すと、結果を全部保存せず一つずつ処理できる。"
+        "三角形なら、三つの頂点、三つの辺、三角形自身を一度ずつ取り出す。",
+        "コールバックを渡すと全件を保存せず、頂点を一つ加える前の計算結果を使い回せる。"
       ],
       "article": {
         "title": "すべてのクリークを列挙する",
-        "markdown": "選んだどの2頂点間にも辺がある頂点集合を、重複なくすべて取り出す。極大クリークだけでなく、その部分集合もそれぞれ列挙する。\n\n## 主な機能\n\n- `enumerate_cliques(graph, callback=None, include_empty=False)` — 隣接listから列挙するfunction。\n- callbackを省略すると全結果をlistで返す。指定すると一つずつcallbackへ渡し、最後に列挙数を返す。\n- 列挙数自体が指数的に大きくなる場合がある。完全グラフでは空でないクリークが2^N-1個ある。\n\n## 使い方\n\n```python\nfrom library_codex.graph_enumeration.EnumerateCliques import enumerate_cliques\n\ngraph = [[1], [0, 2], [1]]\nassert sorted(enumerate_cliques(graph)) == [[0], [0, 1], [1], [1, 2], [2]]\nsizes = []\nassert enumerate_cliques(graph, lambda vertices: sizes.append(len(vertices))) == 5\nassert sum(sizes) == 7\n```\n\n- 各結果は昇順の頂点番号list。クリーク同士の列挙順は保証しない。\n- include_empty=Trueなら空listも一度渡す。\n- callbackでは渡された頂点listを保存・変更してよい。別の列挙結果とは共有しない。\n\n## 注意点\n\n- 時間は列挙する頂点数とcallbackの処理量に依存する。結果を保存しない場合でも、列挙そのものの時間は必要。\n- 大きな頂点番号を含むとbit集合も大きくなる。巨大な疎グラフ向けの局所番号圧縮は行っていない。",
+        "markdown": "## 主な機能\n\n無向グラフの隣接リストを渡すと、どの2頂点の間にも辺がある頂点集合を一度ずつ列挙する。三角形と孤立点が一つずつなら、1頂点の集合が4個、辺が3本、三角形が1個で計8個になる。\n\n結果を一覧で受け取るほか、コールバックで一つずつ集計できる。後者の作業領域は $$O(N+M)$$。\n\n## 使い方\n\n```python\nfrom library_codex.graph_enumeration.EnumerateCliques import enumerate_cliques\n\ngraph = [[1, 2], [0, 2], [0, 1], []]\nrows = enumerate_cliques(graph)\nassert sorted(rows) == [[0], [0, 1], [0, 1, 2], [0, 2], [1], [1, 2], [2], [3]]\n```\n\n- `rows[i]` は一つのクリークに含まれる頂点番号を昇順に並べたリスト。\n- `include_empty=True` なら、先頭に空集合 `[]` も含める。\n\n### クリークごとに重みの積を求める\n\n頂点を一つ加えるたびに、直前の積にその頂点の重みを掛ける。たとえば `[0, 1, 2]` のときは、直近の2頂点の組が `[0, 1]` なので、`products[2]` を使える。\n\n```python\nfrom library_codex.graph_enumeration.EnumerateCliques import enumerate_cliques\n\ngraph = [[1, 2], [0, 2], [0, 1], []]\nweights = [2, 3, 5, 7]\nproducts = [1] * (len(graph) + 1)\nsums = [0] * len(products)\n\ndef collect(vertices):\n    k = len(vertices)\n    products[k] = products[k - 1] * weights[vertices[-1]]\n    sums[k] += products[k]\n\nassert enumerate_cliques(graph, collect) == 8\nassert sums == [0, 17, 31, 30, 0]\n```\n\n- `products[k]` は直近の $$k$$ 頂点のクリークの積。空集合の積は1。\n- `sums[k]` は $$k$$ 頂点のクリークの積の総和。たとえば辺の分は $$2\\cdot3+2\\cdot5+3\\cdot5=31$$。\n- `collect` を渡すと全件を保存せず、呼び出した回数を返す。受け取ったリストは保存・変更してよい。\n\n## 注意点\n\n- 完全グラフでは空でないクリークが $$2^N-1$$ 個ある。最大のものだけが必要な場合も、ここではすべて列挙する。\n- 63頂点以下では列挙した頂点数の合計を $$S$$ として $$O(N+M+S)$$ 時間。\n- 64頂点以上では番号の大きい隣接先だけを持つ。各頂点のそうした隣接先の最大数を $$D$$、列挙数を $$C$$ として期待 $$O(N+M+CD)$$ 時間。どちらもコールバック内の処理を除く。",
         "sourcePath": "library_codex/docs/articles/graph_enumeration/EnumerateCliques.md"
       },
       "searchTerms": [
@@ -48686,10 +48686,10 @@
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/graph_enumeration/EnumerateCliques.py",
-      "inputFingerprint": "32b7e4638bff751cfe9ded41e7b874365188e2de819d077a4d89c20a91f9785e",
+      "inputFingerprint": "863cea18a99ad75bf5874935b1305e2eab2ff57ce23e1a495f1a74f2953481c7",
       "importCode": "from library_codex.graph_enumeration.EnumerateCliques import enumerate_cliques",
-      "sourceCode": "\"\"\"小規模無向グラフのcliqueを列挙する。\"\"\"\n\ndef _adjacency_masks(graph):\n    n = len(graph)\n    adj = [0] * n\n    for v in range(n):\n        a = 0\n        for u in graph[v]:\n            if u != v:\n                a |= 1 << u\n        adj[v] = a\n    return adj\n\ndef _mask_vertices(mask):\n    vertices = []\n    while mask:\n        bit = mask & -mask\n        vertices.append(bit.bit_length() - 1)\n        mask ^= bit\n    return vertices\n\ndef enumerate_cliques(graph, callback=None, include_empty=False):\n    \"\"\"Enumerate every clique once without recursion.\n\n    Cliques are returned as vertex lists.  Supplying a callback avoids storing\n    the potentially exponential output; in that mode the number of cliques is\n    returned.\n    \"\"\"\n    n = len(graph)\n    adj = _adjacency_masks(graph)\n    result = [] if callback is None else None\n    count = 0\n    if include_empty:\n        if callback is None:\n            result.append([])\n        else:\n            callback([])\n        count = 1\n    universe = (1 << n) - 1\n    for first in range(n):\n        bit = 1 << first\n        stack = [(bit, adj[first] & (universe ^ ((bit << 1) - 1)))]\n        while stack:\n            clique, candidates = stack.pop()\n            vertices = _mask_vertices(clique)\n            if callback is None:\n                result.append(vertices)\n            else:\n                callback(vertices)\n            count += 1\n            rest = candidates\n            while rest:\n                nxt_bit = rest & -rest\n                nxt = nxt_bit.bit_length() - 1\n                rest ^= nxt_bit\n                stack.append((clique | nxt_bit, rest & adj[nxt]))\n    return result if callback is None else count\n",
-      "standaloneCode": "\"\"\"小規模無向グラフのcliqueを列挙する。\"\"\"\n\ndef _adjacency_masks(graph):\n    n = len(graph)\n    adj = [0] * n\n    for v in range(n):\n        a = 0\n        for u in graph[v]:\n            if u != v:\n                a |= 1 << u\n        adj[v] = a\n    return adj\n\ndef _mask_vertices(mask):\n    vertices = []\n    while mask:\n        bit = mask & -mask\n        vertices.append(bit.bit_length() - 1)\n        mask ^= bit\n    return vertices\n\ndef enumerate_cliques(graph, callback=None, include_empty=False):\n    \"\"\"Enumerate every clique once without recursion.\n\n    Cliques are returned as vertex lists.  Supplying a callback avoids storing\n    the potentially exponential output; in that mode the number of cliques is\n    returned.\n    \"\"\"\n    n = len(graph)\n    adj = _adjacency_masks(graph)\n    result = [] if callback is None else None\n    count = 0\n    if include_empty:\n        if callback is None:\n            result.append([])\n        else:\n            callback([])\n        count = 1\n    universe = (1 << n) - 1\n    for first in range(n):\n        bit = 1 << first\n        stack = [(bit, adj[first] & (universe ^ ((bit << 1) - 1)))]\n        while stack:\n            clique, candidates = stack.pop()\n            vertices = _mask_vertices(clique)\n            if callback is None:\n                result.append(vertices)\n            else:\n                callback(vertices)\n            count += 1\n            rest = candidates\n            while rest:\n                nxt_bit = rest & -rest\n                nxt = nxt_bit.bit_length() - 1\n                rest ^= nxt_bit\n                stack.append((clique | nxt_bit, rest & adj[nxt]))\n    return result if callback is None else count\n",
+      "sourceCode": "\"\"\"無向グラフで、どの2頂点の間にも辺がある頂点集合をすべて列挙する。\"\"\"\n\n\ndef enumerate_cliques(graph, callback=None, include_empty=False):\n    \"\"\"各クリークの頂点を昇順で返す。callback 指定時は一つずつ渡し、件数を返す。\"\"\"\n    result = []\n    emit = result.append if callback is None else callback\n    if include_empty:\n        emit([])\n    if len(graph) <= 63:\n        count = _small_cliques(graph, emit)\n    else:\n        count = _sparse_cliques(graph, emit)\n    return result if callback is None else count + bool(include_empty)\n\n\ndef _small_cliques(graph, emit):\n    forward = []\n    for v, row in enumerate(graph):\n        mask = 0\n        for u in row:\n            if u > v:\n                mask |= 1 << u\n        forward.append(mask)\n    count = 0\n    path = []\n    stack = []\n    for v, candidates in enumerate(forward):\n        emit([v])\n        count += 1\n        if not candidates:\n            continue\n        path.append(v)\n        pending = candidates\n        while True:\n            u = pending.bit_length() - 1\n            pending ^= 1 << u\n            emit(path + [u])\n            count += 1\n            common = candidates & forward[u]\n            if common:\n                stack.append((candidates, pending))\n                path.append(u)\n                candidates = pending = common\n            while not pending and stack:\n                path.pop()\n                candidates, pending = stack.pop()\n            if not pending:\n                break\n        path.pop()\n    return count\n\n\ndef _sparse_cliques(graph, emit):\n    empty = set()\n    forward = [{u for u in row if u > v} or empty for v, row in enumerate(graph)]\n    count = 0\n    stack = []\n    for v, neighbors in enumerate(forward):\n        emit([v])\n        count += 1\n        if not neighbors:\n            continue\n        for u in sorted(neighbors, reverse=True):\n            emit([v, u])\n            count += 1\n            if not forward[u] or len(neighbors) == 1:\n                continue\n            common = neighbors & forward[u]\n            if not common:\n                continue\n            path = [v, u]\n            stack.append((common, sorted(common)))\n            while stack:\n                candidates, pending = stack[-1]\n                if not pending:\n                    stack.pop()\n                    path.pop()\n                    continue\n                w = pending.pop()\n                emit(path + [w])\n                count += 1\n                if forward[w] and len(candidates) > 1:\n                    common = candidates & forward[w]\n                    if common:\n                        path.append(w)\n                        stack.append((common, sorted(common)))\n    return count\n",
+      "standaloneCode": "\"\"\"無向グラフで、どの2頂点の間にも辺がある頂点集合をすべて列挙する。\"\"\"\n\n\ndef enumerate_cliques(graph, callback=None, include_empty=False):\n    \"\"\"各クリークの頂点を昇順で返す。callback 指定時は一つずつ渡し、件数を返す。\"\"\"\n    result = []\n    emit = result.append if callback is None else callback\n    if include_empty:\n        emit([])\n    if len(graph) <= 63:\n        count = _small_cliques(graph, emit)\n    else:\n        count = _sparse_cliques(graph, emit)\n    return result if callback is None else count + bool(include_empty)\n\n\ndef _small_cliques(graph, emit):\n    forward = []\n    for v, row in enumerate(graph):\n        mask = 0\n        for u in row:\n            if u > v:\n                mask |= 1 << u\n        forward.append(mask)\n    count = 0\n    path = []\n    stack = []\n    for v, candidates in enumerate(forward):\n        emit([v])\n        count += 1\n        if not candidates:\n            continue\n        path.append(v)\n        pending = candidates\n        while True:\n            u = pending.bit_length() - 1\n            pending ^= 1 << u\n            emit(path + [u])\n            count += 1\n            common = candidates & forward[u]\n            if common:\n                stack.append((candidates, pending))\n                path.append(u)\n                candidates = pending = common\n            while not pending and stack:\n                path.pop()\n                candidates, pending = stack.pop()\n            if not pending:\n                break\n        path.pop()\n    return count\n\n\ndef _sparse_cliques(graph, emit):\n    empty = set()\n    forward = [{u for u in row if u > v} or empty for v, row in enumerate(graph)]\n    count = 0\n    stack = []\n    for v, neighbors in enumerate(forward):\n        emit([v])\n        count += 1\n        if not neighbors:\n            continue\n        for u in sorted(neighbors, reverse=True):\n            emit([v, u])\n            count += 1\n            if not forward[u] or len(neighbors) == 1:\n                continue\n            common = neighbors & forward[u]\n            if not common:\n                continue\n            path = [v, u]\n            stack.append((common, sorted(common)))\n            while stack:\n                candidates, pending = stack[-1]\n                if not pending:\n                    stack.pop()\n                    path.pop()\n                    continue\n                w = pending.pop()\n                emit(path + [w])\n                count += 1\n                if forward[w] and len(candidates) > 1:\n                    common = candidates & forward[w]\n                    if common:\n                        path.append(w)\n                        stack.append((common, sorted(common)))\n    return count\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 1,
@@ -48701,33 +48701,33 @@
           "name": "enumerate_cliques",
           "kind": "function",
           "signature": "enumerate_cliques(graph, callback=None, include_empty=False)",
-          "summary": "クリークを重複なくすべて列挙する。最大・極大クリークだけの列挙ではない。",
-          "description": "クリークを重複なくすべて列挙する。最大・極大クリークだけの列挙ではない。",
+          "summary": "孤立点を含む1頂点の集合から、互いに隣接する頂点の組をすべて列挙する。長さが2以上の各リストから末尾を除くと、直近に列挙した一つ短いリストと一致する。",
+          "description": "孤立点を含む1頂点の集合から、互いに隣接する頂点の組をすべて列挙する。長さが2以上の各リストから末尾を除くと、直近に列挙した一つ短いリストと一致する。",
           "searchTerms": [
             "enumerate_cliques",
             "enumerate cliques",
             "enumerate_cliques(graph, callback=None, include_empty=False)"
           ],
-          "arguments": "graph: 単純無向グラフの隣接list。 · callback: callback(vertices)としてクリークごとに呼ぶ。verticesは昇順の頂点番号list。省略時は全結果をlistに保存する。 · include_empty: Trueなら空listも一つのクリークとして含める。",
+          "arguments": "graph: 無向グラフの隣接リスト。自己ループは無視し、多重辺は1本として扱う。 · callback: callback(vertices) に昇順の頂点リストを一つずつ渡す。リストは保存・変更してよい。戻り値は使わない。 · include_empty: True なら最初に空集合 [] も列挙する。",
           "argumentDetails": [
             {
               "name": "graph",
-              "description": "単純無向グラフの隣接list。"
+              "description": "無向グラフの隣接リスト。自己ループは無視し、多重辺は1本として扱う。"
             },
             {
               "name": "callback",
-              "description": "callback(vertices)としてクリークごとに呼ぶ。verticesは昇順の頂点番号list。省略時は全結果をlistに保存する。"
+              "description": "callback(vertices) に昇順の頂点リストを一つずつ渡す。リストは保存・変更してよい。戻り値は使わない。"
             },
             {
               "name": "include_empty",
-              "description": "Trueなら空listも一つのクリークとして含める。"
+              "description": "True なら最初に空集合 [] も列挙する。"
             }
           ],
-          "returns": "list[list[int]] | int — callback省略時はクリークごとの頂点list。各list内は昇順、クリーク同士の順序は保証しない。callback指定時は呼び出した回数を整数で返す。",
+          "returns": "list[list[int]] | int — callback 省略時は各クリークの頂点番号を昇順に並べたリストの一覧。指定時はその呼び出し回数。",
           "returnFormat": "list[list[int]] | int",
-          "returnDescription": "callback省略時はクリークごとの頂点list。各list内は昇順、クリーク同士の順序は保証しない。callback指定時は呼び出した回数を整数で返す。",
-          "complexity": "O((N+M+NC)B + C*T)時間。Cは列挙数、Tはcallback一回の最大時間、BはN bit整数演算の時間。callbackなしでは出力にO(NC)メモリ、探索用はO(N^2)個のN bit整数が上界",
-          "sourceLine": 22
+          "returnDescription": "callback 省略時は各クリークの頂点番号を昇順に並べたリストの一覧。指定時はその呼び出し回数。",
+          "complexity": "63頂点以下は O(N+M+S)、それ以外は期待 O(N+M+CD)。C は列挙数、S は列挙した頂点数の合計、D は自分より番号の大きい隣接先の最大数。callback の処理時間は別。作業領域 O(N+M)、一覧の保存に O(S+1)",
+          "sourceLine": 4
         }
       ],
       "classes": []

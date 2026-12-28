@@ -9,13 +9,22 @@
 
 ## 分野別の比較
 
+### クリーク列挙
+
+2026-12-29（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [enumerate_cliques.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/graph/enumerate_cliques.hpp)・[仕様](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/docs/enumerate_cliques.md)（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）を確認。
+
+- qandori は単純無向グラフの辺列を受け取り、64頂点までは1語、それ以上では縮退順を取り、後続近傍内で番号を振り直す。縮退度を $$d$$、列挙数を $$C$$ としてコールバック版の時間は $$O(N+Md+C\lceil(d+1)/64\rceil)$$。頂点の昇順は保証しない。旧 `library` に対応する公開関数は見当たらなかった。
+- [こちらの実装](articles/graph_enumeration/EnumerateCliques.md)は隣接リスト、昇順の独立したリスト、空集合の指定、コールバック時の件数を維持する。正の符号付き整数に収まる63頂点まではビット演算、それ以上は自分より番号が大きい隣接先との積集合を使う。毎回の並べ直しを避け、末尾を除いた列の計算結果を使えるようにした。作業領域は $$O(N+M)$$。番号順なので候補数は縮退度では抑えられない。
+- [公式解](https://github.com/yosupo06/library-checker-problems/blob/04c8de378bab67be926325de2871f0babb8e6451/graph/enumerate_cliques/sol/correct.cpp)（04c8de3、[Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/04c8de378bab67be926325de2871f0babb8e6451/LICENSE)）は低次数頂点の近傍の部分集合を調べる。ここでは共通の隣接先だけをたどり、問題側で長さ別の積を保持する。[PyPy の比較](ENUMERATE_CLIQUES_BENCHMARK.md)。
+
+- 次の未検証候補：[LIS と LDS の長さを指定する順列構築](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/construction/lis_lds_permutation.hpp)。辞書順の前後移動とは別の操作。既存の順列・構築系との重複、解が存在しない場合の返り値、小さい順列の全探索との一致を確認する。
+
 ### 区間の回文判定
 
 2026-12-28（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [manacher.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/string/manacher.hpp)・[仕様](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/docs/manacher.md)（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）を確認。
 
 - 既存の `manacher` は旧 `library/string/manacher.py` と同じく中心を含む奇数半径を返す。偶数半径は直前の隙間を中心とする。qandori と同じくこの2本で半開区間を判定し、最長区間と空でない回文の総数も求める。空区間は真、同長なら最左。こちらの `Manacher(s)` はすでに全中心の長さを返すため、意味を変えず同じモジュールに [PalindromeQuery](articles/string/Manacher.md) を追加した。
 - [kemuniku](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/str/manacher.nim)（[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）と [公式解](https://github.com/yosupo06/library-checker-problems/blob/04c8de378bab67be926325de2871f0babb8e6451/string/enumerate_palindromes/sol/correct.cpp)（[Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/04c8de378bab67be926325de2871f0babb8e6451/LICENSE)）は区切り文字を挟む。既存の2配列をそのまま使えるので変換列は作らない。更新のない列に対して前計算 $$O(N)$$、区間判定 $$O(1)$$。[PyPy の比較](PALINDROME_QUERIES_BENCHMARK.md)。
-- 次の未検証候補：[クリーク列挙](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/graph/enumerate_cliques.hpp) の大きな疎グラフでの頂点順と候補の絞り込み。既存の `enumerate_cliques` は全頂点をビット位置に使うので、疎な入力での時間とメモリを比較する。
 
 ### トライの親・失敗リンク・終点
 

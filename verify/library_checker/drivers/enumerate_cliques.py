@@ -13,16 +13,16 @@ def main():
         graph[u].append(v)
         graph[v].append(u)
     answer = 0
+    products = [1] * (n + 1)
 
     def collect(vertices):
         nonlocal answer
-        value = 1
-        for vertex in vertices:
-            value = value * values[vertex] % 998244353
-        answer = (answer + value) % 998244353
+        k = len(vertices)
+        products[k] = products[k - 1] * values[vertices[-1]] % 998244353
+        answer += products[k]
 
     enumerate_cliques(graph, collect)
-    print(answer)
+    print(answer % 998244353)
 
 
 main()

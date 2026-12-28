@@ -7702,7 +7702,7 @@ MODULE_CAPABILITIES.update({
     "graph_enumeration/CountC4PerEdge.py": ("各辺を含む4頂点の閉路を数える。平行な辺は別々の選択肢として扱う。", "重み付きでは、その辺以外の3辺の重みの積を足し合わせる。"),
     "graph_spanning/MinimumSteinerTree.py": ("指定頂点をすべて結ぶ最小費用の辺集合を復元する。指定外の頂点を経由してよい。", "指定頂点の各部分集合と終点ごとの最小費用表も求められる。"),
     "graph_enumeration/ChromaticNumber.py": ("隣接頂点が異なる色になるよう塗るための最小色数を求める。", "exact=Trueでは剰余衝突を使わず、整数演算で厳密に判定する。"),
-    "graph_enumeration/EnumerateCliques.py": ("どの2頂点間にも辺がある頂点集合を、極大なものに限らずすべて列挙する。", "callbackを渡すと、結果を全部保存せず一つずつ処理できる。"),
+    "graph_enumeration/EnumerateCliques.py": ("三角形なら、三つの頂点、三つの辺、三角形自身を一度ずつ取り出す。", "コールバックを渡すと全件を保存せず、頂点を一つ加える前の計算結果を使い回せる。"),
     "graph_enumeration/MaximumIndependentSet.py": ("互いに隣接しない頂点集合のうち、要素数または重みの合計が最大のものを求める。",),
     "graph_enumeration/GraphProperties.py": ("chordal graphか判定し、成立時は頂点の除去順、不成立時は長さ4以上の誘導閉路を返す。", "別のfunctionとして、二部多重グラフの辺彩色も含む。"),
 })
@@ -7742,13 +7742,17 @@ COMPLEXITY_BY_MODULE["graph_enumeration/ChromaticNumber.py"] = {
     for name in ("chromatic_number", "chromatic_number_from_edges")
 }
 API_DETAILS_BY_SYMBOL[("graph_enumeration/EnumerateCliques.py", None, "enumerate_cliques")] = {
-    "description": "クリークを重複なくすべて列挙する。最大・極大クリークだけの列挙ではない。",
-    "argumentDescriptions": {"graph": "単純無向グラフの隣接list。", "callback": "callback(vertices)としてクリークごとに呼ぶ。verticesは昇順の頂点番号list。省略時は全結果をlistに保存する。", "include_empty": "Trueなら空listも一つのクリークとして含める。"},
+    "description": "孤立点を含む1頂点の集合から、互いに隣接する頂点の組をすべて列挙する。長さが2以上の各リストから末尾を除くと、直近に列挙した一つ短いリストと一致する。",
+    "argumentDescriptions": {
+        "graph": "無向グラフの隣接リスト。自己ループは無視し、多重辺は1本として扱う。",
+        "callback": "`callback(vertices)` に昇順の頂点リストを一つずつ渡す。リストは保存・変更してよい。戻り値は使わない。",
+        "include_empty": "`True` なら最初に空集合 `[]` も列挙する。",
+    },
     "returnFormat": "list[list[int]] | int",
-    "returnDescription": "callback省略時はクリークごとの頂点list。各list内は昇順、クリーク同士の順序は保証しない。callback指定時は呼び出した回数を整数で返す。",
+    "returnDescription": "`callback` 省略時は各クリークの頂点番号を昇順に並べたリストの一覧。指定時はその呼び出し回数。",
 }
 COMPLEXITY_BY_MODULE["graph_enumeration/EnumerateCliques.py"] = {
-    "enumerate_cliques": "O((N+M+NC)B + C*T)時間。Cは列挙数、Tはcallback一回の最大時間、BはN bit整数演算の時間。callbackなしでは出力にO(NC)メモリ、探索用はO(N^2)個のN bit整数が上界",
+    "enumerate_cliques": "63頂点以下は O(N+M+S)、それ以外は期待 O(N+M+CD)。C は列挙数、S は列挙した頂点数の合計、D は自分より番号の大きい隣接先の最大数。callback の処理時間は別。作業領域 O(N+M)、一覧の保存に O(S+1)",
 }
 for _name, _description, _format, _returns in (
     ("maximum_independent_set", "互いに隣接しない頂点を最大個数選ぶ。", "list[int]", "選んだ頂点番号を昇順で返す。解が複数なら一つを選ぶ。空グラフでは空list。"),
