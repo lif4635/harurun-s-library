@@ -1,18 +1,21 @@
 import sys
-from library_codex.string.AhoCorasick import AhoCorasick
+from library_codex.string.AhoCorasickLinks import aho_links
 
 
 def main():
-    read = sys.stdin.buffer.readline
-    count = int(read())
-    tree = AhoCorasick()
-    for _ in range(count):
-        tree.add(read().strip())
-    tree.build()
-    answer = [str(len(tree))]
-    answer.extend(f"{tree.parent[v]} {tree.failure[v]}" for v in range(1, len(tree)))
-    answer.append(" ".join(map(str, tree.pattern_nodes)))
-    sys.stdout.write("\n".join(answer))
+    data = sys.stdin.buffer
+    data.readline()
+    parent, failure, terminal = aho_links(data.read().split())
+    write = sys.stdout.write
+    write(str(len(parent)) + "\n")
+    for start in range(1, len(parent), 16384):
+        end = min(start + 16384, len(parent))
+        write("".join(f"{parent[v]} {failure[v]}\n" for v in range(start, end)))
+    for start in range(0, len(terminal), 16384):
+        if start:
+            write(" ")
+        write(" ".join(map(str, terminal[start:start + 16384])))
+    write("\n")
 
 
 if __name__ == "__main__":

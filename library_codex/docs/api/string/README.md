@@ -6,6 +6,7 @@
 | module | 概要 | functions | classes | methods |
 | --- | --- | ---: | ---: | ---: |
 | [`AhoCorasick`](AhoCorasick.md) | 複数の語の出現回数・一致位置 | 0 | 1 | 11 |
+| [`AhoCorasickLinks`](AhoCorasickLinks.md) | 登録語からトライを作り、各頂点の親・失敗リンクと各語の終点を返す。 | 1 | 0 | 0 |
 | [`CompressedTrie`](CompressedTrie.md) | 辺ラベルを元の語の区間で持つ圧縮Trie | 0 | 1 | 9 |
 | [`DequePalindromicTree`](DequePalindromicTree.md) | 両端を更新しながら回文の種類数・総出現回数と最長回文接頭辞・接尾辞の長さを保つ。 | 0 | 1 | 13 |
 | [`DynamicRollingHash`](DynamicRollingHash.md) | 点更新・反転hash対応segment tree | 0 | 1 | 9 |

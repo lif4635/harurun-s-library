@@ -1,16 +1,16 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-27T18:10:45+00:00",
+  "generatedAt": "2026-12-28T02:09:43+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "fad1e406ea777fa5efbfcae16a9c149a0e4d024471370866d96030c99b15f28a",
-  "inputStamp": "05c2779db598250437513ccdbe0ba8ac1f2e1de47a859fa066dd78768dd41a54",
+  "sourceFingerprint": "10507021481d31745852632a8ddf2ed848afc0f2b92324d10626514a651c64a3",
+  "inputStamp": "873a141302f47e7c09ffb3add2f79a241ac512fd545645a4631d5b01b4138244",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
-    "modules": 432,
-    "articles": 197,
-    "functions": 574,
+    "modules": 433,
+    "articles": 198,
+    "functions": 575,
     "classes": 255,
     "methods": 1693,
     "tests": 1475
@@ -331,8 +331,8 @@
       "label": "文字列",
       "domain": "string",
       "domainLabel": "String",
-      "modules": 23,
-      "functions": 33,
+      "modules": 24,
+      "functions": 34,
       "classes": 23,
       "methods": 252
     },
@@ -431,7 +431,7 @@
     {
       "slug": "string",
       "label": "String",
-      "modules": 27
+      "modules": 28
     },
     {
       "slug": "optimization",
@@ -68061,6 +68061,75 @@
           ]
         }
       ]
+    },
+    {
+      "category": "string",
+      "categoryLabel": "文字列",
+      "domain": "string",
+      "domainLabel": "String",
+      "name": "AhoCorasickLinks",
+      "modulePath": "library_codex.string.AhoCorasickLinks",
+      "summary": "登録語からトライを作り、各頂点の親・失敗リンクと各語の終点を返す。",
+      "capabilities": [
+        "各接頭辞から、末尾を1文字除いた接頭辞と、先頭を1文字以上除いて残る最長の接頭辞をたどる。",
+        "登録した語を入力順に頂点番号へ対応させる。"
+      ],
+      "article": {
+        "title": "トライの親と失敗リンク",
+        "markdown": "## 主な機能\n\n`\"aba\"` の末尾には `\"ba\"` と `\"a\"` がある。どちらも登録語の接頭辞なら、失敗リンクをたどると `\"aba\" → \"ba\" → \"a\" → \"\"` の順に得られる。\n\n`aho_links(patterns)` は、合計長 $$L$$ の $$P$$ 語について、親・失敗リンク・各語の終点を期待 $$O(L+P+1)$$ 時間で求める。\n\n## 使い方\n\n```python\nfrom library_codex.string.AhoCorasickLinks import aho_links\n\nparent, failure, terminal = aho_links([\"aba\", \"ba\", \"a\"])\naba, ba, a = terminal\nassert terminal == [3, 5, 1]\nassert parent[aba] == 2\nassert failure[aba] == ba\nassert failure[ba] == a\nassert failure[a] == 0\n```\n\n頂点は順に `[\"\", \"a\", \"ab\", \"aba\", \"b\", \"ba\"]`。初めて現れた接頭辞に番号を振る。\n\n- `parent[v]`：末尾を1文字除いた頂点。`\"aba\"` の親は `\"ab\"`。\n- `failure[v]`：先頭を1文字ずつ削り、残りが初めてトライに現れたときの頂点。`\"aba\"` なら `\"ba\"`。登録語が `\"aba\"` だけなら `\"ba\"` はないので `\"a\"`。\n- `terminal[i]`：入力の $$i$$ 番目の語の頂点。同じ語は同じ番号、空の語は 0。\n\n## 注意点\n\n- 根の親と失敗リンクはどちらも 0。リンクをたどるループは 0 で止める。`Trie.parent[0]` は -1。\n- 本文中の出現回数や一致位置も求める場合は `AhoCorasick` を使う。",
+        "sourcePath": "library_codex/docs/articles/string/AhoCorasickLinks.md"
+      },
+      "searchTerms": [
+        "AhoCorasickLinks",
+        "Aho Corasick Links",
+        "library_codex.string.AhoCorasickLinks",
+        "library codex string Aho Corasick Links",
+        "string/AhoCorasickLinks.py",
+        "文字列",
+        "アホコラシック",
+        "失敗リンク",
+        "suffix link",
+        "failure tree"
+      ],
+      "complexity": "実装依存",
+      "sourcePath": "library_codex/string/AhoCorasickLinks.py",
+      "inputFingerprint": "d8ba3797867672b29dac8f2a90c7d5e13b55e895b20feb9a622fd5469c5f8338",
+      "importCode": "from library_codex.string.AhoCorasickLinks import aho_links",
+      "sourceCode": "\"\"\"登録語からトライを作り、各頂点の親・失敗リンクと各語の終点を返す。\"\"\"\n\n\ndef aho_links(patterns):\n    parent = [0]\n    label = [0]\n    child = [-1]\n    branches = [{}]\n    terminal = []\n    for word in patterns:\n        v = 0\n        for c in word:\n            u = child[v]\n            if u < 0:\n                row = branches[~u]\n                u = row.get(c, 0)\n                if u:\n                    v = u\n                    continue\n                row[c] = len(parent)\n            elif u:\n                if label[u] is c or label[u] == c:\n                    v = u\n                    continue\n                child[v] = ~len(branches)\n                branches.append({label[u]: u, c: len(parent)})\n            else:\n                child[v] = len(parent)\n            parent.append(v)\n            label.append(c)\n            child.append(0)\n            v = len(parent) - 1\n        terminal.append(v)\n\n    failure = [0] * len(parent)\n    queue = list(branches[0].values())\n    for v in queue:\n        p = parent[v]\n        if p:\n            c = label[v]\n            f = failure[p]\n            while True:\n                u = child[f]\n                if u < 0:\n                    u = branches[~u].get(c, 0)\n                    if u or not f:\n                        break\n                elif u and (label[u] is c or label[u] == c):\n                    break\n                f = failure[f]\n            failure[v] = u\n        u = child[v]\n        if u > 0:\n            queue.append(u)\n        elif u < 0:\n            queue.extend(branches[~u].values())\n    return parent, failure, terminal\n",
+      "standaloneCode": "\"\"\"登録語からトライを作り、各頂点の親・失敗リンクと各語の終点を返す。\"\"\"\n\n\ndef aho_links(patterns):\n    parent = [0]\n    label = [0]\n    child = [-1]\n    branches = [{}]\n    terminal = []\n    for word in patterns:\n        v = 0\n        for c in word:\n            u = child[v]\n            if u < 0:\n                row = branches[~u]\n                u = row.get(c, 0)\n                if u:\n                    v = u\n                    continue\n                row[c] = len(parent)\n            elif u:\n                if label[u] is c or label[u] == c:\n                    v = u\n                    continue\n                child[v] = ~len(branches)\n                branches.append({label[u]: u, c: len(parent)})\n            else:\n                child[v] = len(parent)\n            parent.append(v)\n            label.append(c)\n            child.append(0)\n            v = len(parent) - 1\n        terminal.append(v)\n\n    failure = [0] * len(parent)\n    queue = list(branches[0].values())\n    for v in queue:\n        p = parent[v]\n        if p:\n            c = label[v]\n            f = failure[p]\n            while True:\n                u = child[f]\n                if u < 0:\n                    u = branches[~u].get(c, 0)\n                    if u or not f:\n                        break\n                elif u and (label[u] is c or label[u] == c):\n                    break\n                f = failure[f]\n            failure[v] = u\n        u = child[v]\n        if u > 0:\n            queue.append(u)\n        elif u < 0:\n            queue.extend(branches[~u].values())\n    return parent, failure, terminal\n",
+      "bundledDependencies": [],
+      "counts": {
+        "functions": 1,
+        "classes": 0,
+        "methods": 0
+      },
+      "functions": [
+        {
+          "name": "aho_links",
+          "kind": "function",
+          "signature": "aho_links(patterns)",
+          "summary": "登録語からトライの親と失敗リンクを作る。頂点番号は、入力順に左から読んで初めて現れた接頭辞の順。",
+          "description": "登録語からトライの親と失敗リンクを作る。頂点番号は、入力順に左から読んで初めて現れた接頭辞の順。",
+          "searchTerms": [
+            "aho_links",
+            "aho links",
+            "aho_links(patterns)"
+          ],
+          "arguments": "patterns: 合計長 L の P 語。文字列、bytes、辞書のキーにできる要素の列を使える。空の語と重複も可。",
+          "argumentDetails": [
+            {
+              "name": "patterns",
+              "description": "合計長 L の P 語。文字列、bytes、辞書のキーにできる要素の列を使える。空の語と重複も可。"
+            }
+          ],
+          "returns": "tuple[list[int], list[int], list[int]] — (parent, failure, terminal)。最初の2本は根を含む頂点数 V と同じ長さ。parent[v] は親、failure[v] は登録語の接頭辞でもある最長の真接尾辞の頂点。根ではどちらも 0。長さ P の terminal[i] は i 番目の語の終点で、空の語なら 0。",
+          "returnFormat": "tuple[list[int], list[int], list[int]]",
+          "returnDescription": "(parent, failure, terminal)。最初の2本は根を含む頂点数 V と同じ長さ。parent[v] は親、failure[v] は登録語の接頭辞でもある最長の真接尾辞の頂点。根ではどちらも 0。長さ P の terminal[i] は i 番目の語の終点で、空の語なら 0。",
+          "complexity": "期待 O(L+P+1) 時間・O(V+P) 空間",
+          "sourceLine": 4
+        }
+      ],
+      "classes": []
     },
     {
       "category": "string",

@@ -1,11 +1,10 @@
 {
   "problem": "aho_corasick",
   "status": "local_passed",
-  "verificationKey": "b2ae2b32d2b099ae50fe9589b77bbaf737e4b7c858ea648affa959f3dabf71c5",
-  "sourceSha256": "13e37799667609278deadee41e0b4006b7415e50ecf47051f53aa95aafbf9036",
+  "verificationKey": "8c63a3780df3212095501979dc77ec0e4fc0522375a409343efb1e57ee655d19",
+  "sourceSha256": "88a9e1aad126336c50b6e1524d79f8a19306bebeeba0ba0221b992be2854fe18",
   "modules": [
-    "library_codex.string.Trie",
-    "library_codex.string.AhoCorasick"
+    "library_codex.string.AhoCorasickLinks"
   ],
   "problemVersion": "a0bfc0b28023544bbcd7662eb4875d4df6ca49de8f70dba07dd815eea8fd661b",
   "runtime": "Python 3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
@@ -18,436 +17,436 @@
     {
       "name": "example_00",
       "status": "AC",
-      "seconds": 0.06742809305433184,
+      "seconds": 0.04932763904798776,
       "diagnostic": "ok 11 tokens\n"
     },
     {
       "name": "example_01",
       "status": "AC",
-      "seconds": 0.054220217978581786,
+      "seconds": 0.04844275792129338,
       "diagnostic": "ok 10 tokens\n"
     },
     {
       "name": "example_02",
       "status": "AC",
-      "seconds": 0.05426606198307127,
+      "seconds": 0.050864935969002545,
       "diagnostic": "ok 20 tokens\n"
     },
     {
       "name": "example_03",
       "status": "AC",
-      "seconds": 0.0552098189946264,
+      "seconds": 0.048857378074899316,
       "diagnostic": "ok 16 tokens\n"
     },
     {
       "name": "bfs_00",
       "status": "AC",
-      "seconds": 0.10837346001062542,
+      "seconds": 0.08260054897982627,
       "diagnostic": "ok 4240 tokens\n"
     },
     {
       "name": "bfs_01",
       "status": "AC",
-      "seconds": 0.4033008780097589,
+      "seconds": 0.20079816097859293,
       "diagnostic": "ok 212068 tokens\n"
     },
     {
       "name": "bfs_02",
       "status": "AC",
-      "seconds": 0.630602843943052,
+      "seconds": 0.21788831893354654,
       "diagnostic": "ok 420772 tokens\n"
     },
     {
       "name": "bfs_03",
       "status": "AC",
-      "seconds": 0.7621588989859447,
+      "seconds": 0.3179484950378537,
       "diagnostic": "ok 764254 tokens\n"
     },
     {
       "name": "random_00",
       "status": "AC",
-      "seconds": 0.44909393799025565,
+      "seconds": 0.18867778696585447,
       "diagnostic": "ok 1000005 tokens\n"
     },
     {
       "name": "random_01",
       "status": "AC",
-      "seconds": 0.32868407701607794,
+      "seconds": 0.15162603196222335,
       "diagnostic": "ok 666814 tokens\n"
     },
     {
       "name": "random_02",
       "status": "AC",
-      "seconds": 1.6104891389841214,
+      "seconds": 0.5428119949065149,
       "diagnostic": "ok 1202657 tokens\n"
     },
     {
       "name": "random_03",
       "status": "AC",
-      "seconds": 2.302280315081589,
+      "seconds": 0.5633848110446706,
       "diagnostic": "ok 1538498 tokens\n"
     },
     {
       "name": "random_04",
       "status": "AC",
-      "seconds": 1.294269289006479,
+      "seconds": 0.3162543500075117,
       "diagnostic": "ok 2000002 tokens\n"
     },
     {
       "name": "random_05",
       "status": "AC",
-      "seconds": 1.5231976700015366,
+      "seconds": 0.3128077549627051,
       "diagnostic": "ok 2000001 tokens\n"
     },
     {
       "name": "random_06",
       "status": "AC",
-      "seconds": 1.5242489409865811,
+      "seconds": 0.3400836290093139,
       "diagnostic": "ok 1999969 tokens\n"
     },
     {
       "name": "random_07",
       "status": "AC",
-      "seconds": 1.5426703930133954,
+      "seconds": 0.3954785339301452,
       "diagnostic": "ok 1999687 tokens\n"
     },
     {
       "name": "random_08",
       "status": "AC",
-      "seconds": 0.3490283109713346,
+      "seconds": 0.18991301103960723,
       "diagnostic": "ok 1000053 tokens\n"
     },
     {
       "name": "random_09",
       "status": "AC",
-      "seconds": 0.24651571293361485,
+      "seconds": 0.14613322995137423,
       "diagnostic": "ok 666500 tokens\n"
     },
     {
       "name": "random_10",
       "status": "AC",
-      "seconds": 0.6382011260138825,
+      "seconds": 0.2670126570155844,
       "diagnostic": "ok 524133 tokens\n"
     },
     {
       "name": "random_11",
       "status": "AC",
-      "seconds": 2.439605057006702,
+      "seconds": 0.5994760089088231,
       "diagnostic": "ok 1926725 tokens\n"
     },
     {
       "name": "random_12",
       "status": "AC",
-      "seconds": 1.3422414340311661,
+      "seconds": 0.33345331891905516,
       "diagnostic": "ok 2000002 tokens\n"
     },
     {
       "name": "random_13",
       "status": "AC",
-      "seconds": 1.321057869005017,
+      "seconds": 0.3394596290308982,
       "diagnostic": "ok 2000003 tokens\n"
     },
     {
       "name": "random_14",
       "status": "AC",
-      "seconds": 1.4870164580643177,
+      "seconds": 0.34391365107148886,
       "diagnostic": "ok 2000011 tokens\n"
     },
     {
       "name": "random_15",
       "status": "AC",
-      "seconds": 1.5213914780179039,
+      "seconds": 0.3673595810541883,
       "diagnostic": "ok 1999029 tokens\n"
     },
     {
       "name": "random_16",
       "status": "AC",
-      "seconds": 0.35248698794748634,
+      "seconds": 0.19464069604873657,
       "diagnostic": "ok 1000011 tokens\n"
     },
     {
       "name": "random_17",
       "status": "AC",
-      "seconds": 0.3099102230044082,
+      "seconds": 0.17374310502782464,
       "diagnostic": "ok 667681 tokens\n"
     },
     {
       "name": "random_18",
       "status": "AC",
-      "seconds": 0.15910540090408176,
+      "seconds": 0.0977456970140338,
       "diagnostic": "ok 185818 tokens\n"
     },
     {
       "name": "random_19",
       "status": "AC",
-      "seconds": 2.777868940960616,
+      "seconds": 0.6868373400066048,
       "diagnostic": "ok 1812645 tokens\n"
     },
     {
       "name": "random_20",
       "status": "AC",
-      "seconds": 1.2612285040086135,
+      "seconds": 0.3142973359208554,
       "diagnostic": "ok 2000002 tokens\n"
     },
     {
       "name": "random_21",
       "status": "AC",
-      "seconds": 1.3543920109514147,
+      "seconds": 0.33674425701610744,
       "diagnostic": "ok 1999995 tokens\n"
     },
     {
       "name": "random_22",
       "status": "AC",
-      "seconds": 1.6739875409984961,
+      "seconds": 0.3540259769652039,
       "diagnostic": "ok 1999991 tokens\n"
     },
     {
       "name": "random_23",
       "status": "AC",
-      "seconds": 1.5695440340787172,
+      "seconds": 0.38079802703578025,
       "diagnostic": "ok 1999939 tokens\n"
     },
     {
       "name": "short_period_00",
       "status": "AC",
-      "seconds": 1.3982794019393623,
+      "seconds": 0.31315420009195805,
       "diagnostic": "ok 2000002 tokens\n"
     },
     {
       "name": "short_period_01",
       "status": "AC",
-      "seconds": 0.7209920510649681,
+      "seconds": 0.19037583703175187,
       "diagnostic": "ok 1073911 tokens\n"
     },
     {
       "name": "short_period_02",
       "status": "AC",
-      "seconds": 0.9951578869950026,
+      "seconds": 0.21755844505969435,
       "diagnostic": "ok 1517275 tokens\n"
     },
     {
       "name": "short_period_03",
       "status": "AC",
-      "seconds": 0.1813517870614305,
+      "seconds": 0.0779516720212996,
       "diagnostic": "ok 191731 tokens\n"
     },
     {
       "name": "short_period_04",
       "status": "AC",
-      "seconds": 1.3868364420486614,
+      "seconds": 0.2952183090383187,
       "diagnostic": "ok 2000002 tokens\n"
     },
     {
       "name": "short_period_05",
       "status": "AC",
-      "seconds": 1.3262132980162278,
+      "seconds": 0.3136151940561831,
       "diagnostic": "ok 2000003 tokens\n"
     },
     {
       "name": "short_period_06",
       "status": "AC",
-      "seconds": 0.4848107259022072,
+      "seconds": 0.14712082501500845,
       "diagnostic": "ok 745339 tokens\n"
     },
     {
       "name": "short_period_07",
       "status": "AC",
-      "seconds": 0.20428839896339923,
+      "seconds": 0.08124277205206454,
       "diagnostic": "ok 214261 tokens\n"
     },
     {
       "name": "short_period_08",
       "status": "AC",
-      "seconds": 1.6161763069685549,
+      "seconds": 0.3083985270932317,
       "diagnostic": "ok 2000002 tokens\n"
     },
     {
       "name": "short_period_09",
       "status": "AC",
-      "seconds": 1.5086524529615417,
+      "seconds": 0.3218018910847604,
       "diagnostic": "ok 2000003 tokens\n"
     },
     {
       "name": "short_period_10",
       "status": "AC",
-      "seconds": 0.7124038139590994,
+      "seconds": 0.1986221419647336,
       "diagnostic": "ok 1002235 tokens\n"
     },
     {
       "name": "short_period_11",
       "status": "AC",
-      "seconds": 0.4148374550277367,
+      "seconds": 0.13456089107785374,
       "diagnostic": "ok 524599 tokens\n"
     },
     {
       "name": "short_period_12",
       "status": "AC",
-      "seconds": 1.3402511359890923,
+      "seconds": 0.3037562579847872,
       "diagnostic": "ok 2000002 tokens\n"
     },
     {
       "name": "short_period_13",
       "status": "AC",
-      "seconds": 1.462590674054809,
+      "seconds": 0.30732654593884945,
       "diagnostic": "ok 2000003 tokens\n"
     },
     {
       "name": "short_period_14",
       "status": "AC",
-      "seconds": 1.6535752021009102,
+      "seconds": 0.30035766609944403,
       "diagnostic": "ok 1979003 tokens\n"
     },
     {
       "name": "short_period_15",
       "status": "AC",
-      "seconds": 1.2228551970329136,
+      "seconds": 0.26586488098837435,
       "diagnostic": "ok 1613127 tokens\n"
     },
     {
       "name": "fibonacci_00",
       "status": "AC",
-      "seconds": 1.33563076693099,
+      "seconds": 0.32015519798733294,
       "diagnostic": "ok 2000002 tokens\n"
     },
     {
       "name": "fibonacci_01",
       "status": "AC",
-      "seconds": 1.4302830710075796,
+      "seconds": 0.3021501529728994,
       "diagnostic": "ok 2000003 tokens\n"
     },
     {
       "name": "fibonacci_02",
       "status": "AC",
-      "seconds": 1.4091325249755755,
+      "seconds": 0.31101720000151545,
       "diagnostic": "ok 1999749 tokens\n"
     },
     {
       "name": "fibonacci_03",
       "status": "AC",
-      "seconds": 1.5181974800070748,
+      "seconds": 0.3116073829587549,
       "diagnostic": "ok 1969933 tokens\n"
     },
     {
       "name": "fibonacci_04",
       "status": "AC",
-      "seconds": 1.3777461359277368,
+      "seconds": 0.2943857288919389,
       "diagnostic": "ok 2000002 tokens\n"
     },
     {
       "name": "fibonacci_05",
       "status": "AC",
-      "seconds": 1.6247264060657471,
+      "seconds": 0.32745670597068965,
       "diagnostic": "ok 1999995 tokens\n"
     },
     {
       "name": "fibonacci_06",
       "status": "AC",
-      "seconds": 1.6061884720111266,
+      "seconds": 0.3306097629247233,
       "diagnostic": "ok 1998771 tokens\n"
     },
     {
       "name": "fibonacci_07",
       "status": "AC",
-      "seconds": 1.6931496789911762,
+      "seconds": 0.32431911304593086,
       "diagnostic": "ok 1956503 tokens\n"
     },
     {
       "name": "fibonacci_08",
       "status": "AC",
-      "seconds": 1.3008016109233722,
+      "seconds": 0.3000087740365416,
       "diagnostic": "ok 2000002 tokens\n"
     },
     {
       "name": "fibonacci_09",
       "status": "AC",
-      "seconds": 1.3292024560505524,
+      "seconds": 0.30414380598813295,
       "diagnostic": "ok 1999993 tokens\n"
     },
     {
       "name": "fibonacci_10",
       "status": "AC",
-      "seconds": 1.4308403360191733,
+      "seconds": 0.3095772520173341,
       "diagnostic": "ok 1998871 tokens\n"
     },
     {
       "name": "fibonacci_11",
       "status": "AC",
-      "seconds": 1.3067277650116012,
+      "seconds": 0.3113014859845862,
       "diagnostic": "ok 1951627 tokens\n"
     },
     {
       "name": "fibonacci_12",
       "status": "AC",
-      "seconds": 1.3812422000337392,
+      "seconds": 0.32925867196172476,
       "diagnostic": "ok 2000002 tokens\n"
     },
     {
       "name": "fibonacci_13",
       "status": "AC",
-      "seconds": 1.748505308991298,
+      "seconds": 0.3781424849294126,
       "diagnostic": "ok 2000003 tokens\n"
     },
     {
       "name": "fibonacci_14",
       "status": "AC",
-      "seconds": 1.7574045090004802,
+      "seconds": 0.3618490470107645,
       "diagnostic": "ok 1999959 tokens\n"
     },
     {
       "name": "fibonacci_15",
       "status": "AC",
-      "seconds": 1.4965938100358471,
+      "seconds": 0.3105067180003971,
       "diagnostic": "ok 1961947 tokens\n"
     },
     {
       "name": "almost_single_00",
       "status": "AC",
-      "seconds": 1.3008377091027796,
+      "seconds": 0.3021318899700418,
       "diagnostic": "ok 2000002 tokens\n"
     },
     {
       "name": "almost_single_01",
       "status": "AC",
-      "seconds": 1.3686496400041506,
+      "seconds": 0.31263449997641146,
       "diagnostic": "ok 2000001 tokens\n"
     },
     {
       "name": "almost_single_02",
       "status": "AC",
-      "seconds": 1.3774919230490923,
+      "seconds": 0.31874664791394025,
       "diagnostic": "ok 1999973 tokens\n"
     },
     {
       "name": "almost_single_03",
       "status": "AC",
-      "seconds": 1.0955602730391547,
+      "seconds": 0.26233152905479074,
       "diagnostic": "ok 1542841 tokens\n"
     },
     {
       "name": "almost_single_04",
       "status": "AC",
-      "seconds": 1.3480313619365916,
+      "seconds": 0.3059463289100677,
       "diagnostic": "ok 2000002 tokens\n"
     },
     {
       "name": "almost_single_05",
       "status": "AC",
-      "seconds": 1.4043907360173762,
+      "seconds": 0.3261247749906033,
       "diagnostic": "ok 2000001 tokens\n"
     },
     {
       "name": "almost_single_06",
       "status": "AC",
-      "seconds": 1.4219915110152215,
+      "seconds": 0.3178803310729563,
       "diagnostic": "ok 1893505 tokens\n"
     },
     {
       "name": "almost_single_07",
       "status": "AC",
-      "seconds": 1.098378223949112,
+      "seconds": 0.23751768097281456,
       "diagnostic": "ok 1382831 tokens\n"
     }
   ],
-  "verifiedAt": "2026-12-26T10:06:48.929887+00:00",
+  "verifiedAt": "2026-12-28T02:05:32.484629+00:00",
   "onlineSubmission": null
 }

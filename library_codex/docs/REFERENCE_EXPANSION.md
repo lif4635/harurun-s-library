@@ -9,6 +9,14 @@
 
 ## 分野別の比較
 
+### トライの親・失敗リンク・終点
+
+2026-12-28（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [aho_corasick.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/string/aho_corasick.hpp)・[提出例](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/test/aho_corasick.test.cpp)（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）を確認。
+
+- qandori は1本だけの辺を直接持ち、分岐すると固定幅の表に切り替える。[公式解](https://github.com/yosupo06/library-checker-problems/blob/04c8de378bab67be926325de2871f0babb8e6451/string/aho_corasick/sol/correct.cpp)（[Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/04c8de378bab67be926325de2871f0babb8e6451/LICENSE)）は英小文字26通りの表を各頂点に持つ。頂点の採番はどちらも入力順。
+- [aho_links](articles/string/AhoCorasickLinks.md) は単独の辺を直接持ち、根と分岐点だけに辞書を作る。文字の種類を固定せず、整数列にも使える。根の親は 0。空語の終点は根、重複語の終点は共通。合計長 $$L$$、語数 $$P$$ なら期待 $$O(L+P+1)$$ 時間。
+- 旧 `library` に対応 API は見当たらない。既存の [AhoCorasick](articles/string/AhoCorasick.md) は本文検索用の情報も必要なので、構築後に3配列を取り出す方法とは分けた。[公式ケースと構築時間の比較](AHO_LINKS_BENCHMARK.md)。
+
 ### 区間に現れる値の種類数
 
 2026-12-28（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [OfflineRangeCountDistinct](https://github.com/qandori/cp-library/blob/4b89890a160b564818f726ee236fc9d5fd99600c/data_structure/offline_range_count_distinct.hpp)・[仕様](https://github.com/qandori/cp-library/blob/4b89890a160b564818f726ee236fc9d5fd99600c/docs/offline_range_count_distinct.md)（4b89890、[CC0-1.0](https://github.com/qandori/cp-library/blob/4b89890a160b564818f726ee236fc9d5fd99600c/LICENSE)）を確認。
@@ -16,7 +24,6 @@
 - 半開区間を登録順に返し、空区間は 0。qandori は左端の種類が少なければ座標を圧縮し、多ければビット列を使う。前の出現位置を重複として数える考え方を採用し、左端の圧縮には整列ではなく境界の印を使った。短い区間が離れている場合は直接数える。専用ハッシュ表やビット列は移植していない。
 - [公式解](https://github.com/yosupo06/library-checker-problems/blob/04c8de378bab67be926325de2871f0babb8e6451/data_structure/static_range_count_distinct/sol/correct.cpp)（[Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/04c8de378bab67be926325de2871f0babb8e6451/LICENSE)）は最終出現位置をセグ木で更新する。仕様と計数方法の比較のみ。旧 `library` に同目的の API は見当たらない。
 - [逐次版](articles/range_query/StaticRangeDistinct.md) の永続木は後から決まる問い合わせに必要だが、全区間が既知なら不要。[一括版](articles/range_query/OfflineRangeDistinct.md) を `range_inversions` と同じ形にし、提出コードに逐次版を含めない。追加領域は $$O(N+Q)$$。[公式ケースと自作入力での比較](RANGE_DISTINCT_BENCHMARK.md)。
-- 次回は [Aho-Corasick の公式再測定](../../verify/library_checker/benchmarks/aho_corasick.json) を優先。現行提出コードは既存の全件検証で 72 件通過済みだが、2026-12-28 の再測定は出力がすべて一致した一方で 15 回中 7 回が 5 秒を超えた。判定対象は親・失敗リンク・終点であり、登録語別の集計ではない。入力、構築、出力の時間と計測の振れを切り分ける。
 - 別分野の未検証候補：[Manacher](https://github.com/qandori/cp-library/blob/4b89890a160b564818f726ee236fc9d5fd99600c/string/manacher.hpp) の半径表を利用する区間回文判定。既存のローリングハッシュによる判定と、衝突の有無・構築費・照会時間を比較する。
 
 ### CSR での単一始点最短路

@@ -10,6 +10,7 @@
 - [区間 mex の直接走査とセグ木の一括構築](RANGE_MEX_BENCHMARK.md)
 - [永続キューの祖先表と先頭の再利用](PERSISTENT_QUEUE_BENCHMARK.md)
 - [Aho-Corasick の登録語別の出現回数](AHO_CORASICK_COUNTS_BENCHMARK.md)
+- [Aho-Corasick の親・失敗リンク・終点の構築](AHO_LINKS_BENCHMARK.md)
 - [kth_element の端に近い順位と重複値](KTH_ELEMENT_BENCHMARK.md)
 - [ダブリングの前計算と移動回数のビット走査](DOUBLING_BENCHMARK.md)
 - [FunctionalGraph の移動・距離・合流と祖先表のメモリ](FUNCTIONAL_GRAPH_BENCHMARK.md)

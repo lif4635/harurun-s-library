@@ -11009,6 +11009,22 @@ for _name, _description, _format, _returns, _args in (
     }
 
 
+_aho_links = "string/AhoCorasickLinks.py"
+SEARCH_TERMS_BY_MODULE[_aho_links] = ("アホコラシック", "失敗リンク", "suffix link", "failure tree")
+MODULE_CAPABILITIES[_aho_links] = (
+    "各接頭辞から、末尾を1文字除いた接頭辞と、先頭を1文字以上除いて残る最長の接頭辞をたどる。",
+    "登録した語を入力順に頂点番号へ対応させる。",
+)
+COMPLEXITY_BY_MODULE[_aho_links] = {"aho_links": "期待 O(L+P+1) 時間・O(V+P) 空間"}
+API_DETAILS_BY_SYMBOL[_aho_links, None, "aho_links"] = {
+    "description": "登録語からトライの親と失敗リンクを作る。頂点番号は、入力順に左から読んで初めて現れた接頭辞の順。",
+    "argumentDescriptions": {
+        "patterns": "合計長 L の P 語。文字列、bytes、辞書のキーにできる要素の列を使える。空の語と重複も可。",
+    },
+    "returnFormat": "tuple[list[int], list[int], list[int]]",
+    "returnDescription": "(parent, failure, terminal)。最初の2本は根を含む頂点数 V と同じ長さ。parent[v] は親、failure[v] は登録語の接頭辞でもある最長の真接尾辞の頂点。根ではどちらも 0。長さ P の terminal[i] は i 番目の語の終点で、空の語なら 0。",
+}
+
 _aho = "string/AhoCorasick.py"
 SEARCH_TERMS_BY_MODULE[_aho] = ("アホコラシック", "複数パターン検索", "多パターン照合", "AC オートマトン", "失敗リンク")
 CLASS_DETAILS_BY_SYMBOL[_aho, "AhoCorasick"] = {

@@ -9,7 +9,7 @@
 | [addition_of_big_integers](addition_of_big_integers.json) | 3 / 22 | 5 | 0.331 | 93.7 | 一致 |
 | [addition_of_hex_big_integers](addition_of_hex_big_integers.json) | 3 / 24 | 5 | 0.230 | 83.2 | 一致 |
 | [adjugate_matrix](adjugate_matrix.json) | 3 / 44 | 5 | 0.524 | 78.2 | 一致 |
-| [aho_corasick](aho_corasick.json) | 3 / 72 | 5 | 5.600 | 625.3 | 一致 |
+| [aho_corasick](aho_corasick.json) | 3 / 72 | 5 | 0.693 | 160.9 | 一致 |
 | [area_of_union_of_rectangles](area_of_union_of_rectangles.json) | 3 / 21 | 5 | 3.142 | 418.5 | 一致 |
 | [assignment](assignment.json) | 3 / 14 | 5 | 0.844 | 64.8 | 一致 |
 | [bell_number](bell_number.json) | 3 / 11 | 5 | 1.169 | 149.8 | 一致 |
