@@ -51,6 +51,7 @@ def test_algorithm_examples_and_bundles(tmp_path):
     "optimization.KnapsackMeetInMiddle",
     "string.PalindromePartition",
     "string.AhoCorasickLinks",
+    "string.Manacher",
     "string.LongestCommonSubsequence",
     "ordered_set.IntervalMap",
     "spatial_structure.PrioritySearchTree",

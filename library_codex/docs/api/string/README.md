@@ -11,7 +11,7 @@
 | [`DequePalindromicTree`](DequePalindromicTree.md) | 両端を更新しながら回文の種類数・総出現回数と最長回文接頭辞・接尾辞の長さを保つ。 | 0 | 1 | 13 |
 | [`DynamicRollingHash`](DynamicRollingHash.md) | 点更新・反転hash対応segment tree | 0 | 1 | 9 |
 | [`LongestCommonSubsequence`](LongestCommonSubsequence.md) | 2列の最長共通部分列の長さと実例を、bitsetまたは疎な一致位置から求める。 | 2 | 0 | 0 |
-| [`Manacher`](Manacher.md) | 奇数・偶数半径・全中心極大回文列挙 | 7 | 0 | 0 |
+| [`Manacher`](Manacher.md) | 区間の回文判定・最長回文・回文の出現総数 | 7 | 1 | 7 |
 | [`PalindromePartition`](PalindromePartition.md) | 末尾への追加に対応し、最小個数の回文への分割とその区間を求める。 | 0 | 1 | 7 |
 | [`PalindromicTree`](PalindromicTree.md) | オンラインEertree（頻度・位置・復元対応） | 0 | 1 | 23 |
 | [`PersistentString`](PersistentString.md) | 64要素葉の永続AVL rope（split/concat/repeat） | 0 | 1 | 27 |

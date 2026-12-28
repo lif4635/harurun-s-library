@@ -61,6 +61,7 @@
 | [dynamic_tree_vertex_set_path_composite](dynamic_tree_vertex_set_path_composite.json) | 3 / 23 | 5 | 4.693 | 104.3 | 一致 |
 | [eertree](eertree.json) | 3 / 24 | 5 | 1.424 | 721.5 | 一致 |
 | [enumerate_cliques](enumerate_cliques.json) | 3 / 23 | 5 | 0.087 | 59.7 | 一致 |
+| [enumerate_palindromes](enumerate_palindromes.json) | 3 / 24 | 5 | 0.117 | 78.3 | 一致 |
 | [enumerate_primes](enumerate_primes.json) | 3 / 10 | 5 | 1.893 | 112.7 | 一致 |
 | [enumerate_quotients](enumerate_quotients.json) | 3 / 26 | 5 | 0.296 | 132.4 | 一致 |
 | [enumerate_triangles](enumerate_triangles.json) | 3 / 17 | 5 | 0.246 | 88.1 | 一致 |

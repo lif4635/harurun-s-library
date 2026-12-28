@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-28T02:09:43+00:00",
+  "generatedAt": "2026-12-28T10:10:55+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "10507021481d31745852632a8ddf2ed848afc0f2b92324d10626514a651c64a3",
-  "inputStamp": "873a141302f47e7c09ffb3add2f79a241ac512fd545645a4631d5b01b4138244",
+  "sourceFingerprint": "b84f67dfb7a2ecd968f746e19a376f39107461df8df9f5fde062fb336a84c941",
+  "inputStamp": "ae5570a10aedbd3e10f93805355cdf149536bebd23a1b76b69aed5175c0fcca5",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 433,
-    "articles": 198,
+    "articles": 199,
     "functions": 575,
-    "classes": 255,
-    "methods": 1693,
+    "classes": 256,
+    "methods": 1700,
     "tests": 1475
   },
   "categories": [
@@ -333,8 +333,8 @@
       "domainLabel": "String",
       "modules": 24,
       "functions": 34,
-      "classes": 23,
-      "methods": 252
+      "classes": 24,
+      "methods": 259
     },
     {
       "slug": "string_sequence",
@@ -69166,207 +69166,403 @@
       "domainLabel": "String",
       "name": "Manacher",
       "modulePath": "library_codex.string.Manacher",
-      "summary": "奇数・偶数半径・全中心極大回文列挙。",
+      "summary": "区間の回文判定・最長回文・回文の出現総数。",
       "capabilities": [
-        "manacher: manacherを求める。",
-        "manacher_even: manacher evenを求める。",
-        "palindrome_radii: palindrome radiiを求める。",
-        "enumerate_palindrome_lengths: palindrome lengthsを列挙する。"
+        "列を固定し、指定区間が回文かを判定する。空区間も回文とする。",
+        "各中心の最長回文、全体で最長の回文区間、回文の出現総数を求める。"
       ],
-      "article": null,
+      "article": {
+        "title": "部分文字列の回文判定",
+        "markdown": "## 主な機能\n\n- `PalindromeQuery(s)` は長さ $$N$$ の列を $$O(N)$$ 時間で前計算し、`is_palindrome(left, right)` で `s[left:right]` が回文かを $$O(1)$$ 時間で判定する。\n- `longest()` は最長回文の半開区間、`count()` は空でない回文の出現総数を返す。各 $$O(N)$$ 時間。\n\n## 使い方\n\n```python\nfrom library_codex.string.Manacher import PalindromeQuery\n\ns = \"abba\"\np = PalindromeQuery(s)\nassert p.is_palindrome(1, 3)\nassert not p.is_palindrome(0, 3)\nassert p.is_palindrome(4, 4)\nl, r = p.longest()\nassert s[l:r] == \"abba\"\nassert p.count() == 6\nassert p.tolist() == [1, 0, 1, 4, 1, 0, 1]\n```\n\n- `[1, 3)` は `\"bb\"`、`[0, 3)` は `\"abb\"`。右端は含まない。\n- 1文字の4区間と `\"bb\"`、`\"abba\"` で計6区間。同じ文字列でも位置が違えば別に数える。\n- 長さが同じ最長回文は左端が最小のものを選ぶ。\n\n## 半径と長さ\n\n`p.odd[i]` は文字を中心に、その文字を含めて片側に何文字あるか。最小値は1。`p.even[i]` は位置 $$i$$ の直前の隙間を中心に、片側に何文字あるか。`\"abba\"` では `p.even[2] == 2` なので長さは4。\n\n`p.tolist()` は文字・隙間・文字の順に、各中心での最長回文の**長さ**を並べる。長さの列だけが必要なら `enumerate_palindrome_lengths(s)` でもよい。\n\n## 注意点\n\n- 空区間は回文。空列の最長回文は `(0, 0)`。\n- 列が変わらない場合に使う。要素を更新しながら判定する場合は `DynamicRollingHash` を使える。",
+        "sourcePath": "library_codex/docs/articles/string/Manacher.md"
+      },
       "searchTerms": [
         "Manacher",
         "library_codex.string.Manacher",
         "library codex string Manacher",
         "string/Manacher.py",
-        "文字列"
+        "文字列",
+        "マナカー法",
+        "区間回文判定",
+        "最長回文",
+        "回文半径"
       ],
-      "complexity": "O(N)",
+      "complexity": "前計算 O(N+1)、区間判定 O(1)",
       "sourcePath": "library_codex/string/Manacher.py",
-      "inputFingerprint": "7829bc515c375e6d07b0e54ea790b9a9a7528f389a7441df7c7b5d7e460952ae",
-      "importCode": "from library_codex.string.Manacher import (\n    manacher,\n    manacher_even,\n    palindrome_radii,\n    enumerate_palindrome_lengths,\n    enumerate_palindromes,\n    get_palindromes,\n    enumerate_leftmost_palindromes,\n)",
-      "sourceCode": "def manacher(sequence):\n    n = len(sequence)\n    radius = [0] * n\n    center = 0\n    current = 0\n    while center < n:\n        while (\n            center - current >= 0\n            and center + current < n\n            and sequence[center - current] == sequence[center + current]\n        ):\n            current += 1\n        radius[center] = current\n        offset = 1\n        while (\n            center - offset >= 0\n            and center + offset < n\n            and offset + radius[center - offset] < current\n        ):\n            radius[center + offset] = radius[center - offset]\n            offset += 1\n        center += offset\n        current -= offset\n    return radius\n\n\nmanacher_odd = manacher\n\n\ndef manacher_even(sequence):\n    n = len(sequence)\n    radius = [0] * n\n    left = 0\n    right = -1\n    for center in range(n):\n        if center > right:\n            current = 0\n        else:\n            mirror = left + right - center + 1\n            current = radius[mirror]\n            bound = right - center + 1\n            if current > bound:\n                current = bound\n        while (\n            center - current - 1 >= 0\n            and center + current < n\n            and sequence[center - current - 1] == sequence[center + current]\n        ):\n            current += 1\n        radius[center] = current\n        if center + current - 1 > right:\n            left = center - current\n            right = center + current - 1\n    return radius\n\n\ndef palindrome_radii(sequence):\n    return manacher(sequence), manacher_even(sequence)\n\n\ndef enumerate_palindrome_lengths(sequence):\n    n = len(sequence)\n    if n == 0:\n        return []\n    odd, even = palindrome_radii(sequence)\n    result = [0] * (2 * n - 1)\n    for center in range(n):\n        result[center << 1] = (odd[center] << 1) - 1\n        if center:\n            result[(center << 1) - 1] = even[center] << 1\n    return result\n\n\ndef enumerate_palindromes(sequence, include_empty=True):\n    n = len(sequence)\n    if n == 0:\n        return []\n    odd, even = palindrome_radii(sequence)\n    result = [None] * (2 * n - 1)\n    for center in range(n):\n        radius = odd[center]\n        result[center << 1] = (\n            center - radius + 1,\n            center + radius,\n        )\n        if center:\n            radius = even[center]\n            position = (center << 1) - 1\n            if radius or include_empty:\n                result[position] = (center - radius, center + radius)\n            else:\n                result[position] = (-1, -1)\n    return result\n\n\ndef get_palindromes(sequence):\n    return enumerate_palindromes(sequence, False)\n\n\ndef enumerate_leftmost_palindromes(sequence):\n    n = len(sequence)\n    if n == 0:\n        return []\n    longest = [1] * n\n    for left, right in enumerate_palindromes(sequence):\n        if right > left:\n            length = right - left\n            if length > longest[right - 1]:\n                longest[right - 1] = length\n    for end in range(n - 2, -1, -1):\n        inherited = longest[end + 1] - 2\n        if inherited > longest[end]:\n            longest[end] = inherited\n    return [end + 1 - longest[end] for end in range(n)]\n\n\nManacher = enumerate_palindrome_lengths\n",
-      "standaloneCode": "def manacher(sequence):\n    n = len(sequence)\n    radius = [0] * n\n    center = 0\n    current = 0\n    while center < n:\n        while (\n            center - current >= 0\n            and center + current < n\n            and sequence[center - current] == sequence[center + current]\n        ):\n            current += 1\n        radius[center] = current\n        offset = 1\n        while (\n            center - offset >= 0\n            and center + offset < n\n            and offset + radius[center - offset] < current\n        ):\n            radius[center + offset] = radius[center - offset]\n            offset += 1\n        center += offset\n        current -= offset\n    return radius\n\n\nmanacher_odd = manacher\n\n\ndef manacher_even(sequence):\n    n = len(sequence)\n    radius = [0] * n\n    left = 0\n    right = -1\n    for center in range(n):\n        if center > right:\n            current = 0\n        else:\n            mirror = left + right - center + 1\n            current = radius[mirror]\n            bound = right - center + 1\n            if current > bound:\n                current = bound\n        while (\n            center - current - 1 >= 0\n            and center + current < n\n            and sequence[center - current - 1] == sequence[center + current]\n        ):\n            current += 1\n        radius[center] = current\n        if center + current - 1 > right:\n            left = center - current\n            right = center + current - 1\n    return radius\n\n\ndef palindrome_radii(sequence):\n    return manacher(sequence), manacher_even(sequence)\n\n\ndef enumerate_palindrome_lengths(sequence):\n    n = len(sequence)\n    if n == 0:\n        return []\n    odd, even = palindrome_radii(sequence)\n    result = [0] * (2 * n - 1)\n    for center in range(n):\n        result[center << 1] = (odd[center] << 1) - 1\n        if center:\n            result[(center << 1) - 1] = even[center] << 1\n    return result\n\n\ndef enumerate_palindromes(sequence, include_empty=True):\n    n = len(sequence)\n    if n == 0:\n        return []\n    odd, even = palindrome_radii(sequence)\n    result = [None] * (2 * n - 1)\n    for center in range(n):\n        radius = odd[center]\n        result[center << 1] = (\n            center - radius + 1,\n            center + radius,\n        )\n        if center:\n            radius = even[center]\n            position = (center << 1) - 1\n            if radius or include_empty:\n                result[position] = (center - radius, center + radius)\n            else:\n                result[position] = (-1, -1)\n    return result\n\n\ndef get_palindromes(sequence):\n    return enumerate_palindromes(sequence, False)\n\n\ndef enumerate_leftmost_palindromes(sequence):\n    n = len(sequence)\n    if n == 0:\n        return []\n    longest = [1] * n\n    for left, right in enumerate_palindromes(sequence):\n        if right > left:\n            length = right - left\n            if length > longest[right - 1]:\n                longest[right - 1] = length\n    for end in range(n - 2, -1, -1):\n        inherited = longest[end + 1] - 2\n        if inherited > longest[end]:\n            longest[end] = inherited\n    return [end + 1 - longest[end] for end in range(n)]\n\n\nManacher = enumerate_palindrome_lengths\n",
+      "inputFingerprint": "16f04bfe8b1778b76338c2585a7baa23ccb82bdb523cef15c1793bda3fb2f009",
+      "importCode": "from library_codex.string.Manacher import (\n    manacher,\n    manacher_even,\n    palindrome_radii,\n    enumerate_palindrome_lengths,\n    enumerate_palindromes,\n    get_palindromes,\n    enumerate_leftmost_palindromes,\n    PalindromeQuery,\n)",
+      "sourceCode": "def manacher(sequence):\n    n = len(sequence)\n    radius = [0] * n\n    center = 0\n    current = 0\n    while center < n:\n        while (\n            center - current >= 0\n            and center + current < n\n            and sequence[center - current] == sequence[center + current]\n        ):\n            current += 1\n        radius[center] = current\n        offset = 1\n        while (\n            center - offset >= 0\n            and center + offset < n\n            and offset + radius[center - offset] < current\n        ):\n            radius[center + offset] = radius[center - offset]\n            offset += 1\n        center += offset\n        current -= offset\n    return radius\n\n\nmanacher_odd = manacher\n\n\ndef manacher_even(sequence):\n    n = len(sequence)\n    radius = [0] * n\n    left = 0\n    right = -1\n    for center in range(n):\n        if center > right:\n            current = 0\n        else:\n            mirror = left + right - center + 1\n            current = radius[mirror]\n            bound = right - center + 1\n            if current > bound:\n                current = bound\n        while (\n            center - current - 1 >= 0\n            and center + current < n\n            and sequence[center - current - 1] == sequence[center + current]\n        ):\n            current += 1\n        radius[center] = current\n        if center + current - 1 > right:\n            left = center - current\n            right = center + current - 1\n    return radius\n\n\ndef palindrome_radii(sequence):\n    return manacher(sequence), manacher_even(sequence)\n\n\ndef enumerate_palindrome_lengths(sequence):\n    return _lengths(*palindrome_radii(sequence))\n\n\ndef _lengths(odd, even):\n    n = len(odd)\n    if n == 0:\n        return []\n    result = [0] * (2 * n - 1)\n    for center in range(n):\n        result[center << 1] = (odd[center] << 1) - 1\n        if center:\n            result[(center << 1) - 1] = even[center] << 1\n    return result\n\n\ndef enumerate_palindromes(sequence, include_empty=True):\n    n = len(sequence)\n    if n == 0:\n        return []\n    odd, even = palindrome_radii(sequence)\n    result = [None] * (2 * n - 1)\n    for center in range(n):\n        radius = odd[center]\n        result[center << 1] = (\n            center - radius + 1,\n            center + radius,\n        )\n        if center:\n            radius = even[center]\n            position = (center << 1) - 1\n            if radius or include_empty:\n                result[position] = (center - radius, center + radius)\n            else:\n                result[position] = (-1, -1)\n    return result\n\n\ndef get_palindromes(sequence):\n    return enumerate_palindromes(sequence, False)\n\n\ndef enumerate_leftmost_palindromes(sequence):\n    n = len(sequence)\n    if n == 0:\n        return []\n    longest = [1] * n\n    for left, right in enumerate_palindromes(sequence):\n        if right > left:\n            length = right - left\n            if length > longest[right - 1]:\n                longest[right - 1] = length\n    for end in range(n - 2, -1, -1):\n        inherited = longest[end + 1] - 2\n        if inherited > longest[end]:\n            longest[end] = inherited\n    return [end + 1 - longest[end] for end in range(n)]\n\n\nManacher = enumerate_palindrome_lengths\n\n\nclass PalindromeQuery:\n    __slots__ = (\"odd\", \"even\")\n\n    def __init__(self, sequence):\n        self.odd, self.even = palindrome_radii(sequence)\n\n    def __len__(self):\n        return len(self.odd)\n\n    def is_palindrome(self, left=0, right=None):\n        n = len(self.odd)\n        if right is None:\n            right = n\n        if not 0 <= left <= right <= n:\n            raise IndexError(\"invalid palindrome interval\")\n        if left == right:\n            return True\n        mid = (left + right) >> 1\n        if (right - left) & 1:\n            return self.odd[mid] > mid - left\n        return self.even[mid] >= mid - left\n\n    def longest(self):\n        if not self.odd:\n            return 0, 0\n        odd = max(self.odd)\n        even = max(self.even)\n        if odd > even:\n            mid = self.odd.index(odd)\n            return mid - odd + 1, mid + odd\n        mid = self.even.index(even)\n        return mid - even, mid + even\n\n    def count(self):\n        return sum(self.odd) + sum(self.even)\n\n    def tolist(self):\n        return _lengths(self.odd, self.even)\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return f\"PalindromeQuery({self.tolist()})\"\n",
+      "standaloneCode": "def manacher(sequence):\n    n = len(sequence)\n    radius = [0] * n\n    center = 0\n    current = 0\n    while center < n:\n        while (\n            center - current >= 0\n            and center + current < n\n            and sequence[center - current] == sequence[center + current]\n        ):\n            current += 1\n        radius[center] = current\n        offset = 1\n        while (\n            center - offset >= 0\n            and center + offset < n\n            and offset + radius[center - offset] < current\n        ):\n            radius[center + offset] = radius[center - offset]\n            offset += 1\n        center += offset\n        current -= offset\n    return radius\n\n\nmanacher_odd = manacher\n\n\ndef manacher_even(sequence):\n    n = len(sequence)\n    radius = [0] * n\n    left = 0\n    right = -1\n    for center in range(n):\n        if center > right:\n            current = 0\n        else:\n            mirror = left + right - center + 1\n            current = radius[mirror]\n            bound = right - center + 1\n            if current > bound:\n                current = bound\n        while (\n            center - current - 1 >= 0\n            and center + current < n\n            and sequence[center - current - 1] == sequence[center + current]\n        ):\n            current += 1\n        radius[center] = current\n        if center + current - 1 > right:\n            left = center - current\n            right = center + current - 1\n    return radius\n\n\ndef palindrome_radii(sequence):\n    return manacher(sequence), manacher_even(sequence)\n\n\ndef enumerate_palindrome_lengths(sequence):\n    return _lengths(*palindrome_radii(sequence))\n\n\ndef _lengths(odd, even):\n    n = len(odd)\n    if n == 0:\n        return []\n    result = [0] * (2 * n - 1)\n    for center in range(n):\n        result[center << 1] = (odd[center] << 1) - 1\n        if center:\n            result[(center << 1) - 1] = even[center] << 1\n    return result\n\n\ndef enumerate_palindromes(sequence, include_empty=True):\n    n = len(sequence)\n    if n == 0:\n        return []\n    odd, even = palindrome_radii(sequence)\n    result = [None] * (2 * n - 1)\n    for center in range(n):\n        radius = odd[center]\n        result[center << 1] = (\n            center - radius + 1,\n            center + radius,\n        )\n        if center:\n            radius = even[center]\n            position = (center << 1) - 1\n            if radius or include_empty:\n                result[position] = (center - radius, center + radius)\n            else:\n                result[position] = (-1, -1)\n    return result\n\n\ndef get_palindromes(sequence):\n    return enumerate_palindromes(sequence, False)\n\n\ndef enumerate_leftmost_palindromes(sequence):\n    n = len(sequence)\n    if n == 0:\n        return []\n    longest = [1] * n\n    for left, right in enumerate_palindromes(sequence):\n        if right > left:\n            length = right - left\n            if length > longest[right - 1]:\n                longest[right - 1] = length\n    for end in range(n - 2, -1, -1):\n        inherited = longest[end + 1] - 2\n        if inherited > longest[end]:\n            longest[end] = inherited\n    return [end + 1 - longest[end] for end in range(n)]\n\n\nManacher = enumerate_palindrome_lengths\n\n\nclass PalindromeQuery:\n    __slots__ = (\"odd\", \"even\")\n\n    def __init__(self, sequence):\n        self.odd, self.even = palindrome_radii(sequence)\n\n    def __len__(self):\n        return len(self.odd)\n\n    def is_palindrome(self, left=0, right=None):\n        n = len(self.odd)\n        if right is None:\n            right = n\n        if not 0 <= left <= right <= n:\n            raise IndexError(\"invalid palindrome interval\")\n        if left == right:\n            return True\n        mid = (left + right) >> 1\n        if (right - left) & 1:\n            return self.odd[mid] > mid - left\n        return self.even[mid] >= mid - left\n\n    def longest(self):\n        if not self.odd:\n            return 0, 0\n        odd = max(self.odd)\n        even = max(self.even)\n        if odd > even:\n            mid = self.odd.index(odd)\n            return mid - odd + 1, mid + odd\n        mid = self.even.index(even)\n        return mid - even, mid + even\n\n    def count(self):\n        return sum(self.odd) + sum(self.even)\n\n    def tolist(self):\n        return _lengths(self.odd, self.even)\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return f\"PalindromeQuery({self.tolist()})\"\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 7,
-        "classes": 0,
-        "methods": 0
+        "classes": 1,
+        "methods": 7
       },
       "functions": [
         {
           "name": "manacher",
           "kind": "function",
           "signature": "manacher(sequence)",
-          "summary": "manacherを求める。",
-          "description": "manacherを求める。",
+          "summary": "各要素を中心とする奇数長の回文半径を求める。",
+          "description": "各要素を中心とする奇数長の回文半径を求める。",
           "searchTerms": [
             "manacher",
             "manacher(sequence)"
           ],
-          "arguments": "sequence: 入力列",
+          "arguments": "sequence: 長さ N の文字列・bytes・配列など。添字で要素を読み、等しいかどうかを比較する。",
           "argumentDetails": [
             {
               "name": "sequence",
-              "description": "入力列"
+              "description": "長さ N の文字列・bytes・配列など。添字で要素を読み、等しいかどうかを比較する。"
             }
           ],
-          "returns": "入力要素と同じ型 — 求めたmanacher。",
-          "returnFormat": "入力要素と同じ型",
-          "returnDescription": "求めたmanacher。",
-          "complexity": "O(N)",
+          "returns": "list[int] — 長さ N のリスト。odd[i] = k なら、中心 i の最長回文は [i−k+1, i+k) で長さ 2k−1。",
+          "returnFormat": "list[int]",
+          "returnDescription": "長さ N のリスト。odd[i] = k なら、中心 i の最長回文は [i−k+1, i+k) で長さ 2k−1。",
+          "complexity": "O(N+1) 時間・空間",
           "sourceLine": 1
         },
         {
           "name": "manacher_even",
           "kind": "function",
           "signature": "manacher_even(sequence)",
-          "summary": "manacher evenを求める。",
-          "description": "manacher evenを求める。",
+          "summary": "各要素の直前の隙間を中心とする偶数長の回文半径を求める。",
+          "description": "各要素の直前の隙間を中心とする偶数長の回文半径を求める。",
           "searchTerms": [
             "manacher_even",
             "manacher even",
             "manacher_even(sequence)"
           ],
-          "arguments": "sequence: 入力列",
+          "arguments": "sequence: 長さ N の文字列・bytes・配列など。添字で要素を読み、等しいかどうかを比較する。",
           "argumentDetails": [
             {
               "name": "sequence",
-              "description": "入力列"
+              "description": "長さ N の文字列・bytes・配列など。添字で要素を読み、等しいかどうかを比較する。"
             }
           ],
-          "returns": "入力要素と同じ型 — 求めたmanacher even。",
-          "returnFormat": "入力要素と同じ型",
-          "returnDescription": "求めたmanacher even。",
-          "complexity": "O(N)",
+          "returns": "list[int] — 長さ N のリスト。even[i] = k なら最長回文は [i−k, i+k) で長さ 2k。空でない回文がなければ 0。",
+          "returnFormat": "list[int]",
+          "returnDescription": "長さ N のリスト。even[i] = k なら最長回文は [i−k, i+k) で長さ 2k。空でない回文がなければ 0。",
+          "complexity": "O(N+1) 時間・空間",
           "sourceLine": 30
         },
         {
           "name": "palindrome_radii",
           "kind": "function",
           "signature": "palindrome_radii(sequence)",
-          "summary": "palindrome radiiを求める。",
-          "description": "palindrome radiiを求める。",
+          "summary": "奇数長と偶数長の回文半径をまとめて求める。",
+          "description": "奇数長と偶数長の回文半径をまとめて求める。",
           "searchTerms": [
             "palindrome_radii",
             "palindrome radii",
             "palindrome_radii(sequence)"
           ],
-          "arguments": "sequence: 入力列",
+          "arguments": "sequence: 長さ N の文字列・bytes・配列など。添字で要素を読み、等しいかどうかを比較する。",
           "argumentDetails": [
             {
               "name": "sequence",
-              "description": "入力列"
+              "description": "長さ N の文字列・bytes・配列など。添字で要素を読み、等しいかどうかを比較する。"
             }
           ],
-          "returns": "tuple — 求めたpalindrome radii。",
-          "returnFormat": "tuple",
-          "returnDescription": "求めたpalindrome radii。",
-          "complexity": "O(N)",
-          "sourceLine": 57
+          "returns": "tuple[list[int], list[int]] — (odd, even)。いずれも長さ N。",
+          "returnFormat": "tuple[list[int], list[int]]",
+          "returnDescription": "(odd, even)。いずれも長さ N。",
+          "complexity": "O(N+1) 時間・空間",
+          "sourceLine": 57,
+          "returnParts": [
+            {
+              "name": "odd",
+              "format": "list[int]",
+              "description": "odd[i] は位置 i を中心に、中央の要素を含めて片側に取れる最大の長さ。"
+            },
+            {
+              "name": "even",
+              "format": "list[int]",
+              "description": "even[i] は位置 i の直前を中心に片側に取れる最大の長さ。"
+            }
+          ]
         },
         {
           "name": "enumerate_palindrome_lengths",
           "kind": "function",
           "signature": "enumerate_palindrome_lengths(sequence)",
-          "summary": "palindrome lengthsを列挙する。",
-          "description": "palindrome lengthsを列挙する。",
+          "summary": "各中心の最長回文の長さを左から順に求める。",
+          "description": "各中心の最長回文の長さを左から順に求める。",
           "searchTerms": [
             "enumerate_palindrome_lengths",
             "enumerate palindrome lengths",
             "enumerate_palindrome_lengths(sequence)"
           ],
-          "arguments": "sequence: 入力列",
+          "arguments": "sequence: 長さ N の文字列・bytes・配列など。添字で要素を読み、等しいかどうかを比較する。",
           "argumentDetails": [
             {
               "name": "sequence",
-              "description": "入力列"
+              "description": "長さ N の文字列・bytes・配列など。添字で要素を読み、等しいかどうかを比較する。"
             }
           ],
-          "returns": "list[int] — 各中心の最長回文長を、文字中心と隙間中心の順に並べたlist。",
+          "returns": "list[int] — 長さ 2N−1 のリスト。位置 2i は要素 i、位置 2i+1 は要素 i と i+1 の間が中心。隙間に回文がなければ 0。空列なら []。",
           "returnFormat": "list[int]",
-          "returnDescription": "各中心の最長回文長を、文字中心と隙間中心の順に並べたlist。",
-          "complexity": "O(N) または出力サイズに線形",
+          "returnDescription": "長さ 2N−1 のリスト。位置 2i は要素 i、位置 2i+1 は要素 i と i+1 の間が中心。隙間に回文がなければ 0。空列なら []。",
+          "complexity": "O(N+1) 時間・空間",
           "sourceLine": 61
         },
         {
           "name": "enumerate_palindromes",
           "kind": "function",
           "signature": "enumerate_palindromes(sequence, include_empty=True)",
-          "summary": "palindromesを列挙する。",
-          "description": "palindromesを列挙する。",
+          "summary": "各中心の最長回文を左右の端点で表す。",
+          "description": "各中心の最長回文を左右の端点で表す。",
           "searchTerms": [
             "enumerate_palindromes",
             "enumerate palindromes",
             "enumerate_palindromes(sequence, include_empty=True)"
           ],
-          "arguments": "sequence: 入力列 · include_empty: 空集合・空列も結果に含めるか。省略時: True",
+          "arguments": "sequence: 長さ N の文字列・bytes・配列など。添字で要素を読み、等しいかどうかを比較する。 · include_empty: 空の回文をその隙間の空区間で表すか。False でもリストの長さは変わらない。",
           "argumentDetails": [
             {
               "name": "sequence",
-              "description": "入力列"
+              "description": "長さ N の文字列・bytes・配列など。添字で要素を読み、等しいかどうかを比較する。"
             },
             {
               "name": "include_empty",
-              "description": "空集合・空列も結果に含めるか。省略時は True"
+              "description": "空の回文をその隙間の空区間で表すか。False でもリストの長さは変わらない。"
             }
           ],
-          "returns": "list[int] — 各中心で得られる回文半径を統合したlist。",
-          "returnFormat": "list[int]",
-          "returnDescription": "各中心で得られる回文半径を統合したlist。",
-          "complexity": "O(N) または出力サイズに線形",
-          "sourceLine": 74
+          "returns": "list[tuple[int, int]] — 位置 2i は要素 i、位置 2i+1 はその直後の隙間を中心とする最長回文の半開区間。空列なら []。 空の回文は既定で (i+1, i+1)、include_empty=False なら (-1, -1)。",
+          "returnFormat": "list[tuple[int, int]]",
+          "returnDescription": "位置 2i は要素 i、位置 2i+1 はその直後の隙間を中心とする最長回文の半開区間。空列なら []。 空の回文は既定で (i+1, i+1)、include_empty=False なら (-1, -1)。",
+          "complexity": "O(N+1) 時間・空間",
+          "sourceLine": 77
         },
         {
           "name": "get_palindromes",
           "kind": "function",
           "signature": "get_palindromes(sequence)",
-          "summary": "palindromesを取得する。",
-          "description": "palindromesを取得する。",
+          "summary": "各中心の最長回文を求め、空の回文だけを特別な値で表す。",
+          "description": "各中心の最長回文を求め、空の回文だけを特別な値で表す。",
           "searchTerms": [
             "get_palindromes",
             "get palindromes",
             "get_palindromes(sequence)"
           ],
-          "arguments": "sequence: 入力列",
+          "arguments": "sequence: 長さ N の文字列・bytes・配列など。添字で要素を読み、等しいかどうかを比較する。",
           "argumentDetails": [
             {
               "name": "sequence",
-              "description": "入力列"
+              "description": "長さ N の文字列・bytes・配列など。添字で要素を読み、等しいかどうかを比較する。"
             }
           ],
-          "returns": "計算結果（入力型に依存） — 取得したpalindromes。",
-          "returnFormat": "計算結果（入力型に依存）",
-          "returnDescription": "取得したpalindromes。",
-          "complexity": "O(N)",
-          "sourceLine": 96
+          "returns": "list[tuple[int, int]] — 位置 2i は要素 i、位置 2i+1 はその直後の隙間を中心とする最長回文の半開区間。空列なら []。 空の回文は (-1, -1)。",
+          "returnFormat": "list[tuple[int, int]]",
+          "returnDescription": "位置 2i は要素 i、位置 2i+1 はその直後の隙間を中心とする最長回文の半開区間。空列なら []。 空の回文は (-1, -1)。",
+          "complexity": "O(N+1) 時間・空間",
+          "sourceLine": 99
         },
         {
           "name": "enumerate_leftmost_palindromes",
           "kind": "function",
           "signature": "enumerate_leftmost_palindromes(sequence)",
-          "summary": "leftmost palindromesを列挙する。",
-          "description": "leftmost palindromesを列挙する。",
+          "summary": "各位置で終わる最長回文の開始位置を求める。",
+          "description": "各位置で終わる最長回文の開始位置を求める。",
           "searchTerms": [
             "enumerate_leftmost_palindromes",
             "enumerate leftmost palindromes",
             "enumerate_leftmost_palindromes(sequence)"
           ],
-          "arguments": "sequence: 入力列",
+          "arguments": "sequence: 長さ N の文字列・bytes・配列など。添字で要素を読み、等しいかどうかを比較する。",
           "argumentDetails": [
             {
               "name": "sequence",
-              "description": "入力列"
+              "description": "長さ N の文字列・bytes・配列など。添字で要素を読み、等しいかどうかを比較する。"
             }
           ],
-          "returns": "list[object] — 用途欄に示した結果を1要素ずつ並べた列",
-          "returnFormat": "list[object]",
-          "returnDescription": "用途欄に示した結果を1要素ずつ並べた列",
-          "complexity": "O(N) または出力サイズに線形",
-          "sourceLine": 100
+          "returns": "list[int] — 長さ N のリスト。result[i] は半開区間 [l, i+1) が回文になる最小の l。",
+          "returnFormat": "list[int]",
+          "returnDescription": "長さ N のリスト。result[i] は半開区間 [l, i+1) が回文になる最小の l。",
+          "complexity": "O(N+1) 時間・空間",
+          "sourceLine": 103
         }
       ],
-      "classes": []
+      "classes": [
+        {
+          "name": "PalindromeQuery",
+          "summary": "各中心の奇数長・偶数長の回文半径を前計算する。",
+          "description": "各中心の奇数長・偶数長の回文半径を前計算する。",
+          "searchTerms": [
+            "PalindromeQuery",
+            "Palindrome Query",
+            "PalindromeQuery(sequence)"
+          ],
+          "constructor": "PalindromeQuery(sequence)",
+          "constructorArguments": "sequence: 長さ N の文字列・bytes・配列など。添字で要素を読み、等しいかどうかを比較する。",
+          "constructorArgumentDetails": [
+            {
+              "name": "sequence",
+              "description": "長さ N の文字列・bytes・配列など。添字で要素を読み、等しいかどうかを比較する"
+            }
+          ],
+          "constructorReturns": "PalindromeQuery instance",
+          "constructorReturnFormat": "PalindromeQuery",
+          "constructorReturnDescription": "半径の配列 odd と even を持つ。元の列を保存せず、任意の区間の回文判定に繰り返し使える。",
+          "constructorCreates": "半径の配列 odd と even を持つ。元の列を保存せず、任意の区間の回文判定に繰り返し使える。",
+          "constructorComplexity": "O(N+1) 時間・空間",
+          "constructorSourceLine": 126,
+          "methods": [
+            {
+              "name": "__len__",
+              "kind": "method",
+              "signature": "__len__()",
+              "summary": "入力列の長さを返す。",
+              "description": "入力列の長さを返す。",
+              "searchTerms": [
+                "__len__",
+                "len",
+                "__len__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "int — 元の列の要素数 N。",
+              "returnFormat": "int",
+              "returnDescription": "元の列の要素数 N。",
+              "complexity": "O(1)",
+              "sourceLine": 129
+            },
+            {
+              "name": "is_palindrome",
+              "kind": "method",
+              "signature": "is_palindrome(left=0, right=None)",
+              "summary": "半開区間 [left, right) が回文かを、中央の半径と区間長から判定する。",
+              "description": "半開区間 [left, right) が回文かを、中央の半径と区間長から判定する。",
+              "searchTerms": [
+                "is_palindrome",
+                "is palindrome",
+                "is_palindrome(left=0, right=None)"
+              ],
+              "arguments": "left: 区間に含む左端。 · right: 含まない右端。省略時は列の長さ。",
+              "argumentDetails": [
+                {
+                  "name": "left",
+                  "description": "区間に含む左端。"
+                },
+                {
+                  "name": "right",
+                  "description": "含まない右端。省略時は列の長さ。"
+                }
+              ],
+              "returns": "bool — 逆順と一致するなら True。空区間も True。0 ≤ left ≤ right ≤ N を満たさない場合は IndexError。",
+              "returnFormat": "bool",
+              "returnDescription": "逆順と一致するなら True。空区間も True。0 ≤ left ≤ right ≤ N を満たさない場合は IndexError。",
+              "complexity": "O(1)",
+              "sourceLine": 132
+            },
+            {
+              "name": "longest",
+              "kind": "method",
+              "signature": "longest()",
+              "summary": "最長回文の両端を求める。同じ長さなら最も左のものを選ぶ。",
+              "description": "最長回文の両端を求める。同じ長さなら最も左のものを選ぶ。",
+              "searchTerms": [
+                "longest",
+                "longest()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "tuple[int, int] — 半開区間 [left, right) の端点。空列では (0, 0)。",
+              "returnFormat": "tuple[int, int]",
+              "returnDescription": "半開区間 [left, right) の端点。空列では (0, 0)。",
+              "complexity": "O(N+1)",
+              "sourceLine": 145,
+              "returnParts": [
+                {
+                  "name": "left",
+                  "format": "int",
+                  "description": "回文の先頭。"
+                },
+                {
+                  "name": "right",
+                  "format": "int",
+                  "description": "回文の末尾の次の位置。"
+                }
+              ]
+            },
+            {
+              "name": "count",
+              "kind": "method",
+              "signature": "count()",
+              "summary": "空でない回文の出現回数をすべての中心で合計する。",
+              "description": "空でない回文の出現回数をすべての中心で合計する。",
+              "searchTerms": [
+                "count",
+                "count()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "int — 回文となる区間の個数。内容が同じでも位置が違えば別に数える。",
+              "returnFormat": "int",
+              "returnDescription": "回文となる区間の個数。内容が同じでも位置が違えば別に数える。",
+              "complexity": "O(N+1)",
+              "sourceLine": 156
+            },
+            {
+              "name": "tolist",
+              "kind": "method",
+              "signature": "tolist()",
+              "summary": "半径表から各中心の最長回文長を並べた新しいリストを作る。",
+              "description": "半径表から各中心の最長回文長を並べた新しいリストを作る。",
+              "searchTerms": [
+                "tolist",
+                "tolist()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "list[int] — 長さ 2N−1 のリスト。位置 2i は要素 i、位置 2i+1 は要素 i と i+1 の間が中心。隙間に回文がなければ 0。空列なら []。",
+              "returnFormat": "list[int]",
+              "returnDescription": "長さ 2N−1 のリスト。位置 2i は要素 i、位置 2i+1 は要素 i と i+1 の間が中心。隙間に回文がなければ 0。空列なら []。",
+              "complexity": "O(N+1) 時間・空間",
+              "sourceLine": 159
+            },
+            {
+              "name": "__str__",
+              "kind": "method",
+              "signature": "__str__()",
+              "summary": "各中心の最長回文長を表示する。",
+              "description": "各中心の最長回文長を表示する。",
+              "searchTerms": [
+                "__str__",
+                "str",
+                "__str__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — tolist() と同じ順の長さを並べた文字列。",
+              "returnFormat": "str",
+              "returnDescription": "tolist() と同じ順の長さを並べた文字列。",
+              "complexity": "O(N+出力長)",
+              "sourceLine": 162
+            },
+            {
+              "name": "__repr__",
+              "kind": "method",
+              "signature": "__repr__()",
+              "summary": "各中心の最長回文長に型名を添える。",
+              "description": "各中心の最長回文長に型名を添える。",
+              "searchTerms": [
+                "__repr__",
+                "repr",
+                "__repr__()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "str — PalindromeQuery([...]) 形式の文字列。",
+              "returnFormat": "str",
+              "returnDescription": "PalindromeQuery([...]) 形式の文字列。",
+              "complexity": "O(N+出力長)",
+              "sourceLine": 165
+            }
+          ]
+        }
+      ]
     },
     {
       "category": "string",

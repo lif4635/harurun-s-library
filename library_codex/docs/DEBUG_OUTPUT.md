@@ -135,6 +135,10 @@ Lazy/Dual Segment TreeとSegment Tree Beatsの `tolist()` は、保留中の遅�
 
 `DynamicStarMinCut.tolist()`は中心から元頂点への辺重みを元頂点順に返す新しいlist。`str`は同じlist、`repr`は`DynamicStarMinCut([...])`。列挙はO(N)時間・追加メモリで、固定辺やカット候補の内部状態は含まない。`cut()`では最小カットを実現する、中心を含まない側の元頂点を昇順listで確認できる。いずれも更新状態は変更しない。
 
+## 回文の区間判定
+
+`PalindromeQuery.tolist()` は各中心の最長回文長を、文字・隙間の順に交互に並べた新しいリスト。空列なら `[]`。`str` は同じリスト、`repr` は `PalindromeQuery([...])`。列挙は $$O(N+1)$$ 時間・空間。表示しても半径表は変わらない。
+
 ## 区間加算・区間和
 
 `RangeAddRangeSum.tolist()`は区間加算後の要素を添字順の新しいlistで返す。内部の差分や末尾の番兵は含めない。`str`は同じlist、`repr`は`RangeAddRangeSum([...])`。O(N)時間・追加空間で、表示後も更新・集計を続けられる。

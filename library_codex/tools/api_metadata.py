@@ -1447,12 +1447,6 @@ API_DETAILS_BY_SYMBOL.update({
     ("combinatorial_series/PowerSums.py", None, "power_sums"): {
         "returnFormat": "list[int]", "returnDescription": "result[k]=sum(value^k for value in values) mod modとなるlist。",
     },
-    ("string/Manacher.py", None, "enumerate_palindrome_lengths"): {
-        "returnFormat": "list[int]", "returnDescription": "各中心の最長回文長を、文字中心と隙間中心の順に並べたlist。",
-    },
-    ("string/Manacher.py", None, "enumerate_palindromes"): {
-        "returnFormat": "list[int]", "returnDescription": "各中心で得られる回文半径を統合したlist。",
-    },
     ("bitwise_convolution/SetFunction.py", "SubsetConvolution", "power_projection"): {
         "returnFormat": "list[int]", "returnDescription": "各冪に対する指定係数内積を冪の昇順に並べたlist。",
     },
@@ -8174,7 +8168,7 @@ MODULE_OVERVIEWS = {
     "string/CompressedTrie.py": ("辺ラベルを元の語の区間で持つ圧縮Trie", "追加・検索 $O(L)$、ノード数 $O(U)$"),
     "string/DynamicRollingHash.py": ("点更新・反転hash対応segment tree", "更新・取得 $O(\\log N)$"),
     "string/LongestCommonSubsequence.py": ("bit-parallel LCS長・反復Hirschberg復元", "長さ $O(N\\lceil M/w\\rceil)$ word演算"),
-    "string/Manacher.py": ("奇数・偶数半径・全中心極大回文列挙", "$O(N)$"),
+    "string/Manacher.py": ("区間の回文判定・最長回文・回文の出現総数", "前計算 O(N+1)、区間判定 O(1)"),
     "string/PalindromicTree.py": ("オンラインEertree（頻度・位置・復元対応）", "dict期待 $O(N)$、固定alphabet $O(N\\sigma)$"),
     "string/PersistentString.py": ("64要素葉の永続AVL rope（split/concat/repeat）", "構築 $O(N)$、編集 $O(\\log N)$"),
     "string/PrefixSubstringLCS.py": ("prefix対substringのオフラインLCS", "$O(NM\\log M+Q\\log M)$"),
@@ -11007,6 +11001,84 @@ for _name, _description, _format, _returns, _args in (
         "description": _description, "returnFormat": _format,
         "returnDescription": _returns, "argumentDescriptions": _args,
     }
+
+
+_pal = "string/Manacher.py"
+SEARCH_TERMS_BY_MODULE[_pal] = ("マナカー法", "区間回文判定", "最長回文", "回文半径")
+MODULE_CAPABILITIES[_pal] = (
+    "列を固定し、指定区間が回文かを判定する。空区間も回文とする。",
+    "各中心の最長回文、全体で最長の回文区間、回文の出現総数を求める。",
+)
+_pal_seq = {"sequence": "長さ N の文字列・bytes・配列など。添字で要素を読み、等しいかどうかを比較する。"}
+CLASS_DETAILS_BY_SYMBOL[_pal, "PalindromeQuery"] = {
+    "description": "各中心の奇数長・偶数長の回文半径を前計算する。",
+    "argumentDescriptions": _pal_seq,
+    "constructorCreates": "半径の配列 odd と even を持つ。元の列を保存せず、任意の区間の回文判定に繰り返し使える。",
+}
+COMPLEXITY_BY_MODULE[_pal] = {
+    "PalindromeQuery": "O(N+1) 時間・空間",
+    "is_palindrome": "O(1)", "longest": "O(N+1)", "count": "O(N+1)",
+    "__len__": "O(1)", "__str__": "O(N+出力長)", "__repr__": "O(N+出力長)",
+    "tolist": "O(N+1) 時間・空間",
+}
+_pal_lengths = "長さ 2N−1 のリスト。位置 2i は要素 i、位置 2i+1 は要素 i と i+1 の間が中心。隙間に回文がなければ 0。空列なら []。"
+_pal_intervals = "位置 2i は要素 i、位置 2i+1 はその直後の隙間を中心とする最長回文の半開区間。空列なら []。"
+for _name, _desc, _fmt, _ret in (
+    ("manacher", "各要素を中心とする奇数長の回文半径を求める。", "list[int]",
+     "長さ N のリスト。odd[i] = k なら、中心 i の最長回文は [i−k+1, i+k) で長さ 2k−1。"),
+    ("manacher_even", "各要素の直前の隙間を中心とする偶数長の回文半径を求める。", "list[int]",
+     "長さ N のリスト。even[i] = k なら最長回文は [i−k, i+k) で長さ 2k。空でない回文がなければ 0。"),
+    ("palindrome_radii", "奇数長と偶数長の回文半径をまとめて求める。", "tuple[list[int], list[int]]",
+     "(odd, even)。いずれも長さ N。"),
+    ("enumerate_palindrome_lengths", "各中心の最長回文の長さを左から順に求める。", "list[int]", _pal_lengths),
+    ("enumerate_palindromes", "各中心の最長回文を左右の端点で表す。", "list[tuple[int, int]]",
+     _pal_intervals + " 空の回文は既定で (i+1, i+1)、include_empty=False なら (-1, -1)。"),
+    ("get_palindromes", "各中心の最長回文を求め、空の回文だけを特別な値で表す。", "list[tuple[int, int]]",
+     _pal_intervals + " 空の回文は (-1, -1)。"),
+    ("enumerate_leftmost_palindromes", "各位置で終わる最長回文の開始位置を求める。", "list[int]",
+     "長さ N のリスト。result[i] は半開区間 [l, i+1) が回文になる最小の l。"),
+):
+    COMPLEXITY_BY_MODULE[_pal][_name] = "O(N+1) 時間・空間"
+    API_DETAILS_BY_SYMBOL[_pal, None, _name] = {
+        "description": _desc, "argumentDescriptions": _pal_seq,
+        "returnFormat": _fmt, "returnDescription": _ret,
+    }
+API_DETAILS_BY_SYMBOL[_pal, None, "enumerate_palindromes"]["argumentDescriptions"] = {
+    **_pal_seq, "include_empty": "空の回文をその隙間の空区間で表すか。False でもリストの長さは変わらない。",
+}
+API_DETAILS_BY_SYMBOL[_pal, None, "palindrome_radii"]["returnParts"] = (
+    {"name": "odd", "format": "list[int]", "description": "odd[i] は位置 i を中心に、中央の要素を含めて片側に取れる最大の長さ。"},
+    {"name": "even", "format": "list[int]", "description": "even[i] は位置 i の直前を中心に片側に取れる最大の長さ。"},
+)
+for _name, _desc, _fmt, _ret in (
+    ("__len__", "入力列の長さを返す。", "int", "元の列の要素数 N。"),
+    ("__str__", "各中心の最長回文長を表示する。", "str", "tolist() と同じ順の長さを並べた文字列。"),
+    ("__repr__", "各中心の最長回文長に型名を添える。", "str", "PalindromeQuery([...]) 形式の文字列。"),
+):
+    API_DETAILS_BY_SYMBOL[_pal, "PalindromeQuery", _name] = {
+        "description": _desc, "returnFormat": _fmt, "returnDescription": _ret,
+    }
+API_DETAILS_BY_SYMBOL[_pal, "PalindromeQuery", "is_palindrome"] = {
+    "description": "半開区間 [left, right) が回文かを、中央の半径と区間長から判定する。",
+    "argumentDescriptions": {"left": "区間に含む左端。", "right": "含まない右端。省略時は列の長さ。"},
+    "returnFormat": "bool", "returnDescription": "逆順と一致するなら True。空区間も True。0 ≤ left ≤ right ≤ N を満たさない場合は IndexError。",
+}
+API_DETAILS_BY_SYMBOL[_pal, "PalindromeQuery", "longest"] = {
+    "description": "最長回文の両端を求める。同じ長さなら最も左のものを選ぶ。",
+    "returnFormat": "tuple[int, int]", "returnDescription": "半開区間 [left, right) の端点。空列では (0, 0)。",
+    "returnParts": (
+        {"name": "left", "format": "int", "description": "回文の先頭。"},
+        {"name": "right", "format": "int", "description": "回文の末尾の次の位置。"},
+    ),
+}
+API_DETAILS_BY_SYMBOL[_pal, "PalindromeQuery", "count"] = {
+    "description": "空でない回文の出現回数をすべての中心で合計する。",
+    "returnFormat": "int", "returnDescription": "回文となる区間の個数。内容が同じでも位置が違えば別に数える。",
+}
+API_DETAILS_BY_SYMBOL[_pal, "PalindromeQuery", "tolist"] = {
+    "description": "半径表から各中心の最長回文長を並べた新しいリストを作る。",
+    "returnFormat": "list[int]", "returnDescription": _pal_lengths,
+}
 
 
 _aho_links = "string/AhoCorasickLinks.py"
