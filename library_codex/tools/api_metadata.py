@@ -10638,6 +10638,38 @@ API_DETAILS_BY_SYMBOL[_perm_module, None, "distinct_permutations"] = {
     "returnDescription": "長さ r のタプルを辞書順の小さい方から一つずつ返す。r = 0 なら空タプル 1 個、r > N なら 0 個。",
 }
 
+_pc_module = "combinatorics/PermutationConstruction.py"
+MODULE_OVERVIEWS[_pc_module] = ("LIS・LDS の長さや転倒数を指定して順列を構築", "構築 O(n)")
+MODULE_CAPABILITIES[_pc_module] = (
+    "最長増加部分列と最長減少部分列が指定した長さになる順列を作る。",
+    "転倒数がちょうど k になる順列を作る。どちらも条件を満たす中で辞書順最小のものを返す。",
+)
+SEARCH_TERMS_BY_MODULE[_pc_module] = ("順列構築", "LISDL", "ARC091 E")
+SEARCH_TERMS_BY_SYMBOL[_pc_module, "inversion_permutation"] = ("反転数", "転倒数指定")
+COMPLEXITY_BY_MODULE[_pc_module] = {
+    name: "構築 O(n) 時間、返り値を除く追加領域 O(1)。空列・解なしは O(1) 時間"
+    for name in ("lis_lds_permutation", "inversion_permutation")
+}
+API_DETAILS_BY_SYMBOL[_pc_module, None, "lis_lds_permutation"] = {
+    "description": "最長増加部分列の長さが lis、最長減少部分列の長さが lds の順列のうち、辞書順最小のものを作る。",
+    "argumentDescriptions": {
+        "n": "順列の長さ。",
+        "lis": "狭義単調増加する部分列の最大長。",
+        "lds": "狭義単調減少する部分列の最大長。",
+    },
+    "returnFormat": "list[int] | None",
+    "returnDescription": "0 から n−1 を一度ずつ並べたリスト。全引数が 0 なら `[]`。それ以外は全引数が正で `lis + lds - 1 <= n <= lis * lds` を満たさなければ `None`。",
+}
+API_DETAILS_BY_SYMBOL[_pc_module, None, "inversion_permutation"] = {
+    "description": "転倒数がちょうど k の順列のうち、辞書順最小のものを作る。",
+    "argumentDescriptions": {
+        "n": "順列の長さ。",
+        "k": "前の値のほうが大きい添字の組、つまり `i < j` かつ `p[i] > p[j]` となる組の個数。",
+    },
+    "returnFormat": "list[int] | None",
+    "returnDescription": "0 から n−1 を一度ずつ並べたリスト。n と k がともに 0 なら `[]`。負の引数や、k が n(n−1)/2 を超える場合は `None`。",
+}
+
 _ip_module = "combinatorics/IntegerPartitions.py"
 MODULE_CAPABILITIES[_ip_module] = (
     "正整数の和で表す方法を、項の並べ替えを区別せず一つずつ取り出す。",

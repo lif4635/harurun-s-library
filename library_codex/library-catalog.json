@@ -1,16 +1,16 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-28T18:13:05+00:00",
+  "generatedAt": "2026-12-29T02:04:00+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "9dd77bcb7d5c739ea6253418dc614ae38935fff9b01ec5ab88ac51399affd6f4",
-  "inputStamp": "7bfe6b9cddd87c7e2ef53108855ed330fe95e7c104f00f5243493b03ad8bece7",
+  "sourceFingerprint": "9726dda4c3fe491b4080b883c3e9e47747a23431d96bffc81609fe14003a3180",
+  "inputStamp": "9f2e029598052785d1dea846ae076719a29940b7c3ca492ed51d7af88e6452e4",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
-    "modules": 433,
-    "articles": 199,
-    "functions": 575,
+    "modules": 434,
+    "articles": 200,
+    "functions": 577,
     "classes": 256,
     "methods": 1700,
     "tests": 1475
@@ -261,8 +261,8 @@
       "label": "組合せ",
       "domain": "math",
       "domainLabel": "Math",
-      "modules": 19,
-      "functions": 24,
+      "modules": 20,
+      "functions": 26,
       "classes": 10,
       "methods": 36
     },
@@ -421,7 +421,7 @@
     {
       "slug": "math",
       "label": "Math",
-      "modules": 64
+      "modules": 65
     },
     {
       "slug": "tree",
@@ -54350,6 +54350,112 @@
           "returnDescription": "1からnを各2回含むリスト。通常版は長さ2nで、n mod 4が0または3のとき存在する。穴あり版は長さ2n+1で、n mod 4が1または2のとき存在し、result[2*n-1]だけが0になる。穴も距離に数える。指定した種類が存在しなければNone。n=0は通常版なら[]、穴あり版ならNone。",
           "complexity": "O(n) 時間・領域。存在しない場合はO(1)",
           "sourceLine": 1
+        }
+      ],
+      "classes": []
+    },
+    {
+      "category": "combinatorics",
+      "categoryLabel": "組合せ",
+      "domain": "math",
+      "domainLabel": "Math",
+      "name": "PermutationConstruction",
+      "modulePath": "library_codex.combinatorics.PermutationConstruction",
+      "summary": "LIS・LDS の長さや転倒数を指定して順列を構築。",
+      "capabilities": [
+        "最長増加部分列と最長減少部分列が指定した長さになる順列を作る。",
+        "転倒数がちょうど k になる順列を作る。どちらも条件を満たす中で辞書順最小のものを返す。"
+      ],
+      "article": {
+        "title": "LIS・LDS の長さや転倒数を指定して順列を作る",
+        "markdown": "## 主な機能\n\n0 から $$n-1$$ までを一度ずつ並べ、条件に合う順列のうち辞書順最小のものを返す。\n\n- `lis_lds_permutation`：最長増加部分列と最長減少部分列の長さを両方指定する。\n- `inversion_permutation`：転倒数を指定する。\n\nどちらも構築は $$O(n)$$ 時間。返すリスト以外に必要な領域は $$O(1)$$。\n\n## 使い方\n\n### LIS と LDS がともに 3\n\n```python\nfrom library_codex.combinatorics.PermutationConstruction import lis_lds_permutation\n\np = lis_lds_permutation(7, 3, 3)\nassert p == [0, 3, 2, 1, 6, 5, 4]\nassert lis_lds_permutation(7, 2, 3) is None\n```\n\n`[0] [3, 2, 1] [6, 5, 4]` と区切る。増加部分列は各区切りから高々1個ずつ選べる。減少部分列は区切りをまたげない。たとえば `[0, 1, 4]` と `[3, 2, 1]` がそれぞれ最長になる。\n\n### 転倒数が 4\n\n```python\nfrom library_codex.combinatorics.PermutationConstruction import inversion_permutation\n\np = inversion_permutation(5, 4)\nassert p == [0, 2, 4, 3, 1]\nassert inversion_permutation(5, 11) is None\n```\n\n左にある値のほうが大きい組は、値で書くと `(2, 1)`、`(4, 3)`、`(4, 1)`、`(3, 1)` の4組。\n\n## 注意点\n\n- 解がないときは `None`。引数がすべて 0 なら空の順列 `[]` が解なので、区別するときは `p is None` で判定する。\n- 正の長さ $$n$$ に対して LIS 長 $$a$$、LDS 長 $$b$$ を指定できるのは、両方が正で $$a+b-1\\le n\\le ab$$ のときに限る。\n- 転倒数の範囲は $$0\\le k\\le n(n-1)/2$$。0 なら昇順、最大なら降順になる。\n\n## 仕組み\n\nLIS と LDS の指定では、連続する値を小さい方から $$a$$ 個の区間に分け、区間内を降順にする。各区間に1個ずつ置いた後、残りを右の区間から長さ $$b$$ まで詰める。\n\n先頭の区間の長さは $$s=\\max(1,n-(a-1)b)$$。先頭の値を $$s-1$$ より小さくすると、後ろにそれより大きい値が $$(a-1)b$$ 個を超えて残る。これらを各位置で終わる LIS 長で分類すると、長さは高々 $$a-1$$ 種類で、同じ長さの値は降順に並ぶため各組は高々 $$b$$ 個。したがってこれ以上小さくできない。同じ上限を順に使うと先頭は $$s-1,\\ldots,0$$ となり、残りも同様に決まる。\n\n転倒数の指定では、後ろの $$m$$ 個だけで作れる転倒数は最大 $$m(m-1)/2$$。小さい値を先頭から順に置き、残りだけでは足りなくなる位置で、不足分だけ大きい値を選ぶ。その後は降順に並べる。",
+        "sourcePath": "library_codex/docs/articles/combinatorics/PermutationConstruction.md"
+      },
+      "searchTerms": [
+        "PermutationConstruction",
+        "Permutation Construction",
+        "library_codex.combinatorics.PermutationConstruction",
+        "library codex combinatorics Permutation Construction",
+        "combinatorics/PermutationConstruction.py",
+        "組合せ",
+        "順列構築",
+        "LISDL",
+        "ARC091 E"
+      ],
+      "complexity": "構築 O(n)",
+      "sourcePath": "library_codex/combinatorics/PermutationConstruction.py",
+      "inputFingerprint": "864651710a51478069f0c59d1d9b9b89337eacdd16de505032ec93a2a03b3a51",
+      "importCode": "from library_codex.combinatorics.PermutationConstruction import lis_lds_permutation, inversion_permutation",
+      "sourceCode": "\"\"\"LIS・LDS の長さ、または転倒数を指定して辞書順最小の順列を作る。\"\"\"\n\nfrom math import isqrt\n\n\ndef lis_lds_permutation(n, lis, lds):\n    \"\"\"最長増加部分列と最長減少部分列の長さを指定する。構築できなければ None。\"\"\"\n    if n == lis == lds == 0:\n        return []\n    if lis <= 0 or lds <= 0 or not lis + lds - 1 <= n <= lis * lds:\n        return None\n    p = list(range(n))\n    extra = n - lis\n    end = n\n    while extra:\n        width = min(lds, extra + 1)\n        left = end - width\n        right = end - 1\n        while left < right:\n            p[left], p[right] = p[right], p[left]\n            left += 1\n            right -= 1\n        end -= width\n        extra -= width - 1\n    return p\n\n\ndef inversion_permutation(n, k):\n    \"\"\"転倒数が k の順列を作る。構築できなければ None。\"\"\"\n    if n < 0 or not 0 <= k <= n * (n - 1) // 2:\n        return None\n    if not k:\n        return list(range(n))\n    tail = (isqrt(8 * k - 1) + 1) // 2\n    first = n - tail - 1\n    pivot = first + k - tail * (tail - 1) // 2\n    p = list(range(first))\n    p.append(pivot)\n    p.extend(range(n - 1, pivot, -1))\n    p.extend(range(pivot - 1, first - 1, -1))\n    return p\n",
+      "standaloneCode": "\"\"\"LIS・LDS の長さ、または転倒数を指定して辞書順最小の順列を作る。\"\"\"\n\nfrom math import isqrt\n\n\ndef lis_lds_permutation(n, lis, lds):\n    \"\"\"最長増加部分列と最長減少部分列の長さを指定する。構築できなければ None。\"\"\"\n    if n == lis == lds == 0:\n        return []\n    if lis <= 0 or lds <= 0 or not lis + lds - 1 <= n <= lis * lds:\n        return None\n    p = list(range(n))\n    extra = n - lis\n    end = n\n    while extra:\n        width = min(lds, extra + 1)\n        left = end - width\n        right = end - 1\n        while left < right:\n            p[left], p[right] = p[right], p[left]\n            left += 1\n            right -= 1\n        end -= width\n        extra -= width - 1\n    return p\n\n\ndef inversion_permutation(n, k):\n    \"\"\"転倒数が k の順列を作る。構築できなければ None。\"\"\"\n    if n < 0 or not 0 <= k <= n * (n - 1) // 2:\n        return None\n    if not k:\n        return list(range(n))\n    tail = (isqrt(8 * k - 1) + 1) // 2\n    first = n - tail - 1\n    pivot = first + k - tail * (tail - 1) // 2\n    p = list(range(first))\n    p.append(pivot)\n    p.extend(range(n - 1, pivot, -1))\n    p.extend(range(pivot - 1, first - 1, -1))\n    return p\n",
+      "bundledDependencies": [],
+      "counts": {
+        "functions": 2,
+        "classes": 0,
+        "methods": 0
+      },
+      "functions": [
+        {
+          "name": "lis_lds_permutation",
+          "kind": "function",
+          "signature": "lis_lds_permutation(n, lis, lds)",
+          "summary": "最長増加部分列の長さが lis、最長減少部分列の長さが lds の順列のうち、辞書順最小のものを作る。",
+          "description": "最長増加部分列の長さが lis、最長減少部分列の長さが lds の順列のうち、辞書順最小のものを作る。",
+          "searchTerms": [
+            "lis_lds_permutation",
+            "lis lds permutation",
+            "lis_lds_permutation(n, lis, lds)"
+          ],
+          "arguments": "n: 順列の長さ。 · lis: 狭義単調増加する部分列の最大長。 · lds: 狭義単調減少する部分列の最大長。",
+          "argumentDetails": [
+            {
+              "name": "n",
+              "description": "順列の長さ。"
+            },
+            {
+              "name": "lis",
+              "description": "狭義単調増加する部分列の最大長。"
+            },
+            {
+              "name": "lds",
+              "description": "狭義単調減少する部分列の最大長。"
+            }
+          ],
+          "returns": "list[int] | None — 0 から n−1 を一度ずつ並べたリスト。全引数が 0 なら []。それ以外は全引数が正で lis + lds - 1 <= n <= lis * lds を満たさなければ None。",
+          "returnFormat": "list[int] | None",
+          "returnDescription": "0 から n−1 を一度ずつ並べたリスト。全引数が 0 なら []。それ以外は全引数が正で lis + lds - 1 <= n <= lis * lds を満たさなければ None。",
+          "complexity": "構築 O(n) 時間、返り値を除く追加領域 O(1)。空列・解なしは O(1) 時間",
+          "sourceLine": 6
+        },
+        {
+          "name": "inversion_permutation",
+          "kind": "function",
+          "signature": "inversion_permutation(n, k)",
+          "summary": "転倒数がちょうど k の順列のうち、辞書順最小のものを作る。",
+          "description": "転倒数がちょうど k の順列のうち、辞書順最小のものを作る。",
+          "searchTerms": [
+            "inversion_permutation",
+            "inversion permutation",
+            "inversion_permutation(n, k)",
+            "反転数",
+            "転倒数指定"
+          ],
+          "arguments": "n: 順列の長さ。 · k: 前の値のほうが大きい添字の組、つまり i < j かつ p[i] > p[j] となる組の個数。",
+          "argumentDetails": [
+            {
+              "name": "n",
+              "description": "順列の長さ。"
+            },
+            {
+              "name": "k",
+              "description": "前の値のほうが大きい添字の組、つまり i < j かつ p[i] > p[j] となる組の個数。"
+            }
+          ],
+          "returns": "list[int] | None — 0 から n−1 を一度ずつ並べたリスト。n と k がともに 0 なら []。負の引数や、k が n(n−1)/2 を超える場合は None。",
+          "returnFormat": "list[int] | None",
+          "returnDescription": "0 から n−1 を一度ずつ並べたリスト。n と k がともに 0 なら []。負の引数や、k が n(n−1)/2 を超える場合は None。",
+          "complexity": "構築 O(n) 時間、返り値を除く追加領域 O(1)。空列・解なしは O(1) 時間",
+          "sourceLine": 28
         }
       ],
       "classes": []

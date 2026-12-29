@@ -9,6 +9,15 @@
 
 ## 分野別の比較
 
+### 辞書順最小の順列構築
+
+2026-12-29（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [lis_lds_permutation.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/construction/lis_lds_permutation.hpp)・[permutation_with_k_inversions.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/construction/permutation_with_k_inversions.hpp)（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）を確認。
+
+- qandori は LIS・LDS 指定では前の区間から長くし、転倒数指定では大きい値を先頭から選ぶ。どちらも条件を満たす一例を線形時間で作る。こちらは同じ解の存在条件で、先頭の値を最小にするため降順の区間を右から埋める。転倒数指定では整数平方根で降順の末尾の長さを求める。空の解は `[]`、解なしは `None`。[ARC091 E](https://atcoder.jp/contests/arc091/tasks/arc091_c) の出力には各値に 1 を足す。
+- [kemuniku の lis](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/utils/lis.nim)・[inversion_number](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/utils/inversion_number.nim)（f835598、[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）と既存の `SequenceAlgorithms` は与えられた列の長さや転倒数を求める。旧 `library` に対応する構築関数は見当たらない。任意の列を列挙する `Permutations` に構築用の処理を含めず、整数の順列を1本作る2関数を [PermutationConstruction](articles/combinatorics/PermutationConstruction.md) にまとめた。[PyPy の比較](PERMUTATION_CONSTRUCTION_BENCHMARK.md)。
+
+- 次の未検証候補：[区間最頻値](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/data_structure/range_mode_query.hpp) の出現位置を返す操作。既存の `StaticRangeMode.mode` と位置表を使い、同率時の扱い、空区間、通常の値・頻度取得への負担を確認する。
+
 ### クリーク列挙
 
 2026-12-29（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [enumerate_cliques.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/graph/enumerate_cliques.hpp)・[仕様](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/docs/enumerate_cliques.md)（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）を確認。
@@ -16,8 +25,6 @@
 - qandori は単純無向グラフの辺列を受け取り、64頂点までは1語、それ以上では縮退順を取り、後続近傍内で番号を振り直す。縮退度を $$d$$、列挙数を $$C$$ としてコールバック版の時間は $$O(N+Md+C\lceil(d+1)/64\rceil)$$。頂点の昇順は保証しない。旧 `library` に対応する公開関数は見当たらなかった。
 - [こちらの実装](articles/graph_enumeration/EnumerateCliques.md)は隣接リスト、昇順の独立したリスト、空集合の指定、コールバック時の件数を維持する。正の符号付き整数に収まる63頂点まではビット演算、それ以上は自分より番号が大きい隣接先との積集合を使う。毎回の並べ直しを避け、末尾を除いた列の計算結果を使えるようにした。作業領域は $$O(N+M)$$。番号順なので候補数は縮退度では抑えられない。
 - [公式解](https://github.com/yosupo06/library-checker-problems/blob/04c8de378bab67be926325de2871f0babb8e6451/graph/enumerate_cliques/sol/correct.cpp)（04c8de3、[Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/04c8de378bab67be926325de2871f0babb8e6451/LICENSE)）は低次数頂点の近傍の部分集合を調べる。ここでは共通の隣接先だけをたどり、問題側で長さ別の積を保持する。[PyPy の比較](ENUMERATE_CLIQUES_BENCHMARK.md)。
-
-- 次の未検証候補：[LIS と LDS の長さを指定する順列構築](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/construction/lis_lds_permutation.hpp)。辞書順の前後移動とは別の操作。既存の順列・構築系との重複、解が存在しない場合の返り値、小さい順列の全探索との一致を確認する。
 
 ### 区間の回文判定
 

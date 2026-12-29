@@ -13,6 +13,7 @@
 - [Aho-Corasick の親・失敗リンク・終点の構築](AHO_LINKS_BENCHMARK.md)
 - [区間の回文判定・全中心の回文長](PALINDROME_QUERIES_BENCHMARK.md)
 - [クリーク列挙の候補集合と重みの積](ENUMERATE_CLIQUES_BENCHMARK.md)
+- [LIS・LDS の長さまたは転倒数を指定する順列構築](PERMUTATION_CONSTRUCTION_BENCHMARK.md)
 - [kth_element の端に近い順位と重複値](KTH_ELEMENT_BENCHMARK.md)
 - [ダブリングの前計算と移動回数のビット走査](DOUBLING_BENCHMARK.md)
 - [FunctionalGraph の移動・距離・合流と祖先表のメモリ](FUNCTIONAL_GRAPH_BENCHMARK.md)
