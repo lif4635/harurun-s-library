@@ -9,6 +9,16 @@
 
 ## 分野別の比較
 
+### 文字列・整数列の連結順
+
+2026-12-30（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [concatenation_order.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/string/concatenation_order.hpp)・[仕様](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/docs/concatenation_order.md)（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）を確認。
+
+- qandori は長い列との比較が続いたときに Z 配列を作り、反復マージソートで安定な順序を求める。空の列は先頭にまとめる。こちらもその境界条件と最小・最大を採用し、連結で同順位なら入力順を保つ。単独の比較関数は空列と全列が同順位になり、ソートにそのまま使えないため公開しない。整数列は添字順列を使い、文字列には直接結合する関数も用意した。
+- [kemuniku の repeated_static_string.nim](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/str/repeated_static_string.nim)（f835598、[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）は共通の基底列上で周期列の最長共通接頭辞を調べる。旧 `library/string/string.py` と `StaticString` にも部分列の連結と比較があるが、並べ替えの API は見当たらない。入力全体を一度だけ並べるため、接尾辞配列を必要としない [ConcatenationOrder](articles/string_sequence/ConcatenationOrder.md) を独立させた。
+- [AtCoder の解説](https://info.atcoder.jp/entry/algorithm_lectures/lex_min_string_concatenation) の交換論法と周期列の比較を確認。外部の実装は転記せず、長さ別のキーソートと二分探索で、列数 N・総長 L に対し $$O(N+L\log(N+1))$$ 時間、$$O(N+L)$$ 領域で実装した。[PyPy の比較と計算量の根拠](CONCATENATION_ORDER_BENCHMARK.md)。
+
+- 次の未検証候補：[Jonker–Volgenant 法](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/graph/jonker_volgenant.hpp) と既存の `Hungarian` の割当問題。非負整数の正方行列で比較し、長方形・負の費用・同率の扱いを保てるか確認する。
+
 ### 区間最頻値の位置
 
 2026-12-29（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/)・[range_mode_query.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/data_structure/range_mode_query.hpp)・[仕様](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/docs/range_mode_query.md)（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）を確認。
@@ -16,8 +26,6 @@
 - qandori の `query_index` は空でない半開区間の最頻値の出現位置と回数を返し、同率時の選択は任意。こちらは [StaticRangeMode](articles/range_query/StaticRangeMode.md) の `mode` が既に求めていた最左の位置を `mode_index` で返す。空区間は両方とも `(None, 0)`。旧 `library` に対応する操作は見当たらない。
 - 既定幅では構築は期待 $$O(N\sqrt N)$$ 時間・$$O(N)$$ 領域、問い合わせは $$O(\sqrt N)$$。qandori の頻度別の表やソートは採用せず、大小比較できない値も扱える辞書と出現位置の列を使う。全要素が異なる場合と値が 2 種類以下の場合は表を作らない。後者は既存の出現順から両方の回数を求め、次の異なる値の位置を保持する配列も不要。
 - [Library Checker の正解例](https://github.com/yosupo06/library-checker-problems/blob/04c8de378bab67be926325de2871f0babb8e6451/data_structure/static_range_mode_query/sol/correct.cpp)（04c8de3、Apache-2.0）は巻き戻し付き Mo 法。問い合わせを一括で並べ替える必要があるため採用しなかった。[PyPy の比較](STATIC_RANGE_MODE_BENCHMARK.md)。
-
-- 次の未検証候補：[文字列の連結順](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/string/concatenation_order.hpp)。連結後の辞書順を最小にする並べ替えで、空文字列、同じ周期を持つ文字列、長い共通接頭辞の扱いと PyPy での直接連結のコストを確認する。
 
 ### 辞書順最小の順列構築
 

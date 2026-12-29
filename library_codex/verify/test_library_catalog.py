@@ -52,6 +52,7 @@ def test_algorithm_examples_and_bundles(tmp_path):
     "string.PalindromePartition",
     "string.AhoCorasickLinks",
     "string.Manacher",
+    "string_sequence.ConcatenationOrder",
     "combinatorics.PermutationConstruction",
     "string.LongestCommonSubsequence",
     "ordered_set.IntervalMap",

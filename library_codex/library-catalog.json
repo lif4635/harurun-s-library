@@ -1,16 +1,16 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T10:10:16+00:00",
+  "generatedAt": "2026-12-29T18:06:55+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "6c345f34bc3a69ab586dff06f3f01a4195078080a57bf6e1d5b5ab1c040ce558",
-  "inputStamp": "db42d4f05be311bf72122c5df13ca0866b5ac93856bcafb502af7bb825ff2eb7",
+  "sourceFingerprint": "1e9b69c25b19ac555b015fe7d491b4a426cb707456f440dfcda51d2e2f977235",
+  "inputStamp": "362c788629df1a10c5b5c5ab5661767b60ea6bf993a57786f8aec78e4f56b598",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
-    "modules": 434,
-    "articles": 200,
-    "functions": 577,
+    "modules": 435,
+    "articles": 201,
+    "functions": 580,
     "classes": 256,
     "methods": 1702,
     "tests": 1475
@@ -341,8 +341,8 @@
       "label": "文字列の変換・分解",
       "domain": "string",
       "domainLabel": "String",
-      "modules": 4,
-      "functions": 6,
+      "modules": 5,
+      "functions": 9,
       "classes": 0,
       "methods": 0
     },
@@ -431,7 +431,7 @@
     {
       "slug": "string",
       "label": "String",
-      "modules": 28
+      "modules": 29
     },
     {
       "slug": "optimization",
@@ -76509,6 +76509,128 @@
           "returnDescription": "長さ N の配列。z[i] は sequence と sequence[i:] の最長共通接頭辞の長さ。空列なら []、それ以外は z[0] = N。",
           "complexity": "O(N) 時間・空間",
           "sourceLine": 1
+        }
+      ],
+      "classes": []
+    },
+    {
+      "category": "string_sequence",
+      "categoryLabel": "文字列の変換・分解",
+      "domain": "string",
+      "domainLabel": "String",
+      "name": "ConcatenationOrder",
+      "modulePath": "library_codex.string_sequence.ConcatenationOrder",
+      "summary": "文字列や数列を連結した結果が辞書順最小・最大になる順序を求める。",
+      "capabilities": [
+        "文字列をすべて一度ずつ使い、辞書順で最小または最大の文字列を作る。",
+        "連結する順番だけを元の添字で取得する。整数列にも使える。"
+      ],
+      "article": {
+        "title": "連結した文字列を辞書順最小・最大にする",
+        "markdown": "## 主な機能\n\n`\"3\"` と `\"30\"` を連結するとき、小さくしたいなら `\"30\"` が先。`\"330\"` より `\"303\"` のほうが小さい。\n\n- `min_concat(parts)` と `max_concat(parts)` は、すべての文字列を一度ずつ使った最小・最大の文字列を返す。\n- `concat_order(parts)` は連結する順番を元の添字で返す。整数列を並べ替えるときにも使える。\n\n列の個数を $$N$$、長さの合計を $$L$$ として、時間は $$O(N+L\\log(N+1))$$、追加領域は $$O(N+L)$$。\n\n## 使い方\n\n```python\nfrom library_codex.string_sequence.ConcatenationOrder import concat_order, max_concat, min_concat\n\ns = [\"3\", \"30\", \"34\"]\nassert min_concat(s) == \"30334\"\nassert max_concat(s) == \"34330\"\nassert concat_order(s) == [1, 0, 2]\n\na = [[2], [2, -1], []]\np = concat_order(a, reverse=True)\nassert p == [2, 0, 1]\nassert [x for i in p for x in a[i]] == [2, 2, -1]\n```\n\n- `[1, 0, 2]` は `s[1] + s[0] + s[2]` の順。元の配列は並べ替えない。\n- 空の列は先頭にまとめる。`\"ab\"` と `\"abab\"` のように交換しても結果が変わらない列は、最大にするときも入力順を保つ。\n- 数字も文字列として扱う。`max_concat([\"0\", \"0\"])` は `\"00\"`。\n\n## 仕組み\n\n隣り合う列を `a`、`b` とすると、交換で変わるのは `a + b` と `b + a` の部分だけ。空でない列なら、この大小関係はそれぞれを無限に繰り返した列の辞書順と一致する。\n\n比較には2列の長さの和まで見れば足りる。長さが近い列をまとめ、各組の最長の列の2倍まで繰り返したものをソートのキーにする。すべて同じ長さなら通常の辞書順でよい。\n\n一部の列だけが長いときは、短い列の並びに長い列を差し込む位置を二分探索で求める。短い列を全体の最長の列に合わせて引き伸ばす必要はない。",
+        "sourcePath": "library_codex/docs/articles/string_sequence/ConcatenationOrder.md"
+      },
+      "searchTerms": [
+        "ConcatenationOrder",
+        "Concatenation Order",
+        "library_codex.string_sequence.ConcatenationOrder",
+        "library codex string sequence Concatenation Order",
+        "string_sequence/ConcatenationOrder.py",
+        "文字列の変換・分解",
+        "連結順",
+        "結合順",
+        "最大数",
+        "largest number",
+        "ω-order"
+      ],
+      "complexity": "実装依存",
+      "sourcePath": "library_codex/string_sequence/ConcatenationOrder.py",
+      "inputFingerprint": "5310716bc0d652d1abb72c8c0fb483732e1237fa0f4c2cd387508992325c7fd7",
+      "importCode": "from library_codex.string_sequence.ConcatenationOrder import concat_order, min_concat, max_concat",
+      "sourceCode": "\"\"\"文字列や数列を連結した結果が辞書順最小・最大になる順序を求める。\"\"\"\n\n\ndef _merge(parts, short, long, reverse):\n    merged = []\n    start = 0\n    for j in long:\n        b = parts[j]\n        lo, hi = start, len(short)\n        while lo < hi:\n            mid = (lo + hi) // 2\n            i = short[mid]\n            a = parts[i]\n            ab, ba = a + b, b + a\n            if ab == ba:\n                before = i < j\n            else:\n                before = ab > ba if reverse else ab < ba\n            if before:\n                lo = mid + 1\n            else:\n                hi = mid\n        merged.extend(short[start:lo])\n        merged.append(j)\n        start = lo\n    merged.extend(short[start:])\n    return merged\n\n\ndef _sort_group(parts, group, reverse):\n    width = 2 * max(len(parts[i]) for i in group)\n\n    def key(i):\n        a = parts[i]\n        return (a * ((width - 1) // len(a) + 1))[:width]\n\n    group.sort(key=key, reverse=reverse)\n\n\ndef concat_order(parts, reverse=False):\n    \"\"\"連結する順に元の添字を返す。空の列は先頭にまとめる。\"\"\"\n    if not isinstance(parts, (list, tuple)):\n        parts = list(parts)\n    empty = []\n    order = []\n    total = longest = 0\n    for i, part in enumerate(parts):\n        if part:\n            order.append(i)\n            total += len(part)\n            longest = max(longest, len(part))\n        else:\n            empty.append(i)\n    n = len(order)\n    if n < 2:\n        return empty + order\n    if total == longest * n:\n        order.sort(key=parts.__getitem__, reverse=reverse)\n    else:\n        limit = 2 * total // n + 1\n        if longest < limit:\n            groups = [order]\n        else:\n            groups = [[] for _ in range((longest // limit).bit_length() + 1)]\n            for i in order:\n                groups[(len(parts[i]) // limit).bit_length()].append(i)\n        order = []\n        for group in groups:\n            if not group:\n                continue\n            if len(group) > 1:\n                _sort_group(parts, group, reverse)\n            order = _merge(parts, order, group, reverse) if order else group\n    return empty + order if empty else order\n\n\ndef min_concat(parts):\n    \"\"\"すべての文字列を一度ずつ使って辞書順最小の文字列を作る。\"\"\"\n    parts = list(parts)\n    return \"\".join(parts[i] for i in concat_order(parts))\n\n\ndef max_concat(parts):\n    \"\"\"すべての文字列を一度ずつ使って辞書順最大の文字列を作る。\"\"\"\n    parts = list(parts)\n    return \"\".join(parts[i] for i in concat_order(parts, True))\n",
+      "standaloneCode": "\"\"\"文字列や数列を連結した結果が辞書順最小・最大になる順序を求める。\"\"\"\n\n\ndef _merge(parts, short, long, reverse):\n    merged = []\n    start = 0\n    for j in long:\n        b = parts[j]\n        lo, hi = start, len(short)\n        while lo < hi:\n            mid = (lo + hi) // 2\n            i = short[mid]\n            a = parts[i]\n            ab, ba = a + b, b + a\n            if ab == ba:\n                before = i < j\n            else:\n                before = ab > ba if reverse else ab < ba\n            if before:\n                lo = mid + 1\n            else:\n                hi = mid\n        merged.extend(short[start:lo])\n        merged.append(j)\n        start = lo\n    merged.extend(short[start:])\n    return merged\n\n\ndef _sort_group(parts, group, reverse):\n    width = 2 * max(len(parts[i]) for i in group)\n\n    def key(i):\n        a = parts[i]\n        return (a * ((width - 1) // len(a) + 1))[:width]\n\n    group.sort(key=key, reverse=reverse)\n\n\ndef concat_order(parts, reverse=False):\n    \"\"\"連結する順に元の添字を返す。空の列は先頭にまとめる。\"\"\"\n    if not isinstance(parts, (list, tuple)):\n        parts = list(parts)\n    empty = []\n    order = []\n    total = longest = 0\n    for i, part in enumerate(parts):\n        if part:\n            order.append(i)\n            total += len(part)\n            longest = max(longest, len(part))\n        else:\n            empty.append(i)\n    n = len(order)\n    if n < 2:\n        return empty + order\n    if total == longest * n:\n        order.sort(key=parts.__getitem__, reverse=reverse)\n    else:\n        limit = 2 * total // n + 1\n        if longest < limit:\n            groups = [order]\n        else:\n            groups = [[] for _ in range((longest // limit).bit_length() + 1)]\n            for i in order:\n                groups[(len(parts[i]) // limit).bit_length()].append(i)\n        order = []\n        for group in groups:\n            if not group:\n                continue\n            if len(group) > 1:\n                _sort_group(parts, group, reverse)\n            order = _merge(parts, order, group, reverse) if order else group\n    return empty + order if empty else order\n\n\ndef min_concat(parts):\n    \"\"\"すべての文字列を一度ずつ使って辞書順最小の文字列を作る。\"\"\"\n    parts = list(parts)\n    return \"\".join(parts[i] for i in concat_order(parts))\n\n\ndef max_concat(parts):\n    \"\"\"すべての文字列を一度ずつ使って辞書順最大の文字列を作る。\"\"\"\n    parts = list(parts)\n    return \"\".join(parts[i] for i in concat_order(parts, True))\n",
+      "bundledDependencies": [],
+      "counts": {
+        "functions": 3,
+        "classes": 0,
+        "methods": 0
+      },
+      "functions": [
+        {
+          "name": "concat_order",
+          "kind": "function",
+          "signature": "concat_order(parts, reverse=False)",
+          "summary": "すべての列を連結した結果が辞書順最小になるように元の添字を並べる。",
+          "description": "すべての列を連結した結果が辞書順最小になるように元の添字を並べる。",
+          "searchTerms": [
+            "concat_order",
+            "concat order",
+            "concat_order(parts, reverse=False)"
+          ],
+          "arguments": "parts: 連結する列の集まり。各列は str、bytes、整数のリスト、整数のタプルのいずれかに統一する。 · reverse: True なら辞書順最大にする。空の列の位置と同順位の順序は変えない。",
+          "argumentDetails": [
+            {
+              "name": "parts",
+              "description": "連結する列の集まり。各列は str、bytes、整数のリスト、整数のタプルのいずれかに統一する。"
+            },
+            {
+              "name": "reverse",
+              "description": "True なら辞書順最大にする。空の列の位置と同順位の順序は変えない。"
+            }
+          ],
+          "returns": "list[int] — 長さ N の順列 p。i 番目に使う列は parts[p[i]]。空の列は入力順で先頭に置き、入れ替えても連結結果が同じ列は入力順を保つ。入力が空なら []。",
+          "returnFormat": "list[int]",
+          "returnDescription": "長さ N の順列 p。i 番目に使う列は parts[p[i]]。空の列は入力順で先頭に置き、入れ替えても連結結果が同じ列は入力順を保つ。入力が空なら []。",
+          "complexity": "O(N + L log(N+1)) 時間、O(N + L) 領域。N は列の個数、L は長さの合計",
+          "sourceLine": 40
+        },
+        {
+          "name": "min_concat",
+          "kind": "function",
+          "signature": "min_concat(parts)",
+          "summary": "文字列を並べ替えて連結し、辞書順最小の文字列を作る。",
+          "description": "文字列を並べ替えて連結し、辞書順最小の文字列を作る。",
+          "searchTerms": [
+            "min_concat",
+            "min concat",
+            "min_concat(parts)"
+          ],
+          "arguments": "parts: 連結する文字列（str）の集まり。重複や空文字列も使える。",
+          "argumentDetails": [
+            {
+              "name": "parts",
+              "description": "連結する文字列（str）の集まり。重複や空文字列も使える。"
+            }
+          ],
+          "returns": "str — 各文字列を一度ずつ使った長さ L の文字列。入力が空なら空文字列。先頭の 0 も残す。",
+          "returnFormat": "str",
+          "returnDescription": "各文字列を一度ずつ使った長さ L の文字列。入力が空なら空文字列。先頭の 0 も残す。",
+          "complexity": "O(N + L log(N+1)) 時間、O(N + L) 領域。N は列の個数、L は長さの合計",
+          "sourceLine": 77
+        },
+        {
+          "name": "max_concat",
+          "kind": "function",
+          "signature": "max_concat(parts)",
+          "summary": "文字列を並べ替えて連結し、辞書順最大の文字列を作る。",
+          "description": "文字列を並べ替えて連結し、辞書順最大の文字列を作る。",
+          "searchTerms": [
+            "max_concat",
+            "max concat",
+            "max_concat(parts)"
+          ],
+          "arguments": "parts: 連結する文字列（str）の集まり。重複や空文字列も使える。",
+          "argumentDetails": [
+            {
+              "name": "parts",
+              "description": "連結する文字列（str）の集まり。重複や空文字列も使える。"
+            }
+          ],
+          "returns": "str — 各文字列を一度ずつ使った長さ L の文字列。入力が空なら空文字列。先頭の 0 も残す。",
+          "returnFormat": "str",
+          "returnDescription": "各文字列を一度ずつ使った長さ L の文字列。入力が空なら空文字列。先頭の 0 も残す。",
+          "complexity": "O(N + L log(N+1)) 時間、O(N + L) 領域。N は列の個数、L は長さの合計",
+          "sourceLine": 83
         }
       ],
       "classes": []

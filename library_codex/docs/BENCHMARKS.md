@@ -12,6 +12,7 @@
 - [Aho-Corasick の登録語別の出現回数](AHO_CORASICK_COUNTS_BENCHMARK.md)
 - [Aho-Corasick の親・失敗リンク・終点の構築](AHO_LINKS_BENCHMARK.md)
 - [区間の回文判定・全中心の回文長](PALINDROME_QUERIES_BENCHMARK.md)
+- [連結後の辞書順を最小にする並べ替え](CONCATENATION_ORDER_BENCHMARK.md)
 - [クリーク列挙の候補集合と重みの積](ENUMERATE_CLIQUES_BENCHMARK.md)
 - [区間最頻値の出現位置と少数種類の配列](STATIC_RANGE_MODE_BENCHMARK.md)
 - [LIS・LDS の長さまたは転倒数を指定する順列構築](PERMUTATION_CONSTRUCTION_BENCHMARK.md)

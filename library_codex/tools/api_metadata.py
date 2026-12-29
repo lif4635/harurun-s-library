@@ -10666,6 +10666,33 @@ API_DETAILS_BY_SYMBOL[_perm_module, None, "distinct_permutations"] = {
     "returnDescription": "長さ r のタプルを辞書順の小さい方から一つずつ返す。r = 0 なら空タプル 1 個、r > N なら 0 個。",
 }
 
+_concat_module = "string_sequence/ConcatenationOrder.py"
+MODULE_CAPABILITIES[_concat_module] = (
+    "文字列をすべて一度ずつ使い、辞書順で最小または最大の文字列を作る。",
+    "連結する順番だけを元の添字で取得する。整数列にも使える。",
+)
+SEARCH_TERMS_BY_MODULE[_concat_module] = ("連結順", "結合順", "最大数", "largest number", "ω-order")
+COMPLEXITY_BY_MODULE[_concat_module] = {
+    name: "O(N + L log(N+1)) 時間、O(N + L) 領域。N は列の個数、L は長さの合計"
+    for name in ("concat_order", "min_concat", "max_concat")
+}
+API_DETAILS_BY_SYMBOL[_concat_module, None, "concat_order"] = {
+    "description": "すべての列を連結した結果が辞書順最小になるように元の添字を並べる。",
+    "argumentDescriptions": {
+        "parts": "連結する列の集まり。各列は str、bytes、整数のリスト、整数のタプルのいずれかに統一する。",
+        "reverse": "True なら辞書順最大にする。空の列の位置と同順位の順序は変えない。",
+    },
+    "returnFormat": "list[int]",
+    "returnDescription": "長さ N の順列 p。i 番目に使う列は parts[p[i]]。空の列は入力順で先頭に置き、入れ替えても連結結果が同じ列は入力順を保つ。入力が空なら []。",
+}
+for _name, _extreme in (("min_concat", "最小"), ("max_concat", "最大")):
+    API_DETAILS_BY_SYMBOL[_concat_module, None, _name] = {
+        "description": "文字列を並べ替えて連結し、辞書順" + _extreme + "の文字列を作る。",
+        "argumentDescriptions": {"parts": "連結する文字列（str）の集まり。重複や空文字列も使える。"},
+        "returnFormat": "str",
+        "returnDescription": "各文字列を一度ずつ使った長さ L の文字列。入力が空なら空文字列。先頭の 0 も残す。",
+    }
+
 _pc_module = "combinatorics/PermutationConstruction.py"
 MODULE_OVERVIEWS[_pc_module] = ("LIS・LDS の長さや転倒数を指定して順列を構築", "構築 O(n)")
 MODULE_CAPABILITIES[_pc_module] = (
