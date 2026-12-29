@@ -59,6 +59,7 @@ def test_algorithm_examples_and_bundles(tmp_path):
     "range_query.OfflineRangeKth",
     "range_query.OfflineRangeDistinct",
     "range_query.StaticRangeDistinct",
+    "range_query.StaticRangeMode",
     "sequence_structure.PersistentDeque",
     "tree.PersistentLinkCutTree",
     "ordered_set.RetroactivePriorityQueue",
@@ -1436,6 +1437,12 @@ def test_tree_range_articles_and_standalone_contracts(path, name):
     else:
         table = namespace[name]([5, 2, 2, 5])
         assert table.mode(0, 4) == (5, 2)
+        assert table.mode_index(0, 4) == (0, 2)
+        assert table.mode_index(1, 4) == (1, 2)
+        assert table.mode_index(3, 3) == (None, 0)
+        assert table.modes[0][1] == 5
+        assert methods["mode_index"]["returnFormat"] == "tuple[int | None, int]"
+        assert "O(1)" in methods["modes"]["complexity"]
         assert methods["mode"]["complexity"].startswith("O(B)")
 
 

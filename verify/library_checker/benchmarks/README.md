@@ -183,7 +183,7 @@
 | [static_range_count_distinct](static_range_count_distinct.json) | 3 / 11 | 5 | 1.133 | 131.9 | 一致 |
 | [static_range_inversions_query](static_range_inversions_query.json) | 3 / 13 | 5 | 1.525 | 95.1 | 一致 |
 | [static_range_lis_query](static_range_lis_query.json) | 3 / 15 | 5 | 3.512 | 129.7 | 一致 |
-| [static_range_mode_query](static_range_mode_query.json) | 3 / 11 | 5 | 1.286 | 113.7 | 一致 |
+| [static_range_mode_query](static_range_mode_query.json) | 3 / 11 | 5 | 1.512 | 111.3 | 一致 |
 | [static_range_sum_with_upper_bound](static_range_sum_with_upper_bound.json) | 3 / 10 | 5 | 3.087 | 343.0 | 一致 |
 | [static_rectangle_add_rectangle_sum](static_rectangle_add_rectangle_sum.json) | 3 / 13 | 5 | 4.697 | 256.0 | 一致 |
 | [stern_brocot_tree](stern_brocot_tree.json) | 3 / 18 | 5 | 0.305 | 76.0 | 一致 |

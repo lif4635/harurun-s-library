@@ -1,4 +1,4 @@
-"""Mode queries on an immutable sequence."""
+"""更新のない列で、区間の最頻値・最初の出現位置・出現回数を求める。"""
 
 from bisect import bisect_left
 from math import isqrt
@@ -8,7 +8,7 @@ class StaticRangeMode:
     """Return a most frequent value in a half-open range in O(sqrt(N))."""
 
     __slots__ = (
-        "values", "n", "block_size", "block_count", "modes", "positions",
+        "values", "n", "block_size", "block_count", "_modes", "positions",
         "_ids", "_ranks", "_occurrences", "_mode_counts", "_mode_indices",
     )
 
@@ -21,22 +21,34 @@ class StaticRangeMode:
             raise ValueError("block_size must be positive")
         ids = []
         ranks = []
-        mapping = {}
         occurrences = []
         positions = {}
+        mapping = {}
         for index, value in enumerate(values):
-            if value not in mapping:
-                mapping[value] = len(occurrences)
+            code = mapping.get(value)
+            if code is None:
+                code = len(occurrences)
+                mapping[value] = code
                 row = []
                 occurrences.append(row)
                 positions[value] = row
-            code = mapping[value]
             row = occurrences[code]
             ids.append(code)
             ranks.append(len(row))
             row.append(index)
         block_count = (n + block_size - 1) // block_size
-        modes = [[None] * block_count for _ in range(block_count)]
+        self.values = values
+        self.n = n
+        self.block_size = block_size
+        self.block_count = block_count
+        self.positions = positions
+        self._ids = ids
+        self._ranks = ranks
+        self._occurrences = occurrences
+        self._modes = None
+        if len(occurrences) <= 2 or len(occurrences) == n:
+            self._mode_counts = self._mode_indices = None
+            return
         mode_counts = [[0] * block_count for _ in range(block_count)]
         mode_indices = [[n] * block_count for _ in range(block_count)]
         for first_block in range(block_count):
@@ -55,20 +67,25 @@ class StaticRangeMode:
                     if current > best_count or current == best_count and position < best_position:
                         best_count = current
                         best_position = position
-                modes[first_block][last_block] = values[best_position]
                 mode_counts[first_block][last_block] = best_count
                 mode_indices[first_block][last_block] = best_position
-        self.values = values
-        self.n = n
-        self.block_size = block_size
-        self.block_count = block_count
-        self.modes = modes
-        self.positions = positions
-        self._ids = ids
-        self._ranks = ranks
-        self._occurrences = occurrences
         self._mode_counts = mode_counts
         self._mode_indices = mode_indices
+
+    @property
+    def modes(self):
+        if self._modes is None:
+            size = self.block_count
+            width = self.block_size
+            rows = [[None] * size for _ in range(size)]
+            for i in range(size):
+                for j in range(i, size):
+                    if self._mode_indices is None:
+                        rows[i][j] = self.mode(i * width, min(self.n, (j + 1) * width))[0]
+                    else:
+                        rows[i][j] = self.values[self._mode_indices[i][j]]
+            self._modes = rows
+        return self._modes
 
     def count(self, value, left, right):
         """Return occurrences of value in [left, right)."""
@@ -77,10 +94,29 @@ class StaticRangeMode:
 
     def mode(self, left, right):
         """Return (value, count); ties use the earliest range occurrence."""
+        index, count = self.mode_index(left, right)
+        return (self.values[index], count) if count else (None, 0)
+
+    def mode_index(self, left, right):
+        """最頻値の区間内で最初の添字と回数を返す。同率なら最左を選ぶ。"""
         if not 0 <= left <= right <= self.n:
             raise IndexError("invalid half-open range")
         if left == right:
             return None, 0
+        ids = self._ids
+        ranks = self._ranks
+        occurrences = self._occurrences
+        if self._mode_indices is None:
+            if len(occurrences) == self.n:
+                return left, 1
+            code = ids[left]
+            last = right - 1
+            end = ranks[last] + 1 if ids[last] == code else last - ranks[last]
+            count = end - ranks[left]
+            other = right - left - count
+            if count >= other:
+                return left, count
+            return occurrences[1 - code][left - ranks[left]], other
         width = self.block_size
         first_full = (left + width - 1) // width
         after_full = right // width
@@ -93,9 +129,6 @@ class StaticRangeMode:
             best_position = self._mode_indices[first_full][after_full - 1]
             left_end = first_full * width
             right_start = after_full * width
-        ids = self._ids
-        ranks = self._ranks
-        occurrences = self._occurrences
         for index in range(left, left_end):
             row = occurrences[ids[index]]
             rank = ranks[index]
@@ -118,7 +151,7 @@ class StaticRangeMode:
             begin = rank - best_count + 1
             if begin >= 0 and left <= row[begin] < best_position:
                 best_position = row[begin]
-        return self.values[best_position], best_count
+        return best_position, best_count
 
     query = mode
 

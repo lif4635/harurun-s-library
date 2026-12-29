@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T02:04:00+00:00",
+  "generatedAt": "2026-12-29T10:10:16+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "9726dda4c3fe491b4080b883c3e9e47747a23431d96bffc81609fe14003a3180",
-  "inputStamp": "9f2e029598052785d1dea846ae076719a29940b7c3ca492ed51d7af88e6452e4",
+  "sourceFingerprint": "6c345f34bc3a69ab586dff06f3f01a4195078080a57bf6e1d5b5ab1c040ce558",
+  "inputStamp": "db42d4f05be311bf72122c5df13ca0866b5ac93856bcafb502af7bb825ff2eb7",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
@@ -12,7 +12,7 @@
     "articles": 200,
     "functions": 577,
     "classes": 256,
-    "methods": 1700,
+    "methods": 1702,
     "tests": 1475
   },
   "categories": [
@@ -164,7 +164,7 @@
       "modules": 17,
       "functions": 7,
       "classes": 14,
-      "methods": 89
+      "methods": 91
     },
     {
       "slug": "spatial_structure",
@@ -32629,14 +32629,14 @@
       "domainLabel": "Data Structures",
       "name": "StaticRangeMode",
       "modulePath": "library_codex.range_query.StaticRangeMode",
-      "summary": "Mode queries on an immutable sequence.。",
+      "summary": "更新のない列で、区間の最頻値・最初の出現位置・出現回数を求める。",
       "capabilities": [
-        "変更されない列の半開区間で、出現回数が最大の値とその回数を求められる。",
-        "最頻値が複数ある場合は、その クエリ 区間で最初に現れる値を一意に返す。"
+        "区間内で最も多く現れる値と回数を求める。同率なら先に現れた値を選ぶ。",
+        "値の代わりに、その値が区間内で最初に現れる位置を取得できる。"
       ],
       "article": {
-        "title": "変更しない配列の区間最頻値",
-        "markdown": "## 主な機能\n\n配列の半開区間から、最も多く現れる値とその出現回数を求める。同じ回数の値が複数ある場合は、その区間で最初に現れる値を返す。\n\n- `mode(left, right)`: 最頻値と回数を返す。\n- `count(value, left, right)`: 指定した値の出現回数を返す。\n- 要素は辞書のキーとして使える値。整数だけでなく文字列やtupleも扱える。\n\n配列長をN、ブロック幅をBとすると、構築は期待O(N ceil(N/B))時間、保持領域はO(N + ceil(N/B)²)。最頻値の取得はO(B)、指定値の回数は期待O(log(N+1))。hash・等値比較をO(1)とした計算量で、既定のBは約sqrt(N)。\n\n問い合わせをまとめて渡す必要はない。構築後、前の答えから次の区間を決める使い方もできる。\n\n## 使い方\n\n```python\ntable = StaticRangeMode([5, 2, 2, 5, 7])\nassert table.mode(0, 4) == (5, 2)\nassert table.mode(1, 5) == (2, 2)\nassert table.count(5, 0, 5) == 2\nassert table.mode(3, 3) == (None, 0)\n```\n\n- `mode(0, 4)`: 5と2がともに2回現れる。区間の先頭にある5を返す。\n- `mode(1, 5)`: 2だけが2回現れるため、2を返す。\n- 空の区間では `(None, 0)`。\n\n## 仕組み\n\n完全に含まれるブロックの最頻値・回数・最初の位置を前計算する。問い合わせでは両端の短い部分だけを調べる。\n\n各位置について「同じ値の何回目の出現か」を持つため、ある候補が現在の最頻回数を超えるかは、出現位置の配列を直接引いて判定できる。候補ごとの二分探索は行わない。完全ブロック部分から増える最頻回数は、両端で追加した要素数以下なので、走査全体もO(B)になる。\n\n## 注意点\n\n- 構築後の要素変更には対応しない。元の入力listはコピーするが、要素自身を後から変更しない。\n- 区間は半開区間。右端は含まない。\n- `block_size`は正整数。小さくすると問い合わせは短くなるが、構築時間と保持領域が増える。\n- `tolist()`は入力順の新しいlistを返す。",
+        "title": "区間の最頻値とその位置",
+        "markdown": "## 主な機能\n\n`[5, 2, 2, 5]` では 5 と 2 がともに 2 回現れる。先に現れる 5 が最頻値になる。\n\n- `mode(left, right)` は最頻値と回数を返す。\n- `mode_index(left, right)` はその値が区間内で最初に現れる位置と回数を返す。\n- `count(value, left, right)` は指定した値の出現回数を返す。\n\n## 使い方\n\n```python\nfrom library_codex.range_query.StaticRangeMode import StaticRangeMode\n\na = [9, 5, 2, 2, 5, 7]\ntable = StaticRangeMode(a)\nassert table.mode(1, 5) == (5, 2)\nassert table.mode_index(1, 5) == (1, 2)\nassert table.mode_index(2, 6) == (2, 2)\nassert table.count(5, 2, 6) == 1\nassert table.mode_index(3, 3) == (None, 0)\n```\n\n- 区間は半開区間 `[left, right)`。`a[1:5]` の最頻値 5 は元の配列の添字 1 と 4 にあるので、返る位置は 1。\n- `a[2:6]` は `[2, 2, 5, 7]`。2 だけが 2 回現れる。\n- 空区間ではどちらも `(None, 0)`。要素に `None` がある場合も、回数が 0 かどうかで区別できる。\n\n## 仕組み\n\n配列を幅 $$B$$ のブロックに分け、連続するブロックごとに最頻値の最初の位置と回数を記録する。問い合わせでは、左右の端でブロックに収まらない部分だけを調べる。\n\n各位置について「同じ値の何回目の出現か」を持つ。現在の最大回数が $$c$$ なら、候補の最初の位置から同じ値の $$c$$ 個先が区間内にあるかを出現位置の配列で調べればよい。最大回数が増えるのは両端の要素数までなので、全体で $$O(B)$$ 時間。\n\n- 配列全体で値が 2 種類以下なら、両端の出現順からそれぞれの回数が分かる。全て異なるなら左端が答え。どちらも構築は期待 $$O(N)$$ 時間、最頻値と位置の取得は $$O(1)$$ 時間。\n- 通常はブロック数を $$K=\\lceil N/B\\rceil$$ とすると、構築は期待 $$O(NK)$$ 時間、保持領域は $$O(N+K^2)$$。ハッシュと等値比較は定数時間とする。\n\n## 注意点\n\n- 要素は辞書のキーに使える値。入力の配列をコピーし、構築後の更新には対応しない。問い合わせは一つずつ渡せる。\n- `block_size` は正整数。省略時は配列長の平方根を切り捨てた値（最小 1）。幅を小さくすると、通常は構築の時間とメモリが増える。\n- `modes[i][j]` はブロック i の先頭からブロック j の末尾までの最頻値。表は初めて参照したときだけ作り、追加で $$O(K^2)$$ の時間と領域を使う。",
         "sourcePath": "library_codex/docs/articles/range_query/StaticRangeMode.md"
       },
       "searchTerms": [
@@ -32648,117 +32648,175 @@
         "静的区間クエリ",
         "区間最頻値",
         "range mode",
-        "最頻出要素"
+        "最頻出要素",
+        "最頻値の位置"
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/range_query/StaticRangeMode.py",
-      "inputFingerprint": "974a20addab9ec4a362e966ed1fa2dc6c8ccf5b20f5ce836eac64aa9103161bb",
+      "inputFingerprint": "04a000ededd9b113df6e3b8405b5175bc8c2879ecb4bab50bb792dd84b507327",
       "importCode": "from library_codex.range_query.StaticRangeMode import StaticRangeMode",
-      "sourceCode": "\"\"\"Mode queries on an immutable sequence.\"\"\"\n\nfrom bisect import bisect_left\nfrom math import isqrt\n\n\nclass StaticRangeMode:\n    \"\"\"Return a most frequent value in a half-open range in O(sqrt(N)).\"\"\"\n\n    __slots__ = (\n        \"values\", \"n\", \"block_size\", \"block_count\", \"modes\", \"positions\",\n        \"_ids\", \"_ranks\", \"_occurrences\", \"_mode_counts\", \"_mode_indices\",\n    )\n\n    def __init__(self, values, block_size=None):\n        values = list(values)\n        n = len(values)\n        if block_size is None:\n            block_size = max(1, isqrt(max(1, n)))\n        if block_size <= 0:\n            raise ValueError(\"block_size must be positive\")\n        ids = []\n        ranks = []\n        mapping = {}\n        occurrences = []\n        positions = {}\n        for index, value in enumerate(values):\n            if value not in mapping:\n                mapping[value] = len(occurrences)\n                row = []\n                occurrences.append(row)\n                positions[value] = row\n            code = mapping[value]\n            row = occurrences[code]\n            ids.append(code)\n            ranks.append(len(row))\n            row.append(index)\n        block_count = (n + block_size - 1) // block_size\n        modes = [[None] * block_count for _ in range(block_count)]\n        mode_counts = [[0] * block_count for _ in range(block_count)]\n        mode_indices = [[n] * block_count for _ in range(block_count)]\n        for first_block in range(block_count):\n            count = [0] * len(occurrences)\n            first_position = [n] * len(occurrences)\n            best_count = 0\n            best_position = n\n            for last_block in range(first_block, block_count):\n                for index in range(last_block * block_size, min(n, (last_block + 1) * block_size)):\n                    code = ids[index]\n                    if count[code] == 0:\n                        first_position[code] = index\n                    current = count[code] + 1\n                    count[code] = current\n                    position = first_position[code]\n                    if current > best_count or current == best_count and position < best_position:\n                        best_count = current\n                        best_position = position\n                modes[first_block][last_block] = values[best_position]\n                mode_counts[first_block][last_block] = best_count\n                mode_indices[first_block][last_block] = best_position\n        self.values = values\n        self.n = n\n        self.block_size = block_size\n        self.block_count = block_count\n        self.modes = modes\n        self.positions = positions\n        self._ids = ids\n        self._ranks = ranks\n        self._occurrences = occurrences\n        self._mode_counts = mode_counts\n        self._mode_indices = mode_indices\n\n    def count(self, value, left, right):\n        \"\"\"Return occurrences of value in [left, right).\"\"\"\n        row = self.positions.get(value, ())\n        return bisect_left(row, right) - bisect_left(row, left)\n\n    def mode(self, left, right):\n        \"\"\"Return (value, count); ties use the earliest range occurrence.\"\"\"\n        if not 0 <= left <= right <= self.n:\n            raise IndexError(\"invalid half-open range\")\n        if left == right:\n            return None, 0\n        width = self.block_size\n        first_full = (left + width - 1) // width\n        after_full = right // width\n        best_count = 0\n        best_position = self.n\n        left_end = right\n        right_start = right\n        if first_full < after_full:\n            best_count = self._mode_counts[first_full][after_full - 1]\n            best_position = self._mode_indices[first_full][after_full - 1]\n            left_end = first_full * width\n            right_start = after_full * width\n        ids = self._ids\n        ranks = self._ranks\n        occurrences = self._occurrences\n        for index in range(left, left_end):\n            row = occurrences[ids[index]]\n            rank = ranks[index]\n            if rank and row[rank - 1] >= left:\n                continue\n            while rank + best_count < len(row) and row[rank + best_count] < right:\n                best_count += 1\n                best_position = index\n            if index < best_position and rank + best_count <= len(row):\n                if row[rank + best_count - 1] < right:\n                    best_position = index\n        for index in range(right - 1, right_start - 1, -1):\n            row = occurrences[ids[index]]\n            rank = ranks[index]\n            if rank + 1 < len(row) and row[rank + 1] < right:\n                continue\n            while rank - best_count >= 0 and row[rank - best_count] >= left:\n                best_count += 1\n                best_position = row[rank - best_count + 1]\n            begin = rank - best_count + 1\n            if begin >= 0 and left <= row[begin] < best_position:\n                best_position = row[begin]\n        return self.values[best_position], best_count\n\n    query = mode\n\n    def tolist(self):\n        return self.values[:]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"StaticRangeMode(%r)\" % self.tolist()\n",
-      "standaloneCode": "\"\"\"Mode queries on an immutable sequence.\"\"\"\n\nfrom bisect import bisect_left\nfrom math import isqrt\n\n\nclass StaticRangeMode:\n    \"\"\"Return a most frequent value in a half-open range in O(sqrt(N)).\"\"\"\n\n    __slots__ = (\n        \"values\", \"n\", \"block_size\", \"block_count\", \"modes\", \"positions\",\n        \"_ids\", \"_ranks\", \"_occurrences\", \"_mode_counts\", \"_mode_indices\",\n    )\n\n    def __init__(self, values, block_size=None):\n        values = list(values)\n        n = len(values)\n        if block_size is None:\n            block_size = max(1, isqrt(max(1, n)))\n        if block_size <= 0:\n            raise ValueError(\"block_size must be positive\")\n        ids = []\n        ranks = []\n        mapping = {}\n        occurrences = []\n        positions = {}\n        for index, value in enumerate(values):\n            if value not in mapping:\n                mapping[value] = len(occurrences)\n                row = []\n                occurrences.append(row)\n                positions[value] = row\n            code = mapping[value]\n            row = occurrences[code]\n            ids.append(code)\n            ranks.append(len(row))\n            row.append(index)\n        block_count = (n + block_size - 1) // block_size\n        modes = [[None] * block_count for _ in range(block_count)]\n        mode_counts = [[0] * block_count for _ in range(block_count)]\n        mode_indices = [[n] * block_count for _ in range(block_count)]\n        for first_block in range(block_count):\n            count = [0] * len(occurrences)\n            first_position = [n] * len(occurrences)\n            best_count = 0\n            best_position = n\n            for last_block in range(first_block, block_count):\n                for index in range(last_block * block_size, min(n, (last_block + 1) * block_size)):\n                    code = ids[index]\n                    if count[code] == 0:\n                        first_position[code] = index\n                    current = count[code] + 1\n                    count[code] = current\n                    position = first_position[code]\n                    if current > best_count or current == best_count and position < best_position:\n                        best_count = current\n                        best_position = position\n                modes[first_block][last_block] = values[best_position]\n                mode_counts[first_block][last_block] = best_count\n                mode_indices[first_block][last_block] = best_position\n        self.values = values\n        self.n = n\n        self.block_size = block_size\n        self.block_count = block_count\n        self.modes = modes\n        self.positions = positions\n        self._ids = ids\n        self._ranks = ranks\n        self._occurrences = occurrences\n        self._mode_counts = mode_counts\n        self._mode_indices = mode_indices\n\n    def count(self, value, left, right):\n        \"\"\"Return occurrences of value in [left, right).\"\"\"\n        row = self.positions.get(value, ())\n        return bisect_left(row, right) - bisect_left(row, left)\n\n    def mode(self, left, right):\n        \"\"\"Return (value, count); ties use the earliest range occurrence.\"\"\"\n        if not 0 <= left <= right <= self.n:\n            raise IndexError(\"invalid half-open range\")\n        if left == right:\n            return None, 0\n        width = self.block_size\n        first_full = (left + width - 1) // width\n        after_full = right // width\n        best_count = 0\n        best_position = self.n\n        left_end = right\n        right_start = right\n        if first_full < after_full:\n            best_count = self._mode_counts[first_full][after_full - 1]\n            best_position = self._mode_indices[first_full][after_full - 1]\n            left_end = first_full * width\n            right_start = after_full * width\n        ids = self._ids\n        ranks = self._ranks\n        occurrences = self._occurrences\n        for index in range(left, left_end):\n            row = occurrences[ids[index]]\n            rank = ranks[index]\n            if rank and row[rank - 1] >= left:\n                continue\n            while rank + best_count < len(row) and row[rank + best_count] < right:\n                best_count += 1\n                best_position = index\n            if index < best_position and rank + best_count <= len(row):\n                if row[rank + best_count - 1] < right:\n                    best_position = index\n        for index in range(right - 1, right_start - 1, -1):\n            row = occurrences[ids[index]]\n            rank = ranks[index]\n            if rank + 1 < len(row) and row[rank + 1] < right:\n                continue\n            while rank - best_count >= 0 and row[rank - best_count] >= left:\n                best_count += 1\n                best_position = row[rank - best_count + 1]\n            begin = rank - best_count + 1\n            if begin >= 0 and left <= row[begin] < best_position:\n                best_position = row[begin]\n        return self.values[best_position], best_count\n\n    query = mode\n\n    def tolist(self):\n        return self.values[:]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"StaticRangeMode(%r)\" % self.tolist()\n",
+      "sourceCode": "\"\"\"更新のない列で、区間の最頻値・最初の出現位置・出現回数を求める。\"\"\"\n\nfrom bisect import bisect_left\nfrom math import isqrt\n\n\nclass StaticRangeMode:\n    \"\"\"Return a most frequent value in a half-open range in O(sqrt(N)).\"\"\"\n\n    __slots__ = (\n        \"values\", \"n\", \"block_size\", \"block_count\", \"_modes\", \"positions\",\n        \"_ids\", \"_ranks\", \"_occurrences\", \"_mode_counts\", \"_mode_indices\",\n    )\n\n    def __init__(self, values, block_size=None):\n        values = list(values)\n        n = len(values)\n        if block_size is None:\n            block_size = max(1, isqrt(max(1, n)))\n        if block_size <= 0:\n            raise ValueError(\"block_size must be positive\")\n        ids = []\n        ranks = []\n        occurrences = []\n        positions = {}\n        mapping = {}\n        for index, value in enumerate(values):\n            code = mapping.get(value)\n            if code is None:\n                code = len(occurrences)\n                mapping[value] = code\n                row = []\n                occurrences.append(row)\n                positions[value] = row\n            row = occurrences[code]\n            ids.append(code)\n            ranks.append(len(row))\n            row.append(index)\n        block_count = (n + block_size - 1) // block_size\n        self.values = values\n        self.n = n\n        self.block_size = block_size\n        self.block_count = block_count\n        self.positions = positions\n        self._ids = ids\n        self._ranks = ranks\n        self._occurrences = occurrences\n        self._modes = None\n        if len(occurrences) <= 2 or len(occurrences) == n:\n            self._mode_counts = self._mode_indices = None\n            return\n        mode_counts = [[0] * block_count for _ in range(block_count)]\n        mode_indices = [[n] * block_count for _ in range(block_count)]\n        for first_block in range(block_count):\n            count = [0] * len(occurrences)\n            first_position = [n] * len(occurrences)\n            best_count = 0\n            best_position = n\n            for last_block in range(first_block, block_count):\n                for index in range(last_block * block_size, min(n, (last_block + 1) * block_size)):\n                    code = ids[index]\n                    if count[code] == 0:\n                        first_position[code] = index\n                    current = count[code] + 1\n                    count[code] = current\n                    position = first_position[code]\n                    if current > best_count or current == best_count and position < best_position:\n                        best_count = current\n                        best_position = position\n                mode_counts[first_block][last_block] = best_count\n                mode_indices[first_block][last_block] = best_position\n        self._mode_counts = mode_counts\n        self._mode_indices = mode_indices\n\n    @property\n    def modes(self):\n        if self._modes is None:\n            size = self.block_count\n            width = self.block_size\n            rows = [[None] * size for _ in range(size)]\n            for i in range(size):\n                for j in range(i, size):\n                    if self._mode_indices is None:\n                        rows[i][j] = self.mode(i * width, min(self.n, (j + 1) * width))[0]\n                    else:\n                        rows[i][j] = self.values[self._mode_indices[i][j]]\n            self._modes = rows\n        return self._modes\n\n    def count(self, value, left, right):\n        \"\"\"Return occurrences of value in [left, right).\"\"\"\n        row = self.positions.get(value, ())\n        return bisect_left(row, right) - bisect_left(row, left)\n\n    def mode(self, left, right):\n        \"\"\"Return (value, count); ties use the earliest range occurrence.\"\"\"\n        index, count = self.mode_index(left, right)\n        return (self.values[index], count) if count else (None, 0)\n\n    def mode_index(self, left, right):\n        \"\"\"最頻値の区間内で最初の添字と回数を返す。同率なら最左を選ぶ。\"\"\"\n        if not 0 <= left <= right <= self.n:\n            raise IndexError(\"invalid half-open range\")\n        if left == right:\n            return None, 0\n        ids = self._ids\n        ranks = self._ranks\n        occurrences = self._occurrences\n        if self._mode_indices is None:\n            if len(occurrences) == self.n:\n                return left, 1\n            code = ids[left]\n            last = right - 1\n            end = ranks[last] + 1 if ids[last] == code else last - ranks[last]\n            count = end - ranks[left]\n            other = right - left - count\n            if count >= other:\n                return left, count\n            return occurrences[1 - code][left - ranks[left]], other\n        width = self.block_size\n        first_full = (left + width - 1) // width\n        after_full = right // width\n        best_count = 0\n        best_position = self.n\n        left_end = right\n        right_start = right\n        if first_full < after_full:\n            best_count = self._mode_counts[first_full][after_full - 1]\n            best_position = self._mode_indices[first_full][after_full - 1]\n            left_end = first_full * width\n            right_start = after_full * width\n        for index in range(left, left_end):\n            row = occurrences[ids[index]]\n            rank = ranks[index]\n            if rank and row[rank - 1] >= left:\n                continue\n            while rank + best_count < len(row) and row[rank + best_count] < right:\n                best_count += 1\n                best_position = index\n            if index < best_position and rank + best_count <= len(row):\n                if row[rank + best_count - 1] < right:\n                    best_position = index\n        for index in range(right - 1, right_start - 1, -1):\n            row = occurrences[ids[index]]\n            rank = ranks[index]\n            if rank + 1 < len(row) and row[rank + 1] < right:\n                continue\n            while rank - best_count >= 0 and row[rank - best_count] >= left:\n                best_count += 1\n                best_position = row[rank - best_count + 1]\n            begin = rank - best_count + 1\n            if begin >= 0 and left <= row[begin] < best_position:\n                best_position = row[begin]\n        return best_position, best_count\n\n    query = mode\n\n    def tolist(self):\n        return self.values[:]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"StaticRangeMode(%r)\" % self.tolist()\n",
+      "standaloneCode": "\"\"\"更新のない列で、区間の最頻値・最初の出現位置・出現回数を求める。\"\"\"\n\nfrom bisect import bisect_left\nfrom math import isqrt\n\n\nclass StaticRangeMode:\n    \"\"\"Return a most frequent value in a half-open range in O(sqrt(N)).\"\"\"\n\n    __slots__ = (\n        \"values\", \"n\", \"block_size\", \"block_count\", \"_modes\", \"positions\",\n        \"_ids\", \"_ranks\", \"_occurrences\", \"_mode_counts\", \"_mode_indices\",\n    )\n\n    def __init__(self, values, block_size=None):\n        values = list(values)\n        n = len(values)\n        if block_size is None:\n            block_size = max(1, isqrt(max(1, n)))\n        if block_size <= 0:\n            raise ValueError(\"block_size must be positive\")\n        ids = []\n        ranks = []\n        occurrences = []\n        positions = {}\n        mapping = {}\n        for index, value in enumerate(values):\n            code = mapping.get(value)\n            if code is None:\n                code = len(occurrences)\n                mapping[value] = code\n                row = []\n                occurrences.append(row)\n                positions[value] = row\n            row = occurrences[code]\n            ids.append(code)\n            ranks.append(len(row))\n            row.append(index)\n        block_count = (n + block_size - 1) // block_size\n        self.values = values\n        self.n = n\n        self.block_size = block_size\n        self.block_count = block_count\n        self.positions = positions\n        self._ids = ids\n        self._ranks = ranks\n        self._occurrences = occurrences\n        self._modes = None\n        if len(occurrences) <= 2 or len(occurrences) == n:\n            self._mode_counts = self._mode_indices = None\n            return\n        mode_counts = [[0] * block_count for _ in range(block_count)]\n        mode_indices = [[n] * block_count for _ in range(block_count)]\n        for first_block in range(block_count):\n            count = [0] * len(occurrences)\n            first_position = [n] * len(occurrences)\n            best_count = 0\n            best_position = n\n            for last_block in range(first_block, block_count):\n                for index in range(last_block * block_size, min(n, (last_block + 1) * block_size)):\n                    code = ids[index]\n                    if count[code] == 0:\n                        first_position[code] = index\n                    current = count[code] + 1\n                    count[code] = current\n                    position = first_position[code]\n                    if current > best_count or current == best_count and position < best_position:\n                        best_count = current\n                        best_position = position\n                mode_counts[first_block][last_block] = best_count\n                mode_indices[first_block][last_block] = best_position\n        self._mode_counts = mode_counts\n        self._mode_indices = mode_indices\n\n    @property\n    def modes(self):\n        if self._modes is None:\n            size = self.block_count\n            width = self.block_size\n            rows = [[None] * size for _ in range(size)]\n            for i in range(size):\n                for j in range(i, size):\n                    if self._mode_indices is None:\n                        rows[i][j] = self.mode(i * width, min(self.n, (j + 1) * width))[0]\n                    else:\n                        rows[i][j] = self.values[self._mode_indices[i][j]]\n            self._modes = rows\n        return self._modes\n\n    def count(self, value, left, right):\n        \"\"\"Return occurrences of value in [left, right).\"\"\"\n        row = self.positions.get(value, ())\n        return bisect_left(row, right) - bisect_left(row, left)\n\n    def mode(self, left, right):\n        \"\"\"Return (value, count); ties use the earliest range occurrence.\"\"\"\n        index, count = self.mode_index(left, right)\n        return (self.values[index], count) if count else (None, 0)\n\n    def mode_index(self, left, right):\n        \"\"\"最頻値の区間内で最初の添字と回数を返す。同率なら最左を選ぶ。\"\"\"\n        if not 0 <= left <= right <= self.n:\n            raise IndexError(\"invalid half-open range\")\n        if left == right:\n            return None, 0\n        ids = self._ids\n        ranks = self._ranks\n        occurrences = self._occurrences\n        if self._mode_indices is None:\n            if len(occurrences) == self.n:\n                return left, 1\n            code = ids[left]\n            last = right - 1\n            end = ranks[last] + 1 if ids[last] == code else last - ranks[last]\n            count = end - ranks[left]\n            other = right - left - count\n            if count >= other:\n                return left, count\n            return occurrences[1 - code][left - ranks[left]], other\n        width = self.block_size\n        first_full = (left + width - 1) // width\n        after_full = right // width\n        best_count = 0\n        best_position = self.n\n        left_end = right\n        right_start = right\n        if first_full < after_full:\n            best_count = self._mode_counts[first_full][after_full - 1]\n            best_position = self._mode_indices[first_full][after_full - 1]\n            left_end = first_full * width\n            right_start = after_full * width\n        for index in range(left, left_end):\n            row = occurrences[ids[index]]\n            rank = ranks[index]\n            if rank and row[rank - 1] >= left:\n                continue\n            while rank + best_count < len(row) and row[rank + best_count] < right:\n                best_count += 1\n                best_position = index\n            if index < best_position and rank + best_count <= len(row):\n                if row[rank + best_count - 1] < right:\n                    best_position = index\n        for index in range(right - 1, right_start - 1, -1):\n            row = occurrences[ids[index]]\n            rank = ranks[index]\n            if rank + 1 < len(row) and row[rank + 1] < right:\n                continue\n            while rank - best_count >= 0 and row[rank - best_count] >= left:\n                best_count += 1\n                best_position = row[rank - best_count + 1]\n            begin = rank - best_count + 1\n            if begin >= 0 and left <= row[begin] < best_position:\n                best_position = row[begin]\n        return best_position, best_count\n\n    query = mode\n\n    def tolist(self):\n        return self.values[:]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"StaticRangeMode(%r)\" % self.tolist()\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 0,
         "classes": 1,
-        "methods": 5
+        "methods": 7
       },
       "functions": [],
       "classes": [
         {
           "name": "StaticRangeMode",
-          "summary": "block 間の最頻値と値ごとの出現位置を前計算し、区間の mode を平方分割で求める。",
-          "description": "block 間の最頻値と値ごとの出現位置を前計算し、区間の mode を平方分割で求める。",
+          "summary": "更新のない配列で、区間の最頻値とその最初の位置を求める。",
+          "description": "更新のない配列で、区間の最頻値とその最初の位置を求める。",
           "searchTerms": [
             "StaticRangeMode",
             "Static Range Mode",
             "StaticRangeMode(values, block_size=None)"
           ],
           "constructor": "StaticRangeMode(values, block_size=None)",
-          "constructorArguments": "values: 検索対象の不変な列。要素は hashable である必要がある。 · block_size: 平方分割の block 幅。None ならおよそ平方根にする。省略時: None",
+          "constructorArguments": "values: 辞書のキーに使える値の列。大小比較は不要。 · block_size: ブロック幅 B。正整数を指定する。省略時は配列長 N の平方根を切り捨てた値（最小 1）。省略時: None",
           "constructorArgumentDetails": [
             {
               "name": "values",
-              "description": "検索対象の不変な列。要素は hashable である必要がある"
+              "description": "辞書のキーに使える値の列。大小比較は不要"
             },
             {
               "name": "block_size",
-              "description": "平方分割の block 幅。None ならおよそ平方根にする。省略時は None"
+              "description": "ブロック幅 B。正整数を指定する。省略時は配列長 N の平方根を切り捨てた値（最小 1）。省略時は None"
             }
           ],
           "constructorReturns": "StaticRangeMode instance",
           "constructorReturnFormat": "StaticRangeMode",
-          "constructorReturnDescription": "不変な values に対し、mode・count を任意の半開区間へ適用できる状態を作る。",
-          "constructorCreates": "不変な values に対し、mode・count を任意の半開区間へ適用できる状態を作る。",
-          "constructorComplexity": "期待O(N ceil(N/B))時間、O(N + ceil(N/B)^2)領域。B=block_size、既定値は約sqrt(N)。hash・等値比較をO(1)とする",
+          "constructorReturnDescription": "配列をコピーし、区間を一つずつ指定して最頻値・位置・出現回数を調べられるようにする。",
+          "constructorCreates": "配列をコピーし、区間を一つずつ指定して最頻値・位置・出現回数を調べられるようにする。",
+          "constructorComplexity": "期待 O(NK) 時間、O(N + K²) 領域。K = ceil(N/B) はブロック数。値が2種類以下または全て異なる場合は時間・領域ともに O(N)",
           "constructorSourceLine": 15,
           "methods": [
+            {
+              "name": "modes",
+              "kind": "property",
+              "signature": "modes",
+              "summary": "ブロック単位の最頻値の表を初回の参照時に作る。",
+              "description": "ブロック単位の最頻値の表を初回の参照時に作る。",
+              "searchTerms": [
+                "modes"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "list[list[object | None]] — modes[i][j] はブロック i の先頭からブロック j の末尾までの最頻値。i > j の欄は None。表は共有する。",
+              "returnFormat": "list[list[object | None]]",
+              "returnDescription": "modes[i][j] はブロック i の先頭からブロック j の末尾までの最頻値。i > j の欄は None。表は共有する。",
+              "complexity": "初回 O(K²) 時間・領域、以後 O(1)。K はブロック数",
+              "sourceLine": 76
+            },
             {
               "name": "count",
               "kind": "method",
               "signature": "count(value, left, right)",
-              "summary": "条件に合う要素数を返す。",
-              "description": "条件に合う要素数を返す。",
+              "summary": "半開区間 [left, right) に value がいくつあるか数える。",
+              "description": "半開区間 [left, right) に value がいくつあるか数える。",
               "searchTerms": [
                 "count",
                 "count(value, left, right)"
               ],
-              "arguments": "value: 追加・設定・問い合わせる値 · left: 半開区間の左端（含む） · right: 半開区間の右端（含まない）",
+              "arguments": "value: 数えたい値。 · left: 区間の先頭。 · right: 区間の末尾の次。",
               "argumentDetails": [
                 {
                   "name": "value",
-                  "description": "追加・設定・問い合わせる値"
+                  "description": "数えたい値。"
                 },
                 {
                   "name": "left",
-                  "description": "半開区間の左端（含む）"
+                  "description": "区間の先頭。"
                 },
                 {
                   "name": "right",
-                  "description": "半開区間の右端（含まない）"
+                  "description": "区間の末尾の次。"
                 }
               ],
-              "returns": "int — 個数（int）",
+              "returns": "int — 区間内で value に等しい要素の個数。空区間や見つからない場合は 0。",
               "returnFormat": "int",
-              "returnDescription": "個数（int）",
-              "complexity": "期待O(log(N+1))。hash・等値比較をO(1)とする",
-              "sourceLine": 73
+              "returnDescription": "区間内で value に等しい要素の個数。空区間や見つからない場合は 0。",
+              "complexity": "期待 O(log(N+1))。ハッシュと等値比較は O(1) とする",
+              "sourceLine": 90
             },
             {
               "name": "mode",
               "kind": "method",
               "signature": "mode(left, right)",
-              "summary": "半開区間 $[\\mathrm{left},\\mathrm{right})$ の mode と出現回数を返す。",
-              "description": "半開区間 $[\\mathrm{left},\\mathrm{right})$ の mode と出現回数を返す。",
+              "summary": "半開区間 [left, right) で最も多く現れる値と回数を返す。",
+              "description": "半開区間 [left, right) で最も多く現れる値と回数を返す。",
               "searchTerms": [
                 "mode",
                 "mode(left, right)"
               ],
-              "arguments": "left: 含める左端 index。 · right: 含めない右端 index。",
+              "arguments": "left: 区間の先頭。 · right: 区間の末尾の次。",
               "argumentDetails": [
                 {
                   "name": "left",
-                  "description": "含める左端 index。"
+                  "description": "区間の先頭。"
                 },
                 {
                   "name": "right",
-                  "description": "含めない右端 index。"
+                  "description": "区間の末尾の次。"
                 }
               ],
-              "returns": "tuple[object | None, int] — 非空なら (value, count)。同率時は区間内で最初に現れる value。空区間は (None, 0)。",
+              "returns": "tuple[object | None, int] — 同率なら先に現れる値を選ぶ。空区間は (None, 0)。",
               "returnFormat": "tuple[object | None, int]",
-              "returnDescription": "非空なら (value, count)。同率時は区間内で最初に現れる value。空区間は (None, 0)。",
-              "complexity": "O(B)。B=block_size",
-              "sourceLine": 78,
+              "returnDescription": "同率なら先に現れる値を選ぶ。空区間は (None, 0)。",
+              "complexity": "O(B)。B はブロック幅。値が2種類以下または全て異なる場合は O(1)",
+              "sourceLine": 95,
               "returnParts": [
                 {
                   "name": "value",
                   "format": "object | None",
-                  "description": "最大頻度の値。空区間だけ None。"
+                  "description": "最頻値。配列の要素が None の場合もある。"
                 },
                 {
                   "name": "count",
                   "format": "int",
-                  "description": "value の区間内出現回数。空区間では 0。"
+                  "description": "最頻値の出現回数。空区間のときだけ 0。"
+                }
+              ]
+            },
+            {
+              "name": "mode_index",
+              "kind": "method",
+              "signature": "mode_index(left, right)",
+              "summary": "半開区間 [left, right) で最頻値が最初に現れる位置と回数を返す。",
+              "description": "半開区間 [left, right) で最頻値が最初に現れる位置と回数を返す。",
+              "searchTerms": [
+                "mode_index",
+                "mode index",
+                "mode_index(left, right)"
+              ],
+              "arguments": "left: 区間の先頭。 · right: 区間の末尾の次。",
+              "argumentDetails": [
+                {
+                  "name": "left",
+                  "description": "区間の先頭。"
+                },
+                {
+                  "name": "right",
+                  "description": "区間の末尾の次。"
+                }
+              ],
+              "returns": "tuple[int | None, int] — 同率なら区間内で最も左の位置を選ぶ。空区間は (None, 0)。",
+              "returnFormat": "tuple[int | None, int]",
+              "returnDescription": "同率なら区間内で最も左の位置を選ぶ。空区間は (None, 0)。",
+              "complexity": "O(B)。B はブロック幅。値が2種類以下または全て異なる場合は O(1)",
+              "sourceLine": 100,
+              "returnParts": [
+                {
+                  "name": "index",
+                  "format": "int | None",
+                  "description": "元の配列での添字。区間の先頭からの距離ではない。空区間なら None。"
+                },
+                {
+                  "name": "count",
+                  "format": "int",
+                  "description": "その値の区間内の出現回数。空区間なら 0。"
                 }
               ]
             },
@@ -32766,8 +32824,8 @@
               "name": "tolist",
               "kind": "method",
               "signature": "tolist()",
-              "summary": "現在の値を元の頂点番号・添字順に取り出す。",
-              "description": "現在の値を元の頂点番号・添字順に取り出す。",
+              "summary": "配列を入力順に取り出す。",
+              "description": "配列を入力順に取り出す。",
               "searchTerms": [
                 "tolist",
                 "tolist()"
@@ -32778,14 +32836,14 @@
               "returnFormat": "list[object]",
               "returnDescription": "構築時のvaluesを元の添字順に並べた長さNの新しいlist。要素自体はコピーせず共有する。",
               "complexity": "O(N)時間。Nは要素数",
-              "sourceLine": 125
+              "sourceLine": 158
             },
             {
               "name": "__str__",
               "kind": "method",
               "signature": "__str__()",
-              "summary": "現在の値を元の頂点番号・添字順に取り出す。",
-              "description": "現在の値を元の頂点番号・添字順に取り出す。",
+              "summary": "配列を入力順に取り出す。",
+              "description": "配列を入力順に取り出す。",
               "searchTerms": [
                 "__str__",
                 "str",
@@ -32797,14 +32855,14 @@
               "returnFormat": "str",
               "returnDescription": "tolist()と同じ内容の文字列表現。",
               "complexity": "O(N)時間。Nは要素数。加えて各要素の文字列化",
-              "sourceLine": 128
+              "sourceLine": 161
             },
             {
               "name": "__repr__",
               "kind": "method",
               "signature": "__repr__()",
-              "summary": "現在の値を元の頂点番号・添字順に取り出す。",
-              "description": "現在の値を元の頂点番号・添字順に取り出す。",
+              "summary": "配列を入力順に取り出す。",
+              "description": "配列を入力順に取り出す。",
               "searchTerms": [
                 "__repr__",
                 "repr",
@@ -32816,7 +32874,7 @@
               "returnFormat": "str",
               "returnDescription": "StaticRangeMode([...])の形式。",
               "complexity": "O(N)時間。Nは要素数。加えて各要素の文字列化",
-              "sourceLine": 131
+              "sourceLine": 164
             }
           ]
         }

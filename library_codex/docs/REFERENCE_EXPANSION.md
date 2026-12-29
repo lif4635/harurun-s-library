@@ -9,14 +9,22 @@
 
 ## 分野別の比較
 
+### 区間最頻値の位置
+
+2026-12-29（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/)・[range_mode_query.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/data_structure/range_mode_query.hpp)・[仕様](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/docs/range_mode_query.md)（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）を確認。
+
+- qandori の `query_index` は空でない半開区間の最頻値の出現位置と回数を返し、同率時の選択は任意。こちらは [StaticRangeMode](articles/range_query/StaticRangeMode.md) の `mode` が既に求めていた最左の位置を `mode_index` で返す。空区間は両方とも `(None, 0)`。旧 `library` に対応する操作は見当たらない。
+- 既定幅では構築は期待 $$O(N\sqrt N)$$ 時間・$$O(N)$$ 領域、問い合わせは $$O(\sqrt N)$$。qandori の頻度別の表やソートは採用せず、大小比較できない値も扱える辞書と出現位置の列を使う。全要素が異なる場合と値が 2 種類以下の場合は表を作らない。後者は既存の出現順から両方の回数を求め、次の異なる値の位置を保持する配列も不要。
+- [Library Checker の正解例](https://github.com/yosupo06/library-checker-problems/blob/04c8de378bab67be926325de2871f0babb8e6451/data_structure/static_range_mode_query/sol/correct.cpp)（04c8de3、Apache-2.0）は巻き戻し付き Mo 法。問い合わせを一括で並べ替える必要があるため採用しなかった。[PyPy の比較](STATIC_RANGE_MODE_BENCHMARK.md)。
+
+- 次の未検証候補：[文字列の連結順](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/string/concatenation_order.hpp)。連結後の辞書順を最小にする並べ替えで、空文字列、同じ周期を持つ文字列、長い共通接頭辞の扱いと PyPy での直接連結のコストを確認する。
+
 ### 辞書順最小の順列構築
 
 2026-12-29（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [lis_lds_permutation.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/construction/lis_lds_permutation.hpp)・[permutation_with_k_inversions.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/construction/permutation_with_k_inversions.hpp)（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）を確認。
 
 - qandori は LIS・LDS 指定では前の区間から長くし、転倒数指定では大きい値を先頭から選ぶ。どちらも条件を満たす一例を線形時間で作る。こちらは同じ解の存在条件で、先頭の値を最小にするため降順の区間を右から埋める。転倒数指定では整数平方根で降順の末尾の長さを求める。空の解は `[]`、解なしは `None`。[ARC091 E](https://atcoder.jp/contests/arc091/tasks/arc091_c) の出力には各値に 1 を足す。
 - [kemuniku の lis](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/utils/lis.nim)・[inversion_number](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/utils/inversion_number.nim)（f835598、[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）と既存の `SequenceAlgorithms` は与えられた列の長さや転倒数を求める。旧 `library` に対応する構築関数は見当たらない。任意の列を列挙する `Permutations` に構築用の処理を含めず、整数の順列を1本作る2関数を [PermutationConstruction](articles/combinatorics/PermutationConstruction.md) にまとめた。[PyPy の比較](PERMUTATION_CONSTRUCTION_BENCHMARK.md)。
-
-- 次の未検証候補：[区間最頻値](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/data_structure/range_mode_query.hpp) の出現位置を返す操作。既存の `StaticRangeMode.mode` と位置表を使い、同率時の扱い、空区間、通常の値・頻度取得への負担を確認する。
 
 ### クリーク列挙
 

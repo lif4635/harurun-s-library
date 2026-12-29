@@ -5348,7 +5348,7 @@ SEARCH_TERMS_BY_MODULE.update({
         "区間過半数", "range majority", "Boyer Moore",
     ),
     "range_query/StaticRangeMode.py": (
-        "区間最頻値", "range mode", "最頻出要素",
+        "区間最頻値", "range mode", "最頻出要素", "最頻値の位置",
     ),
     "geometry/ConvexPolygon.py": (
         "凸多角形", "point in convex polygon", "内外判定", "接線", "極点", "最大内積", "支持点",
@@ -5381,8 +5381,8 @@ MODULE_CAPABILITIES.update({
         "更新前は出現位置の二分探索、更新後は値ごとの平衡木で候補の出現回数を確認する。答えをランダムに推測しない。",
     ),
     "range_query/StaticRangeMode.py": (
-        "変更されない列の半開区間で、出現回数が最大の値とその回数を求められる。",
-        "最頻値が複数ある場合は、その query 区間で最初に現れる値を一意に返す。",
+        "区間内で最も多く現れる値と回数を求める。同率なら先に現れた値を選ぶ。",
+        "値の代わりに、その値が区間内で最初に現れる位置を取得できる。",
     ),
     "geometry/ConvexPolygon.py": (
         "点が凸多角形の内部・境界・外部のどこにあるかを判定する。",
@@ -5403,11 +5403,11 @@ CLASS_DETAILS_BY_SYMBOL.update({
         "argumentDescriptions": {"values": "検索対象の列。要素は辞書のキーに使える値。整数・文字列・tuple・Noneなどを扱える。"},
     },
     ("range_query/StaticRangeMode.py", "StaticRangeMode"): {
-        "description": "block 間の最頻値と値ごとの出現位置を前計算し、区間の mode を平方分割で求める。",
-        "constructorCreates": "不変な values に対し、mode・count を任意の半開区間へ適用できる状態を作る。",
+        "description": "更新のない配列で、区間の最頻値とその最初の位置を求める。",
+        "constructorCreates": "配列をコピーし、区間を一つずつ指定して最頻値・位置・出現回数を調べられるようにする。",
         "argumentDescriptions": {
-            "values": "検索対象の不変な列。要素は hashable である必要がある。",
-            "block_size": "平方分割の block 幅。None ならおよそ平方根にする。",
+            "values": "辞書のキーに使える値の列。大小比較は不要。",
+            "block_size": "ブロック幅 B。正整数を指定する。省略時は配列長 N の平方根を切り捨てた値（最小 1）。",
         },
     },
     ("geometry/ConvexPolygon.py", "ConvexPolygon"): {
@@ -5461,15 +5461,36 @@ API_DETAILS_BY_SYMBOL.update({
         "returnFormat": "bool",
         "returnDescription": "value の出現数が (right-left)/2 より大きければ True。",
     },
+    ("range_query/StaticRangeMode.py", "StaticRangeMode", "count"): {
+        "description": "半開区間 [left, right) に value がいくつあるか数える。",
+        "argumentDescriptions": {"value": "数えたい値。", "left": "区間の先頭。", "right": "区間の末尾の次。"},
+        "returnFormat": "int",
+        "returnDescription": "区間内で value に等しい要素の個数。空区間や見つからない場合は 0。",
+    },
     ("range_query/StaticRangeMode.py", "StaticRangeMode", "mode"): {
-        "description": r"半開区間 $[\mathrm{left},\mathrm{right})$ の mode と出現回数を返す。",
-        "argumentDescriptions": {"left": "含める左端 index。", "right": "含めない右端 index。"},
+        "description": "半開区間 [left, right) で最も多く現れる値と回数を返す。",
+        "argumentDescriptions": {"left": "区間の先頭。", "right": "区間の末尾の次。"},
         "returnFormat": "tuple[object | None, int]",
-        "returnDescription": "非空なら (value, count)。同率時は区間内で最初に現れる value。空区間は (None, 0)。",
+        "returnDescription": "同率なら先に現れる値を選ぶ。空区間は (None, 0)。",
         "returnParts": (
-            {"name": "value", "format": "object | None", "description": "最大頻度の値。空区間だけ None。"},
-            {"name": "count", "format": "int", "description": "value の区間内出現回数。空区間では 0。"},
+            {"name": "value", "format": "object | None", "description": "最頻値。配列の要素が None の場合もある。"},
+            {"name": "count", "format": "int", "description": "最頻値の出現回数。空区間のときだけ 0。"},
         ),
+    },
+    ("range_query/StaticRangeMode.py", "StaticRangeMode", "mode_index"): {
+        "description": "半開区間 [left, right) で最頻値が最初に現れる位置と回数を返す。",
+        "argumentDescriptions": {"left": "区間の先頭。", "right": "区間の末尾の次。"},
+        "returnFormat": "tuple[int | None, int]",
+        "returnDescription": "同率なら区間内で最も左の位置を選ぶ。空区間は (None, 0)。",
+        "returnParts": (
+            {"name": "index", "format": "int | None", "description": "元の配列での添字。区間の先頭からの距離ではない。空区間なら None。"},
+            {"name": "count", "format": "int", "description": "その値の区間内の出現回数。空区間なら 0。"},
+        ),
+    },
+    ("range_query/StaticRangeMode.py", "StaticRangeMode", "modes"): {
+        "description": "ブロック単位の最頻値の表を初回の参照時に作る。",
+        "returnFormat": "list[list[object | None]]",
+        "returnDescription": "modes[i][j] はブロック i の先頭からブロック j の末尾までの最頻値。i > j の欄は None。表は共有する。",
     },
     ("geometry/ConvexPolygon.py", "ConvexPolygon", "location"): {
         "description": "点が凸多角形の内部・境界・外部のどこにあるか判定する。",
@@ -5613,7 +5634,13 @@ COMPLEXITY_BY_MODULE.update({
         "is_majority": "更新前O(log(N+1))。更新後は期待O(log(N+1))、最悪O(N)。hash・等値比較をO(1)とする",
         "tolist": "O(N)時間・追加領域", "__str__": "O(N+出力文字数)", "__repr__": "O(N+出力文字数)",
     },
-    "range_query/StaticRangeMode.py": {"StaticRangeMode": "期待O(N ceil(N/B))時間、O(N + ceil(N/B)^2)領域。B=block_size、既定値は約sqrt(N)。hash・等値比較をO(1)とする", "count": "期待O(log(N+1))。hash・等値比較をO(1)とする", "mode": "O(B)。B=block_size"},
+    "range_query/StaticRangeMode.py": {
+        "StaticRangeMode": "期待 O(NK) 時間、O(N + K²) 領域。K = ceil(N/B) はブロック数。値が2種類以下または全て異なる場合は時間・領域ともに O(N)",
+        "count": "期待 O(log(N+1))。ハッシュと等値比較は O(1) とする",
+        "mode": "O(B)。B はブロック幅。値が2種類以下または全て異なる場合は O(1)",
+        "mode_index": "O(B)。B はブロック幅。値が2種類以下または全て異なる場合は O(1)",
+        "modes": "初回 O(K²) 時間・領域、以後 O(1)。K はブロック数",
+    },
     "geometry/ConvexPolygon.py": {
         "ConvexPolygon": "O(N) 時間・領域。N は入力頂点数",
         "location": "O(log(N+2))", "contains": "O(log(N+2))",
@@ -7208,7 +7235,8 @@ for _module, _owner, _cost, _format, _result in (
 ):
     for _method in ("tolist", "__str__", "__repr__"):
         API_DETAILS_BY_SYMBOL[(_module, _owner, _method)] = {
-            "description": "現在の値を元の頂点番号・添字順に取り出す。",
+            "description": ("配列を入力順に取り出す。" if _owner == "StaticRangeMode" else
+                            "現在の値を元の頂点番号・添字順に取り出す。"),
             "returnFormat": _format if _method == "tolist" else "str",
             "returnDescription": _result if _method == "tolist" else
                 ("tolist()と同じ内容の文字列表現。" if _method == "__str__" else _owner + "([...])の形式。"),
