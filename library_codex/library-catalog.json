@@ -1,15 +1,15 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T18:06:55+00:00",
+  "generatedAt": "2026-12-30T02:13:34+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "1e9b69c25b19ac555b015fe7d491b4a426cb707456f440dfcda51d2e2f977235",
-  "inputStamp": "362c788629df1a10c5b5c5ab5661767b60ea6bf993a57786f8aec78e4f56b598",
+  "sourceFingerprint": "fd0efe84d6bf53cb08586b3e8336b8566459662549fb38cc006982d04d5cb6ec",
+  "inputStamp": "dacf967ddf2525026914e170eb759d23c8befd4e432b1bb47c4e1f274b70a1f3",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 435,
-    "articles": 201,
+    "articles": 202,
     "functions": 580,
     "classes": 256,
     "methods": 1702,
@@ -47194,25 +47194,35 @@
       "domainLabel": "Graph",
       "name": "Hungarian",
       "modulePath": "library_codex.graph_matching.Hungarian",
-      "summary": "二部割当問題の最小費用または最大利益を求める。",
+      "summary": "各行から異なる列を一つずつ選び、合計の最小値・最大値と選んだ列を求める。",
       "capabilities": [
-        "hungarian: hungarianを求める。",
-        "hungarian_max: hungarian maxを求める。"
+        "各行から一つずつ、同じ列を二度使わずに選ぶ。合計を最小にも最大にもできる。",
+        "列のほうが多い行列にも使える。各行でどの列を選んだかが分かる。"
       ],
-      "article": null,
+      "article": {
+        "title": "各行から異なる列を選んで合計を最小・最大にする",
+        "markdown": "## 主な機能\n\n$$R$$ 行 $$C$$ 列の行列から、各行で一つずつ、同じ列を二度使わずに要素を選ぶ。列が余ってもよい。\n\n- `hungarian(cost)` は合計を最小にする。\n- `hungarian_max(cost)` は合計を最大にする。\n\nどちらも最悪 $$O(R^2C)$$ 時間、入力を除いて $$O(R+C)$$ 領域。\n\n## 使い方\n\n```python\nfrom library_codex.graph_matching.Hungarian import hungarian, hungarian_max\n\ncost = [[4, 6, -1], [2, 5, 8]]\nvalue, assignment = hungarian(cost)\nassert (value, assignment) == (1, [2, 0])\nassert hungarian_max(cost) == (14, [1, 2])\n```\n\n- `assignment = [2, 0]` は、行 0 で列 2、行 1 で列 0 を選ぶという意味。列 1 は使わない。\n- `value` は選んだ要素の合計。この例では `cost[0][2] + cost[1][0]` で、$$-1+2=1$$。\n\n## 注意点\n\n- 行数が列数より多いと全行に異なる列を割り当てられない。この場合と行の長さが不揃いな場合は `ValueError`。\n- 同じ合計を達成する割当が複数あるときは、そのうち一つを返す。空の行列なら `(0, [])`。\n- 負の値も使える。費用は有限の数で指定する。小数の丸め誤差を避けたいときは、単位をそろえて整数にする。\n\n## 仕組み\n\n正方行列ではすべての列を使うので、一つの列の全要素から同じ値を引いても最適な割当は変わらない。各列で最も安い行を探して部分的に割り当て、残りの行は既存の割当を付け替えて空いた列までの費用を最小にする。長方形では使わない列があるため、列ごとの引き算は行わない。\n\n整数の正方行列では、行と列を並べ替えて次の条件を確認する。隣り合うすべての行・列で\n\n$$A_{i,j}+A_{i+1,j+1}\\le A_{i,j+1}+A_{i+1,j}$$\n\nが成り立てば、交差する割当を交換しても費用は増えない。最小なら主対角線、最大なら逆対角線を選び、元の行・列番号に戻す。この判定に成功した場合は $$O(R^2)$$ 時間。見つからなければ通常の割当計算を行う。",
+        "sourcePath": "library_codex/docs/articles/graph_matching/Hungarian.md"
+      },
       "searchTerms": [
         "Hungarian",
         "library_codex.graph_matching.Hungarian",
         "library codex graph matching Hungarian",
         "graph_matching/Hungarian.py",
-        "マッチング"
+        "マッチング",
+        "割当問題",
+        "割り当て問題",
+        "ハンガリアン法",
+        "assignment problem",
+        "重み付き二部マッチング",
+        "Jonker-Volgenant"
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/graph_matching/Hungarian.py",
-      "inputFingerprint": "13b3a2373eef44bfb400332de81d8247aeb03ff7b3d89bcb4b02a05af78468bd",
+      "inputFingerprint": "fd6539d69d41fd46df251a39c6953594023f2824d2977aeaf71958d264710764",
       "importCode": "from library_codex.graph_matching.Hungarian import hungarian, hungarian_max",
-      "sourceCode": "\"\"\"二部割当問題の最小費用または最大利益を求める。\"\"\"\n\ndef hungarian(cost):\n    \"\"\"Minimum-cost injection from rows to columns.\n\n    Returns ``(minimum_cost, assignment)`` where ``assignment[i]`` is the\n    column matched to row ``i``.  Requires ``rows <= columns`` and supports\n    negative integer or floating-point costs.  Complexity is O(R^2 C).\n    \"\"\"\n    rows = len(cost)\n    if rows == 0:\n        return 0, []\n    columns = len(cost[0])\n    if columns < rows:\n        raise ValueError(\"hungarian requires rows <= columns\")\n    if any(len(row) != columns for row in cost):\n        raise ValueError(\"cost matrix must be rectangular\")\n    u = [0] * (rows + 1)\n    v = [0] * (columns + 1)\n    matching = [0] * (columns + 1)\n    way = [0] * (columns + 1)\n    for i in range(1, rows + 1):\n        matching[0] = i\n        min_value = [float(\"inf\")] * (columns + 1)\n        used = [False] * (columns + 1)\n        column = 0\n        while True:\n            used[column] = True\n            row = matching[column]\n            delta = float(\"inf\")\n            next_column = 0\n            row_cost = cost[row - 1]\n            for j in range(1, columns + 1):\n                if not used[j]:\n                    current = row_cost[j - 1] - u[row] - v[j]\n                    if current < min_value[j]:\n                        min_value[j] = current\n                        way[j] = column\n                    if min_value[j] < delta:\n                        delta = min_value[j]\n                        next_column = j\n            for j in range(columns + 1):\n                if used[j]:\n                    u[matching[j]] += delta\n                    v[j] -= delta\n                else:\n                    min_value[j] -= delta\n            column = next_column\n            if matching[column] == 0:\n                break\n        while column:\n            previous = way[column]\n            matching[column] = matching[previous]\n            column = previous\n    assignment = [-1] * rows\n    for column in range(1, columns + 1):\n        row = matching[column]\n        if row:\n            assignment[row - 1] = column - 1\n    return -v[0], assignment\n\ndef hungarian_max(cost):\n    \"\"\"Maximum-cost injection from rows to columns.\"\"\"\n    value, assignment = hungarian([[-x for x in row] for row in cost])\n    return -value, assignment\n",
-      "standaloneCode": "\"\"\"二部割当問題の最小費用または最大利益を求める。\"\"\"\n\ndef hungarian(cost):\n    \"\"\"Minimum-cost injection from rows to columns.\n\n    Returns ``(minimum_cost, assignment)`` where ``assignment[i]`` is the\n    column matched to row ``i``.  Requires ``rows <= columns`` and supports\n    negative integer or floating-point costs.  Complexity is O(R^2 C).\n    \"\"\"\n    rows = len(cost)\n    if rows == 0:\n        return 0, []\n    columns = len(cost[0])\n    if columns < rows:\n        raise ValueError(\"hungarian requires rows <= columns\")\n    if any(len(row) != columns for row in cost):\n        raise ValueError(\"cost matrix must be rectangular\")\n    u = [0] * (rows + 1)\n    v = [0] * (columns + 1)\n    matching = [0] * (columns + 1)\n    way = [0] * (columns + 1)\n    for i in range(1, rows + 1):\n        matching[0] = i\n        min_value = [float(\"inf\")] * (columns + 1)\n        used = [False] * (columns + 1)\n        column = 0\n        while True:\n            used[column] = True\n            row = matching[column]\n            delta = float(\"inf\")\n            next_column = 0\n            row_cost = cost[row - 1]\n            for j in range(1, columns + 1):\n                if not used[j]:\n                    current = row_cost[j - 1] - u[row] - v[j]\n                    if current < min_value[j]:\n                        min_value[j] = current\n                        way[j] = column\n                    if min_value[j] < delta:\n                        delta = min_value[j]\n                        next_column = j\n            for j in range(columns + 1):\n                if used[j]:\n                    u[matching[j]] += delta\n                    v[j] -= delta\n                else:\n                    min_value[j] -= delta\n            column = next_column\n            if matching[column] == 0:\n                break\n        while column:\n            previous = way[column]\n            matching[column] = matching[previous]\n            column = previous\n    assignment = [-1] * rows\n    for column in range(1, columns + 1):\n        row = matching[column]\n        if row:\n            assignment[row - 1] = column - 1\n    return -v[0], assignment\n\ndef hungarian_max(cost):\n    \"\"\"Maximum-cost injection from rows to columns.\"\"\"\n    value, assignment = hungarian([[-x for x in row] for row in cost])\n    return -value, assignment\n",
+      "sourceCode": "\"\"\"各行から異なる列を一つずつ選び、合計の最小値・最大値と選んだ列を求める。\"\"\"\n\n\ndef _monge(cost, sign):\n    n = len(cost)\n    a, b = cost[0], cost[-1]\n    cols = sorted(range(n), key=lambda j: a[j] - b[j])\n    left, right = cols[0], cols[-1]\n    rows = sorted(range(n), key=lambda i: cost[i][left] - cost[i][right])\n    prev = cost[rows[0]]\n    for i in rows[1:]:\n        row = cost[i]\n        last = prev[left] - row[left]\n        for j in cols:\n            d = prev[j] - row[j]\n            if type(d) is not int or d < last:\n                return None\n            last = d\n        prev = row\n    if sign < 0:\n        cols.reverse()\n    assignment = [0] * n\n    for i, j in zip(rows, cols):\n        assignment[i] = j\n    return assignment\n\n\ndef _transfer(cost, sign, price, match):\n    n = len(cost)\n    for i, assigned in enumerate(match):\n        if assigned < 0:\n            continue\n        row = cost[i]\n        other = 1 if assigned == 0 else 0\n        delta = row[other] * sign - price[other]\n        for j in range(n):\n            if not delta:\n                break\n            if j != assigned:\n                delta = min(delta, row[j] * sign - price[j])\n        price[assigned] -= delta\n\n\ndef _reduce(cost, sign, price, match, owner):\n    n = len(cost)\n    price[:] = [x * sign for x in cost[0]]\n    best_row = [0] * n\n    for i in range(1, n):\n        row = cost[i]\n        for j in range(n):\n            x = row[j] * sign\n            if x < price[j]:\n                price[j] = x\n                best_row[j] = i\n    for j in range(n):\n        i = j if cost[j][j] * sign == price[j] else best_row[j]\n        if match[i] < 0:\n            match[i] = j\n            owner[j] = i\n\n    if -1 not in match:\n        return\n    _transfer(cost, sign, price, match)\n    for _ in range(2):\n        for i in range(n):\n            if match[i] >= 0:\n                continue\n            row = cost[i]\n            first = 0\n            best = row[0] * sign - price[0]\n            second = row[1] * sign - price[1]\n            if second < best or second == best and owner[1] < 0:\n                first = 1\n                best, second = second, best\n            for j in range(2, n):\n                x = row[j] * sign - price[j]\n                if x < best or x == best and owner[j] < 0:\n                    second, best, first = best, x, j\n                elif x < second:\n                    second = x\n            price[first] -= second - best\n            old = owner[first]\n            if old >= 0:\n                match[old] = -1\n            match[i] = first\n            owner[first] = i\n\n\ndef _assign(cost, sign):\n    n = len(cost)\n    if not n:\n        return 0, []\n    m = len(cost[0])\n    if m < n or any(len(row) != m for row in cost):\n        raise ValueError(\"hungarian requires a rectangular matrix with rows <= columns\")\n    if n == m and n > 1:\n        assignment = _monge(cost, sign)\n        if assignment is not None:\n            return sum(cost[i][j] for i, j in enumerate(assignment)), assignment\n\n    match = [-1] * n\n    owner = [-1] * m\n    price = [0] * m\n    if n == m and n > 1:\n        _reduce(cost, sign, price, match, owner)\n\n    for root in range(n):\n        if match[root] >= 0:\n            continue\n        row = cost[root]\n        dist = [row[j] * sign - price[j] for j in range(m)]\n        level = min(dist)\n        col = dist.index(level)\n        if owner[col] < 0:\n            match[root] = col\n            owner[col] = root\n            continue\n        free = owner.index(-1)\n        pred = [root] * m\n        settled = []\n        used = bytearray(m)\n        while owner[col] >= 0:\n            i = owner[col]\n            row = cost[i]\n            used[col] = 1\n            settled.append(col)\n            offset = row[col] * sign - price[col] - level\n            col = free\n            level = dist[free]\n            for j in range(m):\n                if used[j]:\n                    continue\n                x = row[j] * sign - price[j] - offset\n                if x < dist[j]:\n                    dist[j] = x\n                    pred[j] = i\n                else:\n                    x = dist[j]\n                if x < level or x == level and owner[j] < 0:\n                    level, col = x, j\n        for j in settled:\n            price[j] += dist[j] - level\n        while col >= 0:\n            i = pred[col]\n            owner[col] = i\n            match[i], col = col, match[i]\n    return sum(cost[i][j] for i, j in enumerate(match)), match\n\n\ndef hungarian(cost):\n    \"\"\"各行に異なる列を割り当て、最小費用と行ごとの列番号を返す。\"\"\"\n    return _assign(cost, 1)\n\n\ndef hungarian_max(cost):\n    \"\"\"各行に異なる列を割り当て、最大利益と行ごとの列番号を返す。\"\"\"\n    return _assign(cost, -1)\n",
+      "standaloneCode": "\"\"\"各行から異なる列を一つずつ選び、合計の最小値・最大値と選んだ列を求める。\"\"\"\n\n\ndef _monge(cost, sign):\n    n = len(cost)\n    a, b = cost[0], cost[-1]\n    cols = sorted(range(n), key=lambda j: a[j] - b[j])\n    left, right = cols[0], cols[-1]\n    rows = sorted(range(n), key=lambda i: cost[i][left] - cost[i][right])\n    prev = cost[rows[0]]\n    for i in rows[1:]:\n        row = cost[i]\n        last = prev[left] - row[left]\n        for j in cols:\n            d = prev[j] - row[j]\n            if type(d) is not int or d < last:\n                return None\n            last = d\n        prev = row\n    if sign < 0:\n        cols.reverse()\n    assignment = [0] * n\n    for i, j in zip(rows, cols):\n        assignment[i] = j\n    return assignment\n\n\ndef _transfer(cost, sign, price, match):\n    n = len(cost)\n    for i, assigned in enumerate(match):\n        if assigned < 0:\n            continue\n        row = cost[i]\n        other = 1 if assigned == 0 else 0\n        delta = row[other] * sign - price[other]\n        for j in range(n):\n            if not delta:\n                break\n            if j != assigned:\n                delta = min(delta, row[j] * sign - price[j])\n        price[assigned] -= delta\n\n\ndef _reduce(cost, sign, price, match, owner):\n    n = len(cost)\n    price[:] = [x * sign for x in cost[0]]\n    best_row = [0] * n\n    for i in range(1, n):\n        row = cost[i]\n        for j in range(n):\n            x = row[j] * sign\n            if x < price[j]:\n                price[j] = x\n                best_row[j] = i\n    for j in range(n):\n        i = j if cost[j][j] * sign == price[j] else best_row[j]\n        if match[i] < 0:\n            match[i] = j\n            owner[j] = i\n\n    if -1 not in match:\n        return\n    _transfer(cost, sign, price, match)\n    for _ in range(2):\n        for i in range(n):\n            if match[i] >= 0:\n                continue\n            row = cost[i]\n            first = 0\n            best = row[0] * sign - price[0]\n            second = row[1] * sign - price[1]\n            if second < best or second == best and owner[1] < 0:\n                first = 1\n                best, second = second, best\n            for j in range(2, n):\n                x = row[j] * sign - price[j]\n                if x < best or x == best and owner[j] < 0:\n                    second, best, first = best, x, j\n                elif x < second:\n                    second = x\n            price[first] -= second - best\n            old = owner[first]\n            if old >= 0:\n                match[old] = -1\n            match[i] = first\n            owner[first] = i\n\n\ndef _assign(cost, sign):\n    n = len(cost)\n    if not n:\n        return 0, []\n    m = len(cost[0])\n    if m < n or any(len(row) != m for row in cost):\n        raise ValueError(\"hungarian requires a rectangular matrix with rows <= columns\")\n    if n == m and n > 1:\n        assignment = _monge(cost, sign)\n        if assignment is not None:\n            return sum(cost[i][j] for i, j in enumerate(assignment)), assignment\n\n    match = [-1] * n\n    owner = [-1] * m\n    price = [0] * m\n    if n == m and n > 1:\n        _reduce(cost, sign, price, match, owner)\n\n    for root in range(n):\n        if match[root] >= 0:\n            continue\n        row = cost[root]\n        dist = [row[j] * sign - price[j] for j in range(m)]\n        level = min(dist)\n        col = dist.index(level)\n        if owner[col] < 0:\n            match[root] = col\n            owner[col] = root\n            continue\n        free = owner.index(-1)\n        pred = [root] * m\n        settled = []\n        used = bytearray(m)\n        while owner[col] >= 0:\n            i = owner[col]\n            row = cost[i]\n            used[col] = 1\n            settled.append(col)\n            offset = row[col] * sign - price[col] - level\n            col = free\n            level = dist[free]\n            for j in range(m):\n                if used[j]:\n                    continue\n                x = row[j] * sign - price[j] - offset\n                if x < dist[j]:\n                    dist[j] = x\n                    pred[j] = i\n                else:\n                    x = dist[j]\n                if x < level or x == level and owner[j] < 0:\n                    level, col = x, j\n        for j in settled:\n            price[j] += dist[j] - level\n        while col >= 0:\n            i = pred[col]\n            owner[col] = i\n            match[i], col = col, match[i]\n    return sum(cost[i][j] for i, j in enumerate(match)), match\n\n\ndef hungarian(cost):\n    \"\"\"各行に異なる列を割り当て、最小費用と行ごとの列番号を返す。\"\"\"\n    return _assign(cost, 1)\n\n\ndef hungarian_max(cost):\n    \"\"\"各行に異なる列を割り当て、最大利益と行ごとの列番号を返す。\"\"\"\n    return _assign(cost, -1)\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 2,
@@ -47224,48 +47234,72 @@
           "name": "hungarian",
           "kind": "function",
           "signature": "hungarian(cost)",
-          "summary": "hungarianを求める。",
-          "description": "hungarianを求める。",
+          "summary": "各行に異なる列を割り当て、選んだ要素の合計を最小にする。",
+          "description": "各行に異なる列を割り当て、選んだ要素の合計を最小にする。",
           "searchTerms": [
             "hungarian",
             "hungarian(cost)"
           ],
-          "arguments": "cost: 辺・選択の費用",
+          "arguments": "cost: R 行 C 列の数値行列。cost[i][j] は行 i で列 j を選ぶときの値。負数も可。R > C または行の長さが不揃いなら ValueError。",
           "argumentDetails": [
             {
               "name": "cost",
-              "description": "辺・選択の費用"
+              "description": "R 行 C 列の数値行列。cost[i][j] は行 i で列 j を選ぶときの値。負数も可。R > C または行の長さが不揃いなら ValueError。"
             }
           ],
-          "returns": "list / tuple / 入力要素と同じ型 — 求めたhungarian。",
-          "returnFormat": "list / tuple / 入力要素と同じ型",
-          "returnDescription": "求めたhungarian。",
-          "complexity": "O(R^2 C)",
-          "sourceLine": 3
+          "returns": "tuple[int | float, list[int]] — 合計と、各行で選んだ列番号を行順に並べたリスト。最適解が複数あればその一つ。空の行列なら (0, [])。",
+          "returnFormat": "tuple[int | float, list[int]]",
+          "returnDescription": "合計と、各行で選んだ列番号を行順に並べたリスト。最適解が複数あればその一つ。空の行列なら (0, [])。",
+          "complexity": "最悪 O(R²C) 時間、追加 O(R+C) 領域。R は行数、C は列数",
+          "sourceLine": 150,
+          "returnParts": [
+            {
+              "name": "value",
+              "format": "int | float",
+              "description": "選んだ R 個の要素の合計の最小値。"
+            },
+            {
+              "name": "assignment",
+              "format": "list[int]",
+              "description": "長さ R のリスト。assignment[i] は行 i で選んだ列番号。各列は高々一度だけ現れる。"
+            }
+          ]
         },
         {
           "name": "hungarian_max",
           "kind": "function",
           "signature": "hungarian_max(cost)",
-          "summary": "hungarian maxを求める。",
-          "description": "hungarian maxを求める。",
+          "summary": "各行に異なる列を割り当て、選んだ要素の合計を最大にする。",
+          "description": "各行に異なる列を割り当て、選んだ要素の合計を最大にする。",
           "searchTerms": [
             "hungarian_max",
             "hungarian max",
             "hungarian_max(cost)"
           ],
-          "arguments": "cost: 辺・選択の費用",
+          "arguments": "cost: R 行 C 列の数値行列。cost[i][j] は行 i で列 j を選ぶときの値。負数も可。R > C または行の長さが不揃いなら ValueError。",
           "argumentDetails": [
             {
               "name": "cost",
-              "description": "辺・選択の費用"
+              "description": "R 行 C 列の数値行列。cost[i][j] は行 i で列 j を選ぶときの値。負数も可。R > C または行の長さが不揃いなら ValueError。"
             }
           ],
-          "returns": "tuple — 求めたhungarian max。",
-          "returnFormat": "tuple",
-          "returnDescription": "求めたhungarian max。",
-          "complexity": "O(N^3)",
-          "sourceLine": 62
+          "returns": "tuple[int | float, list[int]] — 合計と、各行で選んだ列番号を行順に並べたリスト。最適解が複数あればその一つ。空の行列なら (0, [])。",
+          "returnFormat": "tuple[int | float, list[int]]",
+          "returnDescription": "合計と、各行で選んだ列番号を行順に並べたリスト。最適解が複数あればその一つ。空の行列なら (0, [])。",
+          "complexity": "最悪 O(R²C) 時間、追加 O(R+C) 領域。R は行数、C は列数",
+          "sourceLine": 155,
+          "returnParts": [
+            {
+              "name": "value",
+              "format": "int | float",
+              "description": "選んだ R 個の要素の合計の最大値。"
+            },
+            {
+              "name": "assignment",
+              "format": "list[int]",
+              "description": "長さ R のリスト。assignment[i] は行 i で選んだ列番号。各列は高々一度だけ現れる。"
+            }
+          ]
         }
       ],
       "classes": []

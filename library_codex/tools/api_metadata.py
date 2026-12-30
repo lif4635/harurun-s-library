@@ -4280,7 +4280,10 @@ COMPLEXITY_BY_MODULE.update({
     "graph_matching/GeneralMatching.py": {
         "GeneralMatching": "O(VE)", "pairs": "O(V)",
     },
-    "graph_matching/Hungarian.py": {"hungarian_max": "O(N^3)"},
+    "graph_matching/Hungarian.py": {
+        name: "最悪 O(R²C) 時間、追加 O(R+C) 領域。R は行数、C は列数"
+        for name in ("hungarian", "hungarian_max")
+    },
     "graph_spanning/MinimumSteinerTree.py": {
         "steiner_tree_dp": "O(3^K V + 2^K (V+E) log V)（Kはterminal数）",
     },
@@ -10665,6 +10668,27 @@ API_DETAILS_BY_SYMBOL[_perm_module, None, "distinct_permutations"] = {
     "returnFormat": "Iterator[tuple[T, ...]]",
     "returnDescription": "長さ r のタプルを辞書順の小さい方から一つずつ返す。r = 0 なら空タプル 1 個、r > N なら 0 個。",
 }
+
+_assignment = "graph_matching/Hungarian.py"
+MODULE_CAPABILITIES[_assignment] = (
+    "各行から一つずつ、同じ列を二度使わずに選ぶ。合計を最小にも最大にもできる。",
+    "列のほうが多い行列にも使える。各行でどの列を選んだかが分かる。",
+)
+SEARCH_TERMS_BY_MODULE[_assignment] = ("割当問題", "割り当て問題", "ハンガリアン法", "assignment problem",
+                                       "重み付き二部マッチング", "Jonker-Volgenant")
+for _name, _goal in (("hungarian", "最小"), ("hungarian_max", "最大")):
+    API_DETAILS_BY_SYMBOL[_assignment, None, _name] = {
+        "description": "各行に異なる列を割り当て、選んだ要素の合計を" + _goal + "にする。",
+        "argumentDescriptions": {
+            "cost": "R 行 C 列の数値行列。cost[i][j] は行 i で列 j を選ぶときの値。負数も可。R > C または行の長さが不揃いなら ValueError。",
+        },
+        "returnFormat": "tuple[int | float, list[int]]",
+        "returnDescription": "合計と、各行で選んだ列番号を行順に並べたリスト。最適解が複数あればその一つ。空の行列なら (0, [])。",
+        "returnParts": (
+            {"name": "value", "format": "int | float", "description": "選んだ R 個の要素の合計の" + _goal + "値。"},
+            {"name": "assignment", "format": "list[int]", "description": "長さ R のリスト。assignment[i] は行 i で選んだ列番号。各列は高々一度だけ現れる。"},
+        ),
+    }
 
 _concat_module = "string_sequence/ConcatenationOrder.py"
 MODULE_CAPABILITIES[_concat_module] = (

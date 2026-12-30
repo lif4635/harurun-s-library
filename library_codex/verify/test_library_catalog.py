@@ -53,6 +53,7 @@ def test_algorithm_examples_and_bundles(tmp_path):
     "string.AhoCorasickLinks",
     "string.Manacher",
     "string_sequence.ConcatenationOrder",
+    "graph_matching.Hungarian",
     "combinatorics.PermutationConstruction",
     "string.LongestCommonSubsequence",
     "ordered_set.IntervalMap",

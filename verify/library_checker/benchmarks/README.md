@@ -11,7 +11,7 @@
 | [adjugate_matrix](adjugate_matrix.json) | 3 / 44 | 5 | 0.524 | 78.2 | 一致 |
 | [aho_corasick](aho_corasick.json) | 3 / 72 | 5 | 0.693 | 160.9 | 一致 |
 | [area_of_union_of_rectangles](area_of_union_of_rectangles.json) | 3 / 21 | 5 | 3.142 | 418.5 | 一致 |
-| [assignment](assignment.json) | 3 / 14 | 5 | 0.844 | 64.8 | 一致 |
+| [assignment](assignment.json) | 3 / 14 | 5 | 0.118 | 62.8 | 一致 |
 | [bell_number](bell_number.json) | 3 / 11 | 5 | 1.169 | 149.8 | 一致 |
 | [bernoulli_number](bernoulli_number.json) | 3 / 11 | 5 | 0.650 | 108.1 | 一致 |
 | [biconnected_components](biconnected_components.json) | 3 / 22 | 5 | 2.612 | 437.8 | 一致 |

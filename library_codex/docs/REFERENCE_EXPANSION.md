@@ -9,6 +9,16 @@
 
 ## 分野別の比較
 
+### 行ごとに異なる列を選ぶ割当問題
+
+2026-12-30（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [hungarian.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/graph/hungarian.hpp)・[jonker_volgenant.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/graph/jonker_volgenant.hpp)・[dense_assignment.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/components/dense_assignment.hpp)（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）を参照。
+
+- qandori の Jonker–Volgenant 版は非負整数の正方行列用、Hungarian 版は長方形・最大化も扱う。列ごとの最小値から部分割当を作り、第2候補との差を反映し、未割当行の削減を2周する方法を [Hungarian](articles/graph_matching/Hungarian.md) に統合。正方行列でだけ使い、長方形では未使用列の価格を 0 に保つ。最大化も行列を複製しない。最悪 $$O(R^2 C)$$ 時間、追加 $$O(R+C)$$ 領域。
+- 整数の正方行列では最初と最後の行の差で列を並べ、両端の列の差で行を並べて Monge 条件を全件検査する。可能な並べ替えを必ず発見する保証はない。極端な行の探索、長方形専用の分割統治、逆順列を返す別クラスは採用していない。
+- [Library Checker の正解例](https://github.com/yosupo06/library-checker-problems/blob/04c8de378bab67be926325de2871f0babb8e6451/graph/assignment/sol/correct.cpp)（04c8de3、Apache-2.0）は行と列のポテンシャルを更新する。こちらは探索中の距離を保持し、終了後に確定した列だけを補正する。旧 [library/matrix/hungarian.py](../../library/matrix/hungarian.py) の `hungarian(table)` は先頭に番兵がある1始まりの割当を返す。既存の `library_codex` の引数名 `cost` と長さ R の0始まりの列番号を維持。空入力は `(0, [])`、同率は最適な一例。[PyPy の比較](HUNGARIAN_BENCHMARK.md)。
+
+- 次の未検証候補：[二項係数の累積和](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/math/binomial_prefix_sum.hpp) と既存の `BinomialQueries`。右端を含む現行 API を保ち、問い合わせ数が少ない場合や端に偏る場合の移動量と前計算を調べる。
+
 ### 文字列・整数列の連結順
 
 2026-12-30（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [concatenation_order.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/string/concatenation_order.hpp)・[仕様](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/docs/concatenation_order.md)（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）を確認。
@@ -16,8 +26,6 @@
 - qandori は長い列との比較が続いたときに Z 配列を作り、反復マージソートで安定な順序を求める。空の列は先頭にまとめる。こちらもその境界条件と最小・最大を採用し、連結で同順位なら入力順を保つ。単独の比較関数は空列と全列が同順位になり、ソートにそのまま使えないため公開しない。整数列は添字順列を使い、文字列には直接結合する関数も用意した。
 - [kemuniku の repeated_static_string.nim](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/str/repeated_static_string.nim)（f835598、[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）は共通の基底列上で周期列の最長共通接頭辞を調べる。旧 `library/string/string.py` と `StaticString` にも部分列の連結と比較があるが、並べ替えの API は見当たらない。入力全体を一度だけ並べるため、接尾辞配列を必要としない [ConcatenationOrder](articles/string_sequence/ConcatenationOrder.md) を独立させた。
 - [AtCoder の解説](https://info.atcoder.jp/entry/algorithm_lectures/lex_min_string_concatenation) の交換論法と周期列の比較を確認。外部の実装は転記せず、長さ別のキーソートと二分探索で、列数 N・総長 L に対し $$O(N+L\log(N+1))$$ 時間、$$O(N+L)$$ 領域で実装した。[PyPy の比較と計算量の根拠](CONCATENATION_ORDER_BENCHMARK.md)。
-
-- 次の未検証候補：[Jonker–Volgenant 法](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/graph/jonker_volgenant.hpp) と既存の `Hungarian` の割当問題。非負整数の正方行列で比較し、長方形・負の費用・同率の扱いを保てるか確認する。
 
 ### 区間最頻値の位置
 

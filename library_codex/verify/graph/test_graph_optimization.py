@@ -10,32 +10,6 @@ sys.path.insert(0, str(ROOT))
 
 from shortest_path.DialDijkstra import dial_dijkstra  # noqa: E402
 from graph_enumeration.HeldKarp import held_karp_cycle, held_karp_path  # noqa: E402
-from graph_matching.Hungarian import hungarian, hungarian_max  # noqa: E402
-
-
-def test_hungarian_rectangular_against_permutations():
-    rng = random.Random(10)
-    for rows in range(6):
-        for columns in range(max(1, rows), 7):
-            for _ in range(80):
-                cost = [[rng.randrange(-20, 21) for _ in range(columns)]
-                        for _ in range(rows)]
-                expected_min = min(
-                    (sum(cost[i][p[i]] for i in range(rows)), p)
-                    for p in itertools.permutations(range(columns), rows)
-                ) if rows else (0, ())
-                expected_max = max(
-                    (sum(cost[i][p[i]] for i in range(rows)), p)
-                    for p in itertools.permutations(range(columns), rows)
-                ) if rows else (0, ())
-                value, assignment = hungarian(cost)
-                assert value == expected_min[0]
-                assert len(set(assignment)) == rows
-                assert value == sum(cost[i][assignment[i]] for i in range(rows))
-                value, assignment = hungarian_max(cost)
-                assert value == expected_max[0]
-                assert len(set(assignment)) == rows
-                assert value == sum(cost[i][assignment[i]] for i in range(rows))
 
 
 def test_held_karp_path_and_cycle_against_permutations():
