@@ -9,6 +9,14 @@
 
 ## 分野別の比較
 
+### 二部グラフの最大独立集合と最小頂点被覆
+
+2026-12-31（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [bipartite_matching.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/graph/bipartite_matching.hpp)・[探索部分](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/components/bipartite_matching_core.hpp)（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）を確認。
+
+- qandori は左右別の番号を使い、必要なら転置して CSR を作る。辺追加後の再計算と、左がすべてマッチした場合に交互路を探索せず頂点集合を返す分岐を参考にした。既存の [BipartiteMatching](articles/graph_matching/BipartiteMatching.md) は左右指定と無向隣接リストの両方に対応。自動彩色の頂点番号と辺追加を保つため転置や CSR への変換はせず、初回の貪欲法と割り当て直しで逆向きの隣接リストを共有する。旧 `library` に対応する公開クラスは見当たらない。
+- [Library Checker の独立集合の解答例](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/graph/bipartite_independent_set/sol/correct.cpp)（3fa0e47、[Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/LICENSE)）は増加路がないときの探索結果を使う。こちらは Hopcroft–Karp を通らず終了することもあるため、独立集合か被覆が必要なときだけ到達頂点を求める。右の番号に左の頂点数を足す処理は [提出コード](../../verify/library_checker/drivers/bipartite_independent_set.py) に限る。[PyPy 比較](BIPARTITE_MATCHING_BENCHMARK.md)。
+- 次の未検証候補は [置換群の位数](https://judge.yosupo.jp/problem/permutation_group_order)。公式更新で再検証待ちの項目は [manifest](../../verify/library_checker/manifest.json) の `stale` を参照。
+
 ### 二項係数の累積和・区間和
 
 2026-12-30（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [binomial_prefix_sum.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/math/binomial_prefix_sum.hpp)・[オンライン版](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/components/binomial_prefix_online.hpp)・[差分更新版](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/components/binomial_prefix_incremental_core.hpp)（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）を確認。
@@ -16,8 +24,6 @@
 - qandori の累積和は右端を含まず、範囲外は切り詰める。幅 $$B$$ の格子を $$O(N+N^2/B)$$ 時間で用意し、1件 $$O(B)$$ で答える。差分更新版は直前の座標から動かす。[kemuniku の一括版](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/math/combination_prefix_sum.nim)（f835598、[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）は右端を含む累積和を Mo 法で求め、半開区間は両端の差を取る。
 - [BinomialQueries](articles/combinatorics/BinomialQueries.md) では既存の `comb_prefix_sums` と [旧 CombPrefix](../../library/number_theory/comb_prefix.py) 同様に `move` は右端を含む。範囲外は従来の検査を維持。`comb_range_sums` は半開区間のうち有効な添字のみを足す。端・中央での対称性と2の冪による補正を使い、一括処理では格子を保持せず必要な行だけを走査。短い区間は直接計算する。斜め移動は短距離の実測から不採用。[PyPy 比較と計算量](BINOMIAL_QUERIES_BENCHMARK.md)。
 - [Library Checker の問題と解答例](https://github.com/yosupo06/library-checker-problems/tree/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/enumerative_combinatorics/prefix_sum_of_binomial_coefficient)（3fa0e47、[Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/LICENSE)）の右端も含む。解答例の列別の前計算表は使わない。[公式入力の判定記録](../../verify/library_checker/results/prefix_sum_of_binomial_coefficient.json)。
-
-- 次の未検証候補：[二部グラフの最大独立集合](https://judge.yosupo.jp/problem/bipartite_independent_set) と [qandori の BipartiteMatching](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/graph/bipartite_matching.hpp)。既存の `maximum_independent_set` を使い、同じ分野の `bipartitematching` の追加ケースも検証する。もう一つの新問は [置換群の位数](https://judge.yosupo.jp/problem/permutation_group_order)。公式更新で再検証待ちになった項目は [manifest](../../verify/library_checker/manifest.json) の `stale` を参照。
 
 ### 行ごとに異なる列を選ぶ割当問題
 

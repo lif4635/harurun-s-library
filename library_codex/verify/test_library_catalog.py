@@ -54,6 +54,7 @@ def test_algorithm_examples_and_bundles(tmp_path):
     "string.Manacher",
     "string_sequence.ConcatenationOrder",
     "graph_matching.Hungarian",
+    "graph_matching.BipartiteMatching",
     "combinatorics.BinomialQueries",
     "combinatorics.PermutationConstruction",
     "string.LongestCommonSubsequence",

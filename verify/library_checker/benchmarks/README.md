@@ -18,6 +18,8 @@
 | [binomial_coefficient](binomial_coefficient.json) | 3 / 30 | 5 | 1.149 | 89.1 | 一致 |
 | [binomial_coefficient_prime_mod](binomial_coefficient_prime_mod.json) | 3 / 20 | 5 | 0.941 | 474.3 | 一致 |
 | [bipartite_edge_coloring](bipartite_edge_coloring.json) | 3 / 26 | 5 | 0.337 | 100.8 | 一致 |
+| [bipartite_independent_set](bipartite_independent_set.json) | 3 / 12 | 5 | 0.941 | 115.4 | 一致 |
+| [bipartitematching](bipartitematching.json) | 3 / 46 | 5 | 1.797 | 107.8 | 一致 |
 | [characteristic_polynomial](characteristic_polynomial.json) | 3 / 28 | 5 | 0.970 | 65.8 | 一致 |
 | [chordal_graph_recognition](chordal_graph_recognition.json) | 3 / 22 | 5 | 0.990 | 130.4 | 一致 |
 | [chromatic_number](chromatic_number.json) | 3 / 26 | 5 | 0.105 | 67.8 | 一致 |

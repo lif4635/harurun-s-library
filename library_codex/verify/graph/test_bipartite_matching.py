@@ -101,6 +101,78 @@ def test_small_against_brute():
                 validate(matcher, expected)
 
 
+def test_vertex_sets_after_each_addition_against_all_subsets():
+    rng = random.Random(9108)
+    for n in range(5):
+        for m in range(5):
+            matcher = BipartiteMatching(n, m)
+            edges = []
+            for step in range(13 if n and m else 1):
+                if step:
+                    edge = rng.randrange(n), rng.randrange(m)
+                    matcher.add_edge(*edge)
+                    edges.append(edge)
+                best = max(
+                    mask.bit_count() for mask in range(1 << (n + m))
+                    if all(not (mask >> u & 1 and mask >> (n + v) & 1)
+                           for u, v in edges)
+                )
+                if step % 2:
+                    independent = matcher.maximum_independent_set()
+                    cover = matcher.minimum_vertex_cover()
+                else:
+                    cover = matcher.minimum_vertex_cover()
+                    independent = matcher.maximum_independent_set()
+                left, right = independent
+                assert len(left) + len(right) == best
+                assert left == sorted(set(left)) and right == sorted(set(right))
+                assert all(u not in left or v not in right for u, v in edges)
+                assert cover == (
+                    [u for u in range(n) if u not in left],
+                    [v for v in range(m) if v not in right],
+                )
+                assert matcher.solve() == n + m - best
+                assert matcher.maximum_independent_set() == independent
+
+
+def test_vertex_sets_reuse_matching_until_edge_added():
+    class CountingMatching(BipartiteMatching):
+        calls = 0
+
+        def _push_matching(self, reverse=None):
+            self.calls += 1
+            return super()._push_matching(reverse)
+
+    matcher = CountingMatching(5, 4)
+    for edge in ((0, 0), (1, 0), (1, 0), (2, 1), (2, 2), (3, 0)):
+        matcher.add_edge(*edge)
+    assert matcher.maximum_independent_set() == ([0, 1, 3, 4], [1, 2, 3])
+    assert matcher.solve() == 2
+    assert matcher.minimum_vertex_cover() == ([2], [0])
+    assert matcher.solve() == 2
+    assert matcher.calls == 1
+    matcher.add_edge(1, 1)
+    assert matcher.solve() == 3
+    validate(matcher, 3)
+    assert matcher.calls == 2
+
+
+def test_stars_isolates_and_mutable_results():
+    class Stars(BipartiteMatching):
+        def _reverse(self):
+            raise AssertionError("no reverse graph needed")
+
+    matcher = Stars(6, 4)
+    for u, v in ((0, 0), (1, 0), (2, 1), (3, 2), (4, 2)):
+        matcher.add_edge(u, v)
+    left, right = matcher.maximum_independent_set()
+    assert (left, right) == ([0, 1, 3, 4, 5], [1, 3])
+    left.clear()
+    right.clear()
+    assert matcher.minimum_vertex_cover() == ([2], [0, 2])
+    assert matcher.maximum_independent_set() == ([0, 1, 3, 4, 5], [1, 3])
+
+
 def test_essential_vertices_against_all_matchings():
     rng = random.Random(121)
     for left_size in range(7):
@@ -384,7 +456,7 @@ def test_hopcroft_karp_after_partial_push():
         def _greedy(self):
             pass
 
-        def _push_matching(self):
+        def _push_matching(self, reverse=None):
             self.match_left[0] = 0
             self.match_right[0] = 0
             self.matching_size = 1

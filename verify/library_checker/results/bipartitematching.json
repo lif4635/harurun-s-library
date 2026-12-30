@@ -1,284 +1,296 @@
 {
   "problem": "bipartitematching",
   "status": "local_passed",
-  "verificationKey": "adc556e344aa302c018cb493aea4b23a4d26931a271cdb381bc3e5566b27c2d7",
-  "sourceSha256": "56fa1c06693f59afdb5f6dd9f8f69c990e873e93e309a7560a6a9c2a0a07e989",
+  "verificationKey": "a5d2e02c02c160ac2c357a9a3195ef5561d242798e2e10c48def01d5dd7a7e7e",
+  "sourceSha256": "77268e2be02285462ba92c0107fdd42ddc9967e9d45259131cbf02d9f47b6a22",
   "modules": [
     "library_codex.graph_matching.BipartiteMatching"
   ],
-  "problemVersion": "76d4223c991dc4937f0376c46d2d9663a27de36a4c6fcd6d54c51d1d35cdb64e",
+  "problemVersion": "bd221480da89b2ef3398859e31ad476d0caf313d38e7c9229920dd0e49813ac2",
   "runtime": "Python 3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
-  "platform": "Linux-6.18.40.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
-  "environmentFingerprint": "36259aa0820313b1dbba57db0679a51e81e01a4060d424a6f485431b12ce6f7e",
-  "upstreamRevision": "1814c4e5205517e368bb57a8d1127eb961cfeaae",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "environmentFingerprint": "bab8ca12f60b47ea74371c332898bc13695667f0de51c796d692ff3b11fe9ac1",
+  "upstreamRevision": "3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8",
   "timeLimitSeconds": 5.0,
-  "expectedCases": 44,
+  "expectedCases": 46,
   "cases": [
     {
       "name": "example_00",
       "status": "AC",
-      "seconds": 0.07802333499421366,
+      "seconds": 0.23170484100000976,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "random_00",
       "status": "AC",
-      "seconds": 0.1547825690067839,
+      "seconds": 0.3602327209999885,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "random_01",
       "status": "AC",
-      "seconds": 0.19749037502333522,
+      "seconds": 0.4488078580000092,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "random_02",
       "status": "AC",
-      "seconds": 0.2193967640050687,
+      "seconds": 0.5204769080000347,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "random_03",
       "status": "AC",
-      "seconds": 0.18233882400090806,
+      "seconds": 0.43418263699999216,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "random_04",
       "status": "AC",
-      "seconds": 0.14241745899198577,
+      "seconds": 0.279689344000019,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "random_05",
       "status": "AC",
-      "seconds": 0.1490548290021252,
+      "seconds": 0.3423644889999764,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "random_06",
       "status": "AC",
-      "seconds": 0.2640697869937867,
+      "seconds": 0.6329737449999584,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "random_07",
       "status": "AC",
-      "seconds": 0.15566011201008223,
+      "seconds": 0.3481810630000268,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "random_08",
       "status": "AC",
-      "seconds": 0.14212207999662496,
+      "seconds": 0.40016718600003287,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "random_09",
       "status": "AC",
-      "seconds": 0.174232015007874,
+      "seconds": 0.4057896889999597,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "max_random_00",
       "status": "AC",
-      "seconds": 0.372255155001767,
+      "seconds": 0.8756041409999966,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "max_random_01",
       "status": "AC",
-      "seconds": 0.35425431400653906,
+      "seconds": 0.9073840550000227,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "max_random_02",
       "status": "AC",
-      "seconds": 0.3674190450110473,
+      "seconds": 0.869911677999994,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "line_00",
       "status": "AC",
-      "seconds": 0.2537578220071737,
+      "seconds": 0.6543044219999956,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "line_01",
       "status": "AC",
-      "seconds": 0.27899048299877904,
+      "seconds": 0.6391609419999895,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "kuhn_killer_00",
       "status": "AC",
-      "seconds": 0.22069270600331947,
+      "seconds": 0.43375367600003756,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "many_smalls_00",
       "status": "AC",
-      "seconds": 0.28241479201824404,
+      "seconds": 0.6067401979999545,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "many_smalls_01",
       "status": "AC",
-      "seconds": 0.2741519979899749,
+      "seconds": 0.5972426550000023,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "cycle_00",
       "status": "AC",
-      "seconds": 0.33200372802093625,
+      "seconds": 0.890448838999987,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "cycle_01",
       "status": "AC",
-      "seconds": 0.317055537016131,
+      "seconds": 0.7739827300000002,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "line_random_00",
       "status": "AC",
-      "seconds": 0.31632189100491814,
+      "seconds": 0.8594136479999861,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "line_random_01",
       "status": "AC",
-      "seconds": 0.32196735599427484,
+      "seconds": 0.968998723000027,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "many_paths_00",
       "status": "AC",
-      "seconds": 0.3709660699823871,
+      "seconds": 0.8923215380000329,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "many_paths_01",
       "status": "AC",
-      "seconds": 0.3742854409792926,
+      "seconds": 0.9301338920000148,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "many_paths_02",
       "status": "AC",
-      "seconds": 0.36515385800157674,
+      "seconds": 0.884838990999981,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "issue1124_00",
       "status": "AC",
-      "seconds": 0.3050735350116156,
+      "seconds": 0.7651348009999879,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "issue1124_01",
       "status": "AC",
-      "seconds": 0.18099025002447888,
+      "seconds": 0.49627381900000955,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "issue1124_02",
       "status": "AC",
-      "seconds": 0.1780993869761005,
+      "seconds": 0.41488215900000114,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "issue1068_00",
       "status": "AC",
-      "seconds": 0.05505708299460821,
+      "seconds": 0.10824243199999728,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "issue1068_large_00",
       "status": "AC",
-      "seconds": 0.1798518419964239,
+      "seconds": 0.3033942120000006,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "issue1068_large_01",
       "status": "AC",
-      "seconds": 0.1637516689952463,
+      "seconds": 0.30900739400004795,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "issue1068_large_02",
       "status": "AC",
-      "seconds": 0.24833377997856587,
+      "seconds": 0.6274073320000184,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "issue1068_large_03",
       "status": "AC",
-      "seconds": 0.1563011499820277,
+      "seconds": 0.3356798439999693,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "issue1068_large_04",
       "status": "AC",
-      "seconds": 0.18818123498931527,
+      "seconds": 0.32463734300000624,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "issue1068_large_05",
       "status": "AC",
-      "seconds": 0.2005462420056574,
+      "seconds": 0.47835517499999014,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "unique_matching_00",
       "status": "AC",
-      "seconds": 0.28497737599536777,
+      "seconds": 0.8113324820000116,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "unique_matching_01",
       "status": "AC",
-      "seconds": 0.3295123410061933,
+      "seconds": 0.9358253820000186,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "unique_matching_02",
       "status": "AC",
-      "seconds": 0.29026132900617085,
+      "seconds": 0.7572361190000265,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "unique_matching_03",
       "status": "AC",
-      "seconds": 0.28400595200946555,
+      "seconds": 0.5686686390000091,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "unique_matching_04",
       "status": "AC",
-      "seconds": 0.25511344100232236,
+      "seconds": 0.6395968049999965,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "augmented_cycle_00",
       "status": "AC",
-      "seconds": 0.595658086007461,
+      "seconds": 1.4340492900000186,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "augmented_cycle_01",
       "status": "AC",
-      "seconds": 0.6780274000193458,
+      "seconds": 1.7772925080000164,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "augmented_cycle_02",
       "status": "AC",
-      "seconds": 0.5537801439932082,
+      "seconds": 1.6518233310000028,
+      "diagnostic": "ok OK\n"
+    },
+    {
+      "name": "push_relabel_killer_00",
+      "status": "AC",
+      "seconds": 0.3806889999999612,
+      "diagnostic": "ok OK\n"
+    },
+    {
+      "name": "push_relabel_killer_mirror_00",
+      "status": "AC",
+      "seconds": 0.6368402729999616,
       "diagnostic": "ok OK\n"
     }
   ],
-  "verifiedAt": "2026-10-04T04:18:37.434369+00:00",
+  "verifiedAt": "2026-12-30T18:04:14.049573+00:00",
   "onlineSubmission": null
 }

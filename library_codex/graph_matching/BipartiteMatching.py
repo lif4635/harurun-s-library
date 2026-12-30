@@ -1,7 +1,7 @@
 class BipartiteMatching:
     __slots__ = (
         "left_size", "right_size", "graph", "match_left", "match_right",
-        "matching_size", "_vertices", "_index"
+        "matching_size", "_vertices", "_index", "_solved", "_reachable"
     )
 
     def __init__(self, left_size, right_size=None):
@@ -45,6 +45,8 @@ class BipartiteMatching:
         self.match_left = [-1] * left_size
         self.match_right = [-1] * right_size
         self.matching_size = 0
+        self._solved = False
+        self._reachable = None
 
     def add_edge(self, left, right):
         if self._vertices is not None:
@@ -73,6 +75,8 @@ class BipartiteMatching:
             left, right = u, v - offset
         assert 0 <= left < self.left_size and 0 <= right < self.right_size
         self.graph[left].append(right)
+        self._solved = False
+        self._reachable = None
 
     def mates(self):
         self.solve()
@@ -141,15 +145,19 @@ class BipartiteMatching:
             stack.pop()
         return False
 
+    def _reverse(self):
+        reverse = [[] for _ in self.match_right]
+        for left, edges in enumerate(self.graph):
+            for right in edges:
+                reverse[right].append(left)
+        return reverse
+
     def _greedy(self):
         graph = self.graph
         left_size = self.left_size
         match_left = self.match_left
         match_right = self.match_right
-        reverse = [[] for _ in match_right]
-        for left, edges in enumerate(graph):
-            for right in edges:
-                reverse[right].append(left)
+        reverse = self._reverse()
         degree_left = list(map(len, graph))
         degree_right = list(map(len, reverse))
         degrees = degree_left + degree_right
@@ -203,8 +211,9 @@ class BipartiteMatching:
                         buckets[degree].append(other)
                         minimum = min(minimum, degree)
         self.matching_size = count
+        return reverse
 
-    def _push_matching(self):
+    def _push_matching(self, reverse=None):
         graph = self.graph
         match_left = self.match_left
         match_right = self.match_right
@@ -212,10 +221,8 @@ class BipartiteMatching:
         unmatched = [u for u in range(n) if match_left[u] == -1 and graph[u]]
         if not unmatched:
             return True
-        reverse = [[] for _ in match_right]
-        for left, edges in enumerate(graph):
-            for right in edges:
-                reverse[right].append(left)
+        if reverse is None:
+            reverse = self._reverse()
         pending = [v for v, edges in enumerate(reverse)
                    if edges and match_right[v] == -1]
         edge_count = sum(map(len, graph))
@@ -262,12 +269,28 @@ class BipartiteMatching:
         return not pending
 
     def solve(self):
-        if self.matching_size == min(self.left_size, self.right_size):
-            return self.matching_size
-        if self.matching_size == 0:
-            self._greedy()
-        if self._push_matching():
-            return self.matching_size
+        if not self._solved:
+            limit = min(self.left_size, self.right_size)
+            if self.matching_size < limit:
+                self._solve(limit)
+            self._solved = True
+        return self.matching_size
+
+    def _solve(self, limit):
+        reverse = None
+        if not self.matching_size:
+            if all(len(row) <= 1 for row in self.graph):
+                for u, row in enumerate(self.graph):
+                    if row and self.match_right[row[0]] == -1:
+                        self.match_left[u] = row[0]
+                        self.match_right[row[0]] = u
+                        self.matching_size += 1
+                return
+            reverse = self._greedy()
+        if self.matching_size < limit and not self._push_matching(reverse):
+            self._hopcroft_karp()
+
+    def _hopcroft_karp(self):
         left_size = self.left_size
         graph = self.graph
         match_left = self.match_left
@@ -304,21 +327,19 @@ class BipartiteMatching:
                 break
             self.matching_size += augmented
             unmatched = [u for u in unmatched if match_left[u] == -1]
-        return self.matching_size
 
     def pairs(self):
         self.solve()
         return self._edge_result([(left, right) for left, right in enumerate(self.match_left) if right != -1])
 
     def _alternating_reachable(self):
-        self.solve()
-        seen_left = [False] * self.left_size
-        seen_right = [False] * self.right_size
-        que = []
-        for left, right in enumerate(self.match_left):
-            if right == -1:
-                seen_left[left] = True
-                que.append(left)
+        if self._reachable is not None:
+            return self._reachable
+        seen_left = bytearray(self.left_size)
+        seen_right = bytearray(self.right_size)
+        que = [u for u, v in enumerate(self.match_left) if v == -1]
+        for left in que:
+            seen_left[left] = 1
         for left in que:
             matched = self.match_left[left]
             for right in self.graph[left]:
@@ -329,9 +350,12 @@ class BipartiteMatching:
                 if mate != -1 and not seen_left[mate]:
                     seen_left[mate] = True
                     que.append(mate)
-        return seen_left, seen_right
+        self._reachable = seen_left, seen_right
+        return self._reachable
 
     def minimum_vertex_cover(self):
+        if self.solve() == self.left_size:
+            return self._vertex_result(list(range(self.left_size)), [])
         seen_left, seen_right = self._alternating_reachable()
         return self._vertex_result(
             [i for i, seen in enumerate(seen_left) if not seen],
@@ -339,6 +363,8 @@ class BipartiteMatching:
         )
 
     def maximum_independent_set(self):
+        if self.solve() == self.left_size:
+            return self._vertex_result([], list(range(self.right_size)))
         seen_left, seen_right = self._alternating_reachable()
         return self._vertex_result(
             [i for i, seen in enumerate(seen_left) if seen],

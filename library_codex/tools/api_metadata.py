@@ -4557,6 +4557,12 @@ SEARCH_TERMS_BY_SYMBOL.update({
     ("graph_matching/BipartiteMatching.py", "essential_vertices"): (
         "必須頂点", "全最大マッチング",
     ),
+    ("graph_matching/BipartiteMatching.py", "maximum_independent_set"): (
+        "二部グラフの最大独立集合", "bipartite_independent_set", "隣り合わない頂点",
+    ),
+    ("graph_matching/BipartiteMatching.py", "minimum_vertex_cover"): (
+        "最小頂点被覆", "ケーニグの定理",
+    ),
     ("graph_matching/GeneralMatching.py", "essential_vertices"): (
         "必須頂点", "need", "全最大マッチング",
     ),
@@ -4596,10 +4602,10 @@ API_DETAILS_BY_SYMBOL.update({
         "description": "辺を一本追加する。隣接リストから構築した場合は元の頂点番号で指定し、両端の順序は問わない。必要なら連結成分を彩色し直す。奇閉路・自己ループができる追加はValueErrorとなり、追加前の状態を保つ。solve後にも追加できる。",
         "argumentDescriptions": {"left": "隣接リストから構築した場合は一方の端点。それ以外は左側の頂点番号。", "right": "隣接リストから構築した場合はもう一方の端点。それ以外は右側の頂点番号。"},
         "returnFormat": "None",
-        "returnDescription": "辺を内部の隣接listへ追加する。",
+        "returnDescription": "値は返さない。次の問い合わせで追加した辺を考慮する。",
     },
     ("graph_matching/BipartiteMatching.py", "BipartiteMatching", "solve"): {
-        "description": "現在までに追加した辺に対する最大マッチングを求める。",
+        "description": "端点を共有しない辺を最大本数選ぶ。辺を追加するまでは同じマッチングを使う。",
         "returnFormat": "int",
         "returnDescription": "最大マッチングに含まれる辺数。各頂点の相手はmates()で取得できる。",
     },
@@ -4619,9 +4625,9 @@ API_DETAILS_BY_SYMBOL.update({
         "returnDescription": "隣接リストから構築した場合は、選ばれた元の頂点番号の昇順リスト。左右の頂点数を指定した場合は(left_vertices, right_vertices)で、各側の選ばれた頂点番号を昇順で格納する。選ばれる頂点数は最大マッチングの辺数と等しい。",
     },
     ("graph_matching/BipartiteMatching.py", "BipartiteMatching", "maximum_independent_set"): {
-        "description": "どの二頂点の間にも辺が存在しない、頂点数最大の集合を求める。",
+        "description": "辺で結ばれた二頂点を同時に選ばないように、できるだけ多くの頂点を選ぶ。孤立頂点はすべて含む。",
         "returnFormat": "list[int] | tuple[list[int], list[int]]",
-        "returnDescription": "隣接リストから構築した場合は、選ばれた元の頂点番号の昇順リスト。左右の頂点数を指定した場合は(left_vertices, right_vertices)で、各側の選ばれた頂点番号を昇順で格納する。minimum_vertex_cover()の補集合。",
+        "returnDescription": "隣接リストなら元の頂点番号の昇順リスト。左右の頂点数を指定した場合は (left, right) の各リストに左右それぞれの番号を昇順で返す。右の番号に L は足さない。選ばれるのは minimum_vertex_cover() に含まれない V - solve() 個の頂点。",
     },
     ("graph_matching/BipartiteMatching.py", "BipartiteMatching", "minimum_edge_cover"): {
         "description": "すべての左右頂点を少なくとも一本の選択辺へ接続する、辺数最小の集合を求める。",
@@ -4654,15 +4660,15 @@ COMPLEXITY_BY_MODULE.update({
     "graph_matching/BipartiteMatching.py": {
         **COMPLEXITY_BY_MODULE.get("graph_matching/BipartiteMatching.py", {}),
         "BipartiteMatching": "隣接リストから構築 O(V+E)、左右の頂点数から構築 O(V)",
-        "add_edge": "O(1)。自動彩色で同色の二頂点を結ぶ場合は再構築 O(V+E)",
-        "solve": "O((V+E) sqrt(V))。Vは全頂点数、Eは辺数",
-        "pairs": "最大マッチング取得済みなら O(V+E)、それ以外は O((V+E) sqrt(V))",
-        "mates": "最大マッチング取得済みなら O(V+E)、それ以外は O((V+E) sqrt(V))。返す配列の追加領域 O(V)",
-        "minimum_vertex_cover": "matching済みならO(V+E)、未実行ならsolveを含む",
-        "maximum_independent_set": "matching済みならO(V+E)、未実行ならsolveを含む",
-        "minimum_edge_cover": "matching済みならO(V+E)、未実行ならsolveを含む",
-        "dulmage_mendelsohn": "matching済みならO(V+E)、未実行ならsolveを含む",
-        "essential_vertices": "matching済みならO(V+E)、未実行ならsolveを含む",
+        "add_edge": "ならし O(1)。自動彩色で同色の二頂点を結ぶ場合は再構築 O(V+E)",
+        "solve": "O((V+E)√V)。辺を追加せず再度呼ぶと O(1)。V は全頂点数、E は辺数",
+        "pairs": "O(V) ＋ solve()",
+        "mates": "O(V) ＋ solve()",
+        "minimum_vertex_cover": "O(V+E) ＋ solve()。独立集合か頂点被覆の取得後は辺を追加するまで O(V)",
+        "maximum_independent_set": "O(V+E) ＋ solve()。独立集合か頂点被覆の取得後は辺を追加するまで O(V)",
+        "minimum_edge_cover": "O(V+E) ＋ solve()",
+        "dulmage_mendelsohn": "O(V+E) ＋ solve()",
+        "essential_vertices": "O(V+E) ＋ solve()",
     },
     "graph_matching/GeneralMatching.py": {
         "GeneralMatching": "O(VE)",
@@ -5688,7 +5694,7 @@ COMPLEXITY_BY_MODULE.update({
         "first_meeting": "O(log N)",
         "meeting_vertex": "O(log N)",
     },
-    "graph_matching/BipartiteMatching.py": {**COMPLEXITY_BY_MODULE.get("graph_matching/BipartiteMatching.py", {}), "allowed_edges": "matching 済みなら O(V+E)、未実行なら Hopcroft--Karp を含む", "essential_edges": "matching 済みなら O(V+E)、未実行なら Hopcroft--Karp を含む"},
+    "graph_matching/BipartiteMatching.py": {**COMPLEXITY_BY_MODULE.get("graph_matching/BipartiteMatching.py", {}), "allowed_edges": "期待 O(V+E) ＋ solve()", "essential_edges": "O(V+E) ＋ solve()"},
 })
 
 
