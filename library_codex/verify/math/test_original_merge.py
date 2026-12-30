@@ -1,4 +1,3 @@
-import math
 import random
 import sys
 from pathlib import Path
@@ -7,8 +6,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT.parent))
 
-from library_codex.combinatorics.BinomialQueries import BinomialPrefix  # noqa: E402
-from library_codex.combinatorics.Combination import Comb  # noqa: E402
 from library_codex.combinatorics.GrayCode import gray_code_path  # noqa: E402
 
 
@@ -26,16 +23,3 @@ def test_gray_code_hamilton_paths():
             assert len(path) == limit and len(set(path)) == limit
             assert all((first ^ second).bit_count() == 1
                        for first, second in zip(path, path[1:]))
-
-
-def test_binomial_prefix_moves_arbitrarily():
-    mod = 998244353
-    combination = Comb(200, mod)
-    prefix = BinomialPrefix(combination)
-    rng = random.Random(412)
-    for _ in range(2_000):
-        n = rng.randrange(201)
-        m = rng.randrange(n + 1)
-        expected = sum(math.comb(n, k) for k in range(m + 1)) % mod
-        assert prefix.move(n, m) == expected
-        assert prefix.get() == expected

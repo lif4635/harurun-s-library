@@ -9,6 +9,16 @@
 
 ## 分野別の比較
 
+### 二項係数の累積和・区間和
+
+2026-12-30（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [binomial_prefix_sum.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/math/binomial_prefix_sum.hpp)・[オンライン版](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/components/binomial_prefix_online.hpp)・[差分更新版](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/components/binomial_prefix_incremental_core.hpp)（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）を確認。
+
+- qandori の累積和は右端を含まず、範囲外は切り詰める。幅 $$B$$ の格子を $$O(N+N^2/B)$$ 時間で用意し、1件 $$O(B)$$ で答える。差分更新版は直前の座標から動かす。[kemuniku の一括版](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/src/cplib/math/combination_prefix_sum.nim)（f835598、[CC0-1.0](https://github.com/kemuniku/cplib/blob/f835598fec8e14039cf654a67f0244e0a654d035/LICENSE)）は右端を含む累積和を Mo 法で求め、半開区間は両端の差を取る。
+- [BinomialQueries](articles/combinatorics/BinomialQueries.md) では既存の `comb_prefix_sums` と [旧 CombPrefix](../../library/number_theory/comb_prefix.py) 同様に `move` は右端を含む。範囲外は従来の検査を維持。`comb_range_sums` は半開区間のうち有効な添字のみを足す。端・中央での対称性と2の冪による補正を使い、一括処理では格子を保持せず必要な行だけを走査。短い区間は直接計算する。斜め移動は短距離の実測から不採用。[PyPy 比較と計算量](BINOMIAL_QUERIES_BENCHMARK.md)。
+- [Library Checker の問題と解答例](https://github.com/yosupo06/library-checker-problems/tree/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/enumerative_combinatorics/prefix_sum_of_binomial_coefficient)（3fa0e47、[Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/LICENSE)）の右端も含む。解答例の列別の前計算表は使わない。[公式入力の判定記録](../../verify/library_checker/results/prefix_sum_of_binomial_coefficient.json)。
+
+- 次の未検証候補：[二部グラフの最大独立集合](https://judge.yosupo.jp/problem/bipartite_independent_set) と [qandori の BipartiteMatching](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/graph/bipartite_matching.hpp)。既存の `maximum_independent_set` を使い、同じ分野の `bipartitematching` の追加ケースも検証する。もう一つの新問は [置換群の位数](https://judge.yosupo.jp/problem/permutation_group_order)。公式更新で再検証待ちになった項目は [manifest](../../verify/library_checker/manifest.json) の `stale` を参照。
+
 ### 行ごとに異なる列を選ぶ割当問題
 
 2026-12-30（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [hungarian.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/graph/hungarian.hpp)・[jonker_volgenant.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/graph/jonker_volgenant.hpp)・[dense_assignment.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/components/dense_assignment.hpp)（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）を参照。
@@ -16,8 +26,6 @@
 - qandori の Jonker–Volgenant 版は非負整数の正方行列用、Hungarian 版は長方形・最大化も扱う。列ごとの最小値から部分割当を作り、第2候補との差を反映し、未割当行の削減を2周する方法を [Hungarian](articles/graph_matching/Hungarian.md) に統合。正方行列でだけ使い、長方形では未使用列の価格を 0 に保つ。最大化も行列を複製しない。最悪 $$O(R^2 C)$$ 時間、追加 $$O(R+C)$$ 領域。
 - 整数の正方行列では最初と最後の行の差で列を並べ、両端の列の差で行を並べて Monge 条件を全件検査する。可能な並べ替えを必ず発見する保証はない。極端な行の探索、長方形専用の分割統治、逆順列を返す別クラスは採用していない。
 - [Library Checker の正解例](https://github.com/yosupo06/library-checker-problems/blob/04c8de378bab67be926325de2871f0babb8e6451/graph/assignment/sol/correct.cpp)（04c8de3、Apache-2.0）は行と列のポテンシャルを更新する。こちらは探索中の距離を保持し、終了後に確定した列だけを補正する。旧 [library/matrix/hungarian.py](../../library/matrix/hungarian.py) の `hungarian(table)` は先頭に番兵がある1始まりの割当を返す。既存の `library_codex` の引数名 `cost` と長さ R の0始まりの列番号を維持。空入力は `(0, [])`、同率は最適な一例。[PyPy の比較](HUNGARIAN_BENCHMARK.md)。
-
-- 次の未検証候補：[二項係数の累積和](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/math/binomial_prefix_sum.hpp) と既存の `BinomialQueries`。右端を含む現行 API を保ち、問い合わせ数が少ない場合や端に偏る場合の移動量と前計算を調べる。
 
 ### 文字列・整数列の連結順
 

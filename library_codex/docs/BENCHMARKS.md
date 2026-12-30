@@ -15,6 +15,7 @@
 - [連結後の辞書順を最小にする並べ替え](CONCATENATION_ORDER_BENCHMARK.md)
 - [クリーク列挙の候補集合と重みの積](ENUMERATE_CLIQUES_BENCHMARK.md)
 - [割当問題の列削減・第2候補の利用・Monge 判定](HUNGARIAN_BENCHMARK.md)
+- [二項係数の累積和と半開区間の和](BINOMIAL_QUERIES_BENCHMARK.md)
 - [区間最頻値の出現位置と少数種類の配列](STATIC_RANGE_MODE_BENCHMARK.md)
 - [LIS・LDS の長さまたは転倒数を指定する順列構築](PERMUTATION_CONSTRUCTION_BENCHMARK.md)
 - [kth_element の端に近い順位と重複値](KTH_ELEMENT_BENCHMARK.md)

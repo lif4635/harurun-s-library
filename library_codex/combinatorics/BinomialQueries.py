@@ -1,13 +1,12 @@
-"""二項係数の部分和を、隣接する添字への移動や一括queryで求める。"""
+"""二項係数の累積和と半開区間の和を、異なる n についてまとめて求める。"""
 
 from math import isqrt
 
-from library_codex.fps.FormalPowerSeries import DEFAULT_MOD
-from library_codex.combinatorics.Combination import Comb
+from library_codex.combinatorics.Combination import Comb, DEFAULT_MOD
 
 
 class BinomialPrefix:
-    """sum(C(n,k), 0 <= k <= m)を隣接する(n,m)へO(1)で動かす。"""
+    """現在の (n, m) を動かし、m 以下の二項係数の和を更新する。"""
 
     __slots__ = ("combination", "inverse_two", "n", "m", "value")
 
@@ -18,51 +17,154 @@ class BinomialPrefix:
         self.value = 1
 
     def move(self, n, m):
-        """現在位置から(n,m)へ移動し、sum(C(n,k), 0<=k<=m)を返す。O(|Δn|+|Δm|)。"""
-        if n < 0 or not 0 <= m <= n:
-            raise ValueError("move requires 0 <= m <= n")
-        combination = self.combination
-        mod = combination.mod
+        """(n, m) へ移動し、C(n, 0) から C(n, m) までの和を返す。"""
+        comb = self.combination
+        mod = comb.mod
+        if not 0 <= m <= n < mod:
+            raise ValueError("move requires 0 <= m <= n < mod")
+        if isinstance(comb, Comb) and n >= len(comb.fac):
+            comb.ensure(n)
         while self.m > m:
-            self.value = (self.value - combination.C(self.n, self.m)) % mod
+            self.value = (self.value - comb.C(self.n, self.m)) % mod
             self.m -= 1
         while self.n < n:
-            self.value = (2 * self.value - combination.C(self.n, self.m)) % mod
+            self.value = (2 * self.value - comb.C(self.n, self.m)) % mod
             self.n += 1
         while self.n > n:
             self.n -= 1
-            self.value = ((self.value + combination.C(self.n, self.m))
+            self.value = ((self.value + comb.C(self.n, self.m))
                           * self.inverse_two % mod)
         while self.m < m:
             self.m += 1
-            self.value = (self.value + combination.C(self.n, self.m)) % mod
+            self.value = (self.value + comb.C(self.n, self.m)) % mod
         return self.value
 
     def get(self):
-        """現在位置の二項係数prefix和を返す。O(1)。"""
+        """現在の (n, m) に対する累積和を返す。"""
         return self.value
 
 
+def _row(inv, n, l, r, mod):
+    total = 0
+    while l + 4 <= r:
+        j = n - l
+        total = (total + inv[l] * inv[j] + inv[l + 1] * inv[j - 1]
+                 + inv[l + 2] * inv[j - 2] + inv[l + 3] * inv[j - 3]) % mod
+        l += 4
+    for k in range(l, r):
+        total = (total + inv[k] * inv[n - k]) % mod
+    return total
+
+
+def _prefix(queries, comb):
+    fac, inv, mod = comb.fac, comb.finv, comb.mod
+    limit = len(fac) - 1
+    size = len(queries)
+    if size * 8 >= limit and all(n == limit for n, m in queries):
+        row = [1] * (limit + 1)
+        for k in range(1, limit + 1):
+            row[k] = (row[k - 1] + fac[limit] * inv[k] % mod * inv[limit - k]) % mod
+        return [row[m] for n, m in queries]
+    block = max(1, limit // isqrt(size))
+    power = [1] * (limit + 1)
+    for i in range(limit):
+        power[i + 1] = 2 * power[i] % mod
+    half = (mod + 1) // 2
+    result = [0] * size
+    groups = [[] for _ in range(limit // block + 1)]
+    for i, (n, m) in enumerate(queries):
+        count = min(m + 1, n - m)
+        center = (n + 1) // 2
+        if count <= block // 4:
+            value = fac[n] * _row(inv, n, 0, count, mod) % mod
+        elif center - count <= block // 4:
+            middle = 0 if n & 1 else comb.C(n, center)
+            value = ((power[n] - middle) * half
+                     - fac[n] * _row(inv, n, count, center, mod)) % mod
+        else:
+            groups[n // block].append(count * size + i)
+            continue
+        result[i] = value if count == m + 1 else (power[n] - value) % mod
+
+    if not any(groups):
+        return result
+    scaled = [0] * (limit + 1)
+    factor = pow(power[limit], -1, mod)
+    for i in range(limit, -1, -1):
+        scaled[i] = fac[i] * factor % mod
+        factor = 2 * factor % mod
+
+    for b, group in enumerate(groups):
+        if not group:
+            continue
+        group.sort()
+        anchor = min(limit, b * block + block // 2)
+        start = total = 0
+        for key in group:
+            count, i = divmod(key, size)
+            n, m = queries[i]
+            total = (total + _row(inv, anchor, start, count, mod)) % mod
+            start = count
+            correction = 0
+            j, end = min(n, anchor), max(n, anchor)
+            while j + 4 <= end:
+                k = j - count + 1
+                correction = (correction + scaled[j] * inv[k] + scaled[j + 1] * inv[k + 1]
+                              + scaled[j + 2] * inv[k + 2] + scaled[j + 3] * inv[k + 3]) % mod
+                j += 4
+            while j < end:
+                correction = (correction + scaled[j] * inv[j - count + 1]) % mod
+                j += 1
+            correction = correction * inv[count - 1] % mod * half % mod
+            if n > anchor:
+                correction = -correction
+            value = (total * scaled[anchor] + correction) % mod * power[n] % mod
+            result[i] = value if count == m + 1 else (power[n] - value) % mod
+    return result
+
+
 def comb_prefix_sums(queries, mod=DEFAULT_MOD):
-    """For every (n,m), return sum(C(n,k), 0 <= k <= m)."""
+    """各 (n, m) について C(n, 0) から C(n, m) までの和を入力順に返す。"""
     if not queries:
         return []
-    maximum = 0
+    limit = 0
     for n, m in queries:
-        if n < 0 or not 0 <= m <= n:
-            raise ValueError("queries require 0 <= m <= n")
-        maximum = max(maximum, n)
-    combination = Comb(maximum, mod)
-    block = max(1, isqrt(maximum + 1))
-    order = list(range(len(queries)))
-    order.sort(key=lambda index: (
-        queries[index][0] // block,
-        queries[index][1] if (queries[index][0] // block) & 1 == 0
-        else -queries[index][1],
-    ))
-    cursor = BinomialPrefix(combination)
+        if not 0 <= m <= n < mod or mod % 2 == 0:
+            raise ValueError("expected 0 <= m <= n < mod and odd mod")
+        limit = max(limit, n)
+    return _prefix(queries, Comb(limit, mod))
+
+
+def comb_range_sums(queries, mod=DEFAULT_MOD):
+    """各 (n, l, r) について半開区間 [l, r) の二項係数の和を入力順に返す。"""
+    if not queries:
+        return []
+    limit = 0
+    for n, l, r in queries:
+        if not 0 <= n < mod or l > r or mod % 2 == 0:
+            raise ValueError("expected 0 <= n < mod, l <= r and odd mod")
+        limit = max(limit, n)
+    comb = Comb(limit, mod)
+    width = max(1, limit // isqrt(len(queries)))
     result = [0] * len(queries)
-    for query_index in order:
-        target_n, target_m = queries[query_index]
-        result[query_index] = cursor.move(target_n, target_m)
+    ends = []
+    indices = []
+    for i, (n, l, r) in enumerate(queries):
+        l, r = max(0, l), min(n + 1, r)
+        if l >= r:
+            continue
+        if r - l <= width:
+            result[i] = comb.fac[n] * _row(comb.finv, n, l, r, mod) % mod
+            continue
+        ends.append((n, r - 1))
+        indices.append(i)
+        if l:
+            ends.append((n, l - 1))
+            indices.append(~i)
+    if ends:
+        for i, value in zip(indices, _prefix(ends, comb)):
+            if i >= 0:
+                result[i] = value
+            else:
+                result[~i] = (result[~i] - value) % mod
     return result

@@ -157,6 +157,7 @@
 | [power_projection_of_set_power_series](power_projection_of_set_power_series.json) | 3 / 30 | 5 | 3.635 | 492.4 | 一致 |
 | [predecessor_problem](predecessor_problem.json) | 3 / 22 | 5 | 0.977 | 115.8 | 一致 |
 | [prefix_substring_lcs](prefix_substring_lcs.json) | 3 / 11 | 5 | 0.739 | 128.8 | 一致 |
+| [prefix_sum_of_binomial_coefficient](prefix_sum_of_binomial_coefficient.json) | 3 / 19 | 5 | 0.488 | 110.6 | 一致 |
 | [prefix_sum_of_polynomial](prefix_sum_of_polynomial.json) | 3 / 26 | 5 | 1.034 | 153.6 | 一致 |
 | [product_of_polynomial_sequence](product_of_polynomial_sequence.json) | 3 / 27 | 5 | 7.929 | 243.6 | 一致 |
 | [q_binomial_coefficient_prime_mod](q_binomial_coefficient_prime_mod.json) | 3 / 30 | 5 | 1.404 | 445.9 | 一致 |

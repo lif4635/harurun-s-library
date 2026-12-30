@@ -55,6 +55,7 @@ PROTOCOL_METHODS = {
 
 
 SEARCH_TERMS_BY_MODULE = {
+    "combinatorics/BinomialQueries.py": ("パスカルの三角形", "組合せの和", "binomial prefix sum"),
     "algorithm/IntegerUtilities.py": ("整数乗根", "整数平方根", "立方根", "kth_root_integer"),
     "convolution/LargeConvolution.py": ("大規模畳み込み", "長い畳み込み", "overlap add"),
     "convolution/BinaryFieldConvolution.py": ("GF(2^64)", "F_2_64", "二元拡大体", "加法FFT", "additive FFT"),
@@ -334,8 +335,8 @@ MODULE_CAPABILITIES.update({
         "指定したstartからgoalまで全bitmaskを一度ずつ通るHamilton pathを生成できる。",
     ),
     "combinatorics/BinomialQueries.py": (
-        "複数のsum(C(n,k), 0<=k<=m)をquery順に一括計算できる。",
-        "BinomialPrefixで現在の(n,m)を前後へ動かし、隣接移動ごとにO(1)でprefix和を更新できる。",
+        "n 個から m 個以下を選ぶ方法の総数を求める。",
+        "選ぶ個数を半開区間で指定できる。近くの n, m へ移動しながら計算することもできる。",
     ),
     "tree/ZeroOneTree.py": (
         "親を子より先に並べる制約の下で、0/1ラベル列の転倒数を最小化できる。",
@@ -348,7 +349,6 @@ PURPOSE_BY_NAME = {
     "best": "現在の評価が最大の候補番号を返す。",
     "bfs_csr": "重みなしグラフでstartから各頂点までの最短辺数と直前頂点を求める。",
     "comb_small_k": "nが大きくkが小さいときに、階乗表を作らず乗法式で二項係数を求める。分母がmodで可逆な範囲で使う。",
-    "comb_prefix_sums": "複数のsum(C(n,k), 0<=k<=m)をquery順に一括計算する。",
     "circuit": "要素を加えたときに生じるmatroidの基本回路を返す。",
     "component_size": "指定頂点が属する連結成分の頂点数を返す。",
     "connected_components_csr": "無向グラフを連結成分へ分け、各頂点の成分IDと頂点groupを返す。",
@@ -523,10 +523,6 @@ RETURN_DETAILS = {
     "comb_small_k": (
         r"int — 二項係数 $\binom{n}{k}$ を $\mathrm{mod}$ で割った余り。"
         r"$0 \le k \le n$ でなければ0"
-    ),
-    "comb_prefix_sums": (
-        r"list[int] — 各クエリ $(n,m)$ に対する "
-        r"$\sum_{k=0}^{m}\binom{n}{k}$ を、入力と同じ順に並べた列"
     ),
     "concave_max_plus_convolution": (
         r"list[number]、return_argmax=Trueならtuple[list[number], list[int]] — "
@@ -956,11 +952,25 @@ API_DETAILS_BY_SYMBOL = {
         ),
     },
     ("combinatorics/BinomialQueries.py", None, "comb_prefix_sums"): {
-        "description": (
-            r"複数の $\sum_{k=0}^{m}\binom{n}{k}$ をクエリ順に一括計算する。"
-        ),
+        "description": "n 個から m 個以下を選ぶ方法を一括で数える。0 個の選び方も含む。",
+        "argumentDescriptions": {
+            "queries": "整数の組 `(n, m)` の列。0 ≤ m ≤ n < mod。右端 m を含む。",
+            "mod": "答えを割る奇素数。既定値は 998244353。",
+        },
+        "returnFormat": "list[int]",
+        "returnDescription": r"入力順に各組の $\sum_{k=0}^{m}\binom{n}{k}$ を mod で割った余りを並べたリスト。",
+    },
+    ("combinatorics/BinomialQueries.py", None, "comb_range_sums"): {
+        "description": "n 個から l 個以上 r 個未満を選ぶ方法を一括で数える。",
+        "argumentDescriptions": {
+            "queries": "整数の組 `(n, l, r)` の列。0 ≤ n < mod、l ≤ r。半開区間 [l, r) のうち 0 ≤ k ≤ n の項だけを足す。",
+            "mod": "答えを割る奇素数。既定値は 998244353。",
+        },
+        "returnFormat": "list[int]",
+        "returnDescription": r"入力順に各組の $\sum_{l\le k<r}\binom{n}{k}$ を mod で割った余りを並べたリスト。空区間は 0。",
     },
     ("combinatorics/BinomialQueries.py", "BinomialPrefix", "move"): {
+        "argumentDescriptions": {"n": "全体の個数。0 ≤ n < mod。", "m": "選ぶ個数の上限。0 ≤ m ≤ n。m を含む。"},
         "description": (
             r"現在位置から $(n,m)$ へ移動し、$\sum_{k=0}^{m}\binom{n}{k}$ を返す。"
         ),
@@ -2197,6 +2207,11 @@ API_DETAILS_BY_SYMBOL.update({
 
 
 CLASS_DETAILS_BY_SYMBOL = {
+    ("combinatorics/BinomialQueries.py", "BinomialPrefix"): {
+        "description": "直前の累積和を使い、n や m を少しずつ変えながら答える。",
+        "argumentDescriptions": {"combination": "奇素数を法とする `Comb`。移動先に合わせて階乗表を拡張する。"},
+        "constructorCreates": "初期位置は (0, 0)、累積和は 1。move(n, m) で位置と和を更新し、get() で直近の和を読める。",
+    },
     ("fenwick_tree/BIT.py", "BIT"): {
         "argumentDescriptions": {"n": "ゼロ列の長さ。または初期値の列を直接渡す。"},
         "description": "配列の値を一つずつ更新しながら区間和を求める。",
@@ -2333,7 +2348,11 @@ COMPLEXITY_BY_MODULE = {
         "dis": "O(1)",
     },
     "combinatorics/BinomialQueries.py": {
-        "comb_prefix_sums": "O(max_n + Q sqrt(max_n) + Q log Q)",
+        "comb_prefix_sums": "O(N√Q + Q log(Q+1) + log mod) 時間、O(N+Q) 領域。N は最大の n、Q は組の数",
+        "comb_range_sums": "O(N√Q + Q log(Q+1) + log mod) 時間、O(N+Q) 領域。N は最大の n、Q は組の数",
+        "BinomialPrefix": "O(log mod)",
+        "move": "O(1 + |Δn| + |Δm|)、階乗表の拡張時はさらに O(log mod)",
+        "get": "O(1)",
     },
     "combinatorial_series/LinearRecurrence.py": {
         "berlekamp_massey_poly": "O(ND)（Dは最短漸化式の次数）",
@@ -8106,6 +8125,10 @@ MODULE_CAPABILITIES["linear_algebra/Adjugate.py"] = (
     "階数N−1の行列では、非零の列から同次方程式の非零解を取り出せる。",
 )
 MODULE_OVERVIEWS = {
+    "combinatorics/BinomialQueries.py": (
+        "二項係数の累積和と半開区間の和を、異なる n についてまとめて求める。",
+        "一括 O(N√Q + Q log(Q+1) + log mod)、階乗表があれば移動 O(1 + |Δn| + |Δm|)",
+    ),
     "geometry/ConvexPolygon.py": ("凸多角形の内外判定・極点・接線・最小幅", "構築・最小幅 O(N)、点の検索 O(log(N+2))"),
     "range_query/StaticThresholdSearch.py": ("固定配列でしきい値を満たす最初・最後の添字を探す。", "構築O(N+1)、検索O(log(N+2))"),
     "algorithm/PermutationGroup.py": (

@@ -93,7 +93,6 @@ MODULE_OVERRIDES = {
         "素数冪や合成数の法で、nが法より大きい二項係数も求める",
         "素数冪p^eごとに問い合わせO(log_p(n+1))、階乗表の拡張分を追加。大きい素数では平方根サイズの多項式演算を使う",
     ),
-    "combinatorics/BinomialQueries.py": ("二項係数の部分和を、添字の移動や一括queryで求める。", ""),
     "number_theory/Elementary.py": ("gcd・lcm・整数根など初等数学関数", "各標準計算量"),
     "number_theory/FloorPolynomialSum.py": ("floorを含む多項式和", "Euclid pathと次数依存"),
     "rational/FractionSearch.py": (
@@ -182,12 +181,6 @@ MODULE_ARGUMENT_DESCRIPTION = {
         "bit_count": "bitmaskのbit数",
         "start": "先頭にする0以上2^bit_count未満のbitmask",
         "goal": "末尾にする0以上2^bit_count未満のbitmask",
-    },
-    "combinatorics/BinomialQueries.py": {
-        "combination": "C(n, k)を返すcallable。範囲外のkには0を返すもの",
-        "queries": "求める `(n, m)` の列。各queryはsum(C(n,k), 0<=k<=m)を表す",
-        "n": "二項係数C(n, k)の上側の整数",
-        "m": "prefix和へ含めるkの上限",
     },
     "random/Random.py": {
         "values": "抽選・並べ替え対象のsequence",
@@ -305,9 +298,6 @@ MODULE_RETURN_SEMANTIC = {
     "combinatorics/GrayCode.py": {
         "gray_code_path": "iterator[int] — startから始まりgoalで終わる、全2^bit_count個のmask",
     },
-    "combinatorics/BinomialQueries.py": {
-        "comb_prefix_sums": "list[int] — queryと同じ順のsum(C(n,k), 0<=k<=m)",
-    },
     "algorithm/SequenceAlgorithms.py": {
         "inversion_count": "int — i < j かつ values[i] > values[j] となる組の個数",
         "lis": "int — LIS長。restore=Trueなら (長さ, 元の添字list, 値list)",
@@ -414,12 +404,6 @@ CLASS_RETURN_SEMANTIC = {
         "LCA": {
             "__call__": "int — firstとsecondの最近共通祖先。異なる連結成分なら-1",
             "dist": "int — firstとsecondの辺数距離。異なる連結成分なら-1",
-        },
-    },
-    "combinatorics/BinomialQueries.py": {
-        "BinomialPrefix": {
-            "move": "int — 移動後のsum(C(n,k), 0<=k<=m)",
-            "get": "int — 現在位置のsum(C(n,k), 0<=k<=m)",
         },
     },
     "range_query/DynamicWaveletMatrix.py": {

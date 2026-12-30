@@ -1,8 +1,10 @@
 {
   "schemaVersion": 1,
-  "upstreamRevision": "1814c4e5205517e368bb57a8d1127eb961cfeaae",
+  "upstreamRevision": "3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8",
   "counts": {
-    "local_passed": 253
+    "local_passed": 242,
+    "stale": 12,
+    "unimplemented": 2
   },
   "problems": [
     {
@@ -79,7 +81,7 @@
       "title": "Area of Union of Rectangles",
       "category": "data_structure",
       "url": "https://judge.yosupo.jp/problem/area_of_union_of_rectangles",
-      "status": "local_passed",
+      "status": "stale",
       "modules": [
         "library_codex.spatial_structure.UnionRectangle"
       ],
@@ -195,11 +197,21 @@
       "result": "results/bipartite_edge_coloring.json"
     },
     {
+      "name": "bipartite_independent_set",
+      "title": "Maximum Independent Set in a Bipartite Graph",
+      "category": "graph",
+      "url": "https://judge.yosupo.jp/problem/bipartite_independent_set",
+      "status": "unimplemented",
+      "modules": [],
+      "solution": null,
+      "result": null
+    },
+    {
       "name": "bipartitematching",
       "title": "Matching on Bipartite Graph",
       "category": "graph",
       "url": "https://judge.yosupo.jp/problem/bipartitematching",
-      "status": "local_passed",
+      "status": "stale",
       "modules": [
         "library_codex.graph_matching.BipartiteMatching"
       ],
@@ -278,7 +290,7 @@
       "title": "Chromatic Number",
       "category": "graph",
       "url": "https://judge.yosupo.jp/problem/chromatic_number",
-      "status": "local_passed",
+      "status": "stale",
       "modules": [
         "library_codex.graph.GraphFromEdges",
         "library_codex.graph_enumeration.ChromaticNumber"
@@ -678,7 +690,7 @@
       "title": "Discrete Logarithm (Fixed Mod)",
       "category": "number_theory",
       "url": "https://judge.yosupo.jp/problem/discrete_logarithm_fixed_mod",
-      "status": "local_passed",
+      "status": "stale",
       "modules": [
         "library_codex.number_theory.FixedDiscreteLog"
       ],
@@ -702,7 +714,7 @@
       "title": "Division of Big Integers",
       "category": "big_integer",
       "url": "https://judge.yosupo.jp/problem/division_of_big_integers",
-      "status": "local_passed",
+      "status": "stale",
       "modules": [
         "library_codex.number_theory.BigIntegerDivision"
       ],
@@ -714,7 +726,7 @@
       "title": "Division of Hex Big Integers",
       "category": "big_integer",
       "url": "https://judge.yosupo.jp/problem/division_of_hex_big_integers",
-      "status": "local_passed",
+      "status": "stale",
       "modules": [
         "library_codex.number_theory.BigIntegerDivision"
       ],
@@ -1202,7 +1214,7 @@
       "title": "Inv of Formal Power Series",
       "category": "polynomial",
       "url": "https://judge.yosupo.jp/problem/inv_of_formal_power_series",
-      "status": "local_passed",
+      "status": "stale",
       "modules": [
         "fps998/FPS.py"
       ],
@@ -1615,7 +1627,7 @@
       "title": "Minimum Cost b-flow",
       "category": "graph",
       "url": "https://judge.yosupo.jp/problem/min_cost_b_flow",
-      "status": "local_passed",
+      "status": "stale",
       "modules": [
         "library_codex.graph_flow.MaxFlow",
         "library_codex.graph_flow.MinCostBFlow"
@@ -1768,7 +1780,7 @@
       "title": "Multiplication of Big Integers",
       "category": "big_integer",
       "url": "https://judge.yosupo.jp/problem/multiplication_of_big_integers",
-      "status": "local_passed",
+      "status": "stale",
       "modules": [
         "library_codex.convolution.NTT998",
         "library_codex.convolution.NTT",
@@ -1782,7 +1794,7 @@
       "title": "Multiplication of Hex Big Integers",
       "category": "big_integer",
       "url": "https://judge.yosupo.jp/problem/multiplication_of_hex_big_integers",
-      "status": "local_passed",
+      "status": "stale",
       "modules": [
         "library_codex.convolution.NTT998",
         "library_codex.convolution.NTT",
@@ -1937,6 +1949,16 @@
       ],
       "solution": "solutions/partition_function.py",
       "result": "results/partition_function.json"
+    },
+    {
+      "name": "permutation_group_order",
+      "title": "Permutation Group Order",
+      "category": "other",
+      "url": "https://judge.yosupo.jp/problem/permutation_group_order",
+      "status": "unimplemented",
+      "modules": [],
+      "solution": null,
+      "result": null
     },
     {
       "name": "persistent_queue",
@@ -2244,6 +2266,19 @@
       "result": "results/prefix_substring_lcs.json"
     },
     {
+      "name": "prefix_sum_of_binomial_coefficient",
+      "title": "Prefix Sum of Binomial Coefficient",
+      "category": "enumerative_combinatorics",
+      "url": "https://judge.yosupo.jp/problem/prefix_sum_of_binomial_coefficient",
+      "status": "local_passed",
+      "modules": [
+        "library_codex.combinatorics.Combination",
+        "library_codex.combinatorics.BinomialQueries"
+      ],
+      "solution": "solutions/prefix_sum_of_binomial_coefficient.py",
+      "result": "results/prefix_sum_of_binomial_coefficient.json"
+    },
+    {
       "name": "prefix_sum_of_polynomial",
       "title": "Prefix Sum of Polynomial",
       "category": "polynomial",
@@ -2398,7 +2433,7 @@
       "title": "Range Linear Add Range Min",
       "category": "data_structure",
       "url": "https://judge.yosupo.jp/problem/range_linear_add_range_min",
-      "status": "local_passed",
+      "status": "stale",
       "modules": [
         "library_codex.segment_tree.RangeLinearAddRangeMin"
       ],
@@ -2682,7 +2717,7 @@
       "title": "Static Convex Hull",
       "category": "geo",
       "url": "https://judge.yosupo.jp/problem/static_convex_hull",
-      "status": "local_passed",
+      "status": "stale",
       "modules": [
         "library_codex.geometry.Orientation",
         "library_codex.geometry.ConvexHull"
