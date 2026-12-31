@@ -1,146 +1,152 @@
 {
   "problem": "area_of_union_of_rectangles",
   "status": "local_passed",
-  "verificationKey": "946ca77bc7c7dcea40573f3abb5d05853a292a7ed71aa4ac03c73654079c253f",
-  "sourceSha256": "0c8b88c63daa38d379a71f90e128bb518217b5449db8b0de663cc68f25e52e63",
+  "verificationKey": "62fc3d849775ce4ce405314ecca830b6b6a8d0987091c177f3a5f2b14450ac1a",
+  "sourceSha256": "bfa00bc00f19aa106dbe37c2a9627496dac89b4dd089aa28fee18dcc477d06fa",
   "modules": [
     "library_codex.spatial_structure.UnionRectangle"
   ],
-  "problemVersion": "eb971960278783604ee2a48bcbbda6e10ce96e7389247961b21dc49a7e2abb59",
+  "problemVersion": "eee941ec924a6274a767c09759099f1dd87bd05c32aa1c8208c99755c28cd9fb",
   "runtime": "Python 3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
-  "platform": "Linux-6.18.40.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
-  "environmentFingerprint": "36259aa0820313b1dbba57db0679a51e81e01a4060d424a6f485431b12ce6f7e",
-  "upstreamRevision": "1814c4e5205517e368bb57a8d1127eb961cfeaae",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "environmentFingerprint": "bab8ca12f60b47ea74371c332898bc13695667f0de51c796d692ff3b11fe9ac1",
+  "upstreamRevision": "3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8",
   "timeLimitSeconds": 5.0,
-  "expectedCases": 21,
+  "expectedCases": 22,
   "cases": [
     {
       "name": "example_00",
       "status": "AC",
-      "seconds": 0.05755348299862817,
+      "seconds": 0.06788011300000107,
       "diagnostic": "ok \"7\"\n"
     },
     {
       "name": "random_00",
       "status": "AC",
-      "seconds": 2.4267964740283787,
+      "seconds": 2.591390054000044,
       "diagnostic": "ok \"999968462827318866\"\n"
     },
     {
       "name": "random_01",
       "status": "AC",
-      "seconds": 2.786210860009305,
+      "seconds": 3.0596655440000404,
       "diagnostic": "ok \"999978059242294777\"\n"
     },
     {
       "name": "random_02",
       "status": "AC",
-      "seconds": 0.24629489501239732,
+      "seconds": 0.2828152339999974,
       "diagnostic": "ok \"999736288070881612\"\n"
     },
     {
       "name": "random_03",
       "status": "AC",
-      "seconds": 2.557344420987647,
+      "seconds": 3.334028391000004,
       "diagnostic": "ok \"999973370478693171\"\n"
     },
     {
       "name": "random_04",
       "status": "AC",
-      "seconds": 1.5152706510270946,
+      "seconds": 1.8615501780000159,
       "diagnostic": "ok \"999957302767930760\"\n"
     },
     {
       "name": "max_random_00",
       "status": "AC",
-      "seconds": 3.1553081140154973,
+      "seconds": 3.4603417540000123,
       "diagnostic": "ok \"999967640018973390\"\n"
     },
     {
       "name": "max_random_01",
       "status": "AC",
-      "seconds": 3.2308392970007844,
+      "seconds": 3.5921144489999506,
       "diagnostic": "ok \"999973928202950528\"\n"
     },
     {
       "name": "max_random_02",
       "status": "AC",
-      "seconds": 3.1503804909880273,
+      "seconds": 3.4808318020000115,
       "diagnostic": "ok \"999967087151968111\"\n"
     },
     {
       "name": "max_random_03",
       "status": "AC",
-      "seconds": 3.182898075960111,
+      "seconds": 3.682611547000022,
       "diagnostic": "ok \"999970133883708832\"\n"
     },
     {
       "name": "max_random_04",
       "status": "AC",
-      "seconds": 3.0655903189908713,
+      "seconds": 3.505060240999967,
       "diagnostic": "ok \"999954764511437366\"\n"
     },
     {
       "name": "small_00",
       "status": "AC",
-      "seconds": 0.08475792099488899,
+      "seconds": 0.08533051099999511,
       "diagnostic": "ok \"988176294090956697\"\n"
     },
     {
       "name": "small_01",
       "status": "AC",
-      "seconds": 0.06749967695213854,
+      "seconds": 0.0727856880000104,
       "diagnostic": "ok \"961769473726731310\"\n"
     },
     {
       "name": "small_02",
       "status": "AC",
-      "seconds": 0.059348728973418474,
+      "seconds": 0.059821240000019316,
       "diagnostic": "ok \"897747382648029890\"\n"
     },
     {
       "name": "small_03",
       "status": "AC",
-      "seconds": 0.0861558070173487,
+      "seconds": 0.1011547319999977,
       "diagnostic": "ok \"992136089624332131\"\n"
     },
     {
       "name": "small_04",
       "status": "AC",
-      "seconds": 0.07992396899498999,
+      "seconds": 0.08166607200001863,
       "diagnostic": "ok \"977810955851160713\"\n"
     },
     {
       "name": "edge_bound_00",
       "status": "AC",
-      "seconds": 2.7271292659570463,
+      "seconds": 3.0840621670000132,
       "diagnostic": "ok \"550093566288820292\"\n"
     },
     {
       "name": "edge_bound_01",
       "status": "AC",
-      "seconds": 2.71938936796505,
+      "seconds": 3.159278554000025,
       "diagnostic": "ok \"548950299809450774\"\n"
     },
     {
       "name": "edge_bound_02",
       "status": "AC",
-      "seconds": 2.801360817044042,
+      "seconds": 3.548138979999976,
       "diagnostic": "ok \"548243757578764917\"\n"
     },
     {
       "name": "edge_bound_03",
       "status": "AC",
-      "seconds": 2.7547345390194096,
+      "seconds": 3.458454298999982,
       "diagnostic": "ok \"550073600031361957\"\n"
     },
     {
       "name": "edge_bound_04",
       "status": "AC",
-      "seconds": 2.735585590999108,
+      "seconds": 2.8024178649999953,
       "diagnostic": "ok \"549154557978987004\"\n"
+    },
+    {
+      "name": "clustered_no_containment_00",
+      "status": "AC",
+      "seconds": 3.1894167539999785,
+      "diagnostic": "ok \"849118383329613355\"\n"
     }
   ],
-  "verifiedAt": "2026-10-07T03:02:02.116348+00:00",
+  "verifiedAt": "2026-12-31T10:09:37.732311+00:00",
   "onlineSubmission": null
 }

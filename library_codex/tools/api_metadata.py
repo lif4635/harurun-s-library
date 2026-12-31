@@ -1376,9 +1376,6 @@ API_DETAILS_BY_SYMBOL.update({
     ("optimization/RollbackMo.py", "RollbackMo", "run"): {
         "description": "登録した区間queryをrollback Moで処理し、query ID順に結果を返す。",
     },
-    ("spatial_structure/UnionRectangle.py", "UnionRectangle", "run"): {
-        "description": "登録した軸平行長方形のunion面積を求める。",
-    },
     ("string/PrefixSubstringLCS.py", "PrefixSubstringLCS", "run"): {
         "description": "登録した各substringとprefixのLCS長をquery ID順にまとめて求める。",
     },
@@ -4509,10 +4506,6 @@ COMPLEXITY_BY_MODULE.update({
         "add": "O(1)", "query": "O(1)",
         "solve": "O((N+Q) log N)（Nは点数、Qはquery数）",
     },
-    "spatial_structure/UnionRectangle.py": {
-        "union_rectangle_area": "O(N log N)",
-        "add": "O(1)", "run": "O(N log N)",
-    },
     "graph/DFSForest.py": {"dfs_forest": "O(V+E)"},
     "graph/DimensionExpandedGraph.py": {
         "valid": "O(D)", "id": "O(D)", "coordinate": "O(D)",
@@ -7618,26 +7611,42 @@ COMPLEXITY_BY_MODULE["linear_algebra/XorBasis.py"] = {
     "__len__": "O(1)", "tolist": "O(D)。Dは基底数",
     "__str__": "O(D)と基底の整数文字列化", "__repr__": "O(D)と基底の整数文字列化",
 }
+API_DETAILS_BY_SYMBOL[("geometry/ConvexHull.py", None, "convex_hull")] = {
+    "description": "点をすべて囲む最小の凸多角形を求める。同じ座標の点は一度だけ使う。",
+    "argumentDescriptions": {
+        "points": "座標の組 (x, y) をタプルで渡す。入力順は変わらない。",
+        "keep_collinear": "True なら角に加えて辺の途中にある点も残す。",
+    },
+    "returnFormat": "list[tuple[number, number]]",
+    "returnDescription": "辞書順で最小の (x, y) から反時計回りに並べた座標列。始点は末尾に重ねない。全点が一直線なら両端のみ、keep_collinear=True なら全点を辞書順で返す。空なら []、異なる点が一つならその点だけを返す。",
+}
+SEARCH_TERMS_BY_SYMBOL["spatial_structure/UnionRectangle.py", "union_rectangle_perimeter"] = ("矩形和の周長", "境界長", "外周")
 CLASS_DETAILS_BY_SYMBOL[("spatial_structure/UnionRectangle.py", "UnionRectangle")] = {
-    "description": "軸平行な長方形を追加してから、重複を除いた面積を求める。",
-    "constructorCreates": "空の長方形列。add(left, right, bottom, top)で追加し、run()で現在の和集合面積を計算できる。runのたびに計算し直す。",
+    "description": "長方形を一枚ずつ登録して、和集合の面積や周長を求める。",
+    "constructorCreates": "空の長方形列。add(left, right, bottom, top) で追加し、run() で面積、perimeter() で周長を求める。どちらも呼ぶたびに計算し直す。",
 }
 MODULE_CAPABILITIES["spatial_structure/UnionRectangle.py"] = (
     "軸に平行な長方形の和集合面積を求める。重なった部分は一度だけ数える。",
-    "関数へ長方形の列を直接渡すか、UnionRectangleへ順番に追加してから計算する。",
+    "長方形どうしが接する辺を除き、穴の縁を含めた周長を求める。",
 )
 API_DETAILS_BY_SYMBOL[("spatial_structure/UnionRectangle.py", None, "union_rectangle_area")] = {
     "description": "長方形の和集合面積を求める。入力は変更しない。",
     "argumentDescriptions": {"rectangles": "(left, right, bottom, top)のiterable。各領域は半開長方形[left,right)×[bottom,top)。幅または高さが0以下なら無視する。"},
     "returnFormat": "int", "returnDescription": "どれか一つ以上の長方形に含まれる面積。整数座標なら厳密な整数。空入力なら0。",
 }
+API_DETAILS_BY_SYMBOL[("spatial_structure/UnionRectangle.py", None, "union_rectangle_perimeter")] = {
+    "description": "長方形の和集合の境界の長さを求める。入力は変更しない。",
+    "argumentDescriptions": {"rectangles": "(left, right, bottom, top) の列。各領域は [left, right) × [bottom, top)。幅または高さが 0 以下なら無視する。"},
+    "returnFormat": "int", "returnDescription": "離れた領域の外周と穴の縁を足した長さ。内部の共有辺は数えない。有効な長方形がなければ 0。",
+}
 API_DETAILS_BY_SYMBOL[("spatial_structure/UnionRectangle.py", "UnionRectangle", "add")] = {
     "description": "半開長方形[left,right)×[bottom,top)を末尾へ登録する。",
     "argumentDescriptions": {"left": "x座標の下端。", "right": "x座標の上端（含まない）。", "bottom": "y座標の下端。", "top": "y座標の上端（含まない）。"},
-    "returnFormat": "None", "returnDescription": "値は返さない。次のrun()の面積計算に含める。幅または高さが0以下の長方形はrun()で無視する。",
+    "returnFormat": "None", "returnDescription": "値は返さない。幅または高さが 0 以下でも登録し、面積と周長の計算では除く。",
 }
 for _method, _description, _format, _returns in (
     ("run", "現在までに登録した長方形の和集合面積を求める。", "int", "重なりを一度だけ数えた面積。登録内容は保持され、再実行できる。"),
+    ("perimeter", "登録した長方形の和集合の周長を求める。", "int", "外周と穴の縁の長さの合計。共有辺は数えない。有効な長方形がなければ 0。登録内容は変わらない。"),
     ("tolist", "登録した長方形を入力順にコピーして返す。", "list[tuple[int, int, int, int]]", "各要素は(left, right, bottom, top)。半開長方形[left,right)×[bottom,top)を表す。変更しても登録内容は変わらない。"),
     ("__str__", "登録した長方形をlistの形で表示する。", "str", "tolist()と同じ順序・内容の文字列。"),
     ("__repr__", "型名と登録した長方形を表示する。", "str", "UnionRectangle([...])の形。"),
@@ -7647,8 +7656,10 @@ for _method, _description, _format, _returns in (
     }
 COMPLEXITY_BY_MODULE["spatial_structure/UnionRectangle.py"] = {
     "union_rectangle_area": "O(N log(N+1))時間、O(N)メモリ。Nは入力長方形数",
+    "union_rectangle_perimeter": "O(N log(N+1)) 時間、O(N) メモリ。N は入力長方形数",
     "UnionRectangle": "O(1)", "add": "償却O(1)",
     "run": "O(N log(N+1))時間、O(N)追加メモリ。Nは登録長方形数",
+    "perimeter": "O(N log(N+1)) 時間、O(N) 追加メモリ。N は登録長方形数",
     "tolist": "O(N)。Nは登録長方形数",
     "__str__": "O(N)と座標の文字列化", "__repr__": "O(N)と座標の文字列化",
 }

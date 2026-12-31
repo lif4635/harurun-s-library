@@ -10,7 +10,7 @@
 | [addition_of_hex_big_integers](addition_of_hex_big_integers.json) | 3 / 24 | 5 | 0.230 | 83.2 | 一致 |
 | [adjugate_matrix](adjugate_matrix.json) | 3 / 44 | 5 | 0.524 | 78.2 | 一致 |
 | [aho_corasick](aho_corasick.json) | 3 / 72 | 5 | 0.693 | 160.9 | 一致 |
-| [area_of_union_of_rectangles](area_of_union_of_rectangles.json) | 3 / 21 | 5 | 3.142 | 418.5 | 一致 |
+| [area_of_union_of_rectangles](area_of_union_of_rectangles.json) | 3 / 22 | 5 | 3.396 | 414.1 | 一致 |
 | [assignment](assignment.json) | 3 / 14 | 5 | 0.118 | 62.8 | 一致 |
 | [bell_number](bell_number.json) | 3 / 11 | 5 | 1.169 | 149.8 | 一致 |
 | [bernoulli_number](bernoulli_number.json) | 3 / 11 | 5 | 0.650 | 108.1 | 一致 |
@@ -183,7 +183,7 @@
 | [sqrt_of_formal_power_series](sqrt_of_formal_power_series.json) | 3 / 35 | 5 | 1.018 | 150.4 | 一致 |
 | [sqrt_of_formal_power_series_sparse](sqrt_of_formal_power_series_sparse.json) | 3 / 45 | 5 | 0.381 | 142.3 | 一致 |
 | [st_numbering](st_numbering.json) | 3 / 28 | 5 | 0.545 | 110.5 | 一致 |
-| [static_convex_hull](static_convex_hull.json) | 3 / 25 | 5 | 2.111 | 196.6 | 一致 |
+| [static_convex_hull](static_convex_hull.json) | 3 / 27 | 5 | 2.430 | 196.4 | 一致 |
 | [static_range_count_distinct](static_range_count_distinct.json) | 3 / 11 | 5 | 1.133 | 131.9 | 一致 |
 | [static_range_inversions_query](static_range_inversions_query.json) | 3 / 13 | 5 | 1.525 | 95.1 | 一致 |
 | [static_range_lis_query](static_range_lis_query.json) | 3 / 15 | 5 | 3.512 | 129.7 | 一致 |

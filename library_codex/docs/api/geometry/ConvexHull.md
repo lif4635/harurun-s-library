@@ -22,4 +22,4 @@ from library_codex.geometry.ConvexHull import convex_hull
 
 | signature | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- |
-| [`convex_hull(points, keep_collinear=False)`](../../../geometry/ConvexHull.py#L6) | 凸包の頂点を反時計回りに、始点を重ねず返す。O(N log N)。 | `points`: 2次元点 `(x, y)` のiterable<br>`keep_collinear`: Trueなら凸包の辺上にある点も残す。省略時: `False` | list[tuple[number, number]] — 反時計回りの凸包頂点列。始点は末尾に重ねない | O(N log N) |
+| [`convex_hull(points, keep_collinear=False)`](../../../geometry/ConvexHull.py#L6) | 点をすべて囲む最小の凸多角形を求める。同じ座標の点は一度だけ使う。 | `points`: 座標の組 (x, y) をタプルで渡す。入力順は変わらない。<br>`keep_collinear`: True なら角に加えて辺の途中にある点も残す。省略時: `False` | list[tuple[number, number]] — 辞書順で最小の (x, y) から反時計回りに並べた座標列。始点は末尾に重ねない。全点が一直線なら両端のみ、keep_collinear=True なら全点を辞書順で返す。空なら []、異なる点が一つならその点だけを返す。 | O(N log N) |

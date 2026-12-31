@@ -9,13 +9,20 @@
 
 ## 分野別の比較
 
+### 長方形の和集合と静的凸包
+
+2026-12-31（日本時間）。[qandori の索引](https://qandori.github.io/cp-library/) とソース（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）、Library Checker の解答例と生成器（3fa0e47、[Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/LICENSE)）を確認。
+
+- [長方形への加算と長方形の和](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/data_structure/static_rectangle_add_rectangle_sum.hpp) は重なった分を足す。和集合の面積・周長に対応する実装はこの版で見つからなかった。[面積の公式解](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/data_structure/area_of_union_of_rectangles/sol/correct.cpp) と同じく座標圧縮と走査線を使う。[UnionRectangle](articles/spatial_structure/UnionRectangle.md) は既存の配列を使い、周長を求めるときだけ開始と終了を分けて両軸を走査する。公式入力は `(L, D, R, U)` なので[提出コード](../../verify/library_checker/drivers/area_of_union_of_rectangles.py)で `(L, R, D, U)` に並べ直す。
+- [packed_convex_hull.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/components/packed_convex_hull.hpp) は各軸を平行移動して 31 bit に収め、固定幅の整数にまとめて大きな入力を基数ソートする。[公式解](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/geo/static_convex_hull/sol/correct.cpp) は添字をソートする。[convex_hull](articles/geometry/ConvexHull.md) は座標の上限を設けず、点の重複を除いてソートし、上下の鎖を作る。全点が一直線で辺上の点も残す場合は各点を一度だけ返す。旧 `library/geometry/convex_hull.py` の入力を書き換える処理は取り入れない。今回は凸包の実装変更なし。
+- [PyPy 比較と公式ケース](RECTANGLE_UNION_BENCHMARK.md)。次は[再検証待ち](../../verify/library_checker/manifest.json)の `chromatic_number` と `range_linear_add_range_min` を候補とする。
+
 ### 置換群の位数
 
 2026-12-31（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) とソース（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）を確認。[permutation_rank.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/sequence/permutation_rank.hpp) は与えた順列の辞書順順位と逆変換を扱う。生成元から群の位数を求める実装はこの版には見当たらない。旧 `library` にも対応する API は見当たらない。
 
 - [Library Checker の問題](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/other/permutation_group_order/task.md)・[解答例](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/other/permutation_group_order/sol/correct.cpp)（3fa0e47、[Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/LICENSE)）は小さい番号から点を固定し、軌道の大きさを掛ける。単に最初の軌道ごとに独立に数えると、複数の軌道が連動する場合に誤る。
 - [PermutationGroup](articles/algorithm/PermutationGroup.md) は既存の代表元の表に合わせて大きい番号から固定する。固定条件を満たす下の行を再利用し、位数だけなら全段の表は作らない。剰余は [提出コード](../../verify/library_checker/drivers/permutation_group_order.py) で取る。[正しさと PyPy 比較](PERMUTATION_GROUP_ORDER_BENCHMARK.md)。
-- 次は [公式更新で再検証待ちの問題](../../verify/library_checker/manifest.json) のうち、長方形の和集合の面積と静的凸包を優先する。判定済みの問題は一律に再実行しない。
 
 ### 二部グラフの最大独立集合と最小頂点被覆
 

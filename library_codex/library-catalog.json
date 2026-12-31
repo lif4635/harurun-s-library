@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-31T02:03:54+00:00",
+  "generatedAt": "2026-12-31T10:11:53+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "27eeecdc9b1b47f828115346a9f9db740f424ccc7b26105d85487844ac8fcefc",
-  "inputStamp": "a58efd20cf7d2e1274d1ef6ae64d96b02ca63f77eea15aac677fc196d4d84fe6",
+  "sourceFingerprint": "ee76ba40ab1e820a67314884a982dc08d02fe4a83c95249832c1f910811c5158",
+  "inputStamp": "7e04adfe274f84c85ca8748d783de04b5dd015b08b5e1dd4e334f78a9b3336a1",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 435,
-    "articles": 203,
-    "functions": 582,
+    "articles": 204,
+    "functions": 583,
     "classes": 256,
-    "methods": 1702,
+    "methods": 1703,
     "tests": 1475
   },
   "categories": [
@@ -172,9 +172,9 @@
       "domain": "data_structure",
       "domainLabel": "Data Structures",
       "modules": 16,
-      "functions": 1,
+      "functions": 2,
       "classes": 16,
-      "methods": 67
+      "methods": 68
     },
     {
       "slug": "graph",
@@ -36633,14 +36633,14 @@
       "domainLabel": "Data Structures",
       "name": "UnionRectangle",
       "modulePath": "library_codex.spatial_structure.UnionRectangle",
-      "summary": "軸平行矩形の和集合面積をsweep lineで求める。",
+      "summary": "軸に平行な長方形の和集合の面積と周長を求める。",
       "capabilities": [
         "軸に平行な長方形の和集合面積を求める。重なった部分は一度だけ数える。",
-        "関数へ長方形の列を直接渡すか、UnionRectangleへ順番に追加してから計算する。"
+        "長方形どうしが接する辺を除き、穴の縁を含めた周長を求める。"
       ],
       "article": {
-        "title": "長方形の和集合の面積",
-        "markdown": "軸に平行な長方形を重ねたとき、どれか一つ以上に含まれる領域の面積を求める。\n\n## 主な機能\n\n- `union_rectangle_area(rectangles)` — 長方形の列から面積を求めるfunction。\n- `UnionRectangle()` — `add(left, right, bottom, top)`で長方形を追加し、`run()`で現在の面積を求めるclass。\n\n長方形1個の入力順は `(left, right, bottom, top)`。表す領域は次の半開長方形。\n\n$$\n[\\mathrm{left},\\mathrm{right})\\times[\\mathrm{bottom},\\mathrm{top}).\n$$\n\nN個の面積計算は `O(N log N)` 時間、`O(N)` メモリ。座標圧縮と走査線を使うため、座標の最大値に比例する配列は作らない。\n\n## 使い方\n\n```python\nfrom library_codex.spatial_structure.UnionRectangle import UnionRectangle, union_rectangle_area\n\nrectangles = [(0, 2, 0, 2), (1, 3, 1, 3)]\nassert union_rectangle_area(rectangles) == 7\narea = UnionRectangle()\nfor rectangle in rectangles:\n    area.add(*rectangle)\nassert area.run() == 7\n```\n\n- 各長方形の面積は4、重なる面積は1なので、返り値は4+4-1=7。\n- 返り値は面積の整数1個。重なりの回数や外周の長さではない。\n- `tolist()`は追加した長方形を入力順で返すコピー。\n\n## 注意点\n\n- `left >= right`または`bottom >= top`の長方形は無視する。端点を自動で入れ替えない。\n- 負の座標・大きな整数座標・同じ長方形の重複も扱える。整数座標なら丸め誤差はない。\n- `run()`は毎回計算し直す。追加の途中で何度も呼ぶ場合、1回ごとに `O(N log N)`。\n- `run()`や表示は、登録した長方形を削除・変更しない。",
+        "title": "長方形を重ねた図形の面積と周長",
+        "markdown": "## 主な機能\n\n一辺 2 の正方形を二つ、辺をそろえて横に並べると、幅 4、高さ 2 の長方形になる。面積は 8、周長は共有する辺を除いて 12。\n\n- `union_rectangle_area(rectangles)` は、重なった部分を一度だけ数えた面積を返す。\n- `union_rectangle_perimeter(rectangles)` は、外周と穴の縁を足した長さを返す。\n\n## 使い方\n\n一枚の長方形は `(left, right, bottom, top)` の順に指定する。領域は $$[\\mathrm{left},\\mathrm{right})\\times[\\mathrm{bottom},\\mathrm{top})$$。\n\n```python\nfrom library_codex.spatial_structure.UnionRectangle import union_rectangle_area, union_rectangle_perimeter\n\nrectangles = [(0, 2, 0, 2), (2, 4, 0, 2)]\nassert union_rectangle_area(rectangles) == 8\nassert union_rectangle_perimeter(rectangles) == 12\n```\n\n一枚ずつ登録するなら `UnionRectangle` を使う。次の例では外側が一辺 4、中央の穴が一辺 2 の正方形になる。\n\n```python\nfrom library_codex.spatial_structure.UnionRectangle import UnionRectangle\n\nr = UnionRectangle()\nr.add(0, 4, 0, 1)\nr.add(0, 4, 3, 4)\nr.add(0, 1, 1, 3)\nr.add(3, 4, 1, 3)\nassert r.run() == 12\nassert r.perimeter() == 24\nr.add(1, 3, 1, 3)\nassert r.perimeter() == 16\n```\n\n## 返り値\n\n- `run()` は面積、`perimeter()` は周長を一つの数で返す。穴を埋めると内側の縁が消えるので、この例の周長は 8 短くなる。\n- 離れた領域があればすべて足す。有効な長方形がなければどちらも 0。\n- `tolist()` は追加した長方形を入力順に並べたリストのコピーを返す。\n\n## 注意点\n\n- 幅または高さが 0 以下の長方形は登録されるが、計算では無視する。端点を自動で入れ替えない。\n- 負の座標や重複も扱える。整数座標なら丸め誤差はない。\n- `add` は償却 $$O(1)$$。長方形が $$N$$ 枚なら、面積も周長も一回あたり $$O(N\\log N)$$ 時間、$$O(N)$$ 追加領域。登録内容はそのままで、毎回計算し直す。\n\n## 仕組み\n\n左から右へ走査するとき、同じ位置で始まる長方形をすべて加え、次に終わる長方形をすべて除く。覆う長さの増加分と減少分を足すと、縦の境界の長さになる。共有辺では覆う長さが変わらない。縦横を入れ替えると横の境界も求まる。",
         "sourcePath": "library_codex/docs/articles/spatial_structure/UnionRectangle.md"
       },
       "searchTerms": [
@@ -36653,15 +36653,15 @@
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/spatial_structure/UnionRectangle.py",
-      "inputFingerprint": "6897d2548ee17df3a10556bc2143b9f497beea82848a58e60175e8ef61d61756",
-      "importCode": "from library_codex.spatial_structure.UnionRectangle import union_rectangle_area, UnionRectangle",
-      "sourceCode": "\"\"\"軸平行矩形の和集合面積をsweep lineで求める。\"\"\"\n\ndef union_rectangle_area(rectangles):\n    \"\"\"Area of the union of axis-aligned half-open rectangles.\"\"\"\n    rectangles = [(left, right, bottom, top)\n                  for left, right, bottom, top in rectangles\n                  if left < right and bottom < top]\n    if not rectangles:\n        return 0\n    xs = sorted({value for rectangle in rectangles for value in rectangle[:2]})\n    ys = sorted({value for rectangle in rectangles for value in rectangle[2:]})\n    sweep_axis = 0\n    interval_axis = 2\n    if len(xs) < len(ys):\n        xs, ys = ys, xs\n        sweep_axis, interval_axis = 2, 0\n    x_index = {value: i for i, value in enumerate(xs)}\n    y_index = {value: i for i, value in enumerate(ys)}\n    heads = [-1] * len(xs)\n    links = [0] * (2 * len(rectangles))\n    lowers = [0] * len(rectangles)\n    uppers = [0] * len(rectangles)\n    for i, rectangle in enumerate(rectangles):\n        lowers[i] = y_index[rectangle[interval_axis]]\n        uppers[i] = y_index[rectangle[interval_axis + 1]]\n        left = x_index[rectangle[sweep_axis]]\n        right = x_index[rectangle[sweep_axis + 1]]\n        event = i << 1\n        links[event] = heads[left]\n        heads[left] = event\n        links[event | 1] = heads[right]\n        heads[right] = event | 1\n    del x_index, y_index\n    size = len(ys) - 1\n    cover = [0] * (size << 1)\n    uncovered = [0] * size + [ys[i + 1] - ys[i] for i in range(size)]\n    for node in range(size - 1, 0, -1):\n        uncovered[node] = uncovered[node << 1] + uncovered[node << 1 | 1]\n    total = ys[-1] - ys[0]\n    area = 0\n    for position in range(len(xs) - 1):\n        event = heads[position]\n        while event != -1:\n            index = event >> 1\n            delta = 1 - ((event & 1) << 1)\n            left = lowers[index] + size\n            right = uppers[index] + size\n            left_path = (left // (left & -left)) >> 1\n            right_path = ((right // (right & -right)) - 1) >> 1\n            while left < right:\n                if left & 1:\n                    cover[left] += delta\n                    left += 1\n                if right & 1:\n                    right -= 1\n                    cover[right] += delta\n                left >>= 1\n                right >>= 1\n            while left_path:\n                child = left_path << 1\n                uncovered[left_path] = ((0 if cover[child] else uncovered[child])\n                                        + (0 if cover[child | 1] else uncovered[child | 1]))\n                left_path >>= 1\n            while right_path:\n                child = right_path << 1\n                uncovered[right_path] = ((0 if cover[child] else uncovered[child])\n                                         + (0 if cover[child | 1] else uncovered[child | 1]))\n                right_path >>= 1\n            event = links[event]\n        area += (total - (0 if cover[1] else uncovered[1])) * (xs[position + 1] - xs[position])\n    return area\n\nclass UnionRectangle:\n    __slots__ = (\"rectangles\",)\n\n    def __init__(self):\n        self.rectangles = []\n\n    def add(self, left, right, bottom, top):\n        self.rectangles.append((left, right, bottom, top))\n\n    def run(self):\n        return union_rectangle_area(self.rectangles)\n\n    def tolist(self):\n        return self.rectangles[:]\n\n    def __str__(self):\n        return str(self.rectangles)\n\n    def __repr__(self):\n        return \"UnionRectangle(\" + str(self.rectangles) + \")\"\n",
-      "standaloneCode": "\"\"\"軸平行矩形の和集合面積をsweep lineで求める。\"\"\"\n\ndef union_rectangle_area(rectangles):\n    \"\"\"Area of the union of axis-aligned half-open rectangles.\"\"\"\n    rectangles = [(left, right, bottom, top)\n                  for left, right, bottom, top in rectangles\n                  if left < right and bottom < top]\n    if not rectangles:\n        return 0\n    xs = sorted({value for rectangle in rectangles for value in rectangle[:2]})\n    ys = sorted({value for rectangle in rectangles for value in rectangle[2:]})\n    sweep_axis = 0\n    interval_axis = 2\n    if len(xs) < len(ys):\n        xs, ys = ys, xs\n        sweep_axis, interval_axis = 2, 0\n    x_index = {value: i for i, value in enumerate(xs)}\n    y_index = {value: i for i, value in enumerate(ys)}\n    heads = [-1] * len(xs)\n    links = [0] * (2 * len(rectangles))\n    lowers = [0] * len(rectangles)\n    uppers = [0] * len(rectangles)\n    for i, rectangle in enumerate(rectangles):\n        lowers[i] = y_index[rectangle[interval_axis]]\n        uppers[i] = y_index[rectangle[interval_axis + 1]]\n        left = x_index[rectangle[sweep_axis]]\n        right = x_index[rectangle[sweep_axis + 1]]\n        event = i << 1\n        links[event] = heads[left]\n        heads[left] = event\n        links[event | 1] = heads[right]\n        heads[right] = event | 1\n    del x_index, y_index\n    size = len(ys) - 1\n    cover = [0] * (size << 1)\n    uncovered = [0] * size + [ys[i + 1] - ys[i] for i in range(size)]\n    for node in range(size - 1, 0, -1):\n        uncovered[node] = uncovered[node << 1] + uncovered[node << 1 | 1]\n    total = ys[-1] - ys[0]\n    area = 0\n    for position in range(len(xs) - 1):\n        event = heads[position]\n        while event != -1:\n            index = event >> 1\n            delta = 1 - ((event & 1) << 1)\n            left = lowers[index] + size\n            right = uppers[index] + size\n            left_path = (left // (left & -left)) >> 1\n            right_path = ((right // (right & -right)) - 1) >> 1\n            while left < right:\n                if left & 1:\n                    cover[left] += delta\n                    left += 1\n                if right & 1:\n                    right -= 1\n                    cover[right] += delta\n                left >>= 1\n                right >>= 1\n            while left_path:\n                child = left_path << 1\n                uncovered[left_path] = ((0 if cover[child] else uncovered[child])\n                                        + (0 if cover[child | 1] else uncovered[child | 1]))\n                left_path >>= 1\n            while right_path:\n                child = right_path << 1\n                uncovered[right_path] = ((0 if cover[child] else uncovered[child])\n                                         + (0 if cover[child | 1] else uncovered[child | 1]))\n                right_path >>= 1\n            event = links[event]\n        area += (total - (0 if cover[1] else uncovered[1])) * (xs[position + 1] - xs[position])\n    return area\n\nclass UnionRectangle:\n    __slots__ = (\"rectangles\",)\n\n    def __init__(self):\n        self.rectangles = []\n\n    def add(self, left, right, bottom, top):\n        self.rectangles.append((left, right, bottom, top))\n\n    def run(self):\n        return union_rectangle_area(self.rectangles)\n\n    def tolist(self):\n        return self.rectangles[:]\n\n    def __str__(self):\n        return str(self.rectangles)\n\n    def __repr__(self):\n        return \"UnionRectangle(\" + str(self.rectangles) + \")\"\n",
+      "inputFingerprint": "8a590bcf6fe41929de0e2f1fce12304b99d8b7c1bc06ab5daf1320e579bb20f2",
+      "importCode": "from library_codex.spatial_structure.UnionRectangle import union_rectangle_area, union_rectangle_perimeter, UnionRectangle",
+      "sourceCode": "\"\"\"軸に平行な長方形の和集合の面積と周長を求める。\"\"\"\n\n\ndef union_rectangle_area(rectangles):\n    return _measure(rectangles, False)\n\n\ndef union_rectangle_perimeter(rectangles):\n    return _measure(rectangles, True)\n\n\ndef _measure(rectangles, perimeter):\n    valid = []\n    xs = set()\n    ys = set()\n    for left, right, bottom, top in rectangles:\n        if left < right and bottom < top:\n            valid.append((left, right, bottom, top))\n            xs.add(left)\n            xs.add(right)\n            ys.add(bottom)\n            ys.add(top)\n    if not valid:\n        return 0\n    xs = sorted(xs)\n    ys = sorted(ys)\n    if len(xs) == 2 or len(ys) == 2:\n        if len(xs) == 2:\n            return _strip(valid, ys, xs[1] - xs[0], 2, perimeter)\n        return _strip(valid, xs, ys[1] - ys[0], 0, perimeter)\n    if perimeter:\n        return _sweep(valid, xs, ys, 0, True) + _sweep(valid, ys, xs, 2, True)\n    if len(xs) < len(ys):\n        return _sweep(valid, ys, xs, 2, False)\n    return _sweep(valid, xs, ys, 0, False)\n\n\ndef _strip(rectangles, coords, width, axis, perimeter):\n    delta = dict.fromkeys(coords, 0)\n    for r in rectangles:\n        delta[r[axis]] += 1\n        delta[r[axis + 1]] -= 1\n    count = length = cover = 0\n    for x in coords:\n        if not cover:\n            start = x\n            count += 1\n        cover += delta[x]\n        if not cover:\n            length += x - start\n    return 2 * (length + count * width) if perimeter else length * width\n\n\ndef _sweep(rectangles, xs, ys, sweep_axis, perimeter):\n    interval_axis = 2 - sweep_axis\n    x_index = {value: i for i, value in enumerate(xs)}\n    y_index = {value: i for i, value in enumerate(ys)}\n    heads = [-1] * (2 * len(xs) if perimeter else len(xs))\n    links = [0] * (2 * len(rectangles))\n    lowers = [0] * len(rectangles)\n    uppers = [0] * len(rectangles)\n    for i, rectangle in enumerate(rectangles):\n        lowers[i] = y_index[rectangle[interval_axis]]\n        uppers[i] = y_index[rectangle[interval_axis + 1]]\n        left = x_index[rectangle[sweep_axis]]\n        right = x_index[rectangle[sweep_axis + 1]]\n        if perimeter:\n            left *= 2\n            right = 2 * right + 1\n        event = i << 1\n        links[event] = heads[left]\n        heads[left] = event\n        links[event | 1] = heads[right]\n        heads[right] = event | 1\n    del x_index, y_index\n    size = len(ys) - 1\n    cover = [0] * (size << 1)\n    uncovered = [0] * size + [ys[i + 1] - ys[i] for i in range(size)]\n    for node in range(size - 1, 0, -1):\n        uncovered[node] = uncovered[node << 1] + uncovered[node << 1 | 1]\n    total = ys[-1] - ys[0]\n    result = previous = 0\n    for position in range(len(heads) if perimeter else len(xs) - 1):\n        event = heads[position]\n        while event != -1:\n            index = event >> 1\n            delta = 1 - ((event & 1) << 1)\n            left = lowers[index] + size\n            right = uppers[index] + size\n            if left + 1 == right:\n                cover[left] += delta\n                left_path = 0\n                right_path = left >> 1\n                left = right\n            else:\n                left_path = (left // (left & -left)) >> 1\n                right_path = ((right // (right & -right)) - 1) >> 1\n            while left < right:\n                if left & 1:\n                    cover[left] += delta\n                    left += 1\n                if right & 1:\n                    right -= 1\n                    cover[right] += delta\n                left >>= 1\n                right >>= 1\n            while left_path:\n                child = left_path << 1\n                uncovered[left_path] = ((0 if cover[child] else uncovered[child])\n                                        + (0 if cover[child | 1] else uncovered[child | 1]))\n                left_path >>= 1\n            while right_path:\n                child = right_path << 1\n                uncovered[right_path] = ((0 if cover[child] else uncovered[child])\n                                         + (0 if cover[child | 1] else uncovered[child | 1]))\n                right_path >>= 1\n            event = links[event]\n        length = total - (0 if cover[1] else uncovered[1])\n        if perimeter:\n            result += abs(length - previous)\n            previous = length\n        else:\n            result += length * (xs[position + 1] - xs[position])\n    return result\n\n\nclass UnionRectangle:\n    __slots__ = (\"rectangles\",)\n\n    def __init__(self):\n        self.rectangles = []\n\n    def add(self, left, right, bottom, top):\n        self.rectangles.append((left, right, bottom, top))\n\n    def run(self):\n        return union_rectangle_area(self.rectangles)\n\n    def perimeter(self):\n        return union_rectangle_perimeter(self.rectangles)\n\n    def tolist(self):\n        return self.rectangles[:]\n\n    def __str__(self):\n        return str(self.rectangles)\n\n    def __repr__(self):\n        return \"UnionRectangle(\" + str(self.rectangles) + \")\"\n",
+      "standaloneCode": "\"\"\"軸に平行な長方形の和集合の面積と周長を求める。\"\"\"\n\n\ndef union_rectangle_area(rectangles):\n    return _measure(rectangles, False)\n\n\ndef union_rectangle_perimeter(rectangles):\n    return _measure(rectangles, True)\n\n\ndef _measure(rectangles, perimeter):\n    valid = []\n    xs = set()\n    ys = set()\n    for left, right, bottom, top in rectangles:\n        if left < right and bottom < top:\n            valid.append((left, right, bottom, top))\n            xs.add(left)\n            xs.add(right)\n            ys.add(bottom)\n            ys.add(top)\n    if not valid:\n        return 0\n    xs = sorted(xs)\n    ys = sorted(ys)\n    if len(xs) == 2 or len(ys) == 2:\n        if len(xs) == 2:\n            return _strip(valid, ys, xs[1] - xs[0], 2, perimeter)\n        return _strip(valid, xs, ys[1] - ys[0], 0, perimeter)\n    if perimeter:\n        return _sweep(valid, xs, ys, 0, True) + _sweep(valid, ys, xs, 2, True)\n    if len(xs) < len(ys):\n        return _sweep(valid, ys, xs, 2, False)\n    return _sweep(valid, xs, ys, 0, False)\n\n\ndef _strip(rectangles, coords, width, axis, perimeter):\n    delta = dict.fromkeys(coords, 0)\n    for r in rectangles:\n        delta[r[axis]] += 1\n        delta[r[axis + 1]] -= 1\n    count = length = cover = 0\n    for x in coords:\n        if not cover:\n            start = x\n            count += 1\n        cover += delta[x]\n        if not cover:\n            length += x - start\n    return 2 * (length + count * width) if perimeter else length * width\n\n\ndef _sweep(rectangles, xs, ys, sweep_axis, perimeter):\n    interval_axis = 2 - sweep_axis\n    x_index = {value: i for i, value in enumerate(xs)}\n    y_index = {value: i for i, value in enumerate(ys)}\n    heads = [-1] * (2 * len(xs) if perimeter else len(xs))\n    links = [0] * (2 * len(rectangles))\n    lowers = [0] * len(rectangles)\n    uppers = [0] * len(rectangles)\n    for i, rectangle in enumerate(rectangles):\n        lowers[i] = y_index[rectangle[interval_axis]]\n        uppers[i] = y_index[rectangle[interval_axis + 1]]\n        left = x_index[rectangle[sweep_axis]]\n        right = x_index[rectangle[sweep_axis + 1]]\n        if perimeter:\n            left *= 2\n            right = 2 * right + 1\n        event = i << 1\n        links[event] = heads[left]\n        heads[left] = event\n        links[event | 1] = heads[right]\n        heads[right] = event | 1\n    del x_index, y_index\n    size = len(ys) - 1\n    cover = [0] * (size << 1)\n    uncovered = [0] * size + [ys[i + 1] - ys[i] for i in range(size)]\n    for node in range(size - 1, 0, -1):\n        uncovered[node] = uncovered[node << 1] + uncovered[node << 1 | 1]\n    total = ys[-1] - ys[0]\n    result = previous = 0\n    for position in range(len(heads) if perimeter else len(xs) - 1):\n        event = heads[position]\n        while event != -1:\n            index = event >> 1\n            delta = 1 - ((event & 1) << 1)\n            left = lowers[index] + size\n            right = uppers[index] + size\n            if left + 1 == right:\n                cover[left] += delta\n                left_path = 0\n                right_path = left >> 1\n                left = right\n            else:\n                left_path = (left // (left & -left)) >> 1\n                right_path = ((right // (right & -right)) - 1) >> 1\n            while left < right:\n                if left & 1:\n                    cover[left] += delta\n                    left += 1\n                if right & 1:\n                    right -= 1\n                    cover[right] += delta\n                left >>= 1\n                right >>= 1\n            while left_path:\n                child = left_path << 1\n                uncovered[left_path] = ((0 if cover[child] else uncovered[child])\n                                        + (0 if cover[child | 1] else uncovered[child | 1]))\n                left_path >>= 1\n            while right_path:\n                child = right_path << 1\n                uncovered[right_path] = ((0 if cover[child] else uncovered[child])\n                                         + (0 if cover[child | 1] else uncovered[child | 1]))\n                right_path >>= 1\n            event = links[event]\n        length = total - (0 if cover[1] else uncovered[1])\n        if perimeter:\n            result += abs(length - previous)\n            previous = length\n        else:\n            result += length * (xs[position + 1] - xs[position])\n    return result\n\n\nclass UnionRectangle:\n    __slots__ = (\"rectangles\",)\n\n    def __init__(self):\n        self.rectangles = []\n\n    def add(self, left, right, bottom, top):\n        self.rectangles.append((left, right, bottom, top))\n\n    def run(self):\n        return union_rectangle_area(self.rectangles)\n\n    def perimeter(self):\n        return union_rectangle_perimeter(self.rectangles)\n\n    def tolist(self):\n        return self.rectangles[:]\n\n    def __str__(self):\n        return str(self.rectangles)\n\n    def __repr__(self):\n        return \"UnionRectangle(\" + str(self.rectangles) + \")\"\n",
       "bundledDependencies": [],
       "counts": {
-        "functions": 1,
+        "functions": 2,
         "classes": 1,
-        "methods": 5
+        "methods": 6
       },
       "functions": [
         {
@@ -36686,14 +36686,41 @@
           "returnFormat": "int",
           "returnDescription": "どれか一つ以上の長方形に含まれる面積。整数座標なら厳密な整数。空入力なら0。",
           "complexity": "O(N log(N+1))時間、O(N)メモリ。Nは入力長方形数",
-          "sourceLine": 3
+          "sourceLine": 4
+        },
+        {
+          "name": "union_rectangle_perimeter",
+          "kind": "function",
+          "signature": "union_rectangle_perimeter(rectangles)",
+          "summary": "長方形の和集合の境界の長さを求める。入力は変更しない。",
+          "description": "長方形の和集合の境界の長さを求める。入力は変更しない。",
+          "searchTerms": [
+            "union_rectangle_perimeter",
+            "union rectangle perimeter",
+            "union_rectangle_perimeter(rectangles)",
+            "矩形和の周長",
+            "境界長",
+            "外周"
+          ],
+          "arguments": "rectangles: (left, right, bottom, top) の列。各領域は [left, right) × [bottom, top)。幅または高さが 0 以下なら無視する。",
+          "argumentDetails": [
+            {
+              "name": "rectangles",
+              "description": "(left, right, bottom, top) の列。各領域は [left, right) × [bottom, top)。幅または高さが 0 以下なら無視する。"
+            }
+          ],
+          "returns": "int — 離れた領域の外周と穴の縁を足した長さ。内部の共有辺は数えない。有効な長方形がなければ 0。",
+          "returnFormat": "int",
+          "returnDescription": "離れた領域の外周と穴の縁を足した長さ。内部の共有辺は数えない。有効な長方形がなければ 0。",
+          "complexity": "O(N log(N+1)) 時間、O(N) メモリ。N は入力長方形数",
+          "sourceLine": 8
         }
       ],
       "classes": [
         {
           "name": "UnionRectangle",
-          "summary": "軸平行な長方形を追加してから、重複を除いた面積を求める。",
-          "description": "軸平行な長方形を追加してから、重複を除いた面積を求める。",
+          "summary": "長方形を一枚ずつ登録して、和集合の面積や周長を求める。",
+          "description": "長方形を一枚ずつ登録して、和集合の面積や周長を求める。",
           "searchTerms": [
             "UnionRectangle",
             "Union Rectangle",
@@ -36704,10 +36731,10 @@
           "constructorArgumentDetails": [],
           "constructorReturns": "UnionRectangle instance",
           "constructorReturnFormat": "UnionRectangle",
-          "constructorReturnDescription": "空の長方形列。add(left, right, bottom, top)で追加し、run()で現在の和集合面積を計算できる。runのたびに計算し直す。",
-          "constructorCreates": "空の長方形列。add(left, right, bottom, top)で追加し、run()で現在の和集合面積を計算できる。runのたびに計算し直す。",
+          "constructorReturnDescription": "空の長方形列。add(left, right, bottom, top) で追加し、run() で面積、perimeter() で周長を求める。どちらも呼ぶたびに計算し直す。",
+          "constructorCreates": "空の長方形列。add(left, right, bottom, top) で追加し、run() で面積、perimeter() で周長を求める。どちらも呼ぶたびに計算し直す。",
           "constructorComplexity": "O(1)",
-          "constructorSourceLine": 76,
+          "constructorSourceLine": 130,
           "methods": [
             {
               "name": "add",
@@ -36738,11 +36765,11 @@
                   "description": "y座標の上端（含まない）。"
                 }
               ],
-              "returns": "None — 値は返さない。次のrun()の面積計算に含める。幅または高さが0以下の長方形はrun()で無視する。",
+              "returns": "None — 値は返さない。幅または高さが 0 以下でも登録し、面積と周長の計算では除く。",
               "returnFormat": "None",
-              "returnDescription": "値は返さない。次のrun()の面積計算に含める。幅または高さが0以下の長方形はrun()で無視する。",
+              "returnDescription": "値は返さない。幅または高さが 0 以下でも登録し、面積と周長の計算では除く。",
               "complexity": "償却O(1)",
-              "sourceLine": 79
+              "sourceLine": 133
             },
             {
               "name": "run",
@@ -36760,7 +36787,25 @@
               "returnFormat": "int",
               "returnDescription": "重なりを一度だけ数えた面積。登録内容は保持され、再実行できる。",
               "complexity": "O(N log(N+1))時間、O(N)追加メモリ。Nは登録長方形数",
-              "sourceLine": 82
+              "sourceLine": 136
+            },
+            {
+              "name": "perimeter",
+              "kind": "method",
+              "signature": "perimeter()",
+              "summary": "登録した長方形の和集合の周長を求める。",
+              "description": "登録した長方形の和集合の周長を求める。",
+              "searchTerms": [
+                "perimeter",
+                "perimeter()"
+              ],
+              "arguments": "なし",
+              "argumentDetails": [],
+              "returns": "int — 外周と穴の縁の長さの合計。共有辺は数えない。有効な長方形がなければ 0。登録内容は変わらない。",
+              "returnFormat": "int",
+              "returnDescription": "外周と穴の縁の長さの合計。共有辺は数えない。有効な長方形がなければ 0。登録内容は変わらない。",
+              "complexity": "O(N log(N+1)) 時間、O(N) 追加メモリ。N は登録長方形数",
+              "sourceLine": 139
             },
             {
               "name": "tolist",
@@ -36778,7 +36823,7 @@
               "returnFormat": "list[tuple[int, int, int, int]]",
               "returnDescription": "各要素は(left, right, bottom, top)。半開長方形[left,right)×[bottom,top)を表す。変更しても登録内容は変わらない。",
               "complexity": "O(N)。Nは登録長方形数",
-              "sourceLine": 85
+              "sourceLine": 142
             },
             {
               "name": "__str__",
@@ -36797,7 +36842,7 @@
               "returnFormat": "str",
               "returnDescription": "tolist()と同じ順序・内容の文字列。",
               "complexity": "O(N)と座標の文字列化",
-              "sourceLine": 88
+              "sourceLine": 145
             },
             {
               "name": "__repr__",
@@ -36816,7 +36861,7 @@
               "returnFormat": "str",
               "returnDescription": "UnionRectangle([...])の形。",
               "complexity": "O(N)と座標の文字列化",
-              "sourceLine": 91
+              "sourceLine": 148
             }
           ]
         }
@@ -80768,7 +80813,11 @@
         "2次元点集合の凸包を反時計回りの頂点列として構築できる。",
         "重複点を除去し、必要なら凸包の辺上にある点も残せる。"
       ],
-      "article": null,
+      "article": {
+        "title": "点を囲む凸包の頂点を並べる",
+        "markdown": "## 主な機能\n\n`convex_hull(points)` は、すべての点を囲む最小の凸多角形の頂点を反時計回りに返す。辺の途中にある点も順にたどりたいときは `keep_collinear=True` を指定する。\n\n## 使い方\n\n```python\nfrom library_codex.geometry.ConvexHull import convex_hull\n\npoints = [(2, 2), (1, 0), (0, 0), (1, 1), (0, 2), (2, 0), (0, 0)]\nassert convex_hull(points) == [(0, 0), (2, 0), (2, 2), (0, 2)]\nassert convex_hull(points, True) == [(0, 0), (1, 0), (2, 0), (2, 2), (0, 2)]\n```\n\n- `(1, 0)` は底辺の途中にあるので、`True` のときだけ残る。\n- `(1, 1)` は内側なので、どちらにも入らない。重複する `(0, 0)` は一度だけ返る。\n\n## 返り値\n\n- 座標 `(x, y)` のリスト。先頭は x が最小の点で、同じ x の中では y が最小の点。始点を末尾に付けないので、最後の辺は末尾と先頭を結ぶ。\n- 全点が一直線なら、通常は両端だけ、`True` なら重複を除いた全点を辞書順に返す。\n- 空なら `[]`、異なる点が一つならその点だけのリストを返す。\n\n## 注意点\n\n- 各点はタプルで渡す。入力のリストは並べ替えない。\n- 整数座標なら外積の符号を誤差なく判定できる。浮動小数点数には許容誤差を設けない。\n- 点数を $$N$$ として、ソートを含め $$O(N\\log N)$$ 時間、$$O(N)$$ 追加領域。",
+        "sourcePath": "library_codex/docs/articles/geometry/ConvexHull.md"
+      },
       "searchTerms": [
         "ConvexHull",
         "Convex Hull",
@@ -80779,7 +80828,7 @@
       ],
       "complexity": "O(N log N)",
       "sourcePath": "library_codex/geometry/ConvexHull.py",
-      "inputFingerprint": "79a83f453b8417fc4e9f5336a732474f150b5f8244af839a1de6a53e710eeb9f",
+      "inputFingerprint": "f0db8533c31f5715102b1ee1c5478b5585f2a4235002db21fa252996fb4ee67c",
       "importCode": "from library_codex.geometry.ConvexHull import convex_hull",
       "sourceCode": "\"\"\"2次元点集合の凸包をAndrewの単調鎖法で構築する。\"\"\"\n\nfrom library_codex.geometry.Orientation import cross\n\n\ndef convex_hull(points, keep_collinear=False):\n    \"\"\"凸包の頂点を反時計回りに、始点を重ねず返す。O(N log N)。\"\"\"\n    points = sorted(set(points))\n    if len(points) <= 1:\n        return points\n    if keep_collinear and all(\n        cross(points[0], points[-1], point) == 0 for point in points[1:-1]\n    ):\n        return points\n\n    lower = []\n    upper = []\n    for point in points:\n        while len(lower) >= 2:\n            turn = cross(lower[-2], lower[-1], point)\n            if turn > 0 or keep_collinear and turn == 0:\n                break\n            lower.pop()\n        lower.append(point)\n    for point in reversed(points):\n        while len(upper) >= 2:\n            turn = cross(upper[-2], upper[-1], point)\n            if turn > 0 or keep_collinear and turn == 0:\n                break\n            upper.pop()\n        upper.append(point)\n    return lower[:-1] + upper[:-1]\n",
       "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: geometry/Orientation.py\n\"\"\"2次元点の外積と向きを整数演算で判定する。\"\"\"\n\ndef cross(origin, first, second):\n    \"\"\"ベクトル origin→first と origin→second の外積を返す。O(1)。\"\"\"\n    return (first[0] - origin[0]) * (second[1] - origin[1]) - (first[1] - origin[1]) * (second[0] - origin[0])\n\ndef orientation(first, second, third):\n    \"\"\"3点の向きを反時計回りなら1、時計回りなら-1、一直線なら0で返す。O(1)。\"\"\"\n    value = cross(first, second, third)\n    return (value > 0) - (value < 0)\n\n# 本体\n\"\"\"2次元点集合の凸包をAndrewの単調鎖法で構築する。\"\"\"\n\ndef convex_hull(points, keep_collinear=False):\n    \"\"\"凸包の頂点を反時計回りに、始点を重ねず返す。O(N log N)。\"\"\"\n    points = sorted(set(points))\n    if len(points) <= 1:\n        return points\n    if keep_collinear and all((cross(points[0], points[-1], point) == 0 for point in points[1:-1])):\n        return points\n    lower = []\n    upper = []\n    for point in points:\n        while len(lower) >= 2:\n            turn = cross(lower[-2], lower[-1], point)\n            if turn > 0 or (keep_collinear and turn == 0):\n                break\n            lower.pop()\n        lower.append(point)\n    for point in reversed(points):\n        while len(upper) >= 2:\n            turn = cross(upper[-2], upper[-1], point)\n            if turn > 0 or (keep_collinear and turn == 0):\n                break\n            upper.pop()\n        upper.append(point)\n    return lower[:-1] + upper[:-1]\n",
@@ -80796,27 +80845,27 @@
           "name": "convex_hull",
           "kind": "function",
           "signature": "convex_hull(points, keep_collinear=False)",
-          "summary": "凸包の頂点を反時計回りに、始点を重ねず返す。O(N log N)。",
-          "description": "凸包の頂点を反時計回りに、始点を重ねず返す。O(N log N)。",
+          "summary": "点をすべて囲む最小の凸多角形を求める。同じ座標の点は一度だけ使う。",
+          "description": "点をすべて囲む最小の凸多角形を求める。同じ座標の点は一度だけ使う。",
           "searchTerms": [
             "convex_hull",
             "convex hull",
             "convex_hull(points, keep_collinear=False)"
           ],
-          "arguments": "points: 2次元点 (x, y) のiterable · keep_collinear: Trueなら凸包の辺上にある点も残す。省略時: False",
+          "arguments": "points: 座標の組 (x, y) をタプルで渡す。入力順は変わらない。 · keep_collinear: True なら角に加えて辺の途中にある点も残す。",
           "argumentDetails": [
             {
               "name": "points",
-              "description": "2次元点 (x, y) の反復可能オブジェクト"
+              "description": "座標の組 (x, y) をタプルで渡す。入力順は変わらない。"
             },
             {
               "name": "keep_collinear",
-              "description": "Trueなら凸包の辺上にある点も残す。省略時は False"
+              "description": "True なら角に加えて辺の途中にある点も残す。"
             }
           ],
-          "returns": "list[tuple[number, number]] — 反時計回りの凸包頂点列。始点は末尾に重ねない",
+          "returns": "list[tuple[number, number]] — 辞書順で最小の (x, y) から反時計回りに並べた座標列。始点は末尾に重ねない。全点が一直線なら両端のみ、keep_collinear=True なら全点を辞書順で返す。空なら []、異なる点が一つならその点だけを返す。",
           "returnFormat": "list[tuple[number, number]]",
-          "returnDescription": "反時計回りの凸包頂点列。始点は末尾に重ねない",
+          "returnDescription": "辞書順で最小の (x, y) から反時計回りに並べた座標列。始点は末尾に重ねない。全点が一直線なら両端のみ、keep_collinear=True なら全点を辞書順で返す。空なら []、異なる点が一つならその点だけを返す。",
           "complexity": "O(N log N)",
           "sourceLine": 6
         }
