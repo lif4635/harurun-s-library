@@ -1,18 +1,18 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-31T10:11:53+00:00",
+  "generatedAt": "2026-12-31T18:08:08+00:00",
   "repository": "https://github.com/lif4635/harurun-s-library",
   "sourceRevision": "main",
-  "sourceFingerprint": "ee76ba40ab1e820a67314884a982dc08d02fe4a83c95249832c1f910811c5158",
-  "inputStamp": "7e04adfe274f84c85ca8748d783de04b5dd015b08b5e1dd4e334f78a9b3336a1",
+  "sourceFingerprint": "8a2832ada0921ca7cbf4f5aa1db2ad810ff5e3b21660a1bc93e75b8cf6bb501a",
+  "inputStamp": "b903d16699ccb92447d2e4bed82f4f35d20fb244c0f445ea7f417ae546e0811e",
   "generatorFingerprint": "2ddf7f70d8a25247fe7167fb26dd1f2deb8ba6c7a3acd369d9a32c485d2a4537",
   "textFormat": "markdown+tex",
   "stats": {
     "modules": 435,
     "articles": 204,
-    "functions": 583,
+    "functions": 584,
     "classes": 256,
-    "methods": 1703,
+    "methods": 1704,
     "tests": 1475
   },
   "categories": [
@@ -114,7 +114,7 @@
       "modules": 18,
       "functions": 3,
       "classes": 19,
-      "methods": 134
+      "methods": 135
     },
     {
       "slug": "fenwick_tree",
@@ -242,7 +242,7 @@
       "domain": "graph",
       "domainLabel": "Graph",
       "modules": 12,
-      "functions": 20,
+      "functions": 21,
       "classes": 1,
       "methods": 4
     },
@@ -16724,13 +16724,14 @@
       "domainLabel": "Data Structures",
       "name": "RangeLinearAddRangeMin",
       "modulePath": "library_codex.segment_tree.RangeLinearAddRangeMin",
-      "summary": "indexの一次式を区間加算し、区間最小値を求める構造。",
+      "summary": "indexの一次式を区間加算し、区間最小値とその左端の位置を求める構造。",
       "capabilities": [
-        "RangeLinearAddRangeMin: 整数列へ一次式の区間加算と区間最小値の問い合わせを行う。"
+        "区間に等差数列を加える。傾きは負でもよい。",
+        "区間の最小値と、それを取る最も左の添字を求める。"
       ],
       "article": {
-        "title": "等差数列の区間加算と区間最小値",
-        "markdown": "## 主な機能\n\n整数列に、位置に応じて増分が変わる区間加算を行います。\n`add(left, right, slope, intercept)`は半開区間内の各要素を次のように更新します。\n\n$$\na_i \\gets a_i + \\mathrm{slope}\\cdot i + \\mathrm{intercept}\n\\qquad (\\mathrm{left}\\le i<\\mathrm{right})\n$$\n\n`query(left, right)`は、更新後の半開区間の最小値を返します。\n構築は時間・メモリともに`O(N)`、加算・最小値取得はそれぞれ`O(log² N)`です。\n\n## 使い方\n\n```python\nfrom library_codex.segment_tree.RangeLinearAddRangeMin import RangeLinearAddRangeMin\n\ntree = RangeLinearAddRangeMin([5, 1, 3, 8])\ntree.add(1, 4, 2, -4)\nassert tree.tolist() == [5, -1, 3, 10]\nassert tree.query(0, 3) == -1\n```\n\n- 増分に使う`i`は元の列のindexです。区間の左端から数え直しません。\n- 左端から`first, first + step, ...`を加える場合は、`slope=step`、`intercept=first-step*left`を渡します。\n- 加算は空区間にも行えます。最小値取得の区間は空にできません。\n- `tolist()`は現在の値を元のindex順に並べます。取得によって状態は変わりません。\n\n## 仕組み\n\n各区間の点列の下側凸包を、左右の子区間を結ぶ接線で表します。\n区間全体への一次式加算では凸包を構成する点の順序が変わらないため、加算を保留できます。\n部分更新を行ったときだけ、境界をまたぐ区間の接線を下から作り直します。\n接線の座標と保留中の係数は整数配列で保持し、nodeごとのobjectは作りません。",
+        "title": "等差数列の区間加算と最小値・最小位置",
+        "markdown": "## 主な機能\n\n整数列の半開区間 $$[l,r)$$ に等差数列を足す。更新後の列で、最小値やその位置を調べられる。\n\n- `add(l, r, a, b)` は各位置 $$i$$ に $$ai+b$$ を足す。傾き $$a$$ は負でもよい。\n- `query(l, r)` は最小値を返す。\n- `argmin(l, r)` は最小値を取る最も左の添字を返す。\n\n構築は $$O(N)$$ 時間・領域。加算と各問い合わせは $$O(\\log^2 N)$$ 時間。\n\n## 使い方\n\n```python\nfrom library_codex.segment_tree.RangeLinearAddRangeMin import RangeLinearAddRangeMin\n\ntree = RangeLinearAddRangeMin([5, 6, 3, 5, 7])\ntree.add(1, 5, -2, 3)\nassert tree.tolist() == [5, 7, 2, 2, 2]\nassert tree.query(1, 5) == 2\nassert tree.argmin(1, 5) == 2\nassert tree.argmin(3, 5) == 3\n```\n\n- 添字 1 から順に `[1, -1, -3, -5]` を足している。最小値 2 を取るのは添字 2、3、4 の三か所。\n- `argmin(3, 5)` は元の列での位置 3 を返す。区間の左端から数え直さない。\n\n## 注意点\n\n- 左端の増分を `first`、公差を `step` にするには `tree.add(l, r, step, first - step * l)` と書く。\n- 空区間への加算は何もしない。空区間への `query` と `argmin`、範囲外の操作は `IndexError`。\n- `tolist()` は現在の列のコピーを返す。計算には $$O(N)$$ 時間かかる。\n\n## 仕組み\n\n各区間で点 $$(i,A_i)$$ の下側凸包を考え、左右の子区間を結ぶ接線を保持する。区間全体に一次式を足しても凸包をなす頂点の順序は変わらない。部分更新では境界をまたぐ区間だけ接線を作り直す。\n\n最小値の探索では、接線の両端が同じ高さなら左へ降りる。複数の区間をまとめるときも、同値なら添字の小さいほうを選ぶ。",
         "sourcePath": "library_codex/docs/articles/segment_tree/RangeLinearAddRangeMin.md"
       },
       "searchTerms": [
@@ -16743,22 +16744,22 @@
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/segment_tree/RangeLinearAddRangeMin.py",
-      "inputFingerprint": "b8e5efdf793e7fc85d980311bb8645b9aa2bdd9e973c91fc747d1f492f2b6977",
+      "inputFingerprint": "131d9f9fe7bc99289bf9b7101faf312a73d6fda5811b74ccd03bdc46a87b87e4",
       "importCode": "from library_codex.segment_tree.RangeLinearAddRangeMin import RangeLinearAddRangeMin",
-      "sourceCode": "\"\"\"indexの一次式を区間加算し、区間最小値を求める構造。\"\"\"\n\nclass RangeLinearAddRangeMin:\n    \"\"\"各位置iへ一次式を区間加算し、空でない区間の最小値を取得する。\"\"\"\n\n    __slots__ = (\"length\", \"n\", \"height\", \"base\", \"lazy_a\", \"lazy_b\",\n                 \"left_x\", \"left_y\", \"right_x\", \"right_y\")\n\n    def __init__(self, values):\n        values = list(values)\n        self.length = len(values)\n        n = 1 << (len(values) - 1).bit_length() if values else 1\n        self.n = n\n        self.height = n.bit_length() - 1\n        self.base = values + [0] * (n - len(values))\n        self.lazy_a = [0] * (n << 1)\n        self.lazy_b = [0] * (n << 1)\n        self.left_x = [0] * n + list(range(n))\n        self.right_x = self.left_x[:]\n        self.left_y = [0] * n + self.base\n        self.right_y = self.left_y[:]\n        for node in range(n - 1, 0, -1):\n            self._find_bridge(node)\n\n    def _find_bridge(self, node):\n        n = self.n\n        lazy_a, lazy_b = self.lazy_a, self.lazy_b\n        lx, ly = self.left_x, self.left_y\n        rx, ry = self.right_x, self.right_y\n        left = node << 1\n        right = left | 1\n        border = (right << (self.height + 1 - right.bit_length())) - n\n        la, lb = lazy_a[left], lazy_b[left]\n        ra, rb = lazy_a[right], lazy_b[right]\n        while left < n or right < n:\n            ax, ay, bx, by = lx[left], ly[left], rx[left], ry[left]\n            cx, cy, dx, dy = lx[right], ly[right], rx[right], ry[right]\n            ay += ax * la + lb\n            by += bx * la + lb\n            cy += cx * ra + rb\n            dy += dx * ra + rb\n            bax, bay = bx - ax, by - ay\n            dcx, dcy = dx - cx, dy - cy\n            if left < n and bax * (cy - ay) - bay * (cx - ax) < 0:\n                left <<= 1\n                a, b = lazy_a[left], lazy_b[left]\n                la += a\n                lb += b\n            elif right < n and (cx - bx) * dcy - (cy - by) * dcx < 0:\n                right = right << 1 | 1\n                a, b = lazy_a[right], lazy_b[right]\n                ra += a\n                rb += b\n            elif left >= n:\n                right <<= 1\n                a, b = lazy_a[right], lazy_b[right]\n                ra += a\n                rb += b\n            elif right >= n:\n                left = left << 1 | 1\n                a, b = lazy_a[left], lazy_b[left]\n                la += a\n                lb += b\n            else:\n                c1 = bax * dcy - bay * dcx\n                c2 = bax * (by - cy) - bay * (bx - cx)\n                side = cx < border if c1 == 0 and c2 == 0 else cx * c1 + dcx * c2 < c1 * border\n                if side:\n                    left = left << 1 | 1\n                    a, b = lazy_a[left], lazy_b[left]\n                    la += a\n                    lb += b\n                else:\n                    right <<= 1\n                    a, b = lazy_a[right], lazy_b[right]\n                    ra += a\n                    rb += b\n        x, u = left - n, right - n\n        lx[node], rx[node] = x, u\n        ly[node] = self.base[x] + x * la + lb\n        ry[node] = self.base[u] + u * ra + rb\n\n    def add(self, left, right, slope, intercept):\n        \"\"\"半開区間[left, right)の各値へslope*i+interceptを加える。\"\"\"\n        if not 0 <= left <= right <= self.length:\n            raise IndexError(\"invalid half-open range\")\n        if left == right or slope == intercept == 0:\n            return\n        n = self.n\n        lower = left + n\n        upper = right + n\n        lazy_a, lazy_b = self.lazy_a, self.lazy_b\n        while lower < upper:\n            if lower & 1:\n                lazy_a[lower] += slope\n                lazy_b[lower] += intercept\n                lower += 1\n            lower >>= 1\n            if upper & 1:\n                upper -= 1\n                lazy_a[upper] += slope\n                lazy_b[upper] += intercept\n            upper >>= 1\n        lower = left + n\n        upper = right + n\n        for level in range(1, self.height + 1):\n            first = lower >> level if lower >> level << level != lower else 0\n            second = (upper - 1) >> level if upper >> level << level != upper else 0\n            if first:\n                self._find_bridge(first)\n            if second and second != first:\n                self._find_bridge(second)\n\n    update = add\n    range_add = add\n\n    def _subtree_minimum(self, node):\n        lazy_a, lazy_b = self.lazy_a, self.lazy_b\n        a = b = 0\n        current = node\n        while current:\n            a += lazy_a[current]\n            b += lazy_b[current]\n            current >>= 1\n        n = self.n\n        lx, ly = self.left_x, self.left_y\n        rx, ry = self.right_x, self.right_y\n        while node < n:\n            if ly[node] - ry[node] < (rx[node] - lx[node]) * a:\n                node <<= 1\n            else:\n                node = node << 1 | 1\n            a += lazy_a[node]\n            b += lazy_b[node]\n        index = node - n\n        return self.base[index] + index * a + b\n\n    def query(self, left, right):\n        \"\"\"空でない半開区間[left, right)の最小値を返す。\"\"\"\n        if not 0 <= left < right <= self.length:\n            raise IndexError(\"query range must be nonempty and valid\")\n        lower = left + self.n\n        upper = right + self.n\n        answer = None\n        while lower < upper:\n            if lower & 1:\n                value = self._subtree_minimum(lower)\n                if answer is None or value < answer:\n                    answer = value\n                lower += 1\n            lower >>= 1\n            if upper & 1:\n                upper -= 1\n                value = self._subtree_minimum(upper)\n                if answer is None or value < answer:\n                    answer = value\n            upper >>= 1\n        return answer\n\n    range_min = query\n\n    def tolist(self):\n        \"\"\"保留中の一次式加算を含む現在の列を、状態を変えずに返す。\"\"\"\n        n = self.n\n        a, b = self.lazy_a[:], self.lazy_b[:]\n        for node in range(1, n):\n            left = node << 1\n            a[left] += a[node]\n            a[left | 1] += a[node]\n            b[left] += b[node]\n            b[left | 1] += b[node]\n        return [self.base[i] + i * a[n + i] + b[n + i] for i in range(self.length)]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"RangeLinearAddRangeMin(%r)\" % self.tolist()\n",
-      "standaloneCode": "\"\"\"indexの一次式を区間加算し、区間最小値を求める構造。\"\"\"\n\nclass RangeLinearAddRangeMin:\n    \"\"\"各位置iへ一次式を区間加算し、空でない区間の最小値を取得する。\"\"\"\n\n    __slots__ = (\"length\", \"n\", \"height\", \"base\", \"lazy_a\", \"lazy_b\",\n                 \"left_x\", \"left_y\", \"right_x\", \"right_y\")\n\n    def __init__(self, values):\n        values = list(values)\n        self.length = len(values)\n        n = 1 << (len(values) - 1).bit_length() if values else 1\n        self.n = n\n        self.height = n.bit_length() - 1\n        self.base = values + [0] * (n - len(values))\n        self.lazy_a = [0] * (n << 1)\n        self.lazy_b = [0] * (n << 1)\n        self.left_x = [0] * n + list(range(n))\n        self.right_x = self.left_x[:]\n        self.left_y = [0] * n + self.base\n        self.right_y = self.left_y[:]\n        for node in range(n - 1, 0, -1):\n            self._find_bridge(node)\n\n    def _find_bridge(self, node):\n        n = self.n\n        lazy_a, lazy_b = self.lazy_a, self.lazy_b\n        lx, ly = self.left_x, self.left_y\n        rx, ry = self.right_x, self.right_y\n        left = node << 1\n        right = left | 1\n        border = (right << (self.height + 1 - right.bit_length())) - n\n        la, lb = lazy_a[left], lazy_b[left]\n        ra, rb = lazy_a[right], lazy_b[right]\n        while left < n or right < n:\n            ax, ay, bx, by = lx[left], ly[left], rx[left], ry[left]\n            cx, cy, dx, dy = lx[right], ly[right], rx[right], ry[right]\n            ay += ax * la + lb\n            by += bx * la + lb\n            cy += cx * ra + rb\n            dy += dx * ra + rb\n            bax, bay = bx - ax, by - ay\n            dcx, dcy = dx - cx, dy - cy\n            if left < n and bax * (cy - ay) - bay * (cx - ax) < 0:\n                left <<= 1\n                a, b = lazy_a[left], lazy_b[left]\n                la += a\n                lb += b\n            elif right < n and (cx - bx) * dcy - (cy - by) * dcx < 0:\n                right = right << 1 | 1\n                a, b = lazy_a[right], lazy_b[right]\n                ra += a\n                rb += b\n            elif left >= n:\n                right <<= 1\n                a, b = lazy_a[right], lazy_b[right]\n                ra += a\n                rb += b\n            elif right >= n:\n                left = left << 1 | 1\n                a, b = lazy_a[left], lazy_b[left]\n                la += a\n                lb += b\n            else:\n                c1 = bax * dcy - bay * dcx\n                c2 = bax * (by - cy) - bay * (bx - cx)\n                side = cx < border if c1 == 0 and c2 == 0 else cx * c1 + dcx * c2 < c1 * border\n                if side:\n                    left = left << 1 | 1\n                    a, b = lazy_a[left], lazy_b[left]\n                    la += a\n                    lb += b\n                else:\n                    right <<= 1\n                    a, b = lazy_a[right], lazy_b[right]\n                    ra += a\n                    rb += b\n        x, u = left - n, right - n\n        lx[node], rx[node] = x, u\n        ly[node] = self.base[x] + x * la + lb\n        ry[node] = self.base[u] + u * ra + rb\n\n    def add(self, left, right, slope, intercept):\n        \"\"\"半開区間[left, right)の各値へslope*i+interceptを加える。\"\"\"\n        if not 0 <= left <= right <= self.length:\n            raise IndexError(\"invalid half-open range\")\n        if left == right or slope == intercept == 0:\n            return\n        n = self.n\n        lower = left + n\n        upper = right + n\n        lazy_a, lazy_b = self.lazy_a, self.lazy_b\n        while lower < upper:\n            if lower & 1:\n                lazy_a[lower] += slope\n                lazy_b[lower] += intercept\n                lower += 1\n            lower >>= 1\n            if upper & 1:\n                upper -= 1\n                lazy_a[upper] += slope\n                lazy_b[upper] += intercept\n            upper >>= 1\n        lower = left + n\n        upper = right + n\n        for level in range(1, self.height + 1):\n            first = lower >> level if lower >> level << level != lower else 0\n            second = (upper - 1) >> level if upper >> level << level != upper else 0\n            if first:\n                self._find_bridge(first)\n            if second and second != first:\n                self._find_bridge(second)\n\n    update = add\n    range_add = add\n\n    def _subtree_minimum(self, node):\n        lazy_a, lazy_b = self.lazy_a, self.lazy_b\n        a = b = 0\n        current = node\n        while current:\n            a += lazy_a[current]\n            b += lazy_b[current]\n            current >>= 1\n        n = self.n\n        lx, ly = self.left_x, self.left_y\n        rx, ry = self.right_x, self.right_y\n        while node < n:\n            if ly[node] - ry[node] < (rx[node] - lx[node]) * a:\n                node <<= 1\n            else:\n                node = node << 1 | 1\n            a += lazy_a[node]\n            b += lazy_b[node]\n        index = node - n\n        return self.base[index] + index * a + b\n\n    def query(self, left, right):\n        \"\"\"空でない半開区間[left, right)の最小値を返す。\"\"\"\n        if not 0 <= left < right <= self.length:\n            raise IndexError(\"query range must be nonempty and valid\")\n        lower = left + self.n\n        upper = right + self.n\n        answer = None\n        while lower < upper:\n            if lower & 1:\n                value = self._subtree_minimum(lower)\n                if answer is None or value < answer:\n                    answer = value\n                lower += 1\n            lower >>= 1\n            if upper & 1:\n                upper -= 1\n                value = self._subtree_minimum(upper)\n                if answer is None or value < answer:\n                    answer = value\n            upper >>= 1\n        return answer\n\n    range_min = query\n\n    def tolist(self):\n        \"\"\"保留中の一次式加算を含む現在の列を、状態を変えずに返す。\"\"\"\n        n = self.n\n        a, b = self.lazy_a[:], self.lazy_b[:]\n        for node in range(1, n):\n            left = node << 1\n            a[left] += a[node]\n            a[left | 1] += a[node]\n            b[left] += b[node]\n            b[left | 1] += b[node]\n        return [self.base[i] + i * a[n + i] + b[n + i] for i in range(self.length)]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"RangeLinearAddRangeMin(%r)\" % self.tolist()\n",
+      "sourceCode": "\"\"\"indexの一次式を区間加算し、区間最小値とその左端の位置を求める構造。\"\"\"\n\nclass RangeLinearAddRangeMin:\n    \"\"\"各位置iへ一次式を区間加算し、空でない区間の最小値やその左端の位置を取得する。\"\"\"\n\n    __slots__ = (\"length\", \"n\", \"height\", \"base\", \"lazy_a\", \"lazy_b\",\n                 \"left_x\", \"left_y\", \"right_x\", \"right_y\")\n\n    def __init__(self, values):\n        values = list(values)\n        self.length = len(values)\n        n = 1 << (len(values) - 1).bit_length() if values else 1\n        self.n = n\n        self.height = n.bit_length() - 1\n        self.base = values + [0] * (n - len(values))\n        self.lazy_a = [0] * (n << 1)\n        self.lazy_b = [0] * (n << 1)\n        self.left_x = [0] * n + list(range(n))\n        self.right_x = self.left_x[:]\n        self.left_y = [0] * n + self.base\n        self.right_y = self.left_y[:]\n        for node in range(n - 1, 0, -1):\n            self._find_bridge(node)\n\n    def _find_bridge(self, node):\n        n = self.n\n        lazy_a, lazy_b = self.lazy_a, self.lazy_b\n        lx, ly = self.left_x, self.left_y\n        rx, ry = self.right_x, self.right_y\n        left = node << 1\n        right = left | 1\n        border = (right << (self.height + 1 - right.bit_length())) - n\n        la, lb = lazy_a[left], lazy_b[left]\n        ra, rb = lazy_a[right], lazy_b[right]\n        while left < n or right < n:\n            ax, ay, bx, by = lx[left], ly[left], rx[left], ry[left]\n            cx, cy, dx, dy = lx[right], ly[right], rx[right], ry[right]\n            ay += ax * la + lb\n            by += bx * la + lb\n            cy += cx * ra + rb\n            dy += dx * ra + rb\n            bax, bay = bx - ax, by - ay\n            dcx, dcy = dx - cx, dy - cy\n            if left < n and bax * (cy - ay) - bay * (cx - ax) < 0:\n                left <<= 1\n                a, b = lazy_a[left], lazy_b[left]\n                la += a\n                lb += b\n            elif right < n and (cx - bx) * dcy - (cy - by) * dcx < 0:\n                right = right << 1 | 1\n                a, b = lazy_a[right], lazy_b[right]\n                ra += a\n                rb += b\n            elif left >= n:\n                right <<= 1\n                a, b = lazy_a[right], lazy_b[right]\n                ra += a\n                rb += b\n            elif right >= n:\n                left = left << 1 | 1\n                a, b = lazy_a[left], lazy_b[left]\n                la += a\n                lb += b\n            else:\n                c1 = bax * dcy - bay * dcx\n                c2 = bax * (by - cy) - bay * (bx - cx)\n                side = cx < border if c1 == 0 and c2 == 0 else cx * c1 + dcx * c2 < c1 * border\n                if side:\n                    left = left << 1 | 1\n                    a, b = lazy_a[left], lazy_b[left]\n                    la += a\n                    lb += b\n                else:\n                    right <<= 1\n                    a, b = lazy_a[right], lazy_b[right]\n                    ra += a\n                    rb += b\n        x, u = left - n, right - n\n        lx[node], rx[node] = x, u\n        ly[node] = self.base[x] + x * la + lb\n        ry[node] = self.base[u] + u * ra + rb\n\n    def add(self, left, right, slope, intercept):\n        \"\"\"半開区間[left, right)の各値へslope*i+interceptを加える。\"\"\"\n        if not 0 <= left <= right <= self.length:\n            raise IndexError(\"invalid half-open range\")\n        if left == right or slope == intercept == 0:\n            return\n        n = self.n\n        lower = left + n\n        upper = right + n\n        lazy_a, lazy_b = self.lazy_a, self.lazy_b\n        while lower < upper:\n            if lower & 1:\n                lazy_a[lower] += slope\n                lazy_b[lower] += intercept\n                lower += 1\n            lower >>= 1\n            if upper & 1:\n                upper -= 1\n                lazy_a[upper] += slope\n                lazy_b[upper] += intercept\n            upper >>= 1\n        lower = left + n\n        upper = right + n\n        for level in range(1, self.height + 1):\n            first = lower >> level if lower >> level << level != lower else 0\n            second = (upper - 1) >> level if upper >> level << level != upper else 0\n            if first:\n                self._find_bridge(first)\n            if second and second != first:\n                self._find_bridge(second)\n\n    update = add\n    range_add = add\n\n    def _subtree_minimum(self, node, with_index):\n        lazy_a, lazy_b = self.lazy_a, self.lazy_b\n        a = b = 0\n        current = node\n        while current:\n            a += lazy_a[current]\n            b += lazy_b[current]\n            current >>= 1\n        n = self.n\n        lx, ly = self.left_x, self.left_y\n        rx, ry = self.right_x, self.right_y\n        while node < n:\n            if ly[node] - ry[node] <= (rx[node] - lx[node]) * a:\n                node <<= 1\n            else:\n                node = node << 1 | 1\n            a += lazy_a[node]\n            b += lazy_b[node]\n        index = node - n\n        value = self.base[index] + index * a + b\n        return (value, index) if with_index else value\n\n    def _minimum(self, left, right, with_index):\n        if not 0 <= left < right <= self.length:\n            raise IndexError(\"query range must be nonempty and valid\")\n        lower = left + self.n\n        upper = right + self.n\n        answer = None\n        while lower < upper:\n            if lower & 1:\n                value = self._subtree_minimum(lower, with_index)\n                if answer is None or value < answer:\n                    answer = value\n                lower += 1\n            lower >>= 1\n            if upper & 1:\n                upper -= 1\n                value = self._subtree_minimum(upper, with_index)\n                if answer is None or value < answer:\n                    answer = value\n            upper >>= 1\n        return answer\n\n    def query(self, left, right):\n        \"\"\"空でない半開区間[left, right)の最小値を返す。\"\"\"\n        return self._minimum(left, right, False)\n\n    range_min = query\n\n    def argmin(self, left, right):\n        \"\"\"空でない半開区間[left, right)で最小値を取る最小のindexを返す。\"\"\"\n        return self._minimum(left, right, True)[1]\n\n    def tolist(self):\n        \"\"\"保留中の一次式加算を含む現在の列を、状態を変えずに返す。\"\"\"\n        n = self.n\n        a, b = self.lazy_a[:], self.lazy_b[:]\n        for node in range(1, n):\n            left = node << 1\n            a[left] += a[node]\n            a[left | 1] += a[node]\n            b[left] += b[node]\n            b[left | 1] += b[node]\n        return [self.base[i] + i * a[n + i] + b[n + i] for i in range(self.length)]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"RangeLinearAddRangeMin(%r)\" % self.tolist()\n",
+      "standaloneCode": "\"\"\"indexの一次式を区間加算し、区間最小値とその左端の位置を求める構造。\"\"\"\n\nclass RangeLinearAddRangeMin:\n    \"\"\"各位置iへ一次式を区間加算し、空でない区間の最小値やその左端の位置を取得する。\"\"\"\n\n    __slots__ = (\"length\", \"n\", \"height\", \"base\", \"lazy_a\", \"lazy_b\",\n                 \"left_x\", \"left_y\", \"right_x\", \"right_y\")\n\n    def __init__(self, values):\n        values = list(values)\n        self.length = len(values)\n        n = 1 << (len(values) - 1).bit_length() if values else 1\n        self.n = n\n        self.height = n.bit_length() - 1\n        self.base = values + [0] * (n - len(values))\n        self.lazy_a = [0] * (n << 1)\n        self.lazy_b = [0] * (n << 1)\n        self.left_x = [0] * n + list(range(n))\n        self.right_x = self.left_x[:]\n        self.left_y = [0] * n + self.base\n        self.right_y = self.left_y[:]\n        for node in range(n - 1, 0, -1):\n            self._find_bridge(node)\n\n    def _find_bridge(self, node):\n        n = self.n\n        lazy_a, lazy_b = self.lazy_a, self.lazy_b\n        lx, ly = self.left_x, self.left_y\n        rx, ry = self.right_x, self.right_y\n        left = node << 1\n        right = left | 1\n        border = (right << (self.height + 1 - right.bit_length())) - n\n        la, lb = lazy_a[left], lazy_b[left]\n        ra, rb = lazy_a[right], lazy_b[right]\n        while left < n or right < n:\n            ax, ay, bx, by = lx[left], ly[left], rx[left], ry[left]\n            cx, cy, dx, dy = lx[right], ly[right], rx[right], ry[right]\n            ay += ax * la + lb\n            by += bx * la + lb\n            cy += cx * ra + rb\n            dy += dx * ra + rb\n            bax, bay = bx - ax, by - ay\n            dcx, dcy = dx - cx, dy - cy\n            if left < n and bax * (cy - ay) - bay * (cx - ax) < 0:\n                left <<= 1\n                a, b = lazy_a[left], lazy_b[left]\n                la += a\n                lb += b\n            elif right < n and (cx - bx) * dcy - (cy - by) * dcx < 0:\n                right = right << 1 | 1\n                a, b = lazy_a[right], lazy_b[right]\n                ra += a\n                rb += b\n            elif left >= n:\n                right <<= 1\n                a, b = lazy_a[right], lazy_b[right]\n                ra += a\n                rb += b\n            elif right >= n:\n                left = left << 1 | 1\n                a, b = lazy_a[left], lazy_b[left]\n                la += a\n                lb += b\n            else:\n                c1 = bax * dcy - bay * dcx\n                c2 = bax * (by - cy) - bay * (bx - cx)\n                side = cx < border if c1 == 0 and c2 == 0 else cx * c1 + dcx * c2 < c1 * border\n                if side:\n                    left = left << 1 | 1\n                    a, b = lazy_a[left], lazy_b[left]\n                    la += a\n                    lb += b\n                else:\n                    right <<= 1\n                    a, b = lazy_a[right], lazy_b[right]\n                    ra += a\n                    rb += b\n        x, u = left - n, right - n\n        lx[node], rx[node] = x, u\n        ly[node] = self.base[x] + x * la + lb\n        ry[node] = self.base[u] + u * ra + rb\n\n    def add(self, left, right, slope, intercept):\n        \"\"\"半開区間[left, right)の各値へslope*i+interceptを加える。\"\"\"\n        if not 0 <= left <= right <= self.length:\n            raise IndexError(\"invalid half-open range\")\n        if left == right or slope == intercept == 0:\n            return\n        n = self.n\n        lower = left + n\n        upper = right + n\n        lazy_a, lazy_b = self.lazy_a, self.lazy_b\n        while lower < upper:\n            if lower & 1:\n                lazy_a[lower] += slope\n                lazy_b[lower] += intercept\n                lower += 1\n            lower >>= 1\n            if upper & 1:\n                upper -= 1\n                lazy_a[upper] += slope\n                lazy_b[upper] += intercept\n            upper >>= 1\n        lower = left + n\n        upper = right + n\n        for level in range(1, self.height + 1):\n            first = lower >> level if lower >> level << level != lower else 0\n            second = (upper - 1) >> level if upper >> level << level != upper else 0\n            if first:\n                self._find_bridge(first)\n            if second and second != first:\n                self._find_bridge(second)\n\n    update = add\n    range_add = add\n\n    def _subtree_minimum(self, node, with_index):\n        lazy_a, lazy_b = self.lazy_a, self.lazy_b\n        a = b = 0\n        current = node\n        while current:\n            a += lazy_a[current]\n            b += lazy_b[current]\n            current >>= 1\n        n = self.n\n        lx, ly = self.left_x, self.left_y\n        rx, ry = self.right_x, self.right_y\n        while node < n:\n            if ly[node] - ry[node] <= (rx[node] - lx[node]) * a:\n                node <<= 1\n            else:\n                node = node << 1 | 1\n            a += lazy_a[node]\n            b += lazy_b[node]\n        index = node - n\n        value = self.base[index] + index * a + b\n        return (value, index) if with_index else value\n\n    def _minimum(self, left, right, with_index):\n        if not 0 <= left < right <= self.length:\n            raise IndexError(\"query range must be nonempty and valid\")\n        lower = left + self.n\n        upper = right + self.n\n        answer = None\n        while lower < upper:\n            if lower & 1:\n                value = self._subtree_minimum(lower, with_index)\n                if answer is None or value < answer:\n                    answer = value\n                lower += 1\n            lower >>= 1\n            if upper & 1:\n                upper -= 1\n                value = self._subtree_minimum(upper, with_index)\n                if answer is None or value < answer:\n                    answer = value\n            upper >>= 1\n        return answer\n\n    def query(self, left, right):\n        \"\"\"空でない半開区間[left, right)の最小値を返す。\"\"\"\n        return self._minimum(left, right, False)\n\n    range_min = query\n\n    def argmin(self, left, right):\n        \"\"\"空でない半開区間[left, right)で最小値を取る最小のindexを返す。\"\"\"\n        return self._minimum(left, right, True)[1]\n\n    def tolist(self):\n        \"\"\"保留中の一次式加算を含む現在の列を、状態を変えずに返す。\"\"\"\n        n = self.n\n        a, b = self.lazy_a[:], self.lazy_b[:]\n        for node in range(1, n):\n            left = node << 1\n            a[left] += a[node]\n            a[left | 1] += a[node]\n            b[left] += b[node]\n            b[left | 1] += b[node]\n        return [self.base[i] + i * a[n + i] + b[n + i] for i in range(self.length)]\n\n    def __str__(self):\n        return str(self.tolist())\n\n    def __repr__(self):\n        return \"RangeLinearAddRangeMin(%r)\" % self.tolist()\n",
       "bundledDependencies": [],
       "counts": {
         "functions": 0,
         "classes": 1,
-        "methods": 5
+        "methods": 6
       },
       "functions": [],
       "classes": [
         {
           "name": "RangeLinearAddRangeMin",
-          "summary": "整数列へ一次式の区間加算と区間最小値の問い合わせを行う。",
-          "description": "整数列へ一次式の区間加算と区間最小値の問い合わせを行う。",
+          "summary": "整数列の区間に等差数列を足し、区間の最小値とその位置を求める。",
+          "description": "整数列の区間に等差数列を足し、区間の最小値とその位置を求める。",
           "searchTerms": [
             "RangeLinearAddRangeMin",
             "Range Linear Add Range Min",
@@ -16774,9 +16775,9 @@
           ],
           "constructorReturns": "RangeLinearAddRangeMin instance",
           "constructorReturnFormat": "RangeLinearAddRangeMin",
-          "constructorReturnDescription": "valuesを初期列として保持する。addで等差数列を加算し、queryで更新後の最小値を取得できる。",
-          "constructorCreates": "valuesを初期列として保持する。addで等差数列を加算し、queryで更新後の最小値を取得できる。",
-          "constructorComplexity": "O(N) time・memory",
+          "constructorReturnDescription": "values を初期列として保持する。add で加算し、query で最小値、argmin でその最も左の位置を取得できる。",
+          "constructorCreates": "values を初期列として保持する。add で加算し、query で最小値、argmin でその最も左の位置を取得できる。",
+          "constructorComplexity": "O(N) 時間、O(N) 領域",
           "constructorSourceLine": 9,
           "methods": [
             {
@@ -16824,22 +16825,51 @@
                 "query",
                 "query(left, right)"
               ],
-              "arguments": "left: 半開区間の左端（含む） · right: 半開区間の右端（含まない）",
+              "arguments": "left: 含める左端。 · right: 含めない右端。空区間は IndexError。",
               "argumentDetails": [
                 {
                   "name": "left",
-                  "description": "半開区間の左端（含む）"
+                  "description": "含める左端。"
                 },
                 {
                   "name": "right",
-                  "description": "半開区間の右端（含まない）"
+                  "description": "含めない右端。空区間は IndexError。"
                 }
               ],
-              "returns": "number — $\\min_{\\mathrm{left}\\le i<\\mathrm{right}}a_i$。",
-              "returnFormat": "number",
+              "returns": "int — $\\min_{\\mathrm{left}\\le i<\\mathrm{right}}a_i$。",
+              "returnFormat": "int",
               "returnDescription": "$\\min_{\\mathrm{left}\\le i<\\mathrm{right}}a_i$。",
               "complexity": "O(log^2 N)",
-              "sourceLine": 138
+              "sourceLine": 160
+            },
+            {
+              "name": "argmin",
+              "kind": "method",
+              "signature": "argmin(left, right)",
+              "summary": "半開区間 $[\\mathrm{left},\\mathrm{right})$ で最小値を取る最も左の位置を求める。",
+              "description": "半開区間 $[\\mathrm{left},\\mathrm{right})$ で最小値を取る最も左の位置を求める。",
+              "searchTerms": [
+                "argmin",
+                "argmin(left, right)",
+                "最小値の位置",
+                "最左最小値"
+              ],
+              "arguments": "left: 含める左端。 · right: 含めない右端。空区間は IndexError。",
+              "argumentDetails": [
+                {
+                  "name": "left",
+                  "description": "含める左端。"
+                },
+                {
+                  "name": "right",
+                  "description": "含めない右端。空区間は IndexError。"
+                }
+              ],
+              "returns": "int — 元の列の添字 i。a[i] が query(left, right) に等しい位置のうち最小の i を返す。",
+              "returnFormat": "int",
+              "returnDescription": "元の列の添字 i。a[i] が query(left, right) に等しい位置のうち最小の i を返す。",
+              "complexity": "O(log^2 N)",
+              "sourceLine": 166
             },
             {
               "name": "tolist",
@@ -16856,8 +16886,8 @@
               "returns": "list[int] — 加算後の値を元のindex順に並べた新しいlist。内部状態は変えない。",
               "returnFormat": "list[int]",
               "returnDescription": "加算後の値を元のindex順に並べた新しいlist。内部状態は変えない。",
-              "complexity": "O(N) time・追加memory",
-              "sourceLine": 162
+              "complexity": "O(N) 時間、O(N) 追加領域",
+              "sourceLine": 170
             },
             {
               "name": "__str__",
@@ -16876,7 +16906,7 @@
               "returnFormat": "str",
               "returnDescription": "tolist()の文字列表現。",
               "complexity": "O(N)",
-              "sourceLine": 174
+              "sourceLine": 182
             },
             {
               "name": "__repr__",
@@ -16895,7 +16925,7 @@
               "returnFormat": "str",
               "returnDescription": "RangeLinearAddRangeMin([...])の形式で型名と現在の列を表示する。",
               "complexity": "O(N)",
-              "sourceLine": 177
+              "sourceLine": 185
             }
           ]
         }
@@ -48584,14 +48614,14 @@
       "domainLabel": "Graph",
       "name": "ChromaticNumber",
       "modulePath": "library_codex.graph_enumeration.ChromaticNumber",
-      "summary": "小規模グラフの彩色数をビット DPで求める。",
+      "summary": "隣接頂点が異なる色になる最小色数と、各頂点の色を求める。",
       "capabilities": [
-        "隣接頂点が異なる色になるよう塗るための最小色数を求める。",
-        "exact=Trueでは剰余衝突を使わず、整数演算で厳密に判定する。"
+        "隣り合う頂点が異なる色になる最小色数を求める。",
+        "最小色数で塗り分けた各頂点の色番号を返す。"
       ],
       "article": {
-        "title": "隣接頂点を異なる色で塗る最小色数",
-        "markdown": "単純無向グラフの頂点を塗り分けるために必要な最小色数を求める。各頂点に何色を割り当てるかは返さない。\n\n## 主な機能\n\n- `chromatic_number(graph, exact=False)` — 隣接listから彩色数を求めるfunction。\n- `chromatic_number_from_edges(n, edges, exact=False)` — 辺listを受け取るfunction。\n- O(N 2^N)回の整数演算、O(2^N)個の整数を使う。全頂点部分集合を作るので、小さいグラフ向け。公式問題ではN=20まで検証している。\n\n## 使い方\n\n```python\nfrom library_codex.graph_enumeration.ChromaticNumber import chromatic_number\n\nassert chromatic_number([[1, 2], [0, 2], [0, 1]], exact=True) == 3\nassert chromatic_number([[], []], exact=True) == 1\nassert chromatic_number([], exact=True) == 0\n```\n\n## 判定の違い\n\n- exact=TrueはPythonの任意精度整数で計算し、厳密な答えを返す。今回の公式検証とベンチマークもこの設定。\n- 省略時は固定した2つの法で計算する。両方の剰余が0になる衝突によって、理論上は必要色数を過大評価する場合がある。\n- 剰余版が常に速いとは限らない。厳密さが必要な場合はexact=Trueを明示する。",
+        "title": "グラフの彩色数と各頂点の色",
+        "markdown": "## 主な機能\n\n単純無向グラフの頂点を、辺で結ばれた二頂点が異なる色になるように塗る。\n\n- `chromatic_number(graph, exact=True)` は必要な色数の最小値を返す。\n- `chromatic_number_from_edges(n, edges, exact=True)` は無向辺の列から同じ値を求める。\n- `minimum_vertex_coloring(graph)` は最小色数で塗ったときの各頂点の色を返す。\n\n小規模なグラフ向けで、最悪の場合は指数時間がかかる。\n\n## 使い方\n\n4 頂点の閉路は交互に 2 色で塗れる。対角線を 1 本加えると三角形ができるので 3 色必要になる。\n\n```python\nfrom library_codex.graph_enumeration.ChromaticNumber import chromatic_number, chromatic_number_from_edges, minimum_vertex_coloring\n\ngraph = [[1, 3], [0, 2], [1, 3], [0, 2]]\nassert chromatic_number(graph, exact=True) == 2\ncolor = minimum_vertex_coloring(graph)\nassert color[0] == color[2] != color[1] == color[3]\nassert len(set(color)) == 2\n\nedges = [(0, 1), (1, 2), (2, 3), (3, 0), (0, 2)]\nassert chromatic_number_from_edges(4, edges, exact=True) == 3\n```\n\n## 返り値\n\n- `color[v]` は頂点 `v` の色番号。上の例では `[0, 1, 0, 1]` と `[1, 0, 1, 0]` のどちらも正しい。\n- 色番号は $$0,\\ldots,k-1$$。色数と塗り分けの両方が必要なら、復元した配列から `k = len(set(color))` と求める。\n- 頂点がなければ色数は 0、塗り分けは `[]`。頂点があって辺がなければ全頂点を色 0 で塗る。\n\n## 注意点\n\n- 隣接リストには辺の両方向を入れる。辺の列なら各辺は一度でよい。同じ辺の重複は無視する。\n- 色数だけを求めるとき、厳密な答えが必要なら `exact=True` を指定する。既定の `False` では、探索を途中で打ち切って部分集合 DP に移った場合に限り、二つの法での判定がともに 0 になって色数を過大評価する可能性がある。\n- `minimum_vertex_coloring` は常に厳密。最適な塗り分けが複数ある場合はそのうち一つを返す。\n\n## 仕組み\n\n連結成分ごとに色を再利用できるので、彩色数は各成分の最大値になる。補グラフが非連結なら、異なる成分の頂点は元のグラフですべて隣接する。色を共有できないので、各成分の彩色数を足す。\n\nこれ以上分割できない部分では、互いに隣接する頂点を先に別々の色で塗る。その後は隣で使われた色の種類が多い頂点から試し、見つかった色数を改善できない枝を省く。\n\n頂点数を $$N$$、辺数を $$M$$、探索状態数を $$S$$ とすると、分割と探索に $$O(M+N^2+NS)$$ 回のビット集合演算を使う。保持するのは $$O(N)$$ 個の整数で、各マスクは最大 $$N$$ ビット。\n\n色数だけなら 8 頂点以下で部分集合 DP を使う。9～22 頂点でも探索が長引くと DP に切り替える。この場合は別に $$O(N2^N)$$ 回の整数演算と $$O(2^N)$$ 個の整数が必要になる。",
         "sourcePath": "library_codex/docs/articles/graph_enumeration/ChromaticNumber.md"
       },
       "searchTerms": [
@@ -48604,15 +48634,15 @@
       ],
       "complexity": "実装依存",
       "sourcePath": "library_codex/graph_enumeration/ChromaticNumber.py",
-      "inputFingerprint": "32906ba28fd993ab0922bfe2c24a1dac2e57651a6e047627e72d4c269cca6203",
-      "importCode": "from library_codex.graph_enumeration.ChromaticNumber import chromatic_number, chromatic_number_from_edges",
-      "sourceCode": "\"\"\"小規模グラフの彩色数をbit DPで求める。\"\"\"\n\nfrom library_codex.graph.GraphFromEdges import graph_from_edges\n\ndef _adjacency_masks(graph):\n    n = len(graph)\n    adj = [0] * n\n    for v in range(n):\n        a = 0\n        for u in graph[v]:\n            if u != v:\n                a |= 1 << u\n        adj[v] = a\n    return adj\n\ndef chromatic_number(graph, exact=False):\n    \"\"\"Return the chromatic number in O(n 2^n) time and O(2^n) memory.\n\n    The fast default evaluates the inclusion-exclusion formula modulo two\n    primes, as common competitive-programming implementations do.  Set\n    ``exact=True`` to use arbitrary-precision integer sums with no possibility\n    of a modular collision.\n    \"\"\"\n    n = len(graph)\n    if n == 0:\n        return 0\n    adj = _adjacency_masks(graph)\n    size = 1 << n\n    independent = [0] * size\n    independent[0] = 1\n    for mask in range(1, size):\n        bit = mask & -mask\n        v = bit.bit_length() - 1\n        rest = mask ^ bit\n        independent[mask] = independent[rest] + independent[rest & ~adj[v]]\n\n    hist = {}\n    parity = n & 1\n    for mask, count in enumerate(independent):\n        sign = -1 if ((mask.bit_count() & 1) ^ parity) else 1\n        hist[count] = hist.get(count, 0) + sign\n    terms = [(count, coefficient) for count, coefficient in hist.items()\n             if coefficient]\n\n    if exact:\n        powers = [coefficient for _, coefficient in terms]\n        for colors in range(1, n + 1):\n            total = 0\n            for i, (count, _) in enumerate(terms):\n                value = powers[i] * count\n                powers[i] = value\n                total += value\n            if total:\n                return colors\n        return n\n\n    mod0 = 1_000_000_021\n    mod1 = 1_000_000_033\n    power0 = [coefficient % mod0 for _, coefficient in terms]\n    power1 = [coefficient % mod1 for _, coefficient in terms]\n    for colors in range(1, n + 1):\n        total0 = total1 = 0\n        for i, (count, _) in enumerate(terms):\n            value0 = power0[i] * count % mod0\n            value1 = power1[i] * count % mod1\n            power0[i] = value0\n            power1[i] = value1\n            total0 += value0\n            total1 += value1\n        if total0 % mod0 or total1 % mod1:\n            return colors\n    return n\n\ndef chromatic_number_from_edges(n, edges, exact=False):\n    return chromatic_number(graph_from_edges(n, edges), exact)\n",
-      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: graph/GraphFromEdges.py\n\"\"\"辺listからbit mask形式の無向隣接表を作る。\"\"\"\n\ndef graph_from_edges(n, edges):\n    \"\"\"Build an undirected adjacency list from pairs.\"\"\"\n    graph = [[] for _ in range(n)]\n    for u, v in edges:\n        if u != v:\n            graph[u].append(v)\n            graph[v].append(u)\n    return graph\n\n# 本体\n\"\"\"小規模グラフの彩色数をbit DPで求める。\"\"\"\n\ndef _adjacency_masks(graph):\n    n = len(graph)\n    adj = [0] * n\n    for v in range(n):\n        a = 0\n        for u in graph[v]:\n            if u != v:\n                a |= 1 << u\n        adj[v] = a\n    return adj\n\ndef chromatic_number(graph, exact=False):\n    \"\"\"Return the chromatic number in O(n 2^n) time and O(2^n) memory.\n\n    The fast default evaluates the inclusion-exclusion formula modulo two\n    primes, as common competitive-programming implementations do.  Set\n    ``exact=True`` to use arbitrary-precision integer sums with no possibility\n    of a modular collision.\n    \"\"\"\n    n = len(graph)\n    if n == 0:\n        return 0\n    adj = _adjacency_masks(graph)\n    size = 1 << n\n    independent = [0] * size\n    independent[0] = 1\n    for mask in range(1, size):\n        bit = mask & -mask\n        v = bit.bit_length() - 1\n        rest = mask ^ bit\n        independent[mask] = independent[rest] + independent[rest & ~adj[v]]\n    hist = {}\n    parity = n & 1\n    for mask, count in enumerate(independent):\n        sign = -1 if mask.bit_count() & 1 ^ parity else 1\n        hist[count] = hist.get(count, 0) + sign\n    terms = [(count, coefficient) for count, coefficient in hist.items() if coefficient]\n    if exact:\n        powers = [coefficient for _, coefficient in terms]\n        for colors in range(1, n + 1):\n            total = 0\n            for i, (count, _) in enumerate(terms):\n                value = powers[i] * count\n                powers[i] = value\n                total += value\n            if total:\n                return colors\n        return n\n    mod0 = 1000000021\n    mod1 = 1000000033\n    power0 = [coefficient % mod0 for _, coefficient in terms]\n    power1 = [coefficient % mod1 for _, coefficient in terms]\n    for colors in range(1, n + 1):\n        total0 = total1 = 0\n        for i, (count, _) in enumerate(terms):\n            value0 = power0[i] * count % mod0\n            value1 = power1[i] * count % mod1\n            power0[i] = value0\n            power1[i] = value1\n            total0 += value0\n            total1 += value1\n        if total0 % mod0 or total1 % mod1:\n            return colors\n    return n\n\ndef chromatic_number_from_edges(n, edges, exact=False):\n    return chromatic_number(graph_from_edges(n, edges), exact)\n",
+      "inputFingerprint": "9fb2e7db5e04c3956a365ed9aab1df16f8d657a8e923ad201b1941729ca23157",
+      "importCode": "from library_codex.graph_enumeration.ChromaticNumber import chromatic_number, chromatic_number_from_edges, minimum_vertex_coloring",
+      "sourceCode": "\"\"\"隣接頂点が異なる色になる最小色数と、各頂点の色を求める。\"\"\"\n\nfrom library_codex.graph.GraphFromEdges import graph_from_edges\n\n\ndef _adjacency_masks(graph):\n    n = len(graph)\n    adj = [0] * n\n    for v in range(n):\n        a = 0\n        for u in graph[v]:\n            if u != v:\n                a |= 1 << u\n        adj[v] = a\n    return adj\n\n\ndef _component(adj, vertices, complement):\n    seen = todo = vertices & -vertices\n    while todo:\n        bit = todo & -todo\n        row = adj[bit.bit_length() - 1]\n        add = (~row if complement else row) & vertices & ~seen\n        seen |= add\n        todo = (todo ^ bit) | add\n    return seen\n\n\ndef _search(adj, vertices, colors, budget):\n    n = len(adj)\n    forbidden = [0] * n\n    blocked = [0] * n\n    remaining = clique = vertices\n    used = 0\n    while clique:\n        best_degree = -1\n        candidates = clique\n        while candidates:\n            bit = candidates & -candidates\n            candidates ^= bit\n            v = bit.bit_length() - 1\n            degree = (clique & adj[v]).bit_count()\n            if degree > best_degree:\n                chosen, best_degree = v, degree\n        remaining ^= 1 << chosen\n        clique &= adj[chosen]\n        if colors is not None:\n            colors[chosen] = used\n        blocked[used] = neighbors = adj[chosen] & remaining\n        while neighbors:\n            bit = neighbors & -neighbors\n            neighbors ^= bit\n            forbidden[bit.bit_length() - 1] |= 1 << used\n        used += 1\n    lower = used\n    best = vertices.bit_count() + 1\n    path = []\n    while True:\n        if remaining:\n            best_score = -1\n            candidates = remaining\n            while candidates:\n                bit = candidates & -candidates\n                candidates ^= bit\n                u = bit.bit_length() - 1\n                score = forbidden[u].bit_count() * n + (adj[u] & remaining).bit_count()\n                if score > best_score:\n                    v, best_score = u, score\n            remaining ^= 1 << v\n            choices = ((1 << min(used + 1, best - 1)) - 1) & ~forbidden[v]\n        else:\n            best = used\n            if colors is not None:\n                for _, _, u, _, c, _ in path:\n                    colors[u] = c\n            if best == lower:\n                return best\n            choices = 0\n        while not choices:\n            if not path:\n                return best\n            remaining, used, v, choices, c, change = path.pop()\n            blocked[c] ^= change\n            while change:\n                bit = change & -change\n                change ^= bit\n                forbidden[bit.bit_length() - 1] ^= 1 << c\n            choices = choices & ((1 << (best - 1)) - 1) if used < best else 0\n        budget -= 1\n        if budget == 0:\n            return None\n        bit = choices & -choices\n        c = bit.bit_length() - 1\n        choices ^= bit\n        change = adj[v] & remaining & ~blocked[c]\n        path.append((remaining, used, v, choices, c, change))\n        blocked[c] |= change\n        while change:\n            at = change & -change\n            change ^= at\n            forbidden[at.bit_length() - 1] |= bit\n        if c == used:\n            used += 1\n\n\ndef _solve(graph, exact, colors):\n    n = len(graph)\n    if not n:\n        return 0\n    adj = _adjacency_masks(graph)\n    if n <= 8 and colors is None:\n        return _subset_count(adj, True)\n    tasks = [(1 << n) - 1]\n    values = []\n    while tasks:\n        vertices = tasks.pop()\n        if vertices <= 0:\n            b = values.pop()\n            a = values.pop()\n            if not vertices:\n                values.append(max(a, b))\n            else:\n                values.append(a + b)\n                if colors is not None:\n                    right = -vertices\n                    while right:\n                        bit = right & -right\n                        right ^= bit\n                        colors[bit.bit_length() - 1] += a\n            continue\n        if vertices & (vertices - 1) == 0:\n            values.append(1)\n            continue\n        for complement in (False, True):\n            left = _component(adj, vertices, complement)\n            right = vertices ^ left\n            if right:\n                tasks.extend((-right if complement else 0, right, left))\n                break\n        else:\n            budget = 4096 if colors is None and n <= 22 else 0\n            count = _search(adj, vertices, colors, budget)\n            if count is None:\n                return _subset_count(adj, exact)\n            values.append(count)\n    return values[0]\n\n\ndef chromatic_number(graph, exact=False):\n    return _solve(graph, exact, None)\n\n\ndef chromatic_number_from_edges(n, edges, exact=False):\n    return chromatic_number(graph_from_edges(n, edges), exact)\n\n\ndef minimum_vertex_coloring(graph):\n    colors = [0] * len(graph)\n    _solve(graph, True, colors)\n    return colors\n\n\ndef _subset_count(adj, exact):\n    n = len(adj)\n    size = 1 << n\n    independent = [0] * size\n    independent[0] = 1\n    for mask in range(1, size):\n        bit = mask & -mask\n        v = bit.bit_length() - 1\n        rest = mask ^ bit\n        independent[mask] = independent[rest] + independent[rest & ~adj[v]]\n\n    hist = {}\n    parity = n & 1\n    for mask, count in enumerate(independent):\n        sign = -1 if ((mask.bit_count() & 1) ^ parity) else 1\n        hist[count] = hist.get(count, 0) + sign\n    terms = [(count, coefficient) for count, coefficient in hist.items()\n             if coefficient]\n\n    if exact:\n        powers = [coefficient for _, coefficient in terms]\n        for colors in range(1, n + 1):\n            total = 0\n            for i, (count, _) in enumerate(terms):\n                value = powers[i] * count\n                powers[i] = value\n                total += value\n            if total:\n                return colors\n        return n\n\n    mod0 = 1_000_000_021\n    mod1 = 1_000_000_033\n    power0 = [coefficient % mod0 for _, coefficient in terms]\n    power1 = [coefficient % mod1 for _, coefficient in terms]\n    for colors in range(1, n + 1):\n        total0 = total1 = 0\n        for i, (count, _) in enumerate(terms):\n            value0 = power0[i] * count % mod0\n            value1 = power1[i] * count % mod1\n            power0[i] = value0\n            power1[i] = value1\n            total0 += value0\n            total1 += value1\n        if total0 % mod0 or total1 % mod1:\n            return colors\n    return n\n",
+      "standaloneCode": "# harurun's library（依存を含む貼り付け用コード）\n\n# 依存: graph/GraphFromEdges.py\n\"\"\"辺listからbit mask形式の無向隣接表を作る。\"\"\"\n\ndef graph_from_edges(n, edges):\n    \"\"\"Build an undirected adjacency list from pairs.\"\"\"\n    graph = [[] for _ in range(n)]\n    for u, v in edges:\n        if u != v:\n            graph[u].append(v)\n            graph[v].append(u)\n    return graph\n\n# 本体\n\"\"\"隣接頂点が異なる色になる最小色数と、各頂点の色を求める。\"\"\"\n\ndef _adjacency_masks(graph):\n    n = len(graph)\n    adj = [0] * n\n    for v in range(n):\n        a = 0\n        for u in graph[v]:\n            if u != v:\n                a |= 1 << u\n        adj[v] = a\n    return adj\n\ndef _component(adj, vertices, complement):\n    seen = todo = vertices & -vertices\n    while todo:\n        bit = todo & -todo\n        row = adj[bit.bit_length() - 1]\n        add = (~row if complement else row) & vertices & ~seen\n        seen |= add\n        todo = todo ^ bit | add\n    return seen\n\ndef _search(adj, vertices, colors, budget):\n    n = len(adj)\n    forbidden = [0] * n\n    blocked = [0] * n\n    remaining = clique = vertices\n    used = 0\n    while clique:\n        best_degree = -1\n        candidates = clique\n        while candidates:\n            bit = candidates & -candidates\n            candidates ^= bit\n            v = bit.bit_length() - 1\n            degree = (clique & adj[v]).bit_count()\n            if degree > best_degree:\n                chosen, best_degree = (v, degree)\n        remaining ^= 1 << chosen\n        clique &= adj[chosen]\n        if colors is not None:\n            colors[chosen] = used\n        blocked[used] = neighbors = adj[chosen] & remaining\n        while neighbors:\n            bit = neighbors & -neighbors\n            neighbors ^= bit\n            forbidden[bit.bit_length() - 1] |= 1 << used\n        used += 1\n    lower = used\n    best = vertices.bit_count() + 1\n    path = []\n    while True:\n        if remaining:\n            best_score = -1\n            candidates = remaining\n            while candidates:\n                bit = candidates & -candidates\n                candidates ^= bit\n                u = bit.bit_length() - 1\n                score = forbidden[u].bit_count() * n + (adj[u] & remaining).bit_count()\n                if score > best_score:\n                    v, best_score = (u, score)\n            remaining ^= 1 << v\n            choices = (1 << min(used + 1, best - 1)) - 1 & ~forbidden[v]\n        else:\n            best = used\n            if colors is not None:\n                for _, _, u, _, c, _ in path:\n                    colors[u] = c\n            if best == lower:\n                return best\n            choices = 0\n        while not choices:\n            if not path:\n                return best\n            remaining, used, v, choices, c, change = path.pop()\n            blocked[c] ^= change\n            while change:\n                bit = change & -change\n                change ^= bit\n                forbidden[bit.bit_length() - 1] ^= 1 << c\n            choices = choices & (1 << best - 1) - 1 if used < best else 0\n        budget -= 1\n        if budget == 0:\n            return None\n        bit = choices & -choices\n        c = bit.bit_length() - 1\n        choices ^= bit\n        change = adj[v] & remaining & ~blocked[c]\n        path.append((remaining, used, v, choices, c, change))\n        blocked[c] |= change\n        while change:\n            at = change & -change\n            change ^= at\n            forbidden[at.bit_length() - 1] |= bit\n        if c == used:\n            used += 1\n\ndef _solve(graph, exact, colors):\n    n = len(graph)\n    if not n:\n        return 0\n    adj = _adjacency_masks(graph)\n    if n <= 8 and colors is None:\n        return _subset_count(adj, True)\n    tasks = [(1 << n) - 1]\n    values = []\n    while tasks:\n        vertices = tasks.pop()\n        if vertices <= 0:\n            b = values.pop()\n            a = values.pop()\n            if not vertices:\n                values.append(max(a, b))\n            else:\n                values.append(a + b)\n                if colors is not None:\n                    right = -vertices\n                    while right:\n                        bit = right & -right\n                        right ^= bit\n                        colors[bit.bit_length() - 1] += a\n            continue\n        if vertices & vertices - 1 == 0:\n            values.append(1)\n            continue\n        for complement in (False, True):\n            left = _component(adj, vertices, complement)\n            right = vertices ^ left\n            if right:\n                tasks.extend((-right if complement else 0, right, left))\n                break\n        else:\n            budget = 4096 if colors is None and n <= 22 else 0\n            count = _search(adj, vertices, colors, budget)\n            if count is None:\n                return _subset_count(adj, exact)\n            values.append(count)\n    return values[0]\n\ndef chromatic_number(graph, exact=False):\n    return _solve(graph, exact, None)\n\ndef chromatic_number_from_edges(n, edges, exact=False):\n    return chromatic_number(graph_from_edges(n, edges), exact)\n\ndef minimum_vertex_coloring(graph):\n    colors = [0] * len(graph)\n    _solve(graph, True, colors)\n    return colors\n\ndef _subset_count(adj, exact):\n    n = len(adj)\n    size = 1 << n\n    independent = [0] * size\n    independent[0] = 1\n    for mask in range(1, size):\n        bit = mask & -mask\n        v = bit.bit_length() - 1\n        rest = mask ^ bit\n        independent[mask] = independent[rest] + independent[rest & ~adj[v]]\n    hist = {}\n    parity = n & 1\n    for mask, count in enumerate(independent):\n        sign = -1 if mask.bit_count() & 1 ^ parity else 1\n        hist[count] = hist.get(count, 0) + sign\n    terms = [(count, coefficient) for count, coefficient in hist.items() if coefficient]\n    if exact:\n        powers = [coefficient for _, coefficient in terms]\n        for colors in range(1, n + 1):\n            total = 0\n            for i, (count, _) in enumerate(terms):\n                value = powers[i] * count\n                powers[i] = value\n                total += value\n            if total:\n                return colors\n        return n\n    mod0 = 1000000021\n    mod1 = 1000000033\n    power0 = [coefficient % mod0 for _, coefficient in terms]\n    power1 = [coefficient % mod1 for _, coefficient in terms]\n    for colors in range(1, n + 1):\n        total0 = total1 = 0\n        for i, (count, _) in enumerate(terms):\n            value0 = power0[i] * count % mod0\n            value1 = power1[i] * count % mod1\n            power0[i] = value0\n            power1[i] = value1\n            total0 += value0\n            total1 += value1\n        if total0 % mod0 or total1 % mod1:\n            return colors\n    return n\n",
       "bundledDependencies": [
         "library_codex.graph.GraphFromEdges"
       ],
       "counts": {
-        "functions": 2,
+        "functions": 3,
         "classes": 0,
         "methods": 0
       },
@@ -48621,61 +48651,89 @@
           "name": "chromatic_number",
           "kind": "function",
           "signature": "chromatic_number(graph, exact=False)",
-          "summary": "隣接頂点が同色にならない頂点彩色の最小色数を求める。色の割り当て自体は返さない。",
-          "description": "隣接頂点が同色にならない頂点彩色の最小色数を求める。色の割り当て自体は返さない。",
+          "summary": "隣り合う頂点を異なる色で塗るのに必要な最小色数を求める。",
+          "description": "隣り合う頂点を異なる色で塗るのに必要な最小色数を求める。",
           "searchTerms": [
             "chromatic_number",
             "chromatic number",
             "chromatic_number(graph, exact=False)"
           ],
-          "arguments": "graph: 単純無向グラフの隣接list。 · exact: Trueなら任意精度整数で厳密に判定。Falseは固定した2つの法で判定するため、理論上は彩色数を過大評価する可能性がある。",
+          "arguments": "graph: 単純無向グラフの隣接リスト。各辺は両端のリストに入れる。重複は無視する。 · exact: True なら常に厳密。False では探索から部分集合 DP に切り替わった場合のみ、二つの法での剰余を使い、理論上は色数を過大評価しうる。",
           "argumentDetails": [
             {
               "name": "graph",
-              "description": "単純無向グラフの隣接list。"
+              "description": "単純無向グラフの隣接リスト。各辺は両端のリストに入れる。重複は無視する。"
             },
             {
               "name": "exact",
-              "description": "Trueなら任意精度整数で厳密に判定。Falseは固定した2つの法で判定するため、理論上は彩色数を過大評価する可能性がある。"
+              "description": "True なら常に厳密。False では探索から部分集合 DP に切り替わった場合のみ、二つの法での剰余を使い、理論上は色数を過大評価しうる。"
             }
           ],
-          "returns": "int — 必要な色数。空グラフは0、頂点があって辺がなければ1。exact=Falseには剰余衝突による過大評価の可能性がある。",
+          "returns": "int — 必要な色数。頂点がなければ 0、頂点があって辺がなければ 1。",
           "returnFormat": "int",
-          "returnDescription": "必要な色数。空グラフは0、頂点があって辺がなければ1。exact=Falseには剰余衝突による過大評価の可能性がある。",
-          "complexity": "O(N 2^N)回の整数演算、O(2^N)個の整数。exact=Trueでは途中の整数は最大O(N^2)bitになり得る",
-          "sourceLine": 16
+          "returnDescription": "必要な色数。頂点がなければ 0、頂点があって辺がなければ 1。",
+          "complexity": "O(M + N² + NS) 回のビット集合演算。S は探索状態数で最悪指数的。DP 使用時は別途 O(N 2^N) 回の整数演算",
+          "sourceLine": 149
         },
         {
           "name": "chromatic_number_from_edges",
           "kind": "function",
           "signature": "chromatic_number_from_edges(n, edges, exact=False)",
-          "summary": "隣接頂点が同色にならない頂点彩色の最小色数を求める。色の割り当て自体は返さない。",
-          "description": "隣接頂点が同色にならない頂点彩色の最小色数を求める。色の割り当て自体は返さない。",
+          "summary": "隣り合う頂点を異なる色で塗るのに必要な最小色数を求める。",
+          "description": "隣り合う頂点を異なる色で塗るのに必要な最小色数を求める。",
           "searchTerms": [
             "chromatic_number_from_edges",
             "chromatic number from edges",
             "chromatic_number_from_edges(n, edges, exact=False)"
           ],
-          "arguments": "n: 頂点数。 · edges: 単純無向グラフの(u, v)の辺列。 · exact: Trueなら任意精度整数で厳密に判定。Falseは固定した2つの法で判定するため、理論上は彩色数を過大評価する可能性がある。",
+          "arguments": "n: 孤立点を含む頂点数。 · edges: 無向辺 (u, v) の列。各辺は一度だけでよい。 · exact: True なら常に厳密。False では探索から部分集合 DP に切り替わった場合のみ、二つの法での剰余を使い、理論上は色数を過大評価しうる。",
           "argumentDetails": [
             {
               "name": "n",
-              "description": "頂点数。"
+              "description": "孤立点を含む頂点数。"
             },
             {
               "name": "edges",
-              "description": "単純無向グラフの(u, v)の辺列。"
+              "description": "無向辺 (u, v) の列。各辺は一度だけでよい。"
             },
             {
               "name": "exact",
-              "description": "Trueなら任意精度整数で厳密に判定。Falseは固定した2つの法で判定するため、理論上は彩色数を過大評価する可能性がある。"
+              "description": "True なら常に厳密。False では探索から部分集合 DP に切り替わった場合のみ、二つの法での剰余を使い、理論上は色数を過大評価しうる。"
             }
           ],
-          "returns": "int — 必要な色数。空グラフは0、頂点があって辺がなければ1。exact=Falseには剰余衝突による過大評価の可能性がある。",
+          "returns": "int — 必要な色数。頂点がなければ 0、頂点があって辺がなければ 1。",
           "returnFormat": "int",
-          "returnDescription": "必要な色数。空グラフは0、頂点があって辺がなければ1。exact=Falseには剰余衝突による過大評価の可能性がある。",
-          "complexity": "O(N 2^N)回の整数演算、O(2^N)個の整数。exact=Trueでは途中の整数は最大O(N^2)bitになり得る",
-          "sourceLine": 74
+          "returnDescription": "必要な色数。頂点がなければ 0、頂点があって辺がなければ 1。",
+          "complexity": "O(M + N² + NS) 回のビット集合演算。S は探索状態数で最悪指数的。DP 使用時は別途 O(N 2^N) 回の整数演算",
+          "sourceLine": 153
+        },
+        {
+          "name": "minimum_vertex_coloring",
+          "kind": "function",
+          "signature": "minimum_vertex_coloring(graph)",
+          "summary": "最小色数での塗り分けを一つ求める。色数も必要なら len(set(color)) で得られる。",
+          "description": "最小色数での塗り分けを一つ求める。色数も必要なら len(set(color)) で得られる。",
+          "searchTerms": [
+            "minimum_vertex_coloring",
+            "minimum vertex coloring",
+            "minimum_vertex_coloring(graph)",
+            "頂点彩色",
+            "塗り分け",
+            "彩色の復元",
+            "DSATUR"
+          ],
+          "arguments": "graph: 単純無向グラフの隣接リスト。各辺は両端のリストに入れる。重複は無視する。",
+          "argumentDetails": [
+            {
+              "name": "graph",
+              "description": "単純無向グラフの隣接リスト。各辺は両端のリストに入れる。重複は無視する。"
+            }
+          ],
+          "returns": "list[int] — 長さ N のリスト。color[v] は頂点 v の色番号。彩色数を k とすると 0 から k-1 までをすべて使う。頂点がなければ []。",
+          "returnFormat": "list[int]",
+          "returnDescription": "長さ N のリスト。color[v] は頂点 v の色番号。彩色数を k とすると 0 から k-1 までをすべて使う。頂点がなければ []。",
+          "complexity": "O(M + N² + NS) 回のビット集合演算。S は探索状態数で最悪指数的",
+          "sourceLine": 157
         }
       ],
       "classes": []

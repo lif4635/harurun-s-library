@@ -45,7 +45,7 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [fps](api/fps/README.md) | modを指定できる形式的冪級数と母関数の演算 | 13 | 39 | 8 | 56 |
 | [polynomial](api/polynomial/README.md) | 多項式の評価・補間・GCD・因数分解 | 17 | 33 | 2 | 3 |
 | [combinatorial_series](api/combinatorial_series/README.md) | 組合せ数列・漸化式・数列変換 | 11 | 23 | 0 | 0 |
-| [segment_tree](api/segment_tree/README.md) | セグメント木と区間更新・区間集約 | 18 | 3 | 19 | 134 |
+| [segment_tree](api/segment_tree/README.md) | セグメント木と区間更新・区間集約 | 18 | 3 | 19 | 135 |
 | [fenwick_tree](api/fenwick_tree/README.md) | Fenwick木と加算・接頭和 | 3 | 0 | 3 | 23 |
 | [union_find](api/union_find/README.md) | Union-Findと連結成分管理 | 11 | 0 | 12 | 76 |
 | [ordered_set](api/ordered_set/README.md) | 順序集合・trie・rank・k番目 | 15 | 0 | 15 | 175 |
@@ -58,7 +58,7 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [graph_flow](api/graph_flow/README.md) | 最大流・最小費用流・b-flow | 7 | 5 | 5 | 36 |
 | [graph_matching](api/graph_matching/README.md) | 二部・一般・重み付きマッチング | 8 | 6 | 3 | 15 |
 | [graph_spanning](api/graph_spanning/README.md) | 全域木・Steiner木・merge tree | 7 | 12 | 2 | 10 |
-| [graph_enumeration](api/graph_enumeration/README.md) | clique・cycle・彩色・部分集合DP | 12 | 20 | 1 | 4 |
+| [graph_enumeration](api/graph_enumeration/README.md) | clique・cycle・彩色・部分集合DP | 12 | 21 | 1 | 4 |
 | [number_theory](api/number_theory/README.md) | 整数演算・合同式・乗法的関数 | 23 | 46 | 6 | 29 |
 | [combinatorics](api/combinatorics/README.md) | 二項係数・組合せ構成 | 20 | 27 | 10 | 36 |
 | [linear_algebra](api/linear_algebra/README.md) | 行列・線形方程式・線形基底 | 10 | 33 | 6 | 45 |
@@ -75,4 +75,4 @@ answer = fw.sum(1, 4)    # [1, 4) の和を返す
 | [heuristic](api/heuristic/README.md) | ヒューリスティック探索 | 4 | 0 | 5 | 9 |
 | [random](api/random/README.md) | 乱数・ランダムグラフ | 2 | 0 | 4 | 37 |
 
-合計: **435 modules / 583 functions / 256 classes / 1703 methods・properties**。
+合計: **435 modules / 584 functions / 256 classes / 1704 methods・properties**。

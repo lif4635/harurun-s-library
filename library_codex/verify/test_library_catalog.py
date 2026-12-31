@@ -55,6 +55,8 @@ def test_algorithm_examples_and_bundles(tmp_path):
     "string_sequence.ConcatenationOrder",
     "graph_matching.Hungarian",
     "geometry.ConvexHull",
+    "segment_tree.RangeLinearAddRangeMin",
+    "graph_enumeration.ChromaticNumber",
     "spatial_structure.UnionRectangle",
     "graph_matching.BipartiteMatching",
     "combinatorics.BinomialQueries",
@@ -325,6 +327,7 @@ tree = RangeLinearAddRangeMin([5, 1, 3, 8])
 tree.add(1, 4, 2, -4)
 assert tree.tolist() == [5, -1, 3, 10]
 assert tree.query(0, 3) == -1
+assert tree.argmin(0, 3) == 1
 """
     result = subprocess.run([sys.executable, "-I", "-c", code], cwd=tmp_path,
                             text=True, capture_output=True, timeout=10)
@@ -463,7 +466,10 @@ def test_catalog_graph_enumeration_and_steiner_articles():
         for symbol in module["functions"]:
             assert symbol["name"] and symbol["complexity"]
     module = module_by_path(data, "library_codex.graph_enumeration.ChromaticNumber")
-    assert all(symbol["returnFormat"] == "int" for symbol in module["functions"])
+    assert {s["name"]: s["returnFormat"] for s in module["functions"]} == {
+        "chromatic_number": "int", "chromatic_number_from_edges": "int",
+        "minimum_vertex_coloring": "list[int]",
+    }
     module = module_by_path(data, "library_codex.graph_spanning.MinimumSteinerTree")
     symbol = next(s for s in module["functions"] if s["name"] == "minimum_steiner_tree")
     assert [part["name"] for part in symbol["returnParts"]] == ["cost", "edge_ids"]

@@ -1662,8 +1662,15 @@ API_DETAILS_BY_SYMBOL.update({
     },
     ("segment_tree/RangeLinearAddRangeMin.py", "RangeLinearAddRangeMin", "query"): {
         "description": r"半開区間 $[\mathrm{left},\mathrm{right})$ の最小値を返す。",
-        "returnFormat": "number",
+        "argumentDescriptions": {"left": "含める左端。", "right": "含めない右端。空区間は IndexError。"},
+        "returnFormat": "int",
         "returnDescription": r"$\min_{\mathrm{left}\le i<\mathrm{right}}a_i$。",
+    },
+    ("segment_tree/RangeLinearAddRangeMin.py", "RangeLinearAddRangeMin", "argmin"): {
+        "description": r"半開区間 $[\mathrm{left},\mathrm{right})$ で最小値を取る最も左の位置を求める。",
+        "argumentDescriptions": {"left": "含める左端。", "right": "含めない右端。空区間は IndexError。"},
+        "returnFormat": "int",
+        "returnDescription": "元の列の添字 i。a[i] が query(left, right) に等しい位置のうち最小の i を返す。",
     },
     ("segment_tree/SegmentTreeBeats.py", "SegmentTreeBeats", "range_sum"): {
         "description": r"半開区間 $[l,r)$ の要素和を返す。",
@@ -2638,10 +2645,11 @@ COMPLEXITY_BY_MODULE.update({
         "top_k": "O(K)",
     },
     "segment_tree/RangeLinearAddRangeMin.py": {
-        "RangeLinearAddRangeMin": "O(N) time・memory",
+        "RangeLinearAddRangeMin": "O(N) 時間、O(N) 領域",
         "add": "O(log^2 N)",
         "query": "O(log^2 N)",
-        "tolist": "O(N) time・追加memory",
+        "argmin": "O(log^2 N)",
+        "tolist": "O(N) 時間、O(N) 追加領域",
         "__str__": "O(N)",
         "__repr__": "O(N)",
     },
@@ -7159,8 +7167,8 @@ COMPLEXITY_BY_MODULE["linear_algebra/Strassen.py"] = {
 }
 
 CLASS_DETAILS_BY_SYMBOL[("segment_tree/RangeLinearAddRangeMin.py", "RangeLinearAddRangeMin")] = {
-    "description": "整数列へ一次式の区間加算と区間最小値の問い合わせを行う。",
-    "constructorCreates": "valuesを初期列として保持する。addで等差数列を加算し、queryで更新後の最小値を取得できる。",
+    "description": "整数列の区間に等差数列を足し、区間の最小値とその位置を求める。",
+    "constructorCreates": "values を初期列として保持する。add で加算し、query で最小値、argmin でその最も左の位置を取得できる。",
     "argumentDescriptions": {"values": "初期整数列のiterable。空の列も構築できる。"},
 }
 for _method, _format, _description in (
@@ -7781,7 +7789,8 @@ COMPLEXITY_BY_MODULE["tree/ZeroOneTree.py"] = {
 MODULE_CAPABILITIES.update({
     "graph_enumeration/CountC4PerEdge.py": ("各辺を含む4頂点の閉路を数える。平行な辺は別々の選択肢として扱う。", "重み付きでは、その辺以外の3辺の重みの積を足し合わせる。"),
     "graph_spanning/MinimumSteinerTree.py": ("指定頂点をすべて結ぶ最小費用の辺集合を復元する。指定外の頂点を経由してよい。", "指定頂点の各部分集合と終点ごとの最小費用表も求められる。"),
-    "graph_enumeration/ChromaticNumber.py": ("隣接頂点が異なる色になるよう塗るための最小色数を求める。", "exact=Trueでは剰余衝突を使わず、整数演算で厳密に判定する。"),
+    "graph_enumeration/ChromaticNumber.py": ("隣り合う頂点が異なる色になる最小色数を求める。", "最小色数で塗り分けた各頂点の色番号を返す。"),
+    "segment_tree/RangeLinearAddRangeMin.py": ("区間に等差数列を加える。傾きは負でもよい。", "区間の最小値と、それを取る最も左の添字を求める。"),
     "graph_enumeration/EnumerateCliques.py": ("三角形なら、三つの頂点、三つの辺、三角形自身を一度ずつ取り出す。", "コールバックを渡すと全件を保存せず、頂点を一つ加える前の計算結果を使い回せる。"),
     "graph_enumeration/MaximumIndependentSet.py": ("互いに隣接しない頂点集合のうち、要素数または重みの合計が最大のものを求める。",),
     "graph_enumeration/GraphProperties.py": ("chordal graphか判定し、成立時は頂点の除去順、不成立時は長さ4以上の誘導閉路を返す。", "別のfunctionとして、二部多重グラフの辺彩色も含む。"),
@@ -7810,16 +7819,30 @@ COMPLEXITY_BY_MODULE["graph_spanning/MinimumSteinerTree.py"] = {
     "minimum_steiner_tree": "O(3^(K-1) N + 2^(K-1) (N+M) log(N+M+1))時間、O(2^(K-1) N + M)メモリ。K>=2は重複除去後の指定頂点数。整数演算をO(1)とする",
     "steiner_tree_dp": "O(3^K N + 2^K (N+M) log(N+M+1))時間、O(2^K N + M)メモリ。Kは重複除去後の指定頂点数。整数演算をO(1)とする",
 }
+_color_graph = "単純無向グラフの隣接リスト。各辺は両端のリストに入れる。重複は無視する。"
 for _name in ("chromatic_number", "chromatic_number_from_edges"):
     API_DETAILS_BY_SYMBOL[("graph_enumeration/ChromaticNumber.py", None, _name)] = {
-        "description": "隣接頂点が同色にならない頂点彩色の最小色数を求める。色の割り当て自体は返さない。",
-        "argumentDescriptions": {"exact": "Trueなら任意精度整数で厳密に判定。Falseは固定した2つの法で判定するため、理論上は彩色数を過大評価する可能性がある。", **({"graph": "単純無向グラフの隣接list。"} if _name == "chromatic_number" else {"n": "頂点数。", "edges": "単純無向グラフの(u, v)の辺列。"})},
+        "description": "隣り合う頂点を異なる色で塗るのに必要な最小色数を求める。",
+        "argumentDescriptions": {
+            "exact": "True なら常に厳密。False では探索から部分集合 DP に切り替わった場合のみ、二つの法での剰余を使い、理論上は色数を過大評価しうる。",
+            **({"graph": _color_graph} if _name == "chromatic_number" else {"n": "孤立点を含む頂点数。", "edges": "無向辺 (u, v) の列。各辺は一度だけでよい。"}),
+        },
         "returnFormat": "int",
-        "returnDescription": "必要な色数。空グラフは0、頂点があって辺がなければ1。exact=Falseには剰余衝突による過大評価の可能性がある。",
+        "returnDescription": "必要な色数。頂点がなければ 0、頂点があって辺がなければ 1。",
     }
+API_DETAILS_BY_SYMBOL[("graph_enumeration/ChromaticNumber.py", None, "minimum_vertex_coloring")] = {
+    "description": "最小色数での塗り分けを一つ求める。色数も必要なら len(set(color)) で得られる。",
+    "argumentDescriptions": {"graph": _color_graph},
+    "returnFormat": "list[int]",
+    "returnDescription": "長さ N のリスト。color[v] は頂点 v の色番号。彩色数を k とすると 0 から k-1 までをすべて使う。頂点がなければ []。",
+}
+SEARCH_TERMS_BY_SYMBOL["graph_enumeration/ChromaticNumber.py", "minimum_vertex_coloring"] = ("頂点彩色", "塗り分け", "彩色の復元", "DSATUR")
+SEARCH_TERMS_BY_SYMBOL["segment_tree/RangeLinearAddRangeMin.py", "argmin"] = ("最小値の位置", "最左最小値")
+_color_cost = "O(M + N² + NS) 回のビット集合演算。S は探索状態数で最悪指数的"
 COMPLEXITY_BY_MODULE["graph_enumeration/ChromaticNumber.py"] = {
-    name: "O(N 2^N)回の整数演算、O(2^N)個の整数。exact=Trueでは途中の整数は最大O(N^2)bitになり得る"
-    for name in ("chromatic_number", "chromatic_number_from_edges")
+    "chromatic_number": _color_cost + "。DP 使用時は別途 O(N 2^N) 回の整数演算",
+    "chromatic_number_from_edges": _color_cost + "。DP 使用時は別途 O(N 2^N) 回の整数演算",
+    "minimum_vertex_coloring": _color_cost,
 }
 API_DETAILS_BY_SYMBOL[("graph_enumeration/EnumerateCliques.py", None, "enumerate_cliques")] = {
     "description": "孤立点を含む1頂点の集合から、互いに隣接する頂点の組をすべて列挙する。長さが2以上の各リストから末尾を除くと、直近に列挙した一つ短いリストと一致する。",

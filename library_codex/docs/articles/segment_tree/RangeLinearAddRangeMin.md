@@ -1,37 +1,39 @@
-# 等差数列の区間加算と区間最小値
+# 等差数列の区間加算と最小値・最小位置
 
 ## 主な機能
 
-整数列に、位置に応じて増分が変わる区間加算を行います。
-`add(left, right, slope, intercept)`は半開区間内の各要素を次のように更新します。
+整数列の半開区間 $$[l,r)$$ に等差数列を足す。更新後の列で、最小値やその位置を調べられる。
 
-$$
-a_i \gets a_i + \mathrm{slope}\cdot i + \mathrm{intercept}
-\qquad (\mathrm{left}\le i<\mathrm{right})
-$$
+- `add(l, r, a, b)` は各位置 $$i$$ に $$ai+b$$ を足す。傾き $$a$$ は負でもよい。
+- `query(l, r)` は最小値を返す。
+- `argmin(l, r)` は最小値を取る最も左の添字を返す。
 
-`query(left, right)`は、更新後の半開区間の最小値を返します。
-構築は時間・メモリともに`O(N)`、加算・最小値取得はそれぞれ`O(log² N)`です。
+構築は $$O(N)$$ 時間・領域。加算と各問い合わせは $$O(\log^2 N)$$ 時間。
 
 ## 使い方
 
 ```python
 from library_codex.segment_tree.RangeLinearAddRangeMin import RangeLinearAddRangeMin
 
-tree = RangeLinearAddRangeMin([5, 1, 3, 8])
-tree.add(1, 4, 2, -4)
-assert tree.tolist() == [5, -1, 3, 10]
-assert tree.query(0, 3) == -1
+tree = RangeLinearAddRangeMin([5, 6, 3, 5, 7])
+tree.add(1, 5, -2, 3)
+assert tree.tolist() == [5, 7, 2, 2, 2]
+assert tree.query(1, 5) == 2
+assert tree.argmin(1, 5) == 2
+assert tree.argmin(3, 5) == 3
 ```
 
-- 増分に使う`i`は元の列のindexです。区間の左端から数え直しません。
-- 左端から`first, first + step, ...`を加える場合は、`slope=step`、`intercept=first-step*left`を渡します。
-- 加算は空区間にも行えます。最小値取得の区間は空にできません。
-- `tolist()`は現在の値を元のindex順に並べます。取得によって状態は変わりません。
+- 添字 1 から順に `[1, -1, -3, -5]` を足している。最小値 2 を取るのは添字 2、3、4 の三か所。
+- `argmin(3, 5)` は元の列での位置 3 を返す。区間の左端から数え直さない。
+
+## 注意点
+
+- 左端の増分を `first`、公差を `step` にするには `tree.add(l, r, step, first - step * l)` と書く。
+- 空区間への加算は何もしない。空区間への `query` と `argmin`、範囲外の操作は `IndexError`。
+- `tolist()` は現在の列のコピーを返す。計算には $$O(N)$$ 時間かかる。
 
 ## 仕組み
 
-各区間の点列の下側凸包を、左右の子区間を結ぶ接線で表します。
-区間全体への一次式加算では凸包を構成する点の順序が変わらないため、加算を保留できます。
-部分更新を行ったときだけ、境界をまたぐ区間の接線を下から作り直します。
-接線の座標と保留中の係数は整数配列で保持し、nodeごとのobjectは作りません。
+各区間で点 $$(i,A_i)$$ の下側凸包を考え、左右の子区間を結ぶ接線を保持する。区間全体に一次式を足しても凸包をなす頂点の順序は変わらない。部分更新では境界をまたぐ区間だけ接線を作り直す。
+
+最小値の探索では、接線の両端が同じ高さなら左へ降りる。複数の区間をまとめるときも、同値なら添字の小さいほうを選ぶ。

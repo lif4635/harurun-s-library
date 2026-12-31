@@ -4,6 +4,7 @@
 
 以下は測定時点の記録。比較には各文書の入力、実行環境、source revisionを使い、現在の実装の速度と混同しない。
 
+- [彩色数の探索と一次式加算後の最小位置](COLORING_AND_ARGMIN_BENCHMARK.md)
 - [長方形の和集合の面積・周長と静的凸包の検証](RECTANGLE_UNION_BENCHMARK.md)
 - [差分検査の対象選択](CHECK_PLANNING_BENCHMARK.md)
 - [区間に現れる値の種類数：永続木と一括処理](RANGE_DISTINCT_BENCHMARK.md)

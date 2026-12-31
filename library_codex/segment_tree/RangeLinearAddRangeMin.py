@@ -1,7 +1,7 @@
-"""indexの一次式を区間加算し、区間最小値を求める構造。"""
+"""indexの一次式を区間加算し、区間最小値とその左端の位置を求める構造。"""
 
 class RangeLinearAddRangeMin:
-    """各位置iへ一次式を区間加算し、空でない区間の最小値を取得する。"""
+    """各位置iへ一次式を区間加算し、空でない区間の最小値やその左端の位置を取得する。"""
 
     __slots__ = ("length", "n", "height", "base", "lazy_a", "lazy_b",
                  "left_x", "left_y", "right_x", "right_y")
@@ -114,7 +114,7 @@ class RangeLinearAddRangeMin:
     update = add
     range_add = add
 
-    def _subtree_minimum(self, node):
+    def _subtree_minimum(self, node, with_index):
         lazy_a, lazy_b = self.lazy_a, self.lazy_b
         a = b = 0
         current = node
@@ -126,17 +126,17 @@ class RangeLinearAddRangeMin:
         lx, ly = self.left_x, self.left_y
         rx, ry = self.right_x, self.right_y
         while node < n:
-            if ly[node] - ry[node] < (rx[node] - lx[node]) * a:
+            if ly[node] - ry[node] <= (rx[node] - lx[node]) * a:
                 node <<= 1
             else:
                 node = node << 1 | 1
             a += lazy_a[node]
             b += lazy_b[node]
         index = node - n
-        return self.base[index] + index * a + b
+        value = self.base[index] + index * a + b
+        return (value, index) if with_index else value
 
-    def query(self, left, right):
-        """空でない半開区間[left, right)の最小値を返す。"""
+    def _minimum(self, left, right, with_index):
         if not 0 <= left < right <= self.length:
             raise IndexError("query range must be nonempty and valid")
         lower = left + self.n
@@ -144,20 +144,28 @@ class RangeLinearAddRangeMin:
         answer = None
         while lower < upper:
             if lower & 1:
-                value = self._subtree_minimum(lower)
+                value = self._subtree_minimum(lower, with_index)
                 if answer is None or value < answer:
                     answer = value
                 lower += 1
             lower >>= 1
             if upper & 1:
                 upper -= 1
-                value = self._subtree_minimum(upper)
+                value = self._subtree_minimum(upper, with_index)
                 if answer is None or value < answer:
                     answer = value
             upper >>= 1
         return answer
 
+    def query(self, left, right):
+        """空でない半開区間[left, right)の最小値を返す。"""
+        return self._minimum(left, right, False)
+
     range_min = query
+
+    def argmin(self, left, right):
+        """空でない半開区間[left, right)で最小値を取る最小のindexを返す。"""
+        return self._minimum(left, right, True)[1]
 
     def tolist(self):
         """保留中の一次式加算を含む現在の列を、状態を変えずに返す。"""

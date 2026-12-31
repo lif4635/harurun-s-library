@@ -22,7 +22,7 @@
 | [bipartitematching](bipartitematching.json) | 3 / 46 | 5 | 1.797 | 107.8 | 一致 |
 | [characteristic_polynomial](characteristic_polynomial.json) | 3 / 28 | 5 | 0.970 | 65.8 | 一致 |
 | [chordal_graph_recognition](chordal_graph_recognition.json) | 3 / 22 | 5 | 0.990 | 130.4 | 一致 |
-| [chromatic_number](chromatic_number.json) | 3 / 26 | 5 | 0.105 | 67.8 | 一致 |
+| [chromatic_number](chromatic_number.json) | 3 / 26 | 5 | 0.105 | 67.8 | 要再測定 |
 | [chromatic_polynomial](chromatic_polynomial.json) | 3 / 34 | 5 | 3.273 | 327.2 | 一致 |
 | [closest_pair](closest_pair.json) | 3 / 29 | 5 | 2.139 | 179.7 | 一致 |
 | [common_interval_decomposition_tree](common_interval_decomposition_tree.json) | 3 / 30 | 5 | 1.617 | 316.4 | 一致 |
@@ -167,7 +167,7 @@
 | [range_add_range_min](range_add_range_min.json) | 3 / 23 | 5 | 1.635 | 132.5 | 一致 |
 | [range_affine_range_sum_large_array](range_affine_range_sum_large_array.json) | 3 / 31 | 5 | 0.903 | 109.9 | 一致 |
 | [range_chmin_chmax_add_range_sum](range_chmin_chmax_add_range_sum.json) | 3 / 33 | 5 | 9.523 | 161.7 | 一致 |
-| [range_linear_add_range_min](range_linear_add_range_min.json) | 3 / 28 | 5 | 3.962 | 88.6 | 一致 |
+| [range_linear_add_range_min](range_linear_add_range_min.json) | 3 / 28 | 5 | 3.962 | 88.6 | 要再測定 |
 | [range_reverse_range_sum](range_reverse_range_sum.json) | 3 / 20 | 5 | 2.053 | 109.3 | 一致 |
 | [range_set_range_composite](range_set_range_composite.json) | 3 / 23 | 5 | 2.074 | 130.5 | 一致 |
 | [rational_approximation](rational_approximation.json) | 3 / 28 | 5 | 0.177 | 80.5 | 一致 |

@@ -5,7 +5,7 @@ clique・cycle・彩色・部分集合DPのAPI一覧です。
 
 | module | 概要 | functions | classes | methods |
 | --- | --- | ---: | ---: | ---: |
-| [`ChromaticNumber`](ChromaticNumber.md) | 小規模グラフの彩色数をbit DPで求める。 | 2 | 0 | 0 |
+| [`ChromaticNumber`](ChromaticNumber.md) | 隣接頂点が異なる色になる最小色数と、各頂点の色を求める。 | 3 | 0 | 0 |
 | [`ChromaticPolynomial`](ChromaticPolynomial.md) | 無向グラフをk色で正しく塗り分ける方法の個数を、kの多項式として返す。 | 1 | 0 | 0 |
 | [`CountC4PerEdge`](CountC4PerEdge.md) | 各辺が含まれる長さ4のcycle数を数える。 | 1 | 0 | 0 |
 | [`EnumerateCliques`](EnumerateCliques.md) | 無向グラフで、どの2頂点の間にも辺がある頂点集合をすべて列挙する。 | 1 | 0 | 0 |

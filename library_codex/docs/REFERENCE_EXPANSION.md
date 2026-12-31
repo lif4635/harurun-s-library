@@ -9,13 +9,21 @@
 
 ## 分野別の比較
 
+### 最小色数での頂点彩色と一次式加算後の最小位置
+
+2027-01-01（日本時間）。[qandori の索引](https://qandori.github.io/cp-library/) とソース（cb63609、[CC0-1.0](https://github.com/qandori/cp-library/blob/cb63609f576ab4931c14cf3106d82f44b172a032/LICENSE)）、Library Checker（3fa0e47、[Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/LICENSE)）を確認。
+
+- [chromatic_number.hpp](https://github.com/qandori/cp-library/blob/cb63609f576ab4931c14cf3106d82f44b172a032/graph/chromatic_number.hpp) は 64 頂点以下の辺列を受け、関節点で分け、禁止色の多い順に再帰探索する。復元、クリークによる下界、補グラフの分割を参考にした。[ChromaticNumber](articles/graph_enumeration/ChromaticNumber.md) は旧 `library/graph/chromatic_number.py` と同じ隣接リストを主に使う。辺の重複が別のビットへ繰り上がらないよう論理和を取る。頂点ごとの禁止色と色ごとの禁止頂点を整数にまとめ、探索と巻き戻しは反復で行う。関節点ごとの色の付け替えは未採用。[公式解](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/graph/chromatic_number/sol/correct.cpp) の全部分集合の分割列挙は採用せず、色数だけを求める小さい入力には既存の包除 DP を残した。
+- [kinetic_tournament.hpp](https://github.com/qandori/cp-library/blob/cb63609f576ab4931c14cf3106d82f44b172a032/data_structure/kinetic_tournament.hpp) と[比較規則](https://github.com/qandori/cp-library/blob/cb63609f576ab4931c14cf3106d82f44b172a032/components/kinetic_tournament_monoid.hpp) は最小値が同じなら小さい添字を選ぶ。区間問い合わせは対数時間だが、加算の係数は非負に限る。任意符号の傾きに対応する同等の実装はこの版にも旧 `library` にも見つからなかった。[RangeLinearAddRangeMin](articles/segment_tree/RangeLinearAddRangeMin.md) は符号を制限せず下側凸包の接線を使う。空の問い合わせは従来どおり `IndexError`。同値判定のみ取り入れ、`argmin` を既存の最小値探索に統合した。[傾きの符号を交互に切り替える公式入力](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/data_structure/range_linear_add_range_min/gen/kinetic_segtree_killer.cpp) も検査する。
+- [PyPy 比較と検査条件](COLORING_AND_ARGMIN_BENCHMARK.md)。次回は負荷の低いときに `chromatic_number`、`range_linear_add_range_min` の公式反復測定と `compare_range_argmin.py --repeat 5` を先に行う。全ケースの単発検証は完了。次の[再検証候補](../../verify/library_checker/manifest.json)は `min_cost_b_flow` と `inv_of_formal_power_series`。
+
 ### 長方形の和集合と静的凸包
 
 2026-12-31（日本時間）。[qandori の索引](https://qandori.github.io/cp-library/) とソース（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）、Library Checker の解答例と生成器（3fa0e47、[Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/LICENSE)）を確認。
 
 - [長方形への加算と長方形の和](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/data_structure/static_rectangle_add_rectangle_sum.hpp) は重なった分を足す。和集合の面積・周長に対応する実装はこの版で見つからなかった。[面積の公式解](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/data_structure/area_of_union_of_rectangles/sol/correct.cpp) と同じく座標圧縮と走査線を使う。[UnionRectangle](articles/spatial_structure/UnionRectangle.md) は既存の配列を使い、周長を求めるときだけ開始と終了を分けて両軸を走査する。公式入力は `(L, D, R, U)` なので[提出コード](../../verify/library_checker/drivers/area_of_union_of_rectangles.py)で `(L, R, D, U)` に並べ直す。
 - [packed_convex_hull.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/components/packed_convex_hull.hpp) は各軸を平行移動して 31 bit に収め、固定幅の整数にまとめて大きな入力を基数ソートする。[公式解](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/geo/static_convex_hull/sol/correct.cpp) は添字をソートする。[convex_hull](articles/geometry/ConvexHull.md) は座標の上限を設けず、点の重複を除いてソートし、上下の鎖を作る。全点が一直線で辺上の点も残す場合は各点を一度だけ返す。旧 `library/geometry/convex_hull.py` の入力を書き換える処理は取り入れない。今回は凸包の実装変更なし。
-- [PyPy 比較と公式ケース](RECTANGLE_UNION_BENCHMARK.md)。次は[再検証待ち](../../verify/library_checker/manifest.json)の `chromatic_number` と `range_linear_add_range_min` を候補とする。
+- [PyPy 比較と公式ケース](RECTANGLE_UNION_BENCHMARK.md)。
 
 ### 置換群の位数
 

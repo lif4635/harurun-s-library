@@ -1,0 +1,121 @@
+{
+  "measuredAt": "2026-12-31T18:15:31.377125+00:00",
+  "runtime": "3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "cpu": "AMD Ryzen 7 3700X 8-Core Processor",
+  "repeat": 1,
+  "seed": 10127,
+  "command": [
+    "/home/harurun/.pyenv/versions/pypy3.10-7.3.16/bin/pypy3",
+    "library_codex/benchmarks/compare_range_argmin.py",
+    "--repeat",
+    "1",
+    "--output",
+    "verify/library_checker/benchmarks/comparisons/range-argmin.json"
+  ],
+  "baseline": "040642e5021f4f328c7e17f6f9400417b3e4868c",
+  "source": "library_codex/segment_tree/RangeLinearAddRangeMin.py",
+  "sourceSha256": {
+    "before": "5aa720e34c5b9de27abdac0c9f0de156e4dfde94b3ec4bca0e0cb30a7efa4660",
+    "after": "9b85eb202d23ffe045941215712004ba50e360d20566c11d1ac09913174c50e0"
+  },
+  "scriptSha256": "520a16bfb1c2249d8ad23d448e1ecd32d8bec23fec31712a6564075854562bad",
+  "n": 32768,
+  "updates": 1000,
+  "lookups": 4000,
+  "inputSha256": "b1dcc0134d9fbe325ef599f08d55a82f825783dc64c56d74f50e75892cb51c2d",
+  "workload": "One add then four lookups. Equal pairs and aligned constant adds for the first 250 batches; unrestricted ranges and signed slopes thereafter.",
+  "timing": "Serial fresh processes. Total includes build, updates, lookups and JIT. lookupMs sums lookup batches only. Peak RSS includes setup, excludes validation.",
+  "cases": {
+    "query": {
+      "methods": {
+        "before": "query",
+        "after": "query"
+      },
+      "expectedSha256": "487d5a5777193fa6b228d223efde1034be3dcc13c9201d8617a060858c5c8198",
+      "order": [
+        "before",
+        "after"
+      ],
+      "runs": {
+        "before": [
+          {
+            "ms": 522.0839959999992,
+            "lookupMs": 134.31789100000736,
+            "peakKiB": 85548,
+            "inputSha256": "b1dcc0134d9fbe325ef599f08d55a82f825783dc64c56d74f50e75892cb51c2d",
+            "outputSha256": "487d5a5777193fa6b228d223efde1034be3dcc13c9201d8617a060858c5c8198"
+          }
+        ],
+        "after": [
+          {
+            "ms": 383.454308000001,
+            "lookupMs": 106.43469400005401,
+            "peakKiB": 85168,
+            "inputSha256": "b1dcc0134d9fbe325ef599f08d55a82f825783dc64c56d74f50e75892cb51c2d",
+            "outputSha256": "487d5a5777193fa6b228d223efde1034be3dcc13c9201d8617a060858c5c8198"
+          }
+        ]
+      },
+      "summary": {
+        "before": {
+          "medianMs": 522.0839959999992,
+          "medianLookupMs": 134.31789100000736,
+          "medianKiB": 85548,
+          "maxKiB": 85548
+        },
+        "after": {
+          "medianMs": 383.454308000001,
+          "medianLookupMs": 106.43469400005401,
+          "medianKiB": 85168,
+          "maxKiB": 85168
+        }
+      }
+    },
+    "argmin": {
+      "methods": {
+        "before": "binary",
+        "after": "argmin"
+      },
+      "expectedSha256": "ba77f1df595e202e1e4fbf8aae029add83abf7fdbd2ed9cce57c884eb6d92cf4",
+      "order": [
+        "after",
+        "before"
+      ],
+      "runs": {
+        "before": [
+          {
+            "ms": 648.4057859999997,
+            "lookupMs": 342.06598399999245,
+            "peakKiB": 88264,
+            "inputSha256": "b1dcc0134d9fbe325ef599f08d55a82f825783dc64c56d74f50e75892cb51c2d",
+            "outputSha256": "ba77f1df595e202e1e4fbf8aae029add83abf7fdbd2ed9cce57c884eb6d92cf4"
+          }
+        ],
+        "after": [
+          {
+            "ms": 407.46328400000033,
+            "lookupMs": 123.67719399998656,
+            "peakKiB": 87104,
+            "inputSha256": "b1dcc0134d9fbe325ef599f08d55a82f825783dc64c56d74f50e75892cb51c2d",
+            "outputSha256": "ba77f1df595e202e1e4fbf8aae029add83abf7fdbd2ed9cce57c884eb6d92cf4"
+          }
+        ]
+      },
+      "summary": {
+        "before": {
+          "medianMs": 648.4057859999997,
+          "medianLookupMs": 342.06598399999245,
+          "medianKiB": 88264,
+          "maxKiB": 88264
+        },
+        "after": {
+          "medianMs": 407.46328400000033,
+          "medianLookupMs": 123.67719399998656,
+          "medianKiB": 87104,
+          "maxKiB": 87104
+        }
+      }
+    }
+  }
+}

@@ -8,7 +8,7 @@ def graph_from_edges(n, edges):
             graph[u].append(v)
             graph[v].append(u)
     return graph
-'小規模グラフの彩色数をbit DPで求める。'
+'隣接頂点が異なる色になる最小色数と、各頂点の色を求める。'
 
 def _graph_enumeration_chromatic_number_adjacency_masks(graph):
     n = len(graph)
@@ -21,18 +21,147 @@ def _graph_enumeration_chromatic_number_adjacency_masks(graph):
         adj[v] = a
     return adj
 
-def chromatic_number(graph, exact=False):
-    """Return the chromatic number in O(n 2^n) time and O(2^n) memory.
+def _graph_enumeration_chromatic_number_component(adj, vertices, complement):
+    seen = todo = vertices & -vertices
+    while todo:
+        bit = todo & -todo
+        row = adj[bit.bit_length() - 1]
+        add = (~row if complement else row) & vertices & ~seen
+        seen |= add
+        todo = todo ^ bit | add
+    return seen
 
-    The fast default evaluates the inclusion-exclusion formula modulo two
-    primes, as common competitive-programming implementations do.  Set
-    ``exact=True`` to use arbitrary-precision integer sums with no possibility
-    of a modular collision.
-    """
+def _graph_enumeration_chromatic_number_search(adj, vertices, colors, budget):
+    n = len(adj)
+    forbidden = [0] * n
+    blocked = [0] * n
+    remaining = clique = vertices
+    used = 0
+    while clique:
+        best_degree = -1
+        candidates = clique
+        while candidates:
+            bit = candidates & -candidates
+            candidates ^= bit
+            v = bit.bit_length() - 1
+            degree = (clique & adj[v]).bit_count()
+            if degree > best_degree:
+                (chosen, best_degree) = (v, degree)
+        remaining ^= 1 << chosen
+        clique &= adj[chosen]
+        if colors is not None:
+            colors[chosen] = used
+        blocked[used] = neighbors = adj[chosen] & remaining
+        while neighbors:
+            bit = neighbors & -neighbors
+            neighbors ^= bit
+            forbidden[bit.bit_length() - 1] |= 1 << used
+        used += 1
+    lower = used
+    best = vertices.bit_count() + 1
+    path = []
+    while True:
+        if remaining:
+            best_score = -1
+            candidates = remaining
+            while candidates:
+                bit = candidates & -candidates
+                candidates ^= bit
+                u = bit.bit_length() - 1
+                score = forbidden[u].bit_count() * n + (adj[u] & remaining).bit_count()
+                if score > best_score:
+                    (v, best_score) = (u, score)
+            remaining ^= 1 << v
+            choices = (1 << min(used + 1, best - 1)) - 1 & ~forbidden[v]
+        else:
+            best = used
+            if colors is not None:
+                for (_, _, u, _, c, _) in path:
+                    colors[u] = c
+            if best == lower:
+                return best
+            choices = 0
+        while not choices:
+            if not path:
+                return best
+            (remaining, used, v, choices, c, change) = path.pop()
+            blocked[c] ^= change
+            while change:
+                bit = change & -change
+                change ^= bit
+                forbidden[bit.bit_length() - 1] ^= 1 << c
+            choices = choices & (1 << best - 1) - 1 if used < best else 0
+        budget -= 1
+        if budget == 0:
+            return None
+        bit = choices & -choices
+        c = bit.bit_length() - 1
+        choices ^= bit
+        change = adj[v] & remaining & ~blocked[c]
+        path.append((remaining, used, v, choices, c, change))
+        blocked[c] |= change
+        while change:
+            at = change & -change
+            change ^= at
+            forbidden[at.bit_length() - 1] |= bit
+        if c == used:
+            used += 1
+
+def _graph_enumeration_chromatic_number_solve(graph, exact, colors):
     n = len(graph)
-    if n == 0:
+    if not n:
         return 0
     adj = _graph_enumeration_chromatic_number_adjacency_masks(graph)
+    if n <= 8 and colors is None:
+        return _graph_enumeration_chromatic_number_subset_count(adj, True)
+    tasks = [(1 << n) - 1]
+    values = []
+    while tasks:
+        vertices = tasks.pop()
+        if vertices <= 0:
+            b = values.pop()
+            a = values.pop()
+            if not vertices:
+                values.append(max(a, b))
+            else:
+                values.append(a + b)
+                if colors is not None:
+                    right = -vertices
+                    while right:
+                        bit = right & -right
+                        right ^= bit
+                        colors[bit.bit_length() - 1] += a
+            continue
+        if vertices & vertices - 1 == 0:
+            values.append(1)
+            continue
+        for complement in (False, True):
+            left = _graph_enumeration_chromatic_number_component(adj, vertices, complement)
+            right = vertices ^ left
+            if right:
+                tasks.extend((-right if complement else 0, right, left))
+                break
+        else:
+            budget = 4096 if colors is None and n <= 22 else 0
+            count = _graph_enumeration_chromatic_number_search(adj, vertices, colors, budget)
+            if count is None:
+                return _graph_enumeration_chromatic_number_subset_count(adj, exact)
+            values.append(count)
+    return values[0]
+
+def chromatic_number(graph, exact=False):
+    return _graph_enumeration_chromatic_number_solve(graph, exact, None)
+
+def chromatic_number_from_edges(n, edges, exact=False):
+    return chromatic_number(graph_from_edges(n, edges), exact)
+
+def minimum_vertex_coloring(graph):
+    colors = [0] * len(graph)
+    _graph_enumeration_chromatic_number_solve(graph, True, colors)
+    return colors
+
+def _graph_enumeration_chromatic_number_subset_count(adj, exact):
+    n = len(adj)
     size = 1 << n
     independent = [0] * size
     independent[0] = 1
@@ -74,9 +203,6 @@ def chromatic_number(graph, exact=False):
         if total0 % mod0 or total1 % mod1:
             return colors
     return n
-
-def chromatic_number_from_edges(n, edges, exact=False):
-    return chromatic_number(graph_from_edges(n, edges), exact)
 import sys
 data = iter(map(int, sys.stdin.buffer.read().split()))
 (n, m) = (next(data), next(data))

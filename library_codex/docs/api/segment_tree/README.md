@@ -18,7 +18,7 @@
 | [`RangeAffineRangeSum`](RangeAffineRangeSum.md) | 整数列の区間affine変換と区間和を扱う専用lazy tree。 | 0 | 1 | 10 |
 | [`RangeAssignSegTree`](RangeAssignSegTree.md) | 区間を同じ値で上書きし、任意のモノイドの区間積を求める。 | 0 | 1 | 10 |
 | [`RangeLIS`](RangeLIS.md) | Seaweed monoidによる静的区間LIS | 1 | 1 | 1 |
-| [`RangeLinearAddRangeMin`](RangeLinearAddRangeMin.md) | indexの一次式を区間加算し、区間最小値を求める構造。 | 0 | 1 | 5 |
+| [`RangeLinearAddRangeMin`](RangeLinearAddRangeMin.md) | indexの一次式を区間加算し、区間最小値とその左端の位置を求める構造。 | 0 | 1 | 6 |
 | [`SegTree`](SegTree.md) | 一点更新・区間集約・境界探索を行う汎用SegTree | 0 | 1 | 11 |
 | [`SegTreeTraversal`](SegTreeTraversal.md) | 左の子孫を参照する結合処理で、一点更新と半開区間の集約を行う。 | 0 | 1 | 8 |
 | [`SegmentTreeBeats`](SegmentTreeBeats.md) | range chmin/chmax/add/update・range sum/min/max（非再帰） | 0 | 1 | 15 |
