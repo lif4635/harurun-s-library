@@ -9,13 +9,20 @@
 
 ## 分野別の比較
 
+### 置換群の位数
+
+2026-12-31（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) とソース（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）を確認。[permutation_rank.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/sequence/permutation_rank.hpp) は与えた順列の辞書順順位と逆変換を扱う。生成元から群の位数を求める実装はこの版には見当たらない。旧 `library` にも対応する API は見当たらない。
+
+- [Library Checker の問題](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/other/permutation_group_order/task.md)・[解答例](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/other/permutation_group_order/sol/correct.cpp)（3fa0e47、[Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/LICENSE)）は小さい番号から点を固定し、軌道の大きさを掛ける。単に最初の軌道ごとに独立に数えると、複数の軌道が連動する場合に誤る。
+- [PermutationGroup](articles/algorithm/PermutationGroup.md) は既存の代表元の表に合わせて大きい番号から固定する。固定条件を満たす下の行を再利用し、位数だけなら全段の表は作らない。剰余は [提出コード](../../verify/library_checker/drivers/permutation_group_order.py) で取る。[正しさと PyPy 比較](PERMUTATION_GROUP_ORDER_BENCHMARK.md)。
+- 次は [公式更新で再検証待ちの問題](../../verify/library_checker/manifest.json) のうち、長方形の和集合の面積と静的凸包を優先する。判定済みの問題は一律に再実行しない。
+
 ### 二部グラフの最大独立集合と最小頂点被覆
 
 2026-12-31（日本時間）、[qandori の索引](https://qandori.github.io/cp-library/) と [bipartite_matching.hpp](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/graph/bipartite_matching.hpp)・[探索部分](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/components/bipartite_matching_core.hpp)（3ba627f、[CC0-1.0](https://github.com/qandori/cp-library/blob/3ba627f9da4012701579b5cf57c2a055b5f1250b/LICENSE)）を確認。
 
 - qandori は左右別の番号を使い、必要なら転置して CSR を作る。辺追加後の再計算と、左がすべてマッチした場合に交互路を探索せず頂点集合を返す分岐を参考にした。既存の [BipartiteMatching](articles/graph_matching/BipartiteMatching.md) は左右指定と無向隣接リストの両方に対応。自動彩色の頂点番号と辺追加を保つため転置や CSR への変換はせず、初回の貪欲法と割り当て直しで逆向きの隣接リストを共有する。旧 `library` に対応する公開クラスは見当たらない。
 - [Library Checker の独立集合の解答例](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/graph/bipartite_independent_set/sol/correct.cpp)（3fa0e47、[Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/LICENSE)）は増加路がないときの探索結果を使う。こちらは Hopcroft–Karp を通らず終了することもあるため、独立集合か被覆が必要なときだけ到達頂点を求める。右の番号に左の頂点数を足す処理は [提出コード](../../verify/library_checker/drivers/bipartite_independent_set.py) に限る。[PyPy 比較](BIPARTITE_MATCHING_BENCHMARK.md)。
-- 次の未検証候補は [置換群の位数](https://judge.yosupo.jp/problem/permutation_group_order)。公式更新で再検証待ちの項目は [manifest](../../verify/library_checker/manifest.json) の `stale` を参照。
 
 ### 二項係数の累積和・区間和
 

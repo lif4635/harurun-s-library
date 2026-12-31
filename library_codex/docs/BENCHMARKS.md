@@ -42,6 +42,7 @@
 - [FastSetの整数列・0/1列・全登録からの構築](FAST_SET_BUILD_BENCHMARK.md)
 - [OrderedMapの初期値生成と例外時の状態](ORDERED_MAP_BENCHMARK.md)
 - [置換群の生成元走査・逆置換の再利用・固定点の省略](PERMUTATION_GROUP_BENCHMARK.md)
+- [置換群の位数と代表元の表](PERMUTATION_GROUP_ORDER_BENCHMARK.md)
 - [Stirling固定k列の前計算削減](STIRLING_COLUMN_BENCHMARK.md)
 
 - [個数制限付き・半分全列挙ナップサック](KNAPSACK_BENCHMARK.md)

@@ -565,6 +565,11 @@ def test_catalog_has_precise_group_middle_product_and_half_open_range_details():
     data = load_catalog()
 
     group = module_by_path(data, "library_codex.algorithm.PermutationGroup")
+    order = next(item for item in group["functions"] if item["name"] == "permutation_group_order")
+    assert order["returnFormat"] == "int"
+    assert "剰余を取らず" in order["returnDescription"]
+    assert "置換群の位数" in order["searchTerms"]
+    assert "O(K N^2 + N^6)" in order["complexity"]
     simplify = next(
         item for item in group["functions"]
         if item["name"] == "simplify_permutation_subgroup"

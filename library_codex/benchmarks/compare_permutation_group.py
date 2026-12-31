@@ -60,6 +60,28 @@ def source(revision):
     return subprocess.check_output(["git", "show", revision + ":" + SOURCE], cwd=ROOT, text=True)
 
 
+def check_levels(case, result, n):
+    identity = list(range(n))
+    assert len(result) == n and result[0] == []
+    images = []
+    for i in range(1, n):
+        row = result[i]
+        for p in row:
+            assert sorted(p) == identity and p[i + 1:] == identity[i + 1:]
+            if case == "prefix32_fixed128":
+                assert p[32:] == identity[32:]
+            elif case == "disjoint64":
+                assert all(u // 2 == v // 2 for u, v in enumerate(p))
+            elif case in ("cyclic128", "repeated_cycle"):
+                assert all(v == (u + p[0]) % n for u, v in enumerate(p))
+            elif case == "many_identity":
+                assert p == identity
+        targets = sorted(p[i] for p in row)
+        assert targets and len(set(targets)) == len(row)
+        images.append(targets)
+    return hashlib.sha256(repr(images).encode()).hexdigest()
+
+
 def worker(args):
     code = source(args.revision)
     if args.experiment:
@@ -94,6 +116,7 @@ def worker(args):
         "peakRssKiB": peak_rss,
         "inputSha256": digest.hexdigest(),
         "outputSha256": hashlib.sha256(repr(result).encode()).hexdigest(),
+        "imagesSha256": check_levels(args.case, result, n),
         "sourceSha256": hashlib.sha256(code.encode()).hexdigest(),
         "order": expected_order,
         "n": n, "generators": count, "calls": calls,
@@ -150,7 +173,12 @@ def main():
                 runs[label].append(result)
                 execution_order.append(label)
         assert len({r["inputSha256"] for rows in runs.values() for r in rows}) == 1
-        assert len({r["outputSha256"] for rows in runs.values() for r in rows}) == 1
+        assert len({r["imagesSha256"] for rows in runs.values() for r in rows}) == 1
+        outputs = {}
+        for rows in runs.values():
+            for run in rows:
+                previous = outputs.setdefault(run["sourceSha256"], run["outputSha256"])
+                assert previous == run["outputSha256"]
         summary = {label: {"seconds": statistics.median(r["seconds"] for r in rows),
                            "peakRssKiB": statistics.median(r["peakRssKiB"] for r in rows)}
                    for label, rows in runs.items()}

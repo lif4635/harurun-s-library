@@ -1,11 +1,12 @@
 import itertools
+from math import factorial
 import random
 from pathlib import Path
 import re
 
 import pytest
 
-from library_codex.algorithm.PermutationGroup import simplify_permutation_subgroup
+from library_codex.algorithm.PermutationGroup import permutation_group_order, simplify_permutation_subgroup
 import library_codex.algorithm.PermutationGroup as permutation_group_module
 
 
@@ -35,6 +36,8 @@ def test_simplify_permutation_subgroup_small_random_groups():
                           for _ in range(rng.randrange(5))]
             original = [p[:] for p in generators]
             group = _closure(n, generators)
+            assert permutation_group_order(n, generators) == len(group)
+            assert permutation_group_order(n, (tuple(p) for p in generators * 2)) == len(group)
             basis = simplify_permutation_subgroup(n, generators)
             flattened = [permutation for level in basis for permutation in level]
             assert group == _closure(n, flattened)
@@ -53,10 +56,48 @@ def test_simplify_permutation_subgroup_small_random_groups():
             assert order == len(group)
 
 
+def test_permutation_group_order_alternating_and_symmetric():
+    n = 9
+    cycle = list(range(1, n)) + [0]
+    triple = [1, 2, 0] + list(range(3, n))
+    assert permutation_group_order(n, [cycle, triple]) == factorial(n) // 2
+
+    n = 23
+    cycle = list(range(1, n)) + [0]
+    swap = [1, 0] + list(range(2, n))
+    order = permutation_group_order(n, [cycle, swap])
+    assert type(order) is int
+    assert order == factorial(n)
+
+
+def test_permutation_group_order_cyclic_blocks_with_even_swaps():
+    rotate = [2, 3, 4, 5, 6, 7, 0, 1]
+    swap_two = [1, 0, 3, 2, 4, 5, 6, 7]
+    generators = [rotate, swap_two]
+    assert permutation_group_order(8, generators) == len(_closure(8, generators)) == 4 * 2**3
+
+
+def test_order_shortcuts_require_a_full_chain_and_correct_parity():
+    triple = [1, 2, 0, 3, 4]
+    a = [1, 3, 2, 0, 4]
+    b = [1, 4, 2, 3, 0]
+    swap = [4, 1, 2, 3, 0]
+    for generators, expected in (
+        ([triple, a, b], 60),
+        ([triple, a, swap], 120),
+        ([triple, b], 12),
+        ([[1, 2, 0, 4, 3]], 6),
+    ):
+        assert permutation_group_order(5, generators) == len(_closure(5, generators)) == expected
+    with pytest.raises(ValueError):
+        permutation_group_order(5, [triple, a, b, [0] * 5])
+
+
 @pytest.mark.parametrize("n,generators", [(1, []), (1, [[0]]), (4, []),
     (3, [[1, 2, 0]]), (3, [[1, 0, 2], [0, 2, 1]]),
     (4, [[1, 0, 2, 3], [0, 1, 3, 2]])])
 def test_truncated_representatives(n, generators):
+    assert permutation_group_order(n, generators) == len(_closure(n, generators))
     full = simplify_permutation_subgroup(n, generators)
     short = simplify_permutation_subgroup(n, generators, force_size_n=False)
     assert short[0] == []
@@ -68,10 +109,12 @@ def test_truncated_representatives(n, generators):
 
 
 @pytest.mark.parametrize("n,generators", [(0, []), (-1, []), (2, [[0]]),
-    (2, [[0, 0]]), (2, [[0, 2]]), (2, [[-1, 1]])])
+    (2, [[0, 0]]), (2, [[0, 2]]), (2, [[-1, 1]]), (2, [[1, 0], [0, 0]])])
 def test_invalid_permutations(n, generators):
     with pytest.raises(ValueError):
         simplify_permutation_subgroup(n, generators)
+    with pytest.raises(ValueError):
+        permutation_group_order(n, generators)
 
 
 def test_article_examples_and_standalone():
@@ -149,6 +192,9 @@ def test_stream_is_not_restarted_and_reused_buffer_is_copied():
     assert stream.buffer == [0, 2, 1]
     stream.buffer[:] = [2, 1, 0]
     assert result == simplify_permutation_subgroup(3, [[1, 0, 2], [0, 2, 1]])
+    stream = Stream()
+    assert permutation_group_order(3, stream) == 6
+    assert stream.buffer == [0, 2, 1]
 
 
 def test_stream_stops_at_invalid_generator():
@@ -159,6 +205,8 @@ def test_stream_stops_at_invalid_generator():
 
     with pytest.raises(ValueError, match="every generator"):
         simplify_permutation_subgroup(3, stream())
+    with pytest.raises(ValueError, match="every generator"):
+        permutation_group_order(3, stream())
 
 
 def test_standalone_accepts_generator():
@@ -170,6 +218,7 @@ def test_standalone_accepts_generator():
     exec(source, namespace)
     generators = [[1, 0, 2], [0, 2, 1]]
     assert namespace["simplify_permutation_subgroup"](3, iter(generators)) == simplify_permutation_subgroup(3, generators)
+    assert namespace["permutation_group_order"](3, iter(generators)) == 6
 
 
 @pytest.mark.parametrize("force_size_n", [False, True])

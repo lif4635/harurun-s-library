@@ -1,0 +1,320 @@
+{
+  "problem": "permutation_group_order",
+  "status": "local_passed",
+  "verificationKey": "092593c7233d23608e63f62129b8e8e29bd77e1008d28ff90c2b31a0ad4f37bf",
+  "sourceSha256": "b2123c7c0ff2165fc39d8fdb647bb832acbdbcd8b4ddc02140e2b83a9a8e3e24",
+  "modules": [
+    "library_codex.algorithm.PermutationGroup"
+  ],
+  "problemVersion": "b352286d7d93de24cd9c960a06be7a147249423921d684692f22fa8f670c839f",
+  "runtime": "Python 3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "environmentFingerprint": "bab8ca12f60b47ea74371c332898bc13695667f0de51c796d692ff3b11fe9ac1",
+  "upstreamRevision": "3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8",
+  "timeLimitSeconds": 5.0,
+  "expectedCases": 50,
+  "cases": [
+    {
+      "name": "example_00",
+      "status": "AC",
+      "seconds": 0.05500230799998462,
+      "diagnostic": "ok 3\n"
+    },
+    {
+      "name": "example_01",
+      "status": "AC",
+      "seconds": 0.05768013900001279,
+      "diagnostic": "ok 6\n"
+    },
+    {
+      "name": "example_02",
+      "status": "AC",
+      "seconds": 0.05514776500001517,
+      "diagnostic": "ok 1\n"
+    },
+    {
+      "name": "random_00",
+      "status": "AC",
+      "seconds": 0.05503651100002571,
+      "diagnostic": "ok 5\n"
+    },
+    {
+      "name": "random_01",
+      "status": "AC",
+      "seconds": 0.05280235499998298,
+      "diagnostic": "ok 48\n"
+    },
+    {
+      "name": "random_02",
+      "status": "AC",
+      "seconds": 0.05931498299997884,
+      "diagnostic": "ok 40320\n"
+    },
+    {
+      "name": "random_03",
+      "status": "AC",
+      "seconds": 0.05651412200001005,
+      "diagnostic": "ok 1\n"
+    },
+    {
+      "name": "random_04",
+      "status": "AC",
+      "seconds": 0.05709059100001923,
+      "diagnostic": "ok 2\n"
+    },
+    {
+      "name": "random_05",
+      "status": "AC",
+      "seconds": 0.054992034000008516,
+      "diagnostic": "ok 2\n"
+    },
+    {
+      "name": "random_06",
+      "status": "AC",
+      "seconds": 0.054951227000003655,
+      "diagnostic": "ok 165\n"
+    },
+    {
+      "name": "random_07",
+      "status": "AC",
+      "seconds": 0.08480490300001975,
+      "diagnostic": "ok 350219152\n"
+    },
+    {
+      "name": "random_08",
+      "status": "AC",
+      "seconds": 0.09167414000000917,
+      "diagnostic": "ok 700438304\n"
+    },
+    {
+      "name": "random_09",
+      "status": "AC",
+      "seconds": 0.0571068550000291,
+      "diagnostic": "ok 27720\n"
+    },
+    {
+      "name": "random_10",
+      "status": "AC",
+      "seconds": 0.08722122500000751,
+      "diagnostic": "ok 350219152\n"
+    },
+    {
+      "name": "random_11",
+      "status": "AC",
+      "seconds": 0.08656027899996843,
+      "diagnostic": "ok 700438304\n"
+    },
+    {
+      "name": "structured_00",
+      "status": "AC",
+      "seconds": 0.05482538699999395,
+      "diagnostic": "ok 1\n"
+    },
+    {
+      "name": "structured_01",
+      "status": "AC",
+      "seconds": 0.06722503800000368,
+      "diagnostic": "ok 700438304\n"
+    },
+    {
+      "name": "structured_02",
+      "status": "AC",
+      "seconds": 0.07596329900002274,
+      "diagnostic": "ok 326442576\n"
+    },
+    {
+      "name": "structured_03",
+      "status": "AC",
+      "seconds": 0.05442758200001663,
+      "diagnostic": "ok 30030\n"
+    },
+    {
+      "name": "structured_04",
+      "status": "AC",
+      "seconds": 0.06278239900001381,
+      "diagnostic": "ok 100\n"
+    },
+    {
+      "name": "structured_05",
+      "status": "AC",
+      "seconds": 0.0678435599999716,
+      "diagnostic": "ok 33554432\n"
+    },
+    {
+      "name": "structured_06",
+      "status": "AC",
+      "seconds": 0.08758550699997159,
+      "diagnostic": "ok 784333761\n"
+    },
+    {
+      "name": "structured_07",
+      "status": "AC",
+      "seconds": 0.08160033600000816,
+      "diagnostic": "ok 254940118\n"
+    },
+    {
+      "name": "structured_08",
+      "status": "AC",
+      "seconds": 0.08029504299997825,
+      "diagnostic": "ok 721239481\n"
+    },
+    {
+      "name": "structured_09",
+      "status": "AC",
+      "seconds": 0.05468682700001182,
+      "diagnostic": "ok 8\n"
+    },
+    {
+      "name": "structured_10",
+      "status": "AC",
+      "seconds": 0.06940317900000537,
+      "diagnostic": "ok 319979520\n"
+    },
+    {
+      "name": "structured_11",
+      "status": "AC",
+      "seconds": 0.06608837500004938,
+      "diagnostic": "ok 5040\n"
+    },
+    {
+      "name": "structured_12",
+      "status": "AC",
+      "seconds": 0.059294700999998895,
+      "diagnostic": "ok 1\n"
+    },
+    {
+      "name": "structured_13",
+      "status": "AC",
+      "seconds": 0.08653303699998105,
+      "diagnostic": "ok 700438304\n"
+    },
+    {
+      "name": "structured_14",
+      "status": "AC",
+      "seconds": 0.36376786099998526,
+      "diagnostic": "ok 326442576\n"
+    },
+    {
+      "name": "structured_15",
+      "status": "AC",
+      "seconds": 0.057413996999969186,
+      "diagnostic": "ok 30030\n"
+    },
+    {
+      "name": "structured_16",
+      "status": "AC",
+      "seconds": 0.06996098100000836,
+      "diagnostic": "ok 100\n"
+    },
+    {
+      "name": "structured_17",
+      "status": "AC",
+      "seconds": 0.06916265600000315,
+      "diagnostic": "ok 33554432\n"
+    },
+    {
+      "name": "structured_18",
+      "status": "AC",
+      "seconds": 0.12575062600001274,
+      "diagnostic": "ok 784333761\n"
+    },
+    {
+      "name": "structured_19",
+      "status": "AC",
+      "seconds": 0.0981456009999988,
+      "diagnostic": "ok 254940118\n"
+    },
+    {
+      "name": "structured_20",
+      "status": "AC",
+      "seconds": 0.12485419099999717,
+      "diagnostic": "ok 721239481\n"
+    },
+    {
+      "name": "structured_21",
+      "status": "AC",
+      "seconds": 0.05923553000002357,
+      "diagnostic": "ok 8\n"
+    },
+    {
+      "name": "structured_22",
+      "status": "AC",
+      "seconds": 0.07627459000002546,
+      "diagnostic": "ok 319979520\n"
+    },
+    {
+      "name": "structured_23",
+      "status": "AC",
+      "seconds": 0.06814539300000888,
+      "diagnostic": "ok 5040\n"
+    },
+    {
+      "name": "msu_00",
+      "status": "AC",
+      "seconds": 0.05683389600000055,
+      "diagnostic": "ok 700438304\n"
+    },
+    {
+      "name": "msu_01",
+      "status": "AC",
+      "seconds": 0.07200332799999387,
+      "diagnostic": "ok 88179840\n"
+    },
+    {
+      "name": "msu_02",
+      "status": "AC",
+      "seconds": 0.05538254699996514,
+      "diagnostic": "ok 8\n"
+    },
+    {
+      "name": "msu_03",
+      "status": "AC",
+      "seconds": 0.05161893700000064,
+      "diagnostic": "ok 90090\n"
+    },
+    {
+      "name": "msu_04",
+      "status": "AC",
+      "seconds": 0.0622909619999632,
+      "diagnostic": "ok 21772800\n"
+    },
+    {
+      "name": "msu_05",
+      "status": "AC",
+      "seconds": 0.06957976099999996,
+      "diagnostic": "ok 261273600\n"
+    },
+    {
+      "name": "msu_06",
+      "status": "AC",
+      "seconds": 0.06998483400002442,
+      "diagnostic": "ok 331032489\n"
+    },
+    {
+      "name": "msu_07",
+      "status": "AC",
+      "seconds": 0.06430633700000499,
+      "diagnostic": "ok 664638421\n"
+    },
+    {
+      "name": "msu_08",
+      "status": "AC",
+      "seconds": 0.05360213900002009,
+      "diagnostic": "ok 16\n"
+    },
+    {
+      "name": "msu_09",
+      "status": "AC",
+      "seconds": 0.07956775500002777,
+      "diagnostic": "ok 150994942\n"
+    },
+    {
+      "name": "msu_10",
+      "status": "AC",
+      "seconds": 0.05638149099996781,
+      "diagnostic": "ok 32768\n"
+    }
+  ],
+  "verifiedAt": "2026-12-31T02:02:04.821780+00:00",
+  "onlineSubmission": null
+}

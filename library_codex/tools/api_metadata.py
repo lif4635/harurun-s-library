@@ -87,6 +87,9 @@ SEARCH_TERMS_BY_MODULE = {
 
 
 SEARCH_TERMS_BY_SYMBOL = {
+    ("algorithm/PermutationGroup.py", "permutation_group_order"): (
+        "置換群の位数", "置換群の大きさ", "Schreier-Sims", "安定化群",
+    ),
     ("combinatorics/Combination.py", "catalan"): (
         "カタラン数",
         "投票問題",
@@ -297,8 +300,8 @@ MODULE_CAPABILITIES = {
 
 MODULE_CAPABILITIES.update({
     "algorithm/PermutationGroup.py": (
-        "置換群の生成元を、固定する点とその次の点の移り先で整理する。",
-        "群の元を列挙せずに位数を求める。",
+        "与えた置換を何度でも合成して作れる、異なる置換の個数を求める。",
+        "大きな番号の点から順に固定し、次の点の移り先ごとに代表元を取り出す。",
     ),
     "convolution/MiddleProduct.py": (
         r"長い列 $a$ と短い列 $b$ から、$c_i=\sum_j b_j a_{i+j}$ をまとめて計算できる。",
@@ -2030,6 +2033,15 @@ API_DETAILS_BY_SYMBOL.update({
 
 
 API_DETAILS_BY_SYMBOL.update({
+    ("algorithm/PermutationGroup.py", None, "permutation_group_order"): {
+        "description": "与えた置換とその逆置換を任意の回数合成して得られる置換を、重複を除いて数える。",
+        "argumentDescriptions": {
+            "n": "置換の長さ。1 以上。",
+            "permutations": "生成元の列。各 p は 0 から n-1 の順列で、点 i を p[i] に移す。外側は一度しか読めないイテレータでもよい。",
+        },
+        "returnFormat": "int",
+        "returnDescription": "恒等置換を含む群の位数。剰余を取らず整数で返す。生成元が空なら 1。",
+    },
     ("algorithm/PermutationGroup.py", None, "simplify_permutation_subgroup"): {
         "description": "同じ群を生成する代表元を求める。生成元の個数が最小とは限らない。",
         "argumentDescriptions": {
@@ -2448,6 +2460,7 @@ COMPLEXITY_BY_MODULE = {
         "kth_element": "最小・最大、昇順・降順は O(N)。最悪 O(N log N)",
     },
     "algorithm/PermutationGroup.py": {
+        "permutation_group_order": "O(K N^2 + N^6)時間の保守的上界、O(N^3)追加領域。N=n、Kは入力の置換数",
         "simplify_permutation_subgroup": "O(K N^2 + N^6)時間の保守的上界、O(N^3)追加領域。N=n、Kは入力の置換数",
     },
     "convolution/MiddleProduct.py": {
@@ -8138,7 +8151,7 @@ MODULE_OVERVIEWS = {
     "geometry/ConvexPolygon.py": ("凸多角形の内外判定・極点・接線・最小幅", "構築・最小幅 O(N)、点の検索 O(log(N+2))"),
     "range_query/StaticThresholdSearch.py": ("固定配列でしきい値を満たす最初・最後の添字を探す。", "構築O(N+1)、検索O(log(N+2))"),
     "algorithm/PermutationGroup.py": (
-        "置換群の生成元の簡約と位数の計算",
+        "置換群の位数・各点の移り先ごとの代表元",
         "O(K N^2 + N^6)時間の保守的上界、O(N^3)追加領域。N=n、Kは入力の置換数",
     ),
     "fps/IncreasingSequences.py": (

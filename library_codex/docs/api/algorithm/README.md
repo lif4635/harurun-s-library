@@ -16,7 +16,7 @@
 | [`ModularProgression`](ModularProgression.md) | 等差数列の剰余を等差部分列に分割する | 1 | 0 | 0 |
 | [`OfflineSetIntersection`](OfflineSetIntersection.md) | 指定した 2 集合の共通部分の大きさをオフラインで求める | 1 | 0 | 0 |
 | [`ParallelBinarySearch`](ParallelBinarySearch.md) | 並列二分探索：各条件を満たす最初または最後の更新回数 | 1 | 0 | 0 |
-| [`PermutationGroup`](PermutationGroup.md) | 置換群の生成元の簡約と位数の計算 | 1 | 0 | 0 |
+| [`PermutationGroup`](PermutationGroup.md) | 置換群の位数・各点の移り先ごとの代表元 | 2 | 0 | 0 |
 | [`PermutationTree`](PermutationTree.md) | 順列木による共通区間の個数計算と列挙 | 0 | 1 | 6 |
 | [`RangeQueries`](RangeQueries.md) | Mo 法による区間クエリの一括処理 | 0 | 1 | 3 |
 | [`Search`](Search.md) | 整数・実数の二分探索と k 番目に小さい値の選択 | 3 | 0 | 0 |

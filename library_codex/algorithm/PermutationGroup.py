@@ -1,95 +1,115 @@
+from math import factorial, lcm
+
+
+def permutation_group_order(n, permutations):
+    """生成元を合成して得られる異なる置換の個数を、恒等置換を含めて返す。"""
+    return _stabilizer_chain(n, permutations, None)
+
+
 def simplify_permutation_subgroup(n, permutations, force_size_n=True):
-    """Build orbit representatives along a stabilizer chain.
+    """各点より大きい点を固定したときの移り先ごとに代表元を返す。"""
+    return _stabilizer_chain(n, permutations, bool(force_size_n))
 
-    ``result[i]`` contains one representative for each reachable image of
-    ``i`` under the subgroup that fixes ``i + 1, ..., n - 1``.  Every
-    representative in that level fixes those larger points.  Consequently,
-    flattening the levels generates the same group as the input, and the
-    group order is the product of the nonempty level lengths.
 
-    With ``force_size_n=True`` every representative is a permutation of
-    ``range(n)``.  Otherwise, representatives in level ``i`` have length
-    ``i + 1`` because the omitted suffix is fixed pointwise.
-    """
+def _cycle_order(p):
+    seen = bytearray(len(p))
+    order = 1
+    for i in range(len(p)):
+        if not seen[i]:
+            size = 0
+            while not seen[i]:
+                seen[i] = 1
+                size += 1
+                i = p[i]
+            order = lcm(order, size)
+    return order
+
+
+def _even(p):
+    q = p[:]
+    even = True
+    for i in range(len(q)):
+        while q[i] != i:
+            j = q[i]
+            q[i], q[j] = q[j], j
+            even = not even
+    return even
+
+
+def _stabilizer_chain(n, permutations, extend):
     if n < 1:
         raise ValueError("n must be positive")
     identity = list(range(n))
-    elimination = [[None] * index for index in range(n)]
-    inverse_elimination = [[None] * index for index in range(n)]
+    rows = [[] for _ in range(n)]
+    inverses = [None] * n
 
-    def insert(permutation, size, table):
-        for pivot in range(size - 1, 0, -1):
-            image = permutation[pivot]
-            if image == pivot:
+    def insert(p, size):
+        for i in range(size - 1, 0, -1):
+            j = p[i]
+            if i == j:
                 continue
-            inverse = inverse_elimination[pivot][image]
+            if inverses[i] is None:
+                inverses[i] = [None] * i
+            inverse = inverses[i][j]
             if inverse is None:
-                table[pivot][image] = permutation
-                inverse = [0] * (pivot + 1)
-                for index in range(pivot + 1):
-                    inverse[permutation[index]] = index
-                inverse_elimination[pivot][image] = inverse
+                rows[i].append(p)
+                inverse = [0] * (i + 1)
+                for k in range(i + 1):
+                    inverse[p[k]] = k
+                inverses[i][j] = inverse
                 return
-            for index in range(pivot):
-                permutation[index] = inverse[permutation[index]]
-            permutation[pivot] = pivot
+            for k in range(i):
+                p[k] = inverse[p[k]]
+            p[i] = i
 
     for permutation in permutations:
         if len(permutation) != n or sorted(permutation) != identity:
             raise ValueError("every generator must be a permutation of range(n)")
-        insert(list(permutation), n, elimination)
+        insert(list(permutation), n)
 
-    result = [[] for _ in range(n)]
-    for fixed in range(n - 1, 0, -1):
-        orbit = [None] * (fixed + 1)
-        bfs = [fixed]
-        orbit[fixed] = list(range(fixed + 1))
-        scan = 0
-        while scan < len(bfs):
-            source = bfs[scan]
-            scan += 1
-            for pivot in range(source, fixed + 1):
-                for permutation in elimination[pivot]:
-                    if permutation is None:
-                        continue
-                    destination = permutation[source]
-                    if orbit[destination] is None:
-                        orbit[destination] = [
-                            permutation[orbit[source][index]]
-                            for index in range(fixed + 1)
-                        ]
-                        bfs.append(destination)
+    levels = None if extend is None else [[] for _ in range(n)]
+    order = 1
+    for i in range(n - 1, 0, -1):
+        if not rows[i]:
+            if levels is not None:
+                levels[i].append(identity[:] if extend else identity[:i + 1])
+            continue
+        generators = [p for row in rows[:i + 1] for p in row]
+        if levels is None:
+            if len(generators) == 1:
+                return order * _cycle_order(generators[0])
+            if all(rows[1:i + 1]):
+                return order * factorial(i + 1)
+            if (i >= 2 and all(rows[2:i + 1])
+                    and any(p[0] != 0 and p[1] != 1 for p in rows[2])
+                    and all(_even(p) for p in generators)):
+                return order * (factorial(i + 1) // 2)
 
-        inverse_orbit = [None] * (fixed + 1)
-        for image in range(fixed + 1):
-            permutation = orbit[image]
-            if permutation is not None:
-                inverse = [0] * (fixed + 1)
-                for index, value in enumerate(permutation):
-                    inverse[value] = index
-                inverse_orbit[image] = inverse
+        orbit = [None] * (i + 1)
+        orbit[i] = identity[:i + 1]
+        images = [i]
+        for u in images:
+            for p in generators:
+                v = p[u]
+                if orbit[v] is None:
+                    orbit[v] = [p[x] for x in orbit[u]]
+                    images.append(v)
+        order *= len(images)
+        if levels is not None:
+            suffix = identity[i + 1:] if extend else []
+            levels[i] = [orbit[u] + suffix for u in images]
 
-        old = elimination
-        elimination = [[None] * (index + 1) for index in range(fixed + 1)]
-        inverse_elimination = [[None] * (index + 1) for index in range(fixed + 1)]
-        for pivot in range(1, fixed + 1):
-            for permutation in old[pivot]:
-                if permutation is None:
+        inverse = [None] * (i + 1)
+        for u in images:
+            q = [0] * (i + 1)
+            for k, v in enumerate(orbit[u]):
+                q[v] = k
+            inverse[u] = q
+        rows[i] = inverses[i] = None
+        for p in generators:
+            for u in images:
+                if u == i and p[i] == i:
                     continue
-                for image in bfs:
-                    inverse = inverse_orbit[permutation[image]]
-                    transported = [
-                        inverse[permutation[orbit[image][index]]]
-                        for index in range(fixed)
-                    ]
-                    insert(transported, fixed, elimination)
-
-        for image in bfs:
-            permutation = orbit[image]
-            if force_size_n:
-                extended = list(range(n))
-                extended[:fixed + 1] = permutation
-                result[fixed].append(extended)
-            else:
-                result[fixed].append(permutation)
-    return result
+                q = inverse[p[u]]
+                insert([q[p[x]] for x in orbit[u][:-1]], i)
+    return order if levels is None else levels
