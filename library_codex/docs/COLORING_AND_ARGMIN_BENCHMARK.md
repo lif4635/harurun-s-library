@@ -24,7 +24,7 @@
 
 ## 一次式を加えた後の最小位置
 
-[比較コード](../benchmarks/compare_range_argmin.py) · [専用テスト](../verify/segment_tree/test_range_linear_add_range_min.py)
+[比較コード](https://github.com/lif4635/harurun-s-library/blob/c32495a4195d9b17e3e840c38ba33792bddf0f68/library_codex/benchmarks/compare_range_argmin.py) · [専用テスト](../verify/segment_tree/test_range_linear_add_range_min.py)
 
 長さ 32,768、乱数の種は 10127。区間加算を 1 回、問い合わせを 4 回の順で 1,000 組実行する。最初の 250 組は同じ値を二つずつ並べて偶数の境界で区切り、定数を足す。残りは任意の半開区間で正負の傾きを使う。
 
@@ -45,13 +45,13 @@
 
 ## 公式ケース
 
-[彩色数 28 件](../../verify/library_checker/results/chromatic_number.json)と[区間最小値 29 件](../../verify/library_checker/results/range_linear_add_range_min.json)は、Library Checker `3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8` の生成器と公式チェッカーを使い、PyPy の単独提出コードで全件ローカル通過。オンライン提出はしていない。
+[彩色数 28 件](https://github.com/lif4635/harurun-s-library/blob/c32495a4195d9b17e3e840c38ba33792bddf0f68/verify/library_checker/results/chromatic_number.json)と[区間最小値 29 件](https://github.com/lif4635/harurun-s-library/blob/c32495a4195d9b17e3e840c38ba33792bddf0f68/verify/library_checker/results/range_linear_add_range_min.json)は、Library Checker `3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8` の生成器と公式チェッカーを使い、PyPy の単独提出コードで全件ローカル通過。オンライン提出はしていない。
 
 - 彩色数では、マッチングとパスの追加ケースも通った。全件を 1 回ずつ走らせた際の最大は `clique_cycle_00` の 0.211 秒。
 - 区間最小値では、加算の傾きを反転させる `kinetic_segtree_killer_00` が 4.629 秒、最大は更新の多い `almost_t0_02` の 8.708 秒。どちらも初回の値であり、新旧の比較ではない。
 - 公式問題は色の割当や最小位置を要求しないため、これらの返り値は専用テストで検査した。
 
-全件検証で遅かった各 3 ケースを 5 回ずつ実行し、全 30 回を公式チェッカーで検算した。プロセス起動・入出力・JIT 込み。[彩色数](../../verify/library_checker/benchmarks/chromatic_number.json) · [区間最小値](../../verify/library_checker/benchmarks/range_linear_add_range_min.json)。
+全件検証で遅かった各 3 ケースを 5 回ずつ実行し、全 30 回を公式チェッカーで検算した。プロセス起動・入出力・JIT 込み。[彩色数](https://github.com/lif4635/harurun-s-library/blob/c32495a4195d9b17e3e840c38ba33792bddf0f68/verify/library_checker/benchmarks/chromatic_number.json) · [区間最小値](https://github.com/lif4635/harurun-s-library/blob/c32495a4195d9b17e3e840c38ba33792bddf0f68/verify/library_checker/benchmarks/range_linear_add_range_min.json)。
 
 | 入力 | 中央値 (秒) | 最大 RSS (MiB) |
 | --- | ---: | ---: |
@@ -64,7 +64,7 @@
 
 ## 再実行
 
-Linux の PyPy と上記の公式リポジトリを用意し、`$OFFICIAL` にそのルートを指定する。ライブラリのルートから順番に実行する。
+当時の実装・比較コードは [`c32495a`](https://github.com/lif4635/harurun-s-library/blob/c32495a4195d9b17e3e840c38ba33792bddf0f68/library_codex/segment_tree/RangeLinearAddRangeMin.py) を使う。現行の比較は[一次式加算後の最小値と最小位置](RANGE_LINEAR_MIN_BENCHMARK.md)を参照。Linux の PyPy と上記の公式リポジトリを用意し、`$OFFICIAL` にそのルートを指定する。ライブラリのルートから順番に実行する。
 
 ```sh
 pypy3 -m pytest -q library_codex/verify/graph_enumeration/test_chromatic_number.py library_codex/verify/segment_tree/test_range_linear_add_range_min.py

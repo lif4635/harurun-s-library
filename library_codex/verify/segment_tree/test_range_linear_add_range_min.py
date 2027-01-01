@@ -44,6 +44,60 @@ def test_argmin_leftmost_after_linear_updates():
     assert tree.argmin(8, 9) == 8
 
 
+@pytest.mark.parametrize("n", [29, 32])
+def test_boundary_paths_with_nested_lazy_updates(n):
+    huge = 10**80
+    values = [(i - 5) ** 2 * (i - 23) ** 2 for i in range(n)]
+    tree = RangeLinearAddRangeMin(values)
+    for left, right, slope, intercept in [
+        (0, n, huge, 3 * huge),
+        (0, 16, -huge, -huge),
+        (16, n, -huge, -huge),
+        (4, 24, -huge - 1, 13 * huge),
+        (5, 23, 2 * huge + 3, -17 * huge),
+        (5, 23, -2 * huge - 3, 17 * huge),
+        (4, 24, huge + 1, -13 * huge),
+    ]:
+        tree.add(left, right, slope, intercept)
+        for i in range(left, right):
+            values[i] += slope * i + intercept
+        pending = tree.lazy_a[:], tree.lazy_b[:]
+        for a in range(n):
+            for b in range(a + 1, n + 1):
+                check_minimum(tree, values, a, b)
+        assert (tree.lazy_a, tree.lazy_b) == pending
+        assert tree.tolist() == values
+    assert tree.argmin(3, 26) == 5
+
+
+def test_bridges_support_both_halves_after_signed_adds():
+    rng = random.Random(7102)
+    for size in (15, 32, 65):
+        tree = RangeLinearAddRangeMin([0] * size)
+        values = [0] * tree.n
+        for step in range(90):
+            l, r = sorted(rng.sample(range(size + 1), 2))
+            a = (-1) ** step * rng.choice((1, 7, 10**30))
+            b = rng.randint(-20, 20)
+            tree.add(l, r, a, b)
+            for i in range(l, r):
+                values[i] += a * i + b
+            for node in range(1, tree.n):
+                width = tree.n >> (node.bit_length() - 1)
+                start = node * width - tree.n
+                x, y = tree.left_x[node], tree.right_x[node]
+                assert start <= x < start + width // 2 <= y < start + width
+                p, slope, intercept = node, 0, 0
+                while p:
+                    slope += tree.lazy_a[p]
+                    intercept += tree.lazy_b[p]
+                    p >>= 1
+                assert tree.left_y[node] + slope * x + intercept == values[x]
+                assert tree.right_y[node] + slope * y + intercept == values[y]
+                for i in range(start, start + width):
+                    assert (values[i] - values[x]) * (y - x) >= (values[y] - values[x]) * (i - x)
+
+
 def test_all_small_ranges_and_debug():
     for n in range(1, 6):
         for values in product((-2, 0, 3), repeat=n):

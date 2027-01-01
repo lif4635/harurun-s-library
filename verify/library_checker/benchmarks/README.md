@@ -167,7 +167,7 @@
 | [range_add_range_min](range_add_range_min.json) | 3 / 23 | 5 | 1.635 | 132.5 | 一致 |
 | [range_affine_range_sum_large_array](range_affine_range_sum_large_array.json) | 3 / 31 | 5 | 0.903 | 109.9 | 一致 |
 | [range_chmin_chmax_add_range_sum](range_chmin_chmax_add_range_sum.json) | 3 / 33 | 5 | 9.523 | 161.7 | 一致 |
-| [range_linear_add_range_min](range_linear_add_range_min.json) | 3 / 29 | 5 | 5.944 | 88.6 | 一致 |
+| [range_linear_add_range_min](range_linear_add_range_min.json) | 3 / 29 | 5 | 3.534 | 88.5 | 一致 |
 | [range_reverse_range_sum](range_reverse_range_sum.json) | 3 / 20 | 5 | 2.053 | 109.3 | 一致 |
 | [range_set_range_composite](range_set_range_composite.json) | 3 / 23 | 5 | 2.074 | 130.5 | 一致 |
 | [rational_approximation](rational_approximation.json) | 3 / 28 | 5 | 0.177 | 80.5 | 一致 |

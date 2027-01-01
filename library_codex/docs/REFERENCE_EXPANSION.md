@@ -9,6 +9,13 @@
 
 ## 分野別の比較
 
+### 一次式加算後の最小値と最小位置
+
+2027-01-02（日本時間）。[qandori の索引](https://qandori.github.io/cp-library/) と [c5bfe14、CC0-1.0](https://github.com/qandori/cp-library/blob/c5bfe14c24193ed5cdf812762e8b9984cbb64c98/LICENSE)、Library Checker [3fa0e47、Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/LICENSE) を再確認。旧 `library` では同等の操作は見当たらなかった。
+
+- [KineticTournament](https://github.com/qandori/cp-library/blob/c5bfe14c24193ed5cdf812762e8b9984cbb64c98/data_structure/kinetic_tournament.hpp) は有効な点の値・傾き・順位が入れ替わるまでの量を保持し、最小値版は[同値なら左を選ぶ](https://github.com/qandori/cp-library/blob/c5bfe14c24193ed5cdf812762e8b9984cbb64c98/components/kinetic_tournament_monoid.hpp)。空区間では解なし。照会は対数時間、一次式の加算は償却 $$O(\log^2 N)$$ だが、傾きに掛ける更新係数は非負。[RangeAddRangeMin](https://github.com/qandori/cp-library/blob/c5bfe14c24193ed5cdf812762e8b9984cbb64c98/data_structure/range_add_range_min.hpp) は8分木で一様加算と区間最小値を対数時間で処理し、空区間には型の最大値を返す。いずれも[加算の傾きが正負に反転する入力](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/data_structure/range_linear_add_range_min/gen/kinetic_segtree_killer.cpp)にはそのまま使えない。
+- [RangeLinearAddRangeMin](articles/segment_tree/RangeLinearAddRangeMin.md) は平坦な座標配列と遅延係数、空区間への照会の `IndexError` を維持した。左右の接線のうち動いた側だけ座標を計算し直す。照会では端点が区間に入るときに反対側の探索を省く。[PyPy 比較](RANGE_LINEAR_MIN_BENCHMARK.md)。次の候補は、[頂点彩色](articles/graph_enumeration/ChromaticNumber.md)で関節点を共有する成分ごとに色を付け替える方法の検証。
+
 ### 多倍長整数の乗除算
 
 2027-01-01（日本時間）。[qandori の索引](https://qandori.github.io/cp-library/) と [c5bfe14、CC0-1.0](https://github.com/qandori/cp-library/blob/c5bfe14c24193ed5cdf812762e8b9984cbb64c98/LICENSE)、Library Checker [3fa0e47、Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/LICENSE) を確認。旧 `library` には同じ文字列 API が見当たらなかった。

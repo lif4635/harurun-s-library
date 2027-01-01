@@ -29,9 +29,9 @@ from library_codex.segment_tree.RangeLinearAddRangeMin import RangeLinearAddRang
 
 | method / property | 種別 | 用途 | 引数 | 返り値 | 計算量 |
 | --- | --- | --- | --- | --- | --- |
-| [`add(left, right, slope, intercept)`](../../../segment_tree/RangeLinearAddRangeMin.py#L83) | method | 半開区間の各位置iへslope*i+interceptを加える。iは元の列のindex。 | `left`: 含める左端。<br>`right`: 含めない右端。空区間も可。<br>`slope`: 隣り合う位置の増分の差。<br>`intercept`: 位置0での増分。 | None — 値は返さない。指定区間を加算後の列へ更新する。 | O(log^2 N) |
-| [`query(left, right)`](../../../segment_tree/RangeLinearAddRangeMin.py#L160) | method | 半開区間 $[\mathrm{left},\mathrm{right})$ の最小値を返す。 | `left`: 含める左端。<br>`right`: 含めない右端。空区間は IndexError。 | int — $\min_{\mathrm{left}\le i<\mathrm{right}}a_i$。 | O(log^2 N) |
-| [`argmin(left, right)`](../../../segment_tree/RangeLinearAddRangeMin.py#L166) | method | 半開区間 $[\mathrm{left},\mathrm{right})$ で最小値を取る最も左の位置を求める。 | `left`: 含める左端。<br>`right`: 含めない右端。空区間は IndexError。 | int — 元の列の添字 i。a[i] が query(left, right) に等しい位置のうち最小の i を返す。 | O(log^2 N) |
-| [`tolist()`](../../../segment_tree/RangeLinearAddRangeMin.py#L170) | method | 加算後の値を元のindex順に並べた新しいlist。内部状態は変えない。 | なし | list[int] — 加算後の値を元のindex順に並べた新しいlist。内部状態は変えない。 | O(N) 時間、O(N) 追加領域 |
-| [`__str__()`](../../../segment_tree/RangeLinearAddRangeMin.py#L182) | method | tolist()の文字列表現。 | なし | str — tolist()の文字列表現。 | O(N) |
-| [`__repr__()`](../../../segment_tree/RangeLinearAddRangeMin.py#L185) | method | RangeLinearAddRangeMin([...])の形式で型名と現在の列を表示する。 | なし | str — RangeLinearAddRangeMin([...])の形式で型名と現在の列を表示する。 | O(N) |
+| [`add(left, right, slope, intercept)`](../../../segment_tree/RangeLinearAddRangeMin.py#L73) | method | 半開区間の各位置iへslope*i+interceptを加える。iは元の列のindex。 | `left`: 含める左端。<br>`right`: 含めない右端。空区間も可。<br>`slope`: 隣り合う位置の増分の差。<br>`intercept`: 位置0での増分。 | None — 値は返さない。指定区間を加算後の列へ更新する。 | O(log^2 N) |
+| [`query(left, right)`](../../../segment_tree/RangeLinearAddRangeMin.py#L148) | method | 半開区間 $[\mathrm{left},\mathrm{right})$ の最小値を返す。 | `left`: 含める左端。<br>`right`: 含めない右端。空区間は IndexError。 | int — $\min_{\mathrm{left}\le i<\mathrm{right}}a_i$。 | O(log^2 N) |
+| [`argmin(left, right)`](../../../segment_tree/RangeLinearAddRangeMin.py#L154) | method | 半開区間 $[\mathrm{left},\mathrm{right})$ で最小値を取る最も左の位置を求める。 | `left`: 含める左端。<br>`right`: 含めない右端。空区間は IndexError。 | int — 元の列の添字 i。a[i] が query(left, right) に等しい位置のうち最小の i を返す。 | O(log^2 N) |
+| [`tolist()`](../../../segment_tree/RangeLinearAddRangeMin.py#L158) | method | 加算後の値を元のindex順に並べた新しいlist。内部状態は変えない。 | なし | list[int] — 加算後の値を元のindex順に並べた新しいlist。内部状態は変えない。 | O(N) 時間、O(N) 追加領域 |
+| [`__str__()`](../../../segment_tree/RangeLinearAddRangeMin.py#L170) | method | tolist()の文字列表現。 | なし | str — tolist()の文字列表現。 | O(N) |
+| [`__repr__()`](../../../segment_tree/RangeLinearAddRangeMin.py#L173) | method | RangeLinearAddRangeMin([...])の形式で型名と現在の列を表示する。 | なし | str — RangeLinearAddRangeMin([...])の形式で型名と現在の列を表示する。 | O(N) |

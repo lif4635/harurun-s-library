@@ -20,18 +20,29 @@ SEED = 10127
 N = 32768
 
 
-def workload():
+def workload(shape):
     rng = Random(SEED)
     values = [x for _ in range(N // 2) for x in [rng.randint(-10000, 10000)] * 2]
     batches = []
-    for i in range(1000):
+    count = {"many": 64, "updates": 1}.get(shape, 4)
+    for i in range(12000 if shape == "updates" else 1000):
         step = 2 if i < 250 else 1
         spans = []
-        for _ in range(5):
+        for _ in range(count + 1):
             a, b = sorted(rng.sample(range(0, N + 1, step), 2))
             spans.append((a, b))
         slope = 0 if step == 2 else rng.randint(-100, 100)
-        batches.append(((*spans[0], slope, rng.randint(-10000, 10000)), spans[1:]))
+        update = (*spans[0], slope, rng.randint(-10000, 10000))
+        if shape == "short":
+            spans[1:] = [(l, min(r, l + (1 << j))) for j, (l, r) in enumerate(spans[1:])]
+        elif shape == "aligned":
+            spans[1:] = [(l & -width, (l & -width) + width)
+                         for (l, r), width in zip(spans[1:], (32, 1024, N // 2, N))]
+        elif shape == "alternating":
+            update = (0, N, (1 if i == 0 else 2) * (-1 if i & 1 else 1), 0)
+        batches.append((update, spans[1:]))
+    if shape == "alternating":
+        values = [0] * N
     return values, batches
 
 
@@ -63,14 +74,14 @@ def digest(data):
     return sha256(repr(data).encode()).hexdigest()
 
 
-def worker(method):
+def worker(method, shape):
     import resource
 
     module = ModuleType("RangeLinearAddRangeMin")
     exec(compile(sys.stdin.buffer.read(), SOURCE, "exec"), module.__dict__)
     cls = module.RangeLinearAddRangeMin
     lookup = binary_argmin if method == "binary" else getattr(cls, method)
-    values, batches = workload()
+    values, batches = workload(shape)
     answers = []
     lookup_time = 0.0
     gc.collect()
@@ -92,37 +103,47 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--repeat", type=int, default=5)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--baseline", default=BASE)
+    parser.add_argument("--shape", default="mixed",
+                        choices=("mixed", "short", "aligned", "alternating", "many", "updates"))
     parser.add_argument("--worker", choices=("query", "binary", "argmin"))
     args = parser.parse_args()
     if args.worker:
-        return worker(args.worker)
+        return worker(args.worker, args.shape)
     if args.repeat < 1 or sys.implementation.name != "pypy" or sys.platform != "linux":
         parser.error("use Linux pypy3 and a positive repeat count")
-    sources = {"before": subprocess.check_output(["git", "show", f"{BASE}:{SOURCE}"], cwd=ROOT),
-               "after": (ROOT / SOURCE).read_bytes()}
+    sources = {"before": subprocess.check_output(["git", "show", f"{args.baseline}:{SOURCE}"], cwd=ROOT),
+               "after": (ROOT / SOURCE).read_text(encoding="utf-8").encode()}
     cpu = next((line.split(":", 1)[1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines()
                 if line.startswith("model name")), platform.machine())
-    data = workload()
+    data = workload(args.shape)
     input_hash = digest(data)
     report = dict(measuredAt=datetime.now(timezone.utc).isoformat(), runtime=sys.version,
                   platform=platform.platform(), cpu=cpu, repeat=args.repeat, seed=SEED,
-                  command=[sys.executable, *sys.argv], baseline=BASE, source=SOURCE,
+                  command=[sys.executable, *sys.argv], baseline=args.baseline, source=SOURCE,
                   sourceSha256={k: sha256(v).hexdigest() for k, v in sources.items()},
-                  scriptSha256=sha256(Path(__file__).read_bytes()).hexdigest(),
+                  scriptSha256=sha256(Path(__file__).read_text(encoding="utf-8").encode()).hexdigest(),
                   n=N, updates=len(data[1]), lookups=sum(len(spans) for _, spans in data[1]),
-                  inputSha256=input_hash, workload="One add then four lookups. Equal pairs and aligned "
-                  "constant adds for the first 250 batches; unrestricted ranges and signed slopes thereafter.",
+                  inputSha256=input_hash, shape=args.shape, workload={
+                      "mixed": "Equal pairs and aligned constant adds for 250 batches; then signed slopes.",
+                      "many": "Same scheme as mixed, but 64 lookups after each update.",
+                      "updates": "12000 random updates, one lookup after each.",
+                      "short": "Mixed updates, lookup lengths capped at 1, 2, 4 and 8.",
+                      "aligned": "Mixed updates, aligned lookups of lengths 32, 1024, N/2 and N.",
+                      "alternating": "All zeros, alternating full-range slopes +1 and -1, random lookups.",
+                  }[args.shape],
                   timing="Serial fresh processes. Total includes build, updates, lookups and JIT. "
                   "lookupMs sums lookup batches only. Peak RSS includes setup, excludes validation.",
                   cases={})
     for index, (case, answers) in enumerate(oracle(*data).items()):
         expected = digest(answers)
-        methods = {"before": "binary" if case == "argmin" else case, "after": case}
+        use_binary = case == "argmin" and b"def argmin(" not in sources["before"]
+        methods = {"before": "binary" if use_binary else case, "after": case}
         runs = {key: [] for key in sources}
         order = []
         for trial in range(args.repeat):
             for key in reversed(sources) if (index + trial) % 2 else sources:
-                cmd = [sys.executable, __file__, "--worker", methods[key]]
+                cmd = [sys.executable, __file__, "--worker", methods[key], "--shape", args.shape]
                 run = json.loads(subprocess.check_output(cmd, input=sources[key], timeout=60))
                 if run["inputSha256"] != input_hash or run["outputSha256"] != expected:
                     raise AssertionError((case, key, trial, "input or result mismatch"))

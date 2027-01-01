@@ -30,53 +30,42 @@ class RangeLinearAddRangeMin:
         border = (right << self.height + 1 - right.bit_length()) - n
         (la, lb) = (lazy_a[left], lazy_b[left])
         (ra, rb) = (lazy_a[right], lazy_b[right])
+        (ax, bx) = (lx[left], rx[left])
+        ay = ly[left] + ax * la + lb
+        by = ry[left] + bx * la + lb
+        (cx, dx) = (lx[right], rx[right])
+        cy = ly[right] + cx * ra + rb
+        dy = ry[right] + dx * ra + rb
         while left < n or right < n:
-            (ax, ay, bx, by) = (lx[left], ly[left], rx[left], ry[left])
-            (cx, cy, dx, dy) = (lx[right], ly[right], rx[right], ry[right])
-            ay += ax * la + lb
-            by += bx * la + lb
-            cy += cx * ra + rb
-            dy += dx * ra + rb
             (bax, bay) = (bx - ax, by - ay)
             (dcx, dcy) = (dx - cx, dy - cy)
-            if left < n and bax * (cy - ay) - bay * (cx - ax) < 0:
+            cross = bax * (cy - ay) - bay * (cx - ax)
+            if cross < 0:
+                descend_left = True
                 left <<= 1
-                (a, b) = (lazy_a[left], lazy_b[left])
-                la += a
-                lb += b
-            elif right < n and (cx - bx) * dcy - (cy - by) * dcx < 0:
+            elif (cx - bx) * dcy < (cy - by) * dcx:
+                descend_left = False
                 right = right << 1 | 1
-                (a, b) = (lazy_a[right], lazy_b[right])
-                ra += a
-                rb += b
-            elif left >= n:
-                right <<= 1
-                (a, b) = (lazy_a[right], lazy_b[right])
-                ra += a
-                rb += b
-            elif right >= n:
+            elif right >= n or (left < n and (cx - border) * (bax * dcy - bay * dcx) < dcx * cross):
+                descend_left = True
                 left = left << 1 | 1
-                (a, b) = (lazy_a[left], lazy_b[left])
-                la += a
-                lb += b
             else:
-                c1 = bax * dcy - bay * dcx
-                c2 = bax * (by - cy) - bay * (bx - cx)
-                side = cx < border if c1 == 0 and c2 == 0 else cx * c1 + dcx * c2 < c1 * border
-                if side:
-                    left = left << 1 | 1
-                    (a, b) = (lazy_a[left], lazy_b[left])
-                    la += a
-                    lb += b
-                else:
-                    right <<= 1
-                    (a, b) = (lazy_a[right], lazy_b[right])
-                    ra += a
-                    rb += b
-        (x, u) = (left - n, right - n)
-        (lx[node], rx[node]) = (x, u)
-        ly[node] = self.base[x] + x * la + lb
-        ry[node] = self.base[u] + u * ra + rb
+                descend_left = False
+                right <<= 1
+            if descend_left:
+                la += lazy_a[left]
+                lb += lazy_b[left]
+                (ax, bx) = (lx[left], rx[left])
+                ay = ly[left] + ax * la + lb
+                by = ry[left] + bx * la + lb
+            else:
+                ra += lazy_a[right]
+                rb += lazy_b[right]
+                (cx, dx) = (lx[right], rx[right])
+                cy = ly[right] + cx * ra + rb
+                dy = ry[right] + dx * ra + rb
+        (lx[node], rx[node]) = (ax, cx)
+        (ly[node], ry[node]) = (ay, cy)
 
     def add(self, left, right, slope, intercept):
         """半開区間[left, right)の各値へslope*i+interceptを加える。"""
@@ -111,57 +100,55 @@ class RangeLinearAddRangeMin:
     update = add
     range_add = add
 
-    def _subtree_minimum(self, node, with_index):
-        (lazy_a, lazy_b) = (self.lazy_a, self.lazy_b)
-        a = b = 0
-        current = node
-        while current:
-            a += lazy_a[current]
-            b += lazy_b[current]
-            current >>= 1
-        n = self.n
-        (lx, ly) = (self.left_x, self.left_y)
-        (rx, ry) = (self.right_x, self.right_y)
-        while node < n:
-            if ly[node] - ry[node] <= (rx[node] - lx[node]) * a:
-                node <<= 1
-            else:
-                node = node << 1 | 1
-            a += lazy_a[node]
-            b += lazy_b[node]
-        index = node - n
-        value = self.base[index] + index * a + b
-        return (value, index) if with_index else value
-
-    def _minimum(self, left, right, with_index):
+    def _minimum(self, left, right):
         if not 0 <= left < right <= self.length:
             raise IndexError('query range must be nonempty and valid')
-        lower = left + self.n
-        upper = right + self.n
-        answer = None
-        while lower < upper:
-            if lower & 1:
-                value = self._subtree_minimum(lower, with_index)
-                if answer is None or value < answer:
-                    answer = value
-                lower += 1
-            lower >>= 1
-            if upper & 1:
-                upper -= 1
-                value = self._subtree_minimum(upper, with_index)
-                if answer is None or value < answer:
-                    answer = value
-            upper >>= 1
-        return answer
+        n = self.n
+        (lazy_a, lazy_b) = (self.lazy_a, self.lazy_b)
+        (lx, ly) = (self.left_x, self.left_y)
+        (rx, ry) = (self.right_x, self.right_y)
+        node = n + left >> (left ^ right - 1).bit_length()
+        p = node
+        a = b = 0
+        while p:
+            a += lazy_a[p]
+            b += lazy_b[p]
+            p >>= 1
+        pending = None
+        best = None
+        while True:
+            while node < n:
+                go_right = ly[node] - ry[node] > (rx[node] - lx[node]) * a
+                x = rx[node] if go_right else lx[node]
+                node <<= 1
+                if left <= x < right:
+                    node += go_right
+                else:
+                    mid = (node + 1 << self.height + 1 - node.bit_length()) - n
+                    if mid <= left:
+                        node += 1
+                    elif mid < right:
+                        pending = (node + 1, a, b, pending)
+                a += lazy_a[node]
+                b += lazy_b[node]
+            index = node - n
+            value = self.base[index] + index * a + b
+            if best is None or value < best:
+                (best, pos) = (value, index)
+            if not pending:
+                return (best, pos)
+            (node, a, b, pending) = pending
+            a += lazy_a[node]
+            b += lazy_b[node]
 
     def query(self, left, right):
         """空でない半開区間[left, right)の最小値を返す。"""
-        return self._minimum(left, right, False)
+        return self._minimum(left, right)[0]
     range_min = query
 
     def argmin(self, left, right):
         """空でない半開区間[left, right)で最小値を取る最小のindexを返す。"""
-        return self._minimum(left, right, True)[1]
+        return self._minimum(left, right)[1]
 
     def tolist(self):
         """保留中の一次式加算を含む現在の列を、状態を変えずに返す。"""
