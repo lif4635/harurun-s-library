@@ -30,6 +30,22 @@ def test_products_against_int():
                     assert product(sign_a + a, sign_b + b) == expected
 
 
+def test_short_factor_boundaries():
+    rng = random.Random(113025)
+    for base, product, width in ((10, multiply_decimal, 5), (16, multiply_hex, 4)):
+        for count in (32, 33, 60):
+            for delta in (-1, 0, 1):
+                size = count * width + delta
+                for n in (513, 2048, 2049):
+                    a = rng.randrange(base ** (n - 1), base ** n)
+                    b = rng.randrange(base ** (size - 1), base ** size)
+                    fmt = "d" if base == 10 else "X"
+                    first = "-00" + format(a, fmt).lower()
+                    second = "+0" + format(b, fmt)
+                    expected = format(-a * b, fmt)
+                    assert product(first, second) == product(second, first) == expected
+
+
 def test_carries_and_square():
     for radix, product, digit in ((10, multiply_decimal, "9"), (16, multiply_hex, "F")):
         for size in (31, 512, 513, 2049, 4097):

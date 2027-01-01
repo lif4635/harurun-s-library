@@ -1,5 +1,7 @@
 # 巨大整数乗算の検証とPyPy測定
 
+以下は [7dd7229 時点](https://github.com/lif4635/harurun-s-library/tree/7dd7229440d289d9fae675a5178bbb6f97c58491) の実装と旧問題版の測定記録。[現在の乗除算の比較](BIG_INTEGER_BENCHMARK.md)も参照。
+
 `number_theory/BigIntegerMultiplication.py`は、符号付き10進・16進文字列の積を文字列で返す。入力長の合計をNとしてO(N log(N+1))時間、O(N)追加領域。小さい入力は組み込み整数、片方の桁数が少ない入力は直接の畳み込みを使う。
 
 ## 整数への復元
@@ -36,9 +38,9 @@ PyPy 3.10.14 / 7.3.16、Ryzen 7 3700X、WSL Linux。全件検証で遅かった�
 
 この環境での単独測定で、上位提出や組み込み整数との速度比較ではない。オンライン提出と全ケースの反復測定は行っていない。メモリ制限は強制していない。
 
-- 公式全件の判定: [10進](../../verify/library_checker/results/multiplication_of_big_integers.json)、[16進](../../verify/library_checker/results/multiplication_of_hex_big_integers.json)
-- 各回の時間・RSSと入力・sourceのhash: [10進](../../verify/library_checker/benchmarks/multiplication_of_big_integers.json)、[16進](../../verify/library_checker/benchmarks/multiplication_of_hex_big_integers.json)
-- 問題用driver: [10進](../../verify/library_checker/drivers/multiplication_of_big_integers.py)、[16進](../../verify/library_checker/drivers/multiplication_of_hex_big_integers.py)
+- 公式全件の判定: [10進](https://github.com/lif4635/harurun-s-library/blob/7dd7229440d289d9fae675a5178bbb6f97c58491/verify/library_checker/results/multiplication_of_big_integers.json)、[16進](https://github.com/lif4635/harurun-s-library/blob/7dd7229440d289d9fae675a5178bbb6f97c58491/verify/library_checker/results/multiplication_of_hex_big_integers.json)
+- 各回の時間・RSSと入力・sourceのhash: [10進](https://github.com/lif4635/harurun-s-library/blob/7dd7229440d289d9fae675a5178bbb6f97c58491/verify/library_checker/benchmarks/multiplication_of_big_integers.json)、[16進](https://github.com/lif4635/harurun-s-library/blob/7dd7229440d289d9fae675a5178bbb6f97c58491/verify/library_checker/benchmarks/multiplication_of_hex_big_integers.json)
+- 問題用driver: [10進](https://github.com/lif4635/harurun-s-library/blob/7dd7229440d289d9fae675a5178bbb6f97c58491/verify/library_checker/drivers/multiplication_of_big_integers.py)、[16進](https://github.com/lif4635/harurun-s-library/blob/7dd7229440d289d9fae675a5178bbb6f97c58491/verify/library_checker/drivers/multiplication_of_hex_big_integers.py)
 
 ## APIの検査
 

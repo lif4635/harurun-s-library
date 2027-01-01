@@ -9,13 +9,22 @@
 
 ## 分野別の比較
 
+### 多倍長整数の乗除算
+
+2027-01-01（日本時間）。[qandori の索引](https://qandori.github.io/cp-library/) と [c5bfe14、CC0-1.0](https://github.com/qandori/cp-library/blob/c5bfe14c24193ed5cdf812762e8b9984cbb64c98/LICENSE)、Library Checker [3fa0e47、Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/LICENSE) を確認。旧 `library` には同じ文字列 API が見当たらなかった。
+
+- [bigint_divmod.hpp](https://github.com/qandori/cp-library/blob/c5bfe14c24193ed5cdf812762e8b9984cbb64c98/math/bigint_divmod.hpp) と [bigint_hex.hpp](https://github.com/qandori/cp-library/blob/c5bfe14c24193ed5cdf812762e8b9984cbb64c98/math/bigint_hex.hpp) の商は0方向に丸める。[BigIntegerDivision](articles/number_theory/BigIntegerDivision.md) は既定の切り下げを維持し、同じ関数の `trunc=True` で選べるようにした。両モードで符号・先頭0を処理し、16進は小文字も読める。不正入力とゼロ除算を区別する。
+- [ブロック除算](https://github.com/qandori/cp-library/blob/c5bfe14c24193ed5cdf812762e8b9984cbb64c98/components/bigint_division.hpp) の上位からの分割と、大小比較や基数の冪で文字列のまま処理する方法を参考にした。参照版は入力長 $$N$$、除数の桁数 $$M$$ に対し $$O(N\log(M+1))$$ 時間。PyPy では十進の除数に合わせてブロック幅を選び、除算は組み込みの `divmod` に任せる。16進は基数 $$2^{26}$$ の配列を作らず組み込み整数を使う。FFT を使った逆数近似や一括出力先の指定は採用しなかった。
+- [BigInt の乗算](https://github.com/qandori/cp-library/blob/c5bfe14c24193ed5cdf812762e8b9984cbb64c98/math/bigint.hpp) は十進9桁をまとめた配列と、[FFT の誤差条件](https://github.com/qandori/cp-library/blob/c5bfe14c24193ed5cdf812762e8b9984cbb64c98/docs/bigint_fft.md) に応じた切り替えを使う。PyPy では倍精度・SIMD 固有の処理は移さず、長い積は従来の2法の NTT で $$O(N\log N)$$ 時間。[BigIntegerMultiplication](articles/number_theory/BigIntegerMultiplication.md) で短い因数を先に判定し、同じ筆算を2法で繰り返さない。
+- [公式の乗算追加例](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/big_integer/multiplication_of_big_integers/gen/max_digit.cpp)・[除算追加例](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/big_integer/division_of_big_integers/gen/dense_quotient.cpp) と各々の16進版を含めて再検証。[PyPy 比較](BIG_INTEGER_BENCHMARK.md)。次回の候補は区間最小値だけを取る `query` の速度差の切り分け。
+
 ### 上下限付き最小費用流と形式的冪級数の逆数
 
 2027-01-01（日本時間）。[qandori の索引](https://qandori.github.io/cp-library/) と [cb63609、CC0-1.0](https://github.com/qandori/cp-library/blob/cb63609f576ab4931c14cf3106d82f44b172a032/LICENSE)、Library Checker [3fa0e47、Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/LICENSE) を確認。
 
 - [min_cost_b_flow.hpp](https://github.com/qandori/cp-library/blob/cb63609f576ab4931c14cf3106d82f44b172a032/flow/min_cost_b_flow.hpp) の [solve](https://github.com/qandori/cp-library/blob/cb63609f576ab4931c14cf3106d82f44b172a032/docs/min_cost_b_flow.md) は符号付きの上下限・費用を受け、流量とポテンシャルを返す。容量・要求量の上界を $$U$$ として $$O((V+E)^2\log V\log U)$$。流れを保存して追加できる `flow` と異なり、[MinCostBFlow](articles/graph_flow/MinCostBFlow.md) の `run` は一度だけ。指定量は供給・需要、区間指定は逆向きの辺 1 本で表せるため、別の呼び出し方を増やさず記事に例を追加した。費用の積も Python の整数で保持し、隣接リストで費用スケーリングを行う。最終ポテンシャルの復元は全辺の反復走査をやめ、頂点数に比例する時間で丸める。[公式の大きな費用の例](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/graph/min_cost_b_flow/info.toml) も検査した。
 - [inv_of_formal_power_series.cpp](https://github.com/qandori/cp-library/blob/cb63609f576ab4931c14cf3106d82f44b172a032/submissions/inv_of_formal_power_series.cpp) と [ブロック分割の説明](https://github.com/qandori/cp-library/blob/cb63609f576ab4931c14cf3106d82f44b172a032/docs/fps_inverse_blocked.md) を [fps_inv](../fps998/FPS.py) と比較。法は 998244353、正の精度では定数項が非零、密な場合は $$O(N\log N)$$ 時間・$$O(N)$$ 領域。PyPy では係数列を保持し、疎な級数の漸化式と、必要な高次側だけを求める倍精度化を使い分ける。AVX2 固有の演算や Montgomery 表現は移植せず、[同じ係数が並ぶ追加ケース](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/polynomial/inv_of_formal_power_series/gen/all_same.cpp) を含む公式入力で再検証した。
-- [PyPy 比較と検査条件](MIN_COST_B_FLOW_BENCHMARK.md)。次の[再検証候補](../../verify/library_checker/manifest.json)は多倍長整数の乗除算（十進・十六進）。流量を変えて繰り返し解く場合の再利用は未検証。
+- [PyPy 比較と検査条件](MIN_COST_B_FLOW_BENCHMARK.md)。流量を変えて繰り返し解く場合の再利用は未検証。
 
 ### 最小色数での頂点彩色と一次式加算後の最小位置
 

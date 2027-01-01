@@ -1,6 +1,6 @@
-"""巨大な10進・16進文字列の商と余りを、同じ進数の文字列で返す。"""
+"""10進・16進の整数を文字列で割り、切り下げまたは0方向に丸めた商と余りを返す。"""
 
-def _number_theory_big_integer_division_parse(value, radix, powers):
+def _number_theory_big_integer_division_parts(value, radix):
     negative = value.startswith('-')
     if value[:1] in ('+', '-'):
         value = value[1:]
@@ -9,28 +9,27 @@ def _number_theory_big_integer_division_parse(value, radix, powers):
     if radix == 16:
         if value.strip('0123456789abcdefABCDEF'):
             raise ValueError('invalid hexadecimal digit')
-        result = int(value, 16)
-    else:
-        if not value.isdecimal():
-            raise ValueError('invalid decimal digit')
-        value = value.lstrip('0') or '0'
-        chunks = [int(value[max(0, i - 512):i]) for i in range(len(value), 0, -512)]
-        level = 0
-        while len(chunks) > 1:
-            if level == len(powers):
-                powers.append(powers[-1] * powers[-1])
-            base = powers[level]
-            count = len(chunks)
-            chunks = [chunks[i] + chunks[i + 1] * base for i in range(0, count - 1, 2)] + ([chunks[-1]] if count & 1 else [])
-            level += 1
-        result = chunks[0]
-    return -result if negative else result
+    elif not value.isdecimal():
+        raise ValueError('invalid decimal digit')
+    return (negative, value.lstrip('0') or '0')
+
+def _number_theory_big_integer_division_parse(value, powers):
+    if len(value) <= 512:
+        return int(value)
+    chunks = [int(value[max(0, i - 512):i]) for i in range(len(value), 0, -512)]
+    level = 0
+    while len(chunks) > 1:
+        if level == len(powers):
+            powers.append(powers[-1] * powers[-1])
+        base = powers[level]
+        count = len(chunks)
+        chunks = [chunks[i] + chunks[i + 1] * base for i in range(0, count - 1, 2)] + ([chunks[-1]] if count & 1 else [])
+        level += 1
+    return chunks[0]
 
 def _number_theory_big_integer_division_decimal(value, powers):
-    if not value:
-        return '0'
-    negative = value < 0
-    value = abs(value)
+    if value < powers[0]:
+        return str(value)
     while powers[-1] <= value:
         powers.append(powers[-1] * powers[-1])
     level = len(powers) - 2
@@ -51,21 +50,72 @@ def _number_theory_big_integer_division_decimal(value, powers):
             low = (low << shift) + current - (reduced << shift)
             stack.append((low, level - 1))
             stack.append((high, level - 1))
-    return ('-' if negative else '') + ''.join(output)
+    return ''.join(output)
 
-def divide_decimal(first, second):
-    """符号付き10進文字列の商・余りを、10進文字列2つで返す。"""
-    if max(len(first), len(second)) <= 512:
-        (quotient, remainder) = divmod(_number_theory_big_integer_division_parse(first, 10, []), _number_theory_big_integer_division_parse(second, 10, []))
-        return (str(quotient), str(remainder))
+def _number_theory_big_integer_division_divide_digits(first, second, round_up):
+    if second == '0':
+        raise ZeroDivisionError('integer division by zero')
+    if first == second:
+        return ('1', '0')
+    if not round_up:
+        if (len(first), first) < (len(second), second):
+            return ('0', first)
+        if second[0] == '1' and second.rstrip('0') == '1':
+            split = len(first) - len(second) + 1
+            return (first[:split], first[split:].lstrip('0') or '0')
     powers = [10 ** 512]
-    (quotient, remainder) = divmod(_number_theory_big_integer_division_parse(first, 10, powers), _number_theory_big_integer_division_parse(second, 10, powers))
-    return (_number_theory_big_integer_division_decimal(quotient, powers), _number_theory_big_integer_division_decimal(remainder, powers))
+    divisor = _number_theory_big_integer_division_parse(second, powers)
+    width = max(512, 1 << (len(second) - 1).bit_length())
+    if len(first) <= width * 2:
+        (q, r) = divmod(_number_theory_big_integer_division_parse(first, powers), divisor)
+        if round_up and r:
+            q += 1
+            r = divisor - r
+        return (_number_theory_big_integer_division_decimal(q, powers), _number_theory_big_integer_division_decimal(r, powers))
+    if len(second) > 512:
+        powers.append(powers[-1] * powers[-1])
+    base = powers[-1]
+    i = len(first) % width or width
+    (q, r) = divmod(_number_theory_big_integer_division_parse(first[:i], powers), divisor)
+    parts = [_number_theory_big_integer_division_decimal(q, powers)]
+    for pos in range(i, len(first), width):
+        block = _number_theory_big_integer_division_parse(first[pos:pos + width], powers)
+        (q, r) = divmod(r * base + block, divisor)
+        parts.append(_number_theory_big_integer_division_decimal(q, powers).zfill(width))
+    result = ''.join(parts).lstrip('0') or '0'
+    if round_up and r:
+        prefix = result.rstrip('9')
+        head = prefix[:-1] + str(int(prefix[-1]) + 1) if prefix else '1'
+        result = head + '0' * (len(result) - len(prefix))
+        r = divisor - r
+    return (result, _number_theory_big_integer_division_decimal(r, powers))
 
-def divide_hex(first, second):
-    """符号付き16進文字列の商・余りを、大文字の16進文字列2つで返す。"""
-    (quotient, remainder) = divmod(_number_theory_big_integer_division_parse(first, 16, None), _number_theory_big_integer_division_parse(second, 16, None))
-    return (format(quotient, 'X'), format(remainder, 'X'))
+def divide_decimal(first, second, *, trunc=False):
+    """10進の商と余りを返す。trunc=True のときは商を0方向に丸める。"""
+    (a, first) = _number_theory_big_integer_division_parts(first, 10)
+    (b, second) = _number_theory_big_integer_division_parts(second, 10)
+    (q, r) = _number_theory_big_integer_division_divide_digits(first, second, a != b and (not trunc))
+    if a != b and q != '0':
+        q = '-' + q
+    if (a if trunc else b) and r != '0':
+        r = '-' + r
+    return (q, r)
+
+def divide_hex(first, second, *, trunc=False):
+    """大文字の16進で商と余りを返す。trunc=True のときは商を0方向に丸める。"""
+    (a, first) = _number_theory_big_integer_division_parts(first, 16)
+    (b, second) = _number_theory_big_integer_division_parts(second, 16)
+    divisor = int(second, 16)
+    (q, r) = divmod(int(first, 16), divisor)
+    if a != b:
+        if not trunc and r:
+            q += 1
+            r = divisor - r
+        q = -q
+    negative_remainder = a if trunc else b
+    if negative_remainder:
+        r = -r
+    return (format(q, 'X'), format(r, 'X'))
 import sys
 
 def main():

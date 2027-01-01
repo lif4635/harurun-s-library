@@ -50,8 +50,8 @@
 | [dirichlet_convolution_and_prefix_sums](dirichlet_convolution_and_prefix_sums.json) | 3 / 24 | 5 | 10.826 | 212.0 | 一致 |
 | [dirichlet_inverse_and_prefix_sums](dirichlet_inverse_and_prefix_sums.json) | 3 / 25 | 5 | 9.198 | 230.4 | 一致 |
 | [discrete_logarithm_fixed_mod](discrete_logarithm_fixed_mod.json) | 3 / 24 | 5 | 1.115 | 233.8 | 一致 |
-| [division_of_big_integers](division_of_big_integers.json) | 3 / 26 | 5 | 5.852 | 110.4 | 一致 |
-| [division_of_hex_big_integers](division_of_hex_big_integers.json) | 3 / 27 | 5 | 1.095 | 97.6 | 一致 |
+| [division_of_big_integers](division_of_big_integers.json) | 3 / 27 | 5 | 4.207 | 103.3 | 一致 |
+| [division_of_hex_big_integers](division_of_hex_big_integers.json) | 3 / 28 | 5 | 1.395 | 97.0 | 一致 |
 | [division_of_polynomials](division_of_polynomials.json) | 3 / 35 | 5 | 1.429 | 149.5 | 一致 |
 | [double_ended_priority_queue](double_ended_priority_queue.json) | 3 / 18 | 5 | 0.574 | 129.9 | 一致 |
 | [dynamic_graph_vertex_add_component_sum](dynamic_graph_vertex_add_component_sum.json) | 3 / 19 | 5 | 0.528 | 125.9 | 一致 |
@@ -125,8 +125,8 @@
 | [montmort_number_mod](montmort_number_mod.json) | 3 / 10 | 5 | 0.149 | 90.1 | 一致 |
 | [mul_mod2n_convolution](mul_mod2n_convolution.json) | 3 / 47 | 5 | 1.269 | 236.7 | 一致 |
 | [mul_modp_convolution](mul_modp_convolution.json) | 3 / 40 | 5 | 0.578 | 165.6 | 一致 |
-| [multiplication_of_big_integers](multiplication_of_big_integers.json) | 3 / 20 | 5 | 1.064 | 130.2 | 一致 |
-| [multiplication_of_hex_big_integers](multiplication_of_hex_big_integers.json) | 3 / 22 | 5 | 1.235 | 128.9 | 一致 |
+| [multiplication_of_big_integers](multiplication_of_big_integers.json) | 3 / 21 | 5 | 0.977 | 130.2 | 一致 |
+| [multiplication_of_hex_big_integers](multiplication_of_hex_big_integers.json) | 3 / 23 | 5 | 1.034 | 131.7 | 一致 |
 | [multipoint_evaluation](multipoint_evaluation.json) | 3 / 11 | 5 | 1.780 | 147.6 | 一致 |
 | [multipoint_evaluation_on_geometric_sequence](multipoint_evaluation_on_geometric_sequence.json) | 3 / 25 | 5 | 0.572 | 161.1 | 一致 |
 | [multivariate_convolution](multivariate_convolution.json) | 3 / 17 | 5 | 6.577 | 240.0 | 一致 |

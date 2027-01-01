@@ -1,5 +1,7 @@
 # 巨大整数除算の検証とPyPy測定
 
+以下は [7dd7229 時点](https://github.com/lif4635/harurun-s-library/tree/7dd7229440d289d9fae675a5178bbb6f97c58491) の実装と旧問題版の測定記録。[現在の乗除算の比較](BIG_INTEGER_BENCHMARK.md)も参照。
+
 `number_theory/BigIntegerDivision.py`は、10進・16進文字列の商と余りを求める。符号付きの入力に対してPythonの`divmod`と同じ切り下げ除算を行う。整数を直接扱う別名APIは作らず、すでに`int`の入力には標準の`divmod`を使う。
 
 ## 実装
@@ -60,10 +62,10 @@ PyPy 3.10.14 / 7.3.16、Ryzen 7 3700X、WSL Linux。新しいprocessで逐次測
 
 ## 記録と再実行
 
-- 公式全件判定: [10進](../../verify/library_checker/results/division_of_big_integers.json)、[16進](../../verify/library_checker/results/division_of_hex_big_integers.json)
-- 公式反復測定: [10進](../../verify/library_checker/benchmarks/division_of_big_integers.json)、[16進](../../verify/library_checker/benchmarks/division_of_hex_big_integers.json)
+- 公式全件判定: [10進](https://github.com/lif4635/harurun-s-library/blob/7dd7229440d289d9fae675a5178bbb6f97c58491/verify/library_checker/results/division_of_big_integers.json)、[16進](https://github.com/lif4635/harurun-s-library/blob/7dd7229440d289d9fae675a5178bbb6f97c58491/verify/library_checker/results/division_of_hex_big_integers.json)
+- 公式反復測定: [10進](https://github.com/lif4635/harurun-s-library/blob/7dd7229440d289d9fae675a5178bbb6f97c58491/verify/library_checker/benchmarks/division_of_big_integers.json)、[16進](https://github.com/lif4635/harurun-s-library/blob/7dd7229440d289d9fae675a5178bbb6f97c58491/verify/library_checker/benchmarks/division_of_hex_big_integers.json)
 - 方式比較: [10進](../benchmarks/results/division_of_big_integers_comparison.json)、[16進](../benchmarks/results/division_of_hex_big_integers_comparison.json)
-- 問題用driver: [10進](../../verify/library_checker/drivers/division_of_big_integers.py)、[16進](../../verify/library_checker/drivers/division_of_hex_big_integers.py)
+- 問題用driver: [10進](https://github.com/lif4635/harurun-s-library/blob/7dd7229440d289d9fae675a5178bbb6f97c58491/verify/library_checker/drivers/division_of_big_integers.py)、[16進](https://github.com/lif4635/harurun-s-library/blob/7dd7229440d289d9fae675a5178bbb6f97c58491/verify/library_checker/drivers/division_of_hex_big_integers.py)
 
 ```sh
 pypy3 -m pytest -q library_codex/verify/number_theory/test_big_integer_division.py

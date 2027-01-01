@@ -22,30 +22,37 @@ def _parts(value, radix):
 def _product(first, second, radix, width):
     if first == "0" or second == "0":
         return "0"
-    if len(first) + len(second) <= 512:
+    if len(first) < len(second):
+        first, second = second, first
+    if second == "1":
+        return first
+    if len(first) + len(second) <= 512 or (radix == 16 and len(second) <= 240):
         value = int(first, radix) * int(second, radix)
         return str(value) if radix == 10 else format(value, "X")
+    if radix == 10 and len(second) <= 300:
+        factor = int(second)
+        block = 10 ** 256
+        carry = 0
+        parts = []
+        for i in range(len(first), 0, -256):
+            value = int(first[max(0, i - 256):i]) * factor + carry
+            carry, digit = divmod(value, block)
+            parts.append(str(digit).zfill(256))
+        parts.append(str(carry))
+        return "".join(reversed(parts)).lstrip("0")
     base = radix ** width
     a = [int(first[max(0, i - width):i], radix)
          for i in range(len(first), 0, -width)]
     b = a if first == second else [int(second[max(0, i - width):i], radix)
                                   for i in range(len(second), 0, -width)]
     length = len(a) + len(b) - 1
-    if min(len(a), len(b)) <= 32:
-        if len(a) > len(b):
-            a, b = b, a
-        result = [0] * length
-        for i, value in enumerate(a):
-            for j, other in enumerate(b):
-                result[i + j] += value * other
-    else:
-        if length > 1 << 23:
-            raise ValueError("convolution length exceeds 2^23")
-        result = multiply(a, b)
-        other = convolution_ntt(a, b, 469762049, 3)
-        inverse = pow(998244353, -1, 469762049)
-        for i in range(length):
-            result[i] += 998244353 * ((other[i] - result[i]) * inverse % 469762049)
+    if length > 1 << 23:
+        raise ValueError("convolution length exceeds 2^23")
+    result = multiply(a, b)
+    other = convolution_ntt(a, b, 469762049, 3)
+    inverse = pow(998244353, -1, 469762049)
+    for i in range(length):
+        result[i] += 998244353 * ((other[i] - result[i]) * inverse % 469762049)
     carry = 0
     for i in range(length):
         carry, result[i] = divmod(result[i] + carry, base)

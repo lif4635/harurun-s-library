@@ -1,154 +1,160 @@
 {
   "problem": "multiplication_of_hex_big_integers",
   "status": "local_passed",
-  "verificationKey": "a04fba92f0cc1ef6fe4a848df7223c116a8c56b7c71d16724bd2f26fe70f8e54",
-  "sourceSha256": "1b077f7a68c1cd2c0c231c6dcc4d588740539089bd45bc79589300f0304bffff",
+  "verificationKey": "f1ee7565bdf3151347654d58ea257974b8b5db09ddfa760e2f86b4cd273c356b",
+  "sourceSha256": "b8322459668bc176e710b953236afb89479db5cd53c8eb4810699cf10382d0f1",
   "modules": [
     "library_codex.convolution.NTT998",
     "library_codex.convolution.NTT",
     "library_codex.number_theory.BigIntegerMultiplication"
   ],
-  "problemVersion": "bee0041695a88f8794fc54b3cc0df9fad717893c2659b0a2094fa67e50b088fd",
+  "problemVersion": "03384462b3525d9e9985f55307cdca94cd9fc4a44eb79ff54bd4562f8c6b56db",
   "runtime": "Python 3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
-  "platform": "Linux-6.18.54.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
-  "environmentFingerprint": "0ac76cf68f3de9bb83ca065c9a68bdb3ef646151255529a207dfa3f7bc107ae2",
-  "upstreamRevision": "1814c4e5205517e368bb57a8d1127eb961cfeaae",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "environmentFingerprint": "bab8ca12f60b47ea74371c332898bc13695667f0de51c796d692ff3b11fe9ac1",
+  "upstreamRevision": "3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8",
   "timeLimitSeconds": 5.0,
-  "expectedCases": 22,
+  "expectedCases": 23,
   "cases": [
     {
       "name": "example_00",
       "status": "AC",
-      "seconds": 0.10150688700377941,
+      "seconds": 0.07752813199999764,
       "diagnostic": "ok 9 tokens\n"
     },
     {
       "name": "small_00",
       "status": "AC",
-      "seconds": 0.6710324469895568,
+      "seconds": 0.694330965000006,
       "diagnostic": "ok 159984 tokens\n"
     },
     {
       "name": "medium_00",
       "status": "AC",
-      "seconds": 1.228602323011728,
+      "seconds": 0.973678136999979,
       "diagnostic": "ok 3179 tokens\n"
     },
     {
       "name": "medium_01",
       "status": "AC",
-      "seconds": 1.1624567419930827,
+      "seconds": 0.9202821690000178,
       "diagnostic": "ok 3196 tokens\n"
     },
     {
       "name": "medium_02",
       "status": "AC",
-      "seconds": 1.246995790017536,
+      "seconds": 0.8237084919999802,
       "diagnostic": "ok 3168 tokens\n"
     },
     {
       "name": "large_00",
       "status": "AC",
-      "seconds": 1.1968253800005186,
+      "seconds": 0.8521845799999994,
       "diagnostic": "ok 35 tokens\n"
     },
     {
       "name": "large_01",
       "status": "AC",
-      "seconds": 1.3554967970121652,
+      "seconds": 0.9156503410000028,
       "diagnostic": "ok 33 tokens\n"
     },
     {
       "name": "large_02",
       "status": "AC",
-      "seconds": 1.2231822200119495,
+      "seconds": 0.8680845899999952,
       "diagnostic": "ok 33 tokens\n"
     },
     {
       "name": "max_max_00",
       "status": "AC",
-      "seconds": 1.2457926789938938,
+      "seconds": 1.0031304400000067,
       "diagnostic": "ok \"56944AD9F9672E7BD479B74ABE9493...C501C9018672D6C47DBB49C32437F4C\"\n"
     },
     {
       "name": "max_max_01",
       "status": "AC",
-      "seconds": 1.2257848680019379,
+      "seconds": 0.9897209120000241,
       "diagnostic": "ok \"-A584974550FFF61B9989516332A53...469D5336AAD8F678110A4846246DFFA\"\n"
     },
     {
       "name": "max_max_02",
       "status": "AC",
-      "seconds": 1.2155044859973714,
+      "seconds": 0.9800227629999938,
       "diagnostic": "ok \"-19C33ED5027E154F23C92D694055B...DAA90DF49B9E10E93C05D99724D3980\"\n"
     },
     {
       "name": "max_max_03",
       "status": "AC",
-      "seconds": 1.2025738829979673,
+      "seconds": 0.9993357439999784,
       "diagnostic": "ok \"7F056C4ED2ED7C4AA1CDCF8FDA02DD...F02F3047641FFAD55DA3C92EAB660A9\"\n"
     },
     {
       "name": "max_max_04",
       "status": "AC",
-      "seconds": 1.2571887639933266,
+      "seconds": 0.9778955669999903,
       "diagnostic": "ok \"A466E9BDEF8339F61F9539B45C91BC...627F6943A8D1463A8C606E306689556\"\n"
     },
     {
       "name": "max_max_05",
       "status": "AC",
-      "seconds": 1.26525202600169,
+      "seconds": 1.0084599159999925,
       "diagnostic": "ok \"-5A0D3F0ABFB5533FBEF9FB5C728AA...8D544E7BDE745A7D191D8DBF4FFA29A\"\n"
     },
     {
       "name": "max_max_06",
       "status": "AC",
-      "seconds": 1.171433106996119,
+      "seconds": 1.1064525799999956,
       "diagnostic": "ok \"-6D6F0C67081E7F6FF346FABEB09E8...035BC162C773E5101DEF0B431A40BE0\"\n"
     },
     {
       "name": "max_max_07",
       "status": "AC",
-      "seconds": 1.1954574529954698,
+      "seconds": 1.2061092729999814,
       "diagnostic": "ok \"49A7479D2143C42BD1FAC40C1A2AD3...BF0587DA91FC618EA2886D93ACB1308\"\n"
     },
     {
       "name": "zero_00",
       "status": "AC",
-      "seconds": 0.19045843798085116,
+      "seconds": 0.19250257100000567,
       "diagnostic": "ok 6301 tokens\n"
     },
     {
       "name": "power_00",
       "status": "AC",
-      "seconds": 0.914054296008544,
+      "seconds": 0.7433785259999866,
       "diagnostic": "ok 3570 tokens\n"
     },
     {
       "name": "power_01",
       "status": "AC",
-      "seconds": 0.9534617980243638,
+      "seconds": 0.6724757610000154,
       "diagnostic": "ok 3568 tokens\n"
     },
     {
       "name": "fft_killer_00",
       "status": "AC",
-      "seconds": 1.2083838930120692,
+      "seconds": 1.0413814839999986,
       "diagnostic": "ok \"22E326DD255D965805361265DFA574...10AD845E45BC1E7A6172BDC77ED3C02\"\n"
     },
     {
       "name": "fft_killer_01",
       "status": "AC",
-      "seconds": 1.1904684950131923,
+      "seconds": 1.0404298260000076,
       "diagnostic": "ok \"324FDA904D57E19B9FA36248CF94A5...4BC44ACDC4A771203AA5C40828C0001\"\n"
     },
     {
       "name": "large_small_00",
       "status": "AC",
-      "seconds": 1.1433189380040858,
+      "seconds": 1.0601761719999843,
       "diagnostic": "ok 2 tokens\n"
+    },
+    {
+      "name": "max_digit_00",
+      "status": "AC",
+      "seconds": 0.885696739999986,
+      "diagnostic": "ok \"FFFFFFFFFFFFFFFFFFFFFFFFFFFFFF...0000000000000000000000000000001\"\n"
     }
   ],
-  "verifiedAt": "2026-10-21T13:24:59.367722+00:00",
+  "verifiedAt": "2027-01-01T10:09:57.923814+00:00",
   "onlineSubmission": null
 }

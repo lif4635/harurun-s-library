@@ -55,6 +55,8 @@ def test_algorithm_examples_and_bundles(tmp_path):
     "string_sequence.ConcatenationOrder",
     "graph_matching.Hungarian",
     "graph_flow.MinCostBFlow",
+    "number_theory.BigIntegerDivision",
+    "number_theory.BigIntegerMultiplication",
     "geometry.ConvexHull",
     "segment_tree.RangeLinearAddRangeMin",
     "graph_enumeration.ChromaticNumber",
@@ -195,6 +197,8 @@ def test_big_integer_division_catalog_and_standalone(tmp_path):
 import sys
 sys.set_int_max_str_digits(640)
 assert divide_decimal('-17', '5') == ('-4', '3')
+assert divide_decimal('-17', '5', trunc=True) == ('-3', '-2')
+assert divide_hex('-ff', '10', trunc=True) == ('-F', '-F')
 assert divide_hex('ff', '10') == ('F', 'F')
 assert divide_decimal('1' + '0' * 10000, '1' + '0' * 5000) == ('1' + '0' * 5000, '0')
 assert sys.get_int_max_str_digits() == 640
