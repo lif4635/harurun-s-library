@@ -1,345 +1,363 @@
 {
   "problem": "min_cost_b_flow",
   "status": "local_passed",
-  "verificationKey": "05b8e0d1f553bda09c9d5c34e3f1d211447625aeb65b77bc879625474104da63",
-  "sourceSha256": "d3a58d2922ccbc6725410abf981474e70491e9964a171c1df903f2a3b6d28102",
+  "verificationKey": "7a4ffc80b39be0d5069c100255bdb9b77e152c92821f1a711d1782d71d72dbdb",
+  "sourceSha256": "3f2949e7eeaaeff124fe7f229aa3e99a9273934d866ded16b1331906a33440af",
   "modules": [
     "library_codex.graph_flow.MaxFlow",
     "library_codex.graph_flow.MinCostBFlow"
   ],
-  "problemVersion": "403588cc5418a48f127d147b0c8babd208f2f30e8396ef1e171de7a5ddd9c32b",
+  "problemVersion": "f2e079de57ec38af35d06c9979a964783414c0507c3c35a9308a70e779da6c60",
   "runtime": "Python 3.10.14 (75b3de9d9035, Apr 21 2024, 10:54:48)\n[PyPy 7.3.16 with GCC 10.2.1 20210130 (Red Hat 10.2.1-11)]",
-  "platform": "Linux-6.18.40.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
-  "environmentFingerprint": "36259aa0820313b1dbba57db0679a51e81e01a4060d424a6f485431b12ce6f7e",
-  "upstreamRevision": "1814c4e5205517e368bb57a8d1127eb961cfeaae",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "environmentFingerprint": "bab8ca12f60b47ea74371c332898bc13695667f0de51c796d692ff3b11fe9ac1",
+  "upstreamRevision": "3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8",
   "timeLimitSeconds": 10.0,
-  "expectedCases": 54,
+  "expectedCases": 57,
   "cases": [
     {
       "name": "example_00",
       "status": "AC",
-      "seconds": 0.05396340205334127,
+      "seconds": 0.07485560200001373,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "example_01",
       "status": "AC",
-      "seconds": 0.07256393600255251,
+      "seconds": 0.0794623099999967,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "example_02",
       "status": "AC",
-      "seconds": 0.0662667389260605,
+      "seconds": 0.062194329999954334,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "empty_00",
       "status": "AC",
-      "seconds": 0.0637137049343437,
+      "seconds": 0.06550882599998431,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "empty_01",
       "status": "AC",
-      "seconds": 0.06284894293639809,
+      "seconds": 0.06465003300002081,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "empty_02",
       "status": "AC",
-      "seconds": 0.05613090703263879,
+      "seconds": 0.06329229800002167,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "empty_03",
       "status": "AC",
-      "seconds": 0.060346675920300186,
+      "seconds": 0.056649532999983876,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "handmade_00",
       "status": "AC",
-      "seconds": 0.05642495595384389,
+      "seconds": 0.062488678000022446,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "handmade_01",
       "status": "AC",
-      "seconds": 0.055151285021565855,
+      "seconds": 0.05602233799999112,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "handmade_02",
       "status": "AC",
-      "seconds": 0.0595052350545302,
+      "seconds": 0.06384688800000049,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "handmade_03",
       "status": "AC",
-      "seconds": 0.10048826597630978,
+      "seconds": 0.10757700299996031,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "near_minimum_00",
       "status": "AC",
-      "seconds": 0.1599947209469974,
+      "seconds": 0.1684812579999857,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "near_maximum_00",
       "status": "AC",
-      "seconds": 0.1441745029296726,
+      "seconds": 0.1458048829999825,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_00",
       "status": "AC",
-      "seconds": 0.05553772300481796,
+      "seconds": 0.06895704599997998,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_01",
       "status": "AC",
-      "seconds": 0.052365367067977786,
+      "seconds": 0.06483845099995733,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_02",
       "status": "AC",
-      "seconds": 0.05206790193915367,
+      "seconds": 0.06105853100001468,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_03",
       "status": "AC",
-      "seconds": 0.05529675795696676,
+      "seconds": 0.05841555900002504,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_04",
       "status": "AC",
-      "seconds": 0.05622038501314819,
+      "seconds": 0.05993933199999901,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_05",
       "status": "AC",
-      "seconds": 0.05532470194157213,
+      "seconds": 0.05817031100002623,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_06",
       "status": "AC",
-      "seconds": 0.05694061808753759,
+      "seconds": 0.06601721199996291,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_07",
       "status": "AC",
-      "seconds": 0.052488722023554146,
+      "seconds": 0.06973143700002993,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_08",
       "status": "AC",
-      "seconds": 0.05310474894940853,
+      "seconds": 0.06727012499999319,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_09",
       "status": "AC",
-      "seconds": 0.06675439095124602,
+      "seconds": 0.07323071299998674,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "large_random_00",
       "status": "AC",
-      "seconds": 0.13081997202243656,
+      "seconds": 0.13354643799999621,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "large_random_01",
       "status": "AC",
-      "seconds": 0.137843705015257,
+      "seconds": 0.14213150500000893,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "large_random_02",
       "status": "AC",
-      "seconds": 0.1385209000436589,
+      "seconds": 0.16312056800001073,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "large_random_03",
       "status": "AC",
-      "seconds": 0.13782947696745396,
+      "seconds": 0.1349702200000138,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "large_random_04",
       "status": "AC",
-      "seconds": 0.13484157097991556,
+      "seconds": 0.14473244999999224,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "large_random_05",
       "status": "AC",
-      "seconds": 0.13953023497015238,
+      "seconds": 0.13615230499999598,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "large_random_06",
       "status": "AC",
-      "seconds": 0.13872943702153862,
+      "seconds": 0.13083820299999616,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "large_random_07",
       "status": "AC",
-      "seconds": 0.13558727991767228,
+      "seconds": 0.14188725400003932,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "large_random_08",
       "status": "AC",
-      "seconds": 0.13984542794059962,
+      "seconds": 0.13803082999999106,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "large_random_09",
       "status": "AC",
-      "seconds": 0.14242220402229577,
+      "seconds": 0.1308120420000023,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "goto_00",
       "status": "AC",
-      "seconds": 0.1698202780680731,
+      "seconds": 0.14749866900001507,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "goto_01",
       "status": "AC",
-      "seconds": 0.18392752308864146,
+      "seconds": 0.15920485899999903,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "goto_02",
       "status": "AC",
-      "seconds": 0.1642759790411219,
+      "seconds": 0.15634777299999314,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "goto_03",
       "status": "AC",
-      "seconds": 0.1621117820031941,
+      "seconds": 0.1561984999999595,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "goto_04",
       "status": "AC",
-      "seconds": 0.17160102003253996,
+      "seconds": 0.15963647899997113,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "goto_05",
       "status": "AC",
-      "seconds": 0.1801967159844935,
+      "seconds": 0.16658607200002962,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "goto_06",
       "status": "AC",
-      "seconds": 0.1817939430475235,
+      "seconds": 0.15935832399998162,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "goto_07",
       "status": "AC",
-      "seconds": 0.1671685390174389,
+      "seconds": 0.15789859300002718,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "goto_08",
       "status": "AC",
-      "seconds": 0.16225867602042854,
+      "seconds": 0.16721329300003163,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "goto_09",
       "status": "AC",
-      "seconds": 0.1783445009496063,
+      "seconds": 0.1758017470000368,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_possibly_infeasible_00",
       "status": "AC",
-      "seconds": 0.056892417022027075,
+      "seconds": 0.065732636000007,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_possibly_infeasible_01",
       "status": "AC",
-      "seconds": 0.06325149000622332,
+      "seconds": 0.06293997400001672,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_possibly_infeasible_02",
       "status": "AC",
-      "seconds": 0.05911153496708721,
+      "seconds": 0.06352174300002389,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_possibly_infeasible_03",
       "status": "AC",
-      "seconds": 0.057088984991423786,
+      "seconds": 0.05855880399997204,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_possibly_infeasible_04",
       "status": "AC",
-      "seconds": 0.054572410066612065,
+      "seconds": 0.06158446400002049,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_possibly_infeasible_05",
       "status": "AC",
-      "seconds": 0.05513442400842905,
+      "seconds": 0.06679927599998337,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_possibly_infeasible_06",
       "status": "AC",
-      "seconds": 0.05489954596851021,
+      "seconds": 0.06863205999997035,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_possibly_infeasible_07",
       "status": "AC",
-      "seconds": 0.052970507997088134,
+      "seconds": 0.07268099300000586,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_possibly_infeasible_08",
       "status": "AC",
-      "seconds": 0.05607265490107238,
+      "seconds": 0.06867446700005075,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "small_random_possibly_infeasible_09",
       "status": "AC",
-      "seconds": 0.054163938970305026,
+      "seconds": 0.06868484799997532,
       "diagnostic": "ok OK\n"
     },
     {
       "name": "anti_ssp_00",
       "status": "AC",
-      "seconds": 0.09807285794522613,
+      "seconds": 0.13326400200003263,
+      "diagnostic": "ok OK\n"
+    },
+    {
+      "name": "large_costs_00",
+      "status": "AC",
+      "seconds": 0.0775369259999934,
+      "diagnostic": "ok OK\n"
+    },
+    {
+      "name": "large_costs_01",
+      "status": "AC",
+      "seconds": 0.07665330399998993,
+      "diagnostic": "ok OK\n"
+    },
+    {
+      "name": "large_costs_02",
+      "status": "AC",
+      "seconds": 0.0824404419999496,
       "diagnostic": "ok OK\n"
     }
   ],
-  "verifiedAt": "2026-10-11T06:13:39.968815+00:00",
+  "verifiedAt": "2027-01-01T02:05:32.611994+00:00",
   "onlineSubmission": null
 }

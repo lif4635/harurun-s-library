@@ -66,67 +66,53 @@ class MinCostBFlow:
         dual = self.dual
         excess = [0] * n
 
-        def push(source, edge, amount):
-            excess[source] -= amount
-            target = edge[0]
-            excess[target] += amount
-            graph[target][edge[1]][2] += amount
-            edge[2] -= amount
-
         for source in range(n):
-            source_dual = dual[source]
+            price = dual[source]
             for edge in graph[source]:
-                if edge[2] and edge[3] + source_dual - dual[edge[0]] < 0:
-                    push(source, edge, edge[2])
-        queued = [False] * n
-        queue = deque()
-        for vertex in range(n):
-            if excess[vertex] > 0:
-                queued[vertex] = True
-                queue.append(vertex)
+                target, rev, cap, cost = edge
+                if cap and price + cost < dual[target]:
+                    edge[2] = 0
+                    graph[target][rev][2] += cap
+                    excess[source] -= cap
+                    excess[target] += cap
+        queue = deque(v for v in range(n) if excess[v] > 0)
         current = [0] * n
         while queue:
             vertex = queue.popleft()
-            queued[vertex] = False
             edges = graph[vertex]
             index = current[vertex]
-            while index < len(edges) and excess[vertex] > 0:
-                edge = edges[index]
-                if (
-                    edge[2]
-                    and edge[3] + dual[vertex] - dual[edge[0]] < 0
-                ):
-                    target = edge[0]
-                    was_positive = excess[target] > 0
-                    push(vertex, edge, min(excess[vertex], edge[2]))
-                    if excess[target] > 0 and not was_positive and not queued[target]:
-                        queued[target] = True
-                        queue.append(target)
-                if edge[2] == 0 or (
-                    edge[3] + dual[vertex] - dual[edge[0]] >= 0
-                ):
+            remaining = excess[vertex]
+            price = dual[vertex]
+            while remaining:
+                while index < len(edges):
+                    edge = edges[index]
+                    target, rev, cap, cost = edge
+                    if cap and price + cost < dual[target]:
+                        amount = min(remaining, cap)
+                        edge[2] -= amount
+                        graph[target][rev][2] += amount
+                        old = excess[target]
+                        excess[target] = old + amount
+                        if old <= 0 < old + amount:
+                            queue.append(target)
+                        remaining -= amount
+                        if not remaining:
+                            break
                     index += 1
-            current[vertex] = index
-            if excess[vertex] > 0:
-                decrease = None
-                source_dual = dual[vertex]
-                for edge in edges:
-                    if edge[2]:
-                        value = (
-                            epsilon
-                            + edge[3]
-                            + source_dual
-                            - dual[edge[0]]
-                        )
-                        if decrease is None or value < decrease:
-                            decrease = value
-                if decrease is None:
+                if not remaining:
+                    break
+                best = None
+                for target, _, cap, cost in edges:
+                    if cap and target != vertex:
+                        value = dual[target] - cost
+                        if best is None or value > best:
+                            best = value
+                if best is None:
                     raise ArithmeticError("positive excess has no residual edge")
-                dual[vertex] -= decrease
-                current[vertex] = 0
-                if not queued[vertex]:
-                    queued[vertex] = True
-                    queue.append(vertex)
+                dual[vertex] = price = best - epsilon
+                index = 0
+            excess[vertex] = 0
+            current[vertex] = index
         next_epsilon = 0
         for source in range(n):
             source_dual = dual[source]
@@ -186,19 +172,11 @@ class MinCostBFlow:
             flow = data[3] - self.graph[source][position][2]
             data[5] = flow
             total_cost += flow * data[4]
-        dual = [0] * self.n
-        while True:
-            changed = False
-            for source in range(self.n):
-                for target, _, capacity, scaled_cost in self.graph[source]:
-                    if capacity:
-                        value = dual[source] + scaled_cost // scale
-                        if value < dual[target]:
-                            dual[target] = value
-                            changed = True
-            if not changed:
-                break
-        self.dual = dual
+        used = bytearray(scale)
+        for price in self.dual:
+            used[-price % scale] = 1
+        shift = used.index(0)
+        self.dual = [(price + shift) // scale for price in self.dual]
         return True, total_cost
 
     def get_flow(self, edge_id):

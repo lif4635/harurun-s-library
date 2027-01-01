@@ -1350,9 +1350,6 @@ API_DETAILS_BY_SYMBOL.update({
     ("graph_connectivity/OfflineDynamicConnectivity.py", "OfflineDynamicConnectivity", "run"): {
         "description": "辺の追加・削除とqueryを時系列順にoffline処理する。",
     },
-    ("graph_flow/MinCostBFlow.py", "MinCostBFlow", "run"): {
-        "description": "登録した供給・需要と容量を満たす最小費用b-flowを求める。",
-    },
     ("graph_matching/GeneralWeightedMatching.py", "GeneralWeightedMatching", "run"): {
         "description": "端点を共有しない辺を選び、重みの合計を最大にする。辺数の最大化ではない。",
         "returnFormat": "list[int]",
@@ -8137,8 +8134,8 @@ for _method, _sign, _meaning in (("add_supply", "加える", "正なら供給"),
         "returnFormat": "None", "returnDescription": "頂点の供給・需要の指定を更新する。runの前に呼ぶ。",
     }
 API_DETAILS_BY_SYMBOL[("graph_flow/MinCostBFlow.py", "MinCostBFlow", "run")] = {
-    "description": "登録した全制約を満たす最小費用流を求め、辺の流量とdualを保存する。一度だけ呼べる。",
-    "returnFormat": "tuple[bool, int]", "returnDescription": "(実行可能か, 最小費用)。実行不可能なら(False, 0)で、0は最適値を意味しない。",
+    "description": "供給・需要と全辺の上下限を満たす最小費用流を求める。呼べるのは一度だけ。",
+    "returnFormat": "tuple[bool, int]", "returnDescription": "(True, 最小費用) なら get_flow(i) で辺 i の流量、dual[v] で頂点 v のポテンシャルを読める。条件を満たす流れがなければ (False, 0)。",
     "returnParts": [{"name": "feasible", "format": "bool", "description": "全制約を満たす流量が存在するか。"}, {"name": "cost", "format": "int", "description": "feasibleがTrueなら最小費用。任意精度整数。"}],
 }
 API_DETAILS_BY_SYMBOL[("graph_flow/MinCostBFlow.py", "MinCostBFlow", "get_flow")] = {

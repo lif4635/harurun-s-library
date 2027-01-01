@@ -4,6 +4,7 @@
 
 以下は測定時点の記録。比較には各文書の入力、実行環境、source revisionを使い、現在の実装の速度と混同しない。
 
+- [上下限付き最小費用流の高速化と公式ケースの再検証](MIN_COST_B_FLOW_BENCHMARK.md)
 - [彩色数の探索と一次式加算後の最小位置](COLORING_AND_ARGMIN_BENCHMARK.md)
 - [長方形の和集合の面積・周長と静的凸包の検証](RECTANGLE_UNION_BENCHMARK.md)
 - [差分検査の対象選択](CHECK_PLANNING_BENCHMARK.md)

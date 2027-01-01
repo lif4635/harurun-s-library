@@ -22,7 +22,7 @@
 | [bipartitematching](bipartitematching.json) | 3 / 46 | 5 | 1.797 | 107.8 | 一致 |
 | [characteristic_polynomial](characteristic_polynomial.json) | 3 / 28 | 5 | 0.970 | 65.8 | 一致 |
 | [chordal_graph_recognition](chordal_graph_recognition.json) | 3 / 22 | 5 | 0.990 | 130.4 | 一致 |
-| [chromatic_number](chromatic_number.json) | 3 / 26 | 5 | 0.105 | 67.8 | 要再測定 |
+| [chromatic_number](chromatic_number.json) | 3 / 28 | 5 | 0.180 | 68.3 | 一致 |
 | [chromatic_polynomial](chromatic_polynomial.json) | 3 / 34 | 5 | 3.273 | 327.2 | 一致 |
 | [closest_pair](closest_pair.json) | 3 / 29 | 5 | 2.139 | 179.7 | 一致 |
 | [common_interval_decomposition_tree](common_interval_decomposition_tree.json) | 3 / 30 | 5 | 1.617 | 316.4 | 一致 |
@@ -84,7 +84,7 @@
 | [incremental_minimum_spanning_forest](incremental_minimum_spanning_forest.json) | 3 / 17 | 5 | 2.467 | 153.7 | 一致 |
 | [incremental_scc](incremental_scc.json) | 3 / 23 | 5 | 2.069 | 367.7 | 一致 |
 | [intersection_of_f2_vector_spaces](intersection_of_f2_vector_spaces.json) | 3 / 17 | 5 | 3.777 | 121.3 | 一致 |
-| [inv_of_formal_power_series](inv_of_formal_power_series.json) | 3 / 25 | 5 | 0.873 | 127.8 | 一致 |
+| [inv_of_formal_power_series](inv_of_formal_power_series.json) | 3 / 27 | 5 | 0.747 | 127.8 | 一致 |
 | [inv_of_formal_power_series_2d](inv_of_formal_power_series_2d.json) | 3 / 28 | 5 | 1.900 | 137.8 | 一致 |
 | [inv_of_formal_power_series_sparse](inv_of_formal_power_series_sparse.json) | 3 / 24 | 5 | 0.279 | 105.8 | 一致 |
 | [inv_of_polynomials](inv_of_polynomials.json) | 3 / 18 | 5 | 3.604 | 121.9 | 一致 |
@@ -113,7 +113,7 @@
 | [matrix_rank](matrix_rank.json) | 3 / 36 | 5 | 0.358 | 64.3 | 一致 |
 | [matrix_rank_mod_2](matrix_rank_mod_2.json) | 3 / 35 | 5 | 1.501 | 315.6 | 一致 |
 | [maximum_independent_set](maximum_independent_set.json) | 3 / 16 | 5 | 0.110 | 59.1 | 一致 |
-| [min_cost_b_flow](min_cost_b_flow.json) | 3 / 54 | 5 | 0.197 | 63.5 | 一致 |
+| [min_cost_b_flow](min_cost_b_flow.json) | 3 / 57 | 5 | 0.200 | 63.0 | 一致 |
 | [min_of_mod_of_linear](min_of_mod_of_linear.json) | 3 / 17 | 5 | 0.140 | 64.4 | 一致 |
 | [min_plus_convolution_concave_arbitrary](min_plus_convolution_concave_arbitrary.json) | 3 / 41 | 5 | 0.621 | 161.4 | 一致 |
 | [min_plus_convolution_convex_arbitrary](min_plus_convolution_convex_arbitrary.json) | 3 / 41 | 5 | 0.648 | 183.8 | 一致 |
@@ -167,7 +167,7 @@
 | [range_add_range_min](range_add_range_min.json) | 3 / 23 | 5 | 1.635 | 132.5 | 一致 |
 | [range_affine_range_sum_large_array](range_affine_range_sum_large_array.json) | 3 / 31 | 5 | 0.903 | 109.9 | 一致 |
 | [range_chmin_chmax_add_range_sum](range_chmin_chmax_add_range_sum.json) | 3 / 33 | 5 | 9.523 | 161.7 | 一致 |
-| [range_linear_add_range_min](range_linear_add_range_min.json) | 3 / 28 | 5 | 3.962 | 88.6 | 要再測定 |
+| [range_linear_add_range_min](range_linear_add_range_min.json) | 3 / 29 | 5 | 5.944 | 88.6 | 一致 |
 | [range_reverse_range_sum](range_reverse_range_sum.json) | 3 / 20 | 5 | 2.053 | 109.3 | 一致 |
 | [range_set_range_composite](range_set_range_composite.json) | 3 / 23 | 5 | 2.074 | 130.5 | 一致 |
 | [rational_approximation](rational_approximation.json) | 3 / 28 | 5 | 0.177 | 80.5 | 一致 |

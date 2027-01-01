@@ -9,13 +9,21 @@
 
 ## 分野別の比較
 
+### 上下限付き最小費用流と形式的冪級数の逆数
+
+2027-01-01（日本時間）。[qandori の索引](https://qandori.github.io/cp-library/) と [cb63609、CC0-1.0](https://github.com/qandori/cp-library/blob/cb63609f576ab4931c14cf3106d82f44b172a032/LICENSE)、Library Checker [3fa0e47、Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/LICENSE) を確認。
+
+- [min_cost_b_flow.hpp](https://github.com/qandori/cp-library/blob/cb63609f576ab4931c14cf3106d82f44b172a032/flow/min_cost_b_flow.hpp) の [solve](https://github.com/qandori/cp-library/blob/cb63609f576ab4931c14cf3106d82f44b172a032/docs/min_cost_b_flow.md) は符号付きの上下限・費用を受け、流量とポテンシャルを返す。容量・要求量の上界を $$U$$ として $$O((V+E)^2\log V\log U)$$。流れを保存して追加できる `flow` と異なり、[MinCostBFlow](articles/graph_flow/MinCostBFlow.md) の `run` は一度だけ。指定量は供給・需要、区間指定は逆向きの辺 1 本で表せるため、別の呼び出し方を増やさず記事に例を追加した。費用の積も Python の整数で保持し、隣接リストで費用スケーリングを行う。最終ポテンシャルの復元は全辺の反復走査をやめ、頂点数に比例する時間で丸める。[公式の大きな費用の例](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/graph/min_cost_b_flow/info.toml) も検査した。
+- [inv_of_formal_power_series.cpp](https://github.com/qandori/cp-library/blob/cb63609f576ab4931c14cf3106d82f44b172a032/submissions/inv_of_formal_power_series.cpp) と [ブロック分割の説明](https://github.com/qandori/cp-library/blob/cb63609f576ab4931c14cf3106d82f44b172a032/docs/fps_inverse_blocked.md) を [fps_inv](../fps998/FPS.py) と比較。法は 998244353、正の精度では定数項が非零、密な場合は $$O(N\log N)$$ 時間・$$O(N)$$ 領域。PyPy では係数列を保持し、疎な級数の漸化式と、必要な高次側だけを求める倍精度化を使い分ける。AVX2 固有の演算や Montgomery 表現は移植せず、[同じ係数が並ぶ追加ケース](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/polynomial/inv_of_formal_power_series/gen/all_same.cpp) を含む公式入力で再検証した。
+- [PyPy 比較と検査条件](MIN_COST_B_FLOW_BENCHMARK.md)。次の[再検証候補](../../verify/library_checker/manifest.json)は多倍長整数の乗除算（十進・十六進）。流量を変えて繰り返し解く場合の再利用は未検証。
+
 ### 最小色数での頂点彩色と一次式加算後の最小位置
 
 2027-01-01（日本時間）。[qandori の索引](https://qandori.github.io/cp-library/) とソース（cb63609、[CC0-1.0](https://github.com/qandori/cp-library/blob/cb63609f576ab4931c14cf3106d82f44b172a032/LICENSE)）、Library Checker（3fa0e47、[Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/LICENSE)）を確認。
 
 - [chromatic_number.hpp](https://github.com/qandori/cp-library/blob/cb63609f576ab4931c14cf3106d82f44b172a032/graph/chromatic_number.hpp) は 64 頂点以下の辺列を受け、関節点で分け、禁止色の多い順に再帰探索する。復元、クリークによる下界、補グラフの分割を参考にした。[ChromaticNumber](articles/graph_enumeration/ChromaticNumber.md) は旧 `library/graph/chromatic_number.py` と同じ隣接リストを主に使う。辺の重複が別のビットへ繰り上がらないよう論理和を取る。頂点ごとの禁止色と色ごとの禁止頂点を整数にまとめ、探索と巻き戻しは反復で行う。関節点ごとの色の付け替えは未採用。[公式解](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/graph/chromatic_number/sol/correct.cpp) の全部分集合の分割列挙は採用せず、色数だけを求める小さい入力には既存の包除 DP を残した。
 - [kinetic_tournament.hpp](https://github.com/qandori/cp-library/blob/cb63609f576ab4931c14cf3106d82f44b172a032/data_structure/kinetic_tournament.hpp) と[比較規則](https://github.com/qandori/cp-library/blob/cb63609f576ab4931c14cf3106d82f44b172a032/components/kinetic_tournament_monoid.hpp) は最小値が同じなら小さい添字を選ぶ。区間問い合わせは対数時間だが、加算の係数は非負に限る。任意符号の傾きに対応する同等の実装はこの版にも旧 `library` にも見つからなかった。[RangeLinearAddRangeMin](articles/segment_tree/RangeLinearAddRangeMin.md) は符号を制限せず下側凸包の接線を使う。空の問い合わせは従来どおり `IndexError`。同値判定のみ取り入れ、`argmin` を既存の最小値探索に統合した。[傾きの符号を交互に切り替える公式入力](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/data_structure/range_linear_add_range_min/gen/kinetic_segtree_killer.cpp) も検査する。
-- [PyPy 比較と検査条件](COLORING_AND_ARGMIN_BENCHMARK.md)。次回は負荷の低いときに `chromatic_number`、`range_linear_add_range_min` の公式反復測定と `compare_range_argmin.py --repeat 5` を先に行う。全ケースの単発検証は完了。次の[再検証候補](../../verify/library_checker/manifest.json)は `min_cost_b_flow` と `inv_of_formal_power_series`。
+- [PyPy 比較と検査条件](COLORING_AND_ARGMIN_BENCHMARK.md)。公式の遅い各 3 ケースと最小位置の新旧比較を各 5 回測定済み。値だけを取得する場合は中央値が増えた。
 
 ### 長方形の和集合と静的凸包
 

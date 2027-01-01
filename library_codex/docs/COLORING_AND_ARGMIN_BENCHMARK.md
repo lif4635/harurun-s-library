@@ -32,14 +32,16 @@
 - 位置の取得は旧 `query` と二分探索の組み合わせに対し、新しい `argmin` は最小値と添字を対で比較する。最悪計算量はそれぞれ $$O(\log^3 N)$$ と $$O(\log^2 N)$$。同値では元の列の最も左の添字を選ぶ。
 - すべての問い合わせを、配列に直接加算して区間の最小値と最初の出現位置を探した結果と照合する。
 
-ほかのアプリの負荷が続いていたため、以下は各 1 回の動作確認。構築・更新込みと、4,000 回の照会部分の合計を分けた。時間差には負荷と JIT の影響があり、速度比の根拠には使わない。[各試行の値とハッシュ](../../verify/library_checker/benchmarks/comparisons/range-argmin.json)。
+新旧を交互に各 5 回実行し、構築・更新込みの時間と 4,000 回の照会部分の合計を分けた。時間は中央値。[各試行の値とハッシュ](../../verify/library_checker/benchmarks/comparisons/range-argmin.json)。
 
 | 操作 | 全体 (ms) | 照会 (ms) | 最大 RSS (MiB) |
 | --- | ---: | ---: | ---: |
-| 旧 query | 522.1 | 134.3 | 83.5 |
-| 新 query | 383.5 | 106.4 | 83.2 |
-| 旧 query の二分探索 | 648.4 | 342.1 | 86.2 |
-| argmin | 407.5 | 123.7 | 85.1 |
+| 旧 query | 287.1 | 74.6 | 84.0 |
+| 新 query | 307.9 | 83.2 | 83.9 |
+| 旧 query の二分探索 | 404.5 | 205.1 | 86.3 |
+| argmin | 279.6 | 79.4 | 85.1 |
+
+位置を求める場合は照会時間が約 61% 短くなった。一方、値だけを取る場合は全体で約 7% 長くなった。後者の原因を JIT や負荷の揺れと切り分ける測定はしていない。
 
 ## 公式ケース
 
@@ -49,16 +51,25 @@
 - 区間最小値では、加算の傾きを反転させる `kinetic_segtree_killer_00` が 4.629 秒、最大は更新の多い `almost_t0_02` の 8.708 秒。どちらも初回の値であり、新旧の比較ではない。
 - 公式問題は色の割当や最小位置を要求しないため、これらの返り値は専用テストで検査した。
 
-公式の遅い 3 ケース各 5 回と最小位置の 5 回比較は未実施。旧ソースの反復結果を今回の値として使わない。
+全件検証で遅かった各 3 ケースを 5 回ずつ実行し、全 30 回を公式チェッカーで検算した。プロセス起動・入出力・JIT 込み。[彩色数](../../verify/library_checker/benchmarks/chromatic_number.json) · [区間最小値](../../verify/library_checker/benchmarks/range_linear_add_range_min.json)。
+
+| 入力 | 中央値 (秒) | 最大 RSS (MiB) |
+| --- | ---: | ---: |
+| `clique_cycle_00` | 0.180 | 68.3 |
+| `example_00` | 0.093 | 58.4 |
+| `random_07` | 0.090 | 58.4 |
+| `almost_t0_02` | 5.857 | 88.6 |
+| `almost_t0_01` | 5.859 | 88.2 |
+| `almost_t0_00` | 5.944 | 88.3 |
 
 ## 再実行
 
-Linux の PyPy と上記の公式リポジトリを用意し、`$OFFICIAL` にそのルートを指定する。ライブラリのルートから順番に実行する。末尾の公式反復測定は次回用。最小位置を反復する場合は `--repeat 1` を `--repeat 5` に替える。
+Linux の PyPy と上記の公式リポジトリを用意し、`$OFFICIAL` にそのルートを指定する。ライブラリのルートから順番に実行する。
 
 ```sh
 pypy3 -m pytest -q library_codex/verify/graph_enumeration/test_chromatic_number.py library_codex/verify/segment_tree/test_range_linear_add_range_min.py
 pypy3 library_codex/benchmarks/compare_chromatic_number.py --repeat 5 --output verify/library_checker/benchmarks/comparisons/chromatic-number.json
-pypy3 library_codex/benchmarks/compare_range_argmin.py --repeat 1 --output verify/library_checker/benchmarks/comparisons/range-argmin.json
+pypy3 library_codex/benchmarks/compare_range_argmin.py --repeat 5 --output verify/library_checker/benchmarks/comparisons/range-argmin.json
 pypy3 library_codex/tools/check_library_checker.py test chromatic_number range_linear_add_range_min --official "$OFFICIAL"
 pypy3 library_codex/benchmarks/official_benchmark.py chromatic_number range_linear_add_range_min --official "$OFFICIAL" --repeat 5 --slowest 3
 ```
