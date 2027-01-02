@@ -9,13 +9,20 @@
 
 ## 分野別の比較
 
+### 頂点彩色で同じ制約を持つ色の枝刈り
+
+2027-01-02（日本時間）。[qandori の索引](https://qandori.github.io/cp-library/) と [c5bfe14 の実装](https://github.com/qandori/cp-library/blob/c5bfe14c24193ed5cdf812762e8b9984cbb64c98/graph/chromatic_number.hpp)・[仕様](https://github.com/qandori/cp-library/blob/c5bfe14c24193ed5cdf812762e8b9984cbb64c98/docs/chromatic_number.md)（[CC0-1.0](https://github.com/qandori/cp-library/blob/c5bfe14c24193ed5cdf812762e8b9984cbb64c98/LICENSE)）、下記の Library Checker 公式解と旧 `library` を再確認。
+
+- 参照版は候補色を使う前に、それより番号の小さい候補と禁止集合を比べる。こちらは反復探索から戻った時点で、今試した色と残りの候補を比較する。最初の配色で下界に達すれば比較は不要。既存の整数マスクだけを使い、色数と塗り分けの両方に適用した。入力形式・空グラフ・重複辺・計算量は従来どおり。[PyPy 比較と反例](CHROMATIC_SYMMETRY_BENCHMARK.md)。
+- 次の確認対象は `graph/GraphFromEdges.py`。冒頭の説明がビットマスクだが、実際の返り値は隣接リスト。依存する提出コードと記事の範囲を調べる。
+
 ### 関節点で分ける頂点彩色
 
 2027-01-02（日本時間）。[qandori の索引](https://qandori.github.io/cp-library/) と [c5bfe14、CC0-1.0](https://github.com/qandori/cp-library/blob/c5bfe14c24193ed5cdf812762e8b9984cbb64c98/LICENSE)、[Library Checker 3fa0e47、Apache-2.0](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/LICENSE) を確認。
 
 - [chromatic_number.hpp](https://github.com/qandori/cp-library/blob/c5bfe14c24193ed5cdf812762e8b9984cbb64c98/graph/chromatic_number.hpp) と[仕様](https://github.com/qandori/cp-library/blob/c5bfe14c24193ed5cdf812762e8b9984cbb64c98/docs/chromatic_number.md)は、64頂点以下の単純無向グラフで点双連結成分を求め、共有する関節点の色番号を交換して最小彩色を復元する。空グラフは0色、孤立点は色0、重複辺は無視する。成分の大きさを $$b_i$$、ベル数を $$B_k$$ として最悪 $$O(M+\sum_i b_i^2 B_{b_i})$$ 時間。
 - [ChromaticNumber](articles/graph_enumeration/ChromaticNumber.md) には分割と色の交換を取り入れた。再帰と固定幅の配列は使わず、探索中の祖先と各成分の頂点集合を整数で持つ。橋は探索せず両端を別の色にする。小さいグラフは分割の負担が大きく、8頂点以下は直接探索、9～22頂点は探索が長引いたときだけ分割する。旧 [chromatic_number.py](../../library/graph/chromatic_number.py) の隣接リストでの呼び出しと、辺列からの呼び出しを維持した。
-- [公式解](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/graph/chromatic_number/sol/correct.cpp) は部分集合を独立集合に分割する DP。公式の上限は20頂点であり、大きなグラフでの復元は専用テストと[PyPy 比較](CHROMATIC_BLOCKS_BENCHMARK.md)で別に検証した。未検証の候補は、分割できない部分で残り頂点への禁止条件が等しい色をまとめて探索する方法。
+- [公式解](https://github.com/yosupo06/library-checker-problems/blob/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/graph/chromatic_number/sol/correct.cpp) は部分集合を独立集合に分割する DP。公式の上限は20頂点であり、大きなグラフでの復元は専用テストと[PyPy 比較](CHROMATIC_BLOCKS_BENCHMARK.md)で別に検証した。
 
 ### 一次式加算後の最小値と最小位置
 

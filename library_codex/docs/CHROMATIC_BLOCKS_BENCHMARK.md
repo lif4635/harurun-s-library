@@ -38,11 +38,11 @@
 
 ## 公式ケース
 
-[Library Checker 3fa0e47](https://github.com/yosupo06/library-checker-problems/tree/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/graph/chromatic_number) の[28ケース](../../verify/library_checker/results/chromatic_number.json)を単独提出コードでローカル検証した。所要時間が長かった3ケースを[各5回再測定](../../verify/library_checker/benchmarks/chromatic_number.json)し、全試行を公式チェッカーで確認した。起動・JIT・入出力込みの中央値は最大0.161秒、最大 RSS は68.2MiB。公式問題は色数のみを求める。オンライン提出と他の提出との比較は行っていない。
+[Library Checker 3fa0e47](https://github.com/yosupo06/library-checker-problems/tree/3fa0e478c1440b8cf2c0c119a49c3bca70b1cfb8/graph/chromatic_number) の[28ケース](https://github.com/lif4635/harurun-s-library/blob/2d814f0442db9886fabeb985023ffa5f5c5224e4/verify/library_checker/results/chromatic_number.json)を単独提出コードでローカル検証した。所要時間が長かった3ケースを[各5回再測定](https://github.com/lif4635/harurun-s-library/blob/2d814f0442db9886fabeb985023ffa5f5c5224e4/verify/library_checker/benchmarks/chromatic_number.json)し、全試行を公式チェッカーで確認した。起動・JIT・入出力込みの中央値は最大0.161秒、最大 RSS は68.2MiB。公式問題は色数のみを求める。オンライン提出と他の提出との比較は行っていない。
 
 ## 再実行
 
-Linux の PyPy を使用し、`$OFFICIAL` に上記の公式問題リポジトリのルートを指定する。旧版の取得には Git の履歴が必要。
+Linux の PyPy を使用し、`$OFFICIAL` に上記の公式問題リポジトリのルートを指定する。旧版の取得には Git の履歴が必要。 この比較の実装と測定スクリプトは [2d814f0](https://github.com/lif4635/harurun-s-library/tree/2d814f0442db9886fabeb985023ffa5f5c5224e4) を使う。
 
 ```sh
 pypy3 -m pytest -q library_codex/verify/graph_enumeration/test_chromatic_number.py

@@ -7835,7 +7835,7 @@ API_DETAILS_BY_SYMBOL[("graph_enumeration/ChromaticNumber.py", None, "minimum_ve
 }
 SEARCH_TERMS_BY_SYMBOL["graph_enumeration/ChromaticNumber.py", "minimum_vertex_coloring"] = ("頂点彩色", "塗り分け", "彩色の復元", "DSATUR")
 SEARCH_TERMS_BY_SYMBOL["segment_tree/RangeLinearAddRangeMin.py", "argmin"] = ("最小値の位置", "最左最小値")
-_color_cost = "O(M + N² + NS) 回のビット集合演算。N は頂点数、M は辺数、S は探索状態数の合計（最悪指数的）"
+_color_cost = "O(M + N² + NS) 回のビット集合演算。N は頂点数、M は辺数、S は探索で試した部分彩色の総数（最悪指数的）"
 COMPLEXITY_BY_MODULE["graph_enumeration/ChromaticNumber.py"] = {
     "chromatic_number": _color_cost + "。DP 使用時は別途 O(N 2^N) 回の整数演算",
     "chromatic_number_from_edges": _color_cost + "。DP 使用時は別途 O(N 2^N) 回の整数演算",

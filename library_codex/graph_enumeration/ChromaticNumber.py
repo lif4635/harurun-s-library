@@ -86,6 +86,12 @@ def _search(adj, vertices, colors, budget):
                 change ^= bit
                 forbidden[bit.bit_length() - 1] ^= 1 << c
             choices = choices & ((1 << (best - 1)) - 1) if used < best else 0
+            pending = choices
+            while pending:
+                bit = pending & -pending
+                pending ^= bit
+                if not (blocked[c] ^ blocked[bit.bit_length() - 1]) & remaining:
+                    choices ^= bit
         budget -= 1
         if budget == 0:
             return None

@@ -22,7 +22,7 @@
 | [bipartitematching](bipartitematching.json) | 3 / 46 | 5 | 1.797 | 107.8 | 一致 |
 | [characteristic_polynomial](characteristic_polynomial.json) | 3 / 28 | 5 | 0.970 | 65.8 | 一致 |
 | [chordal_graph_recognition](chordal_graph_recognition.json) | 3 / 22 | 5 | 0.990 | 130.4 | 一致 |
-| [chromatic_number](chromatic_number.json) | 3 / 28 | 5 | 0.161 | 68.2 | 一致 |
+| [chromatic_number](chromatic_number.json) | 3 / 28 | 5 | 0.058 | 58.5 | 一致 |
 | [chromatic_polynomial](chromatic_polynomial.json) | 3 / 34 | 5 | 3.273 | 327.2 | 一致 |
 | [closest_pair](closest_pair.json) | 3 / 29 | 5 | 2.139 | 179.7 | 一致 |
 | [common_interval_decomposition_tree](common_interval_decomposition_tree.json) | 3 / 30 | 5 | 1.617 | 316.4 | 一致 |

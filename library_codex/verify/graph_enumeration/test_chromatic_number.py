@@ -156,6 +156,46 @@ def test_coloring_join_of_odd_cycles():
     _check_coloring(12, edges, 6)
 
 
+def test_color_constraints_must_match_as_sets():
+    edges = [(0, 1), (0, 5), (0, 6), (1, 3), (1, 4), (2, 3),
+             (2, 4), (2, 5), (2, 6), (3, 6), (4, 5), (5, 7)]
+    _check_coloring(8, edges)
+
+
+def test_color_constraints_compared_after_undo():
+    edges = [(0, 4), (0, 6), (1, 2), (1, 4), (1, 5), (1, 6), (2, 3),
+             (2, 7), (3, 4), (3, 7), (4, 6), (5, 6), (5, 7)]
+    _check_coloring(8, edges)
+
+
+def test_symmetric_color_choices_in_one_block():
+    from library_codex.graph_enumeration.ChromaticNumber import _adjacency_masks, _search
+
+    edges = list(combinations(range(4), 2))
+    edges.extend(product((0, 1), range(4, 36)))
+    for i in range(4, 36, 4):
+        edges.extend(_cycle(i, 4))
+    edges.extend([(0, 36), (1, 37), (36, 37)])
+    edges.extend(product((36, 37), range(38, 43)))
+    edges.extend(_cycle(38, 5))
+    adj = _adjacency_masks(graph_from_edges(43, edges))
+    assert _search(adj, (1 << 43) - 1, None, 500) == 5
+    rng = random.Random(7301)
+    for _ in range(20):
+        labels = rng.sample(range(43), 43)
+        _check_coloring(43, [(labels[u], labels[v]) for u, v in edges], 5)
+
+
+def test_almost_interchangeable_colors():
+    rng = random.Random(7302)
+    for _ in range(80):
+        edges = list(combinations(range(3), 2))
+        edges.extend((0, v) for v in range(3, 9))
+        edges.extend((u, v) for u, v in combinations(range(1, 9), 2)
+                     if v >= 3 and rng.randrange(4) == 0)
+        _check_coloring(9, edges)
+
+
 def test_coloring_triangle_free_four_chromatic_graph():
     cycle = _cycle(0, 5)
     edges = cycle + [(u + 5, v) for u, v in cycle] + [(u, v + 5) for u, v in cycle]

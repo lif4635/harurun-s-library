@@ -3,7 +3,7 @@
 def graph_from_edges(n, edges):
     """Build an undirected adjacency list from pairs."""
     graph = [[] for _ in range(n)]
-    for (u, v) in edges:
+    for u, v in edges:
         if u != v:
             graph[u].append(v)
             graph[v].append(u)
@@ -46,7 +46,7 @@ def _graph_enumeration_chromatic_number_search(adj, vertices, colors, budget):
             v = bit.bit_length() - 1
             degree = (clique & adj[v]).bit_count()
             if degree > best_degree:
-                (chosen, best_degree) = (v, degree)
+                chosen, best_degree = (v, degree)
         remaining ^= 1 << chosen
         clique &= adj[chosen]
         if colors is not None:
@@ -70,13 +70,13 @@ def _graph_enumeration_chromatic_number_search(adj, vertices, colors, budget):
                 u = bit.bit_length() - 1
                 score = forbidden[u].bit_count() * n + (adj[u] & remaining).bit_count()
                 if score > best_score:
-                    (v, best_score) = (u, score)
+                    v, best_score = (u, score)
             remaining ^= 1 << v
             choices = (1 << min(used + 1, best - 1)) - 1 & ~forbidden[v]
         else:
             best = used
             if colors is not None:
-                for (_, _, u, _, c, _) in path:
+                for _, _, u, _, c, _ in path:
                     colors[u] = c
             if best == lower:
                 return best
@@ -84,13 +84,19 @@ def _graph_enumeration_chromatic_number_search(adj, vertices, colors, budget):
         while not choices:
             if not path:
                 return best
-            (remaining, used, v, choices, c, change) = path.pop()
+            remaining, used, v, choices, c, change = path.pop()
             blocked[c] ^= change
             while change:
                 bit = change & -change
                 change ^= bit
                 forbidden[bit.bit_length() - 1] ^= 1 << c
             choices = choices & (1 << best - 1) - 1 if used < best else 0
+            pending = choices
+            while pending:
+                bit = pending & -pending
+                pending ^= bit
+                if not (blocked[c] ^ blocked[bit.bit_length() - 1]) & remaining:
+                    choices ^= bit
         budget -= 1
         if budget == 0:
             return None
@@ -188,7 +194,7 @@ def _graph_enumeration_chromatic_number_solve(graph, exact, colors):
             colors[:] = [0] * n
     budget = 4096 if colors is None and n <= 22 else 0
     answer = 1
-    for (others, anchor) in reversed(_graph_enumeration_chromatic_number_blocks(adj)):
+    for others, anchor in reversed(_graph_enumeration_chromatic_number_blocks(adj)):
         if not others & others - 1:
             answer = max(answer, 2)
             if colors is not None:
@@ -237,15 +243,15 @@ def _graph_enumeration_chromatic_number_subset_count(adj, exact):
         independent[mask] = independent[rest] + independent[rest & ~adj[v]]
     hist = {}
     parity = n & 1
-    for (mask, count) in enumerate(independent):
+    for mask, count in enumerate(independent):
         sign = -1 if mask.bit_count() & 1 ^ parity else 1
         hist[count] = hist.get(count, 0) + sign
-    terms = [(count, coefficient) for (count, coefficient) in hist.items() if coefficient]
+    terms = [(count, coefficient) for count, coefficient in hist.items() if coefficient]
     if exact:
-        powers = [coefficient for (_, coefficient) in terms]
+        powers = [coefficient for _, coefficient in terms]
         for colors in range(1, n + 1):
             total = 0
-            for (i, (count, _)) in enumerate(terms):
+            for i, (count, _) in enumerate(terms):
                 value = powers[i] * count
                 powers[i] = value
                 total += value
@@ -254,11 +260,11 @@ def _graph_enumeration_chromatic_number_subset_count(adj, exact):
         return n
     mod0 = 1000000021
     mod1 = 1000000033
-    power0 = [coefficient % mod0 for (_, coefficient) in terms]
-    power1 = [coefficient % mod1 for (_, coefficient) in terms]
+    power0 = [coefficient % mod0 for _, coefficient in terms]
+    power1 = [coefficient % mod1 for _, coefficient in terms]
     for colors in range(1, n + 1):
         total0 = total1 = 0
-        for (i, (count, _)) in enumerate(terms):
+        for i, (count, _) in enumerate(terms):
             value0 = power0[i] * count % mod0
             value1 = power1[i] * count % mod1
             power0[i] = value0
@@ -270,10 +276,10 @@ def _graph_enumeration_chromatic_number_subset_count(adj, exact):
     return n
 import sys
 data = iter(map(int, sys.stdin.buffer.read().split()))
-(n, m) = (next(data), next(data))
+n, m = (next(data), next(data))
 graph = [[] for _ in range(n)]
 for _ in range(m):
-    (u, v) = (next(data), next(data))
+    u, v = (next(data), next(data))
     graph[u].append(v)
     graph[v].append(u)
 print(chromatic_number(graph, exact=True))
