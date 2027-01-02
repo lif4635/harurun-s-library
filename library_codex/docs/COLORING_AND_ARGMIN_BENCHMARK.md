@@ -4,7 +4,9 @@
 
 ## 彩色数
 
-[比較コード](../benchmarks/compare_chromatic_number.py) · [各試行の値とハッシュ](../../verify/library_checker/benchmarks/comparisons/chromatic-number.json) · [専用テスト](../verify/graph_enumeration/test_chromatic_number.py)
+[比較コード](https://github.com/lif4635/harurun-s-library/blob/0a575c66474d492b22272fa171d8552ae6e33831/library_codex/benchmarks/compare_chromatic_number.py) · [各試行の値とハッシュ](../../verify/library_checker/benchmarks/comparisons/chromatic-number.json) · [専用テスト](../verify/graph_enumeration/test_chromatic_number.py)
+
+関節点で分ける変更は[別の比較](CHROMATIC_BLOCKS_BENCHMARK.md)に記録した。下記の再実行には、変更前の [`0a575c6`](https://github.com/lif4635/harurun-s-library/tree/0a575c66474d492b22272fa171d8552ae6e33831) を使う。
 
 `chromatic_number(graph, exact=True)` の中央値。乱数の種は 123101。上の 4 行は各 20 頂点の固定した 1 グラフ、最後の行は 8 頂点の別々の 1,000 グラフ。全試行の出力を、頂点を次数順に独立集合へ分ける別実装で検算した。
 

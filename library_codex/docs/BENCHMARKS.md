@@ -4,6 +4,7 @@
 
 以下は測定時点の記録。比較には各文書の入力、実行環境、source revisionを使い、現在の実装の速度と混同しない。
 
+- [関節点で分ける頂点彩色](CHROMATIC_BLOCKS_BENCHMARK.md)
 - [一次式加算後の最小値と最小位置](RANGE_LINEAR_MIN_BENCHMARK.md)
 - [多倍長整数のブロック除算と短い因数の乗算](BIG_INTEGER_BENCHMARK.md)
 - [上下限付き最小費用流の高速化と公式ケースの再検証](MIN_COST_B_FLOW_BENCHMARK.md)

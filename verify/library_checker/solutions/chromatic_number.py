@@ -107,14 +107,39 @@ def _graph_enumeration_chromatic_number_search(adj, vertices, colors, budget):
         if c == used:
             used += 1
 
-def _graph_enumeration_chromatic_number_solve(graph, exact, colors):
-    n = len(graph)
-    if not n:
-        return 0
-    adj = _graph_enumeration_chromatic_number_adjacency_masks(graph)
-    if n <= 8 and colors is None:
-        return _graph_enumeration_chromatic_number_subset_count(adj, True)
-    tasks = [(1 << n) - 1]
+def _graph_enumeration_chromatic_number_blocks(adj):
+    n = len(adj)
+    unseen = (1 << n) - 1
+    active = 0
+    back = [0] * n
+    group = [0] * n
+    blocks = []
+    stack = []
+    while unseen or stack:
+        children = adj[stack[-1]] & unseen if stack else unseen
+        if children:
+            bit = children & -children
+            v = bit.bit_length() - 1
+            stack.append(v)
+            unseen ^= bit
+            back[v] = adj[v] & active
+            active |= bit
+            group[v] = bit
+            continue
+        v = stack.pop()
+        active ^= 1 << v
+        if stack:
+            parent = stack[-1]
+            reach = back[v] & ~(1 << parent)
+            if reach:
+                back[parent] |= reach
+                group[parent] |= group[v]
+            else:
+                blocks.append((group[v], parent))
+    return blocks
+
+def _graph_enumeration_chromatic_number_solve_parts(adj, block, colors, budget, connected=False):
+    tasks = [block]
     values = []
     while tasks:
         vertices = tasks.pop()
@@ -135,19 +160,59 @@ def _graph_enumeration_chromatic_number_solve(graph, exact, colors):
         if vertices & vertices - 1 == 0:
             values.append(1)
             continue
-        for complement in (False, True):
+        for complement in (True,) if connected and vertices == block else (False, True):
             left = _graph_enumeration_chromatic_number_component(adj, vertices, complement)
             right = vertices ^ left
             if right:
                 tasks.extend((-right if complement else 0, right, left))
                 break
         else:
-            budget = 4096 if colors is None and n <= 22 else 0
             count = _graph_enumeration_chromatic_number_search(adj, vertices, colors, budget)
             if count is None:
-                return _graph_enumeration_chromatic_number_subset_count(adj, exact)
+                return None
             values.append(count)
     return values[0]
+
+def _graph_enumeration_chromatic_number_solve(graph, exact, colors):
+    n = len(graph)
+    if not n:
+        return 0
+    adj = _graph_enumeration_chromatic_number_adjacency_masks(graph)
+    if n <= 8:
+        return _graph_enumeration_chromatic_number_search(adj, (1 << n) - 1, colors, 0)
+    if n <= 22:
+        count = _graph_enumeration_chromatic_number_solve_parts(adj, (1 << n) - 1, colors, 64)
+        if count is not None:
+            return count
+        if colors is not None:
+            colors[:] = [0] * n
+    budget = 4096 if colors is None and n <= 22 else 0
+    answer = 1
+    for (others, anchor) in reversed(_graph_enumeration_chromatic_number_blocks(adj)):
+        if not others & others - 1:
+            answer = max(answer, 2)
+            if colors is not None:
+                colors[others.bit_length() - 1] = int(colors[anchor] == 0)
+            continue
+        vertices = others | 1 << anchor
+        if colors is not None:
+            wanted = colors[anchor]
+            colors[anchor] = 0
+        count = _graph_enumeration_chromatic_number_solve_parts(adj, vertices, colors, budget, True)
+        if count is None:
+            return _graph_enumeration_chromatic_number_subset_count(adj, exact)
+        answer = max(answer, count)
+        if colors is not None and colors[anchor] != wanted:
+            local = colors[anchor]
+            while vertices:
+                bit = vertices & -vertices
+                vertices ^= bit
+                v = bit.bit_length() - 1
+                if colors[v] == local:
+                    colors[v] = wanted
+                elif colors[v] == wanted:
+                    colors[v] = local
+    return answer
 
 def chromatic_number(graph, exact=False):
     return _graph_enumeration_chromatic_number_solve(graph, exact, None)

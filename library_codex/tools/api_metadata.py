@@ -7821,7 +7821,7 @@ for _name in ("chromatic_number", "chromatic_number_from_edges"):
     API_DETAILS_BY_SYMBOL[("graph_enumeration/ChromaticNumber.py", None, _name)] = {
         "description": "隣り合う頂点を異なる色で塗るのに必要な最小色数を求める。",
         "argumentDescriptions": {
-            "exact": "True なら常に厳密。False では探索から部分集合 DP に切り替わった場合のみ、二つの法での剰余を使い、理論上は色数を過大評価しうる。",
+            "exact": "True なら常に厳密。False では 9～22 頂点で部分集合 DP に切り替わった場合だけ、二つの法での剰余を使うため、色数を過大評価する可能性がある。",
             **({"graph": _color_graph} if _name == "chromatic_number" else {"n": "孤立点を含む頂点数。", "edges": "無向辺 (u, v) の列。各辺は一度だけでよい。"}),
         },
         "returnFormat": "int",
@@ -7831,11 +7831,11 @@ API_DETAILS_BY_SYMBOL[("graph_enumeration/ChromaticNumber.py", None, "minimum_ve
     "description": "最小色数での塗り分けを一つ求める。色数も必要なら len(set(color)) で得られる。",
     "argumentDescriptions": {"graph": _color_graph},
     "returnFormat": "list[int]",
-    "returnDescription": "長さ N のリスト。color[v] は頂点 v の色番号。彩色数を k とすると 0 から k-1 までをすべて使う。頂点がなければ []。",
+    "returnDescription": "長さ N のリスト。`color[v]` は頂点 v の色番号。彩色数を k とすると 0 から k-1 までをすべて使う。頂点がなければ `[]`。",
 }
 SEARCH_TERMS_BY_SYMBOL["graph_enumeration/ChromaticNumber.py", "minimum_vertex_coloring"] = ("頂点彩色", "塗り分け", "彩色の復元", "DSATUR")
 SEARCH_TERMS_BY_SYMBOL["segment_tree/RangeLinearAddRangeMin.py", "argmin"] = ("最小値の位置", "最左最小値")
-_color_cost = "O(M + N² + NS) 回のビット集合演算。S は探索状態数で最悪指数的"
+_color_cost = "O(M + N² + NS) 回のビット集合演算。N は頂点数、M は辺数、S は探索状態数の合計（最悪指数的）"
 COMPLEXITY_BY_MODULE["graph_enumeration/ChromaticNumber.py"] = {
     "chromatic_number": _color_cost + "。DP 使用時は別途 O(N 2^N) 回の整数演算",
     "chromatic_number_from_edges": _color_cost + "。DP 使用時は別途 O(N 2^N) 回の整数演算",

@@ -66,6 +66,28 @@ def test_subset_fallback(monkeypatch):
     assert chromatic_number(graph, exact=True) == 3
 
 
+def test_restart_discards_partial_coloring(monkeypatch):
+    import library_codex.graph_enumeration.ChromaticNumber as module
+
+    search = module._search
+    stopped = False
+
+    def stop_once(adj, vertices, colors, budget):
+        nonlocal stopped
+        if not stopped:
+            stopped = True
+            colors[:] = [len(adj)] * len(adj)
+            return None
+        return search(adj, vertices, colors, budget)
+
+    monkeypatch.setattr(module, "_search", stop_once)
+    edges = _cycle(0, 5) + [(4, 5), (5, 6), (6, 7)]
+    colors = minimum_vertex_coloring(graph_from_edges(9, edges))
+    assert stopped
+    assert set(colors) == {0, 1, 2}
+    assert all(colors[u] != colors[v] for u, v in edges)
+
+
 def test_chromatic_number_against_bruteforce():
     rng = random.Random(0)
     for n in range(11):
@@ -94,6 +116,40 @@ def test_coloring_articulation_points_and_bridges():
     _check_coloring(18, edges, 5)
 
 
+def test_relabelled_blocks_against_bruteforce():
+    rng = random.Random(7201)
+    for _ in range(60):
+        labels = rng.sample(range(10), 10)
+        edges = [(i, i + 1) for i in range(9)]
+        for start in (0, 3, 6):
+            edges.extend((u, v) for u, v in combinations(range(start, start + 4), 2)
+                         if v > u + 1 and rng.randrange(2))
+        edges = [(labels[u], labels[v]) for u, v in edges]
+        expected = _brute_chromatic(graph_from_edges(10, edges))
+        _check_coloring(10, edges, expected)
+        _check_coloring(23, edges, expected)
+
+
+def test_reuse_high_clique_colors_in_attached_triangles():
+    edges = list(combinations(range(5), 2))
+    n = 5
+    for anchor in range(5):
+        for _ in range(7):
+            edges += [(anchor, n), (n, n + 1), (n + 1, anchor)]
+            anchor = n + 1
+            n += 2
+    edges += _cycle(n, 4) + [(n + 3, n + 4)]
+    labels = random.Random(7202).sample(range(n + 6), n + 6)
+    _check_coloring(len(labels), [(labels[u], labels[v]) for u, v in edges], 5)
+
+
+def test_deep_chain_of_bridges_ending_in_triangle():
+    edges = [(i, i + 1) for i in range(1100)] + _cycle(1100, 3)
+    colors = minimum_vertex_coloring(graph_from_edges(1103, edges))
+    assert set(colors) == {0, 1, 2}
+    assert all(colors[u] != colors[v] for u, v in edges)
+
+
 def test_coloring_join_of_odd_cycles():
     edges = _cycle(0, 5) + _cycle(5, 7)
     edges.extend(product(range(5), range(5, 12)))
@@ -105,3 +161,9 @@ def test_coloring_triangle_free_four_chromatic_graph():
     edges = cycle + [(u + 5, v) for u, v in cycle] + [(u, v + 5) for u, v in cycle]
     edges += [(u, 10) for u in range(5, 10)]
     _check_coloring(11, edges, 4)
+    for count in (2, 3):
+        graph = edges + [(10, 11), (11, 12)]
+        for start in range(13, 13 + 4 * count, 4):
+            ring = [12, *range(start, start + 4), 12]
+            graph.extend(zip(ring, ring[1:]))
+        _check_coloring(13 + 4 * count, graph, 4)

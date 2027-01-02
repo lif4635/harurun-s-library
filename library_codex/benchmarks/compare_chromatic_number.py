@@ -15,17 +15,43 @@ from types import ModuleType
 
 
 ROOT = Path(__file__).resolve().parents[2]
-BASE = "040642e5021f4f328c7e17f6f9400417b3e4868c"
+BASE = "0a575c66474d492b22272fa171d8552ae6e33831"
 SOURCE = "library_codex/graph_enumeration/ChromaticNumber.py"
 SEED = 123101
-CASES = ("random", "dense", "blocks", "join", "small")
+CASES = ("random", "dense", "blocks", "join", "small", "path", "triangles", "petals", "petals21", "cycle")
+
+
+def petals(count):
+    edges = []
+    for i in range(count):
+        start = 4 * i + 1
+        ring = [0, *range(start, start + 4), 0]
+        edges.extend(zip(ring, ring[1:]))
+    a = 4 * count + 1
+    for i in range(5):
+        u, v = a + i, a + (i + 1) % 5
+        edges.extend(((u, v), (u + 5, v), (u, v + 5), (u + 5, a + 10)))
+    edges.extend(((0, a + 11), (a + 11, a + 10)))
+    return a + 12, edges
 
 
 def graphs(case):
     rng = Random(SEED)
     n = 8 if case == "small" else 20
     for _ in range(1000 if case == "small" else 1):
-        if case == "blocks":
+        if case in ("petals", "petals21"):
+            n, edges = petals(3 if case == "petals" else 2)
+        elif case == "path":
+            n = 500
+            edges = [(i, i + 1) for i in range(n - 1)]
+        elif case == "triangles":
+            n = 301
+            edges = [edge for i in range(0, n - 1, 2)
+                     for edge in ((i, i + 1), (i, i + 2), (i + 1, i + 2))]
+        elif case == "cycle":
+            n = 101
+            edges = [(i, (i + 1) % n) for i in range(n)]
+        elif case == "blocks":
             edges = [(u, v) for start in range(0, 15, 3)
                      for u, v in combinations(range(start, start + 4), 2)]
             edges.extend(combinations(range(15, 20), 2))
@@ -66,22 +92,30 @@ def digest(data):
     return sha256(repr(data).encode()).hexdigest()
 
 
-def worker(case):
+def worker(case, restore):
     import resource
 
     sys.path.insert(0, str(ROOT))
     module = ModuleType("ChromaticNumber")
     exec(compile(sys.stdin.buffer.read(), SOURCE, "exec"), module.__dict__)
-    solve = module.chromatic_number
+    solve = module.minimum_vertex_coloring if restore else module.chromatic_number
     data = list(graphs(case))
     input_hash = digest(data)
     gc.collect()
     start = perf_counter()
-    values = [solve(graph, exact=True) for graph in data]
+    values = [solve(graph) for graph in data] if restore else [solve(graph, exact=True) for graph in data]
     elapsed = perf_counter() - start
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     if digest(data) != input_hash:
         raise AssertionError((case, "input modified"))
+    if restore:
+        for graph, colors in zip(data, values):
+            k = len(set(colors))
+            if len(colors) != len(graph) or set(colors) != set(range(k)):
+                raise AssertionError((case, "invalid colors"))
+            if any(colors[v] == colors[u] for v, row in enumerate(graph) for u in row):
+                raise AssertionError((case, "monochromatic edge"))
+        values = [len(set(colors)) for colors in values]
     if any(type(value) is not int for value in values):
         raise AssertionError((case, "expected int"))
     print(json.dumps(dict(ms=elapsed * 1000, peakKiB=peak, values=values, inputSha256=input_hash)))
@@ -92,33 +126,38 @@ def main():
     parser.add_argument("--repeat", type=int, default=5)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--worker", choices=CASES)
+    parser.add_argument("--cases", choices=CASES, nargs="+", default=CASES)
+    parser.add_argument("--restore", action="store_true")
     args = parser.parse_args()
     if args.worker:
-        return worker(args.worker)
+        return worker(args.worker, args.restore)
     if args.repeat < 1 or sys.implementation.name != "pypy" or sys.platform != "linux":
         parser.error("use Linux pypy3 and a positive repeat count")
     sources = {"before": subprocess.check_output(["git", "show", f"{BASE}:{SOURCE}"], cwd=ROOT),
-               "after": (ROOT / SOURCE).read_bytes()}
+               "after": (ROOT / SOURCE).read_text(encoding="utf-8").encode()}
     cpu = next((line.split(":", 1)[1].strip() for line in Path("/proc/cpuinfo").read_text(encoding="utf-8").splitlines()
                 if line.startswith("model name")), platform.machine())
     report = dict(measuredAt=datetime.now(timezone.utc).isoformat(), runtime=sys.version,
                   platform=platform.platform(), cpu=cpu, repeat=args.repeat, seed=SEED,
                   command=[sys.executable, *sys.argv], baseline=BASE, source=SOURCE,
-                  operation="chromatic_number(graph, exact=True)",
+                  operation="minimum_vertex_coloring(graph)" if args.restore else "chromatic_number(graph, exact=True)",
                   sourceSha256={k: sha256(v).hexdigest() for k, v in sources.items()},
-                  scriptSha256=sha256(Path(__file__).read_bytes()).hexdigest(),
+                  scriptSha256=sha256(Path(__file__).read_text(encoding="utf-8").encode()).hexdigest(),
                   timing="Serial fresh processes; total time for all calls including JIT, excluding setup and validation. Peak RSS includes setup.",
                   cases={})
-    for index, case in enumerate(CASES):
+    known = {"path": 2, "triangles": 3, "petals": 4, "petals21": 4, "cycle": 3}
+    for index, case in enumerate(args.cases):
         data = list(graphs(case))
         input_hash = digest(data)
-        expected = [oracle(graph) for graph in data]
+        expected = [known[case]] if case in known else [oracle(graph) for graph in data]
         runs = {key: [] for key in sources}
         order = []
         for trial in range(args.repeat):
             for key in reversed(sources) if (index + trial) % 2 else sources:
                 cmd = [sys.executable, __file__, "--worker", case]
-                run = json.loads(subprocess.check_output(cmd, input=sources[key], timeout=60))
+                if args.restore:
+                    cmd.append("--restore")
+                run = json.loads(subprocess.check_output(cmd, input=sources[key], timeout=15))
                 values = run.pop("values")
                 if run["inputSha256"] != input_hash or values != expected:
                     raise AssertionError((case, key, trial, "input or result mismatch"))
